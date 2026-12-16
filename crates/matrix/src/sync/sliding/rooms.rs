@@ -49,6 +49,7 @@ pub struct Context<'a> {
     pub session: &'a Session,
     pub since: Option<Positions>,
     pub current: Positions,
+    pub direct: &'a std::collections::HashSet<String>,
 }
 
 fn wanted(config: &Config, event: &StoredEvent, me: &str, senders: &[&str]) -> bool {
@@ -113,7 +114,7 @@ impl Context<'_> {
             .await?;
         Ok(json!({
             "initial": true,
-            "is_dm": item.kind == "dm",
+            "is_dm": item.kind == "dm" || self.direct.contains(&item.room_id),
             "invite_state": stripped.iter().map(render::stripped).collect::<Vec<_>>(),
             "bump_stamp": item.latest_pos,
         }))
@@ -201,7 +202,7 @@ impl Context<'_> {
             "highlight_count": unread.1,
             "num_live": live,
             "bump_stamp": item.latest_pos,
-            "is_dm": item.kind == "dm",
+            "is_dm": item.kind == "dm" || self.direct.contains(&item.room_id),
         });
         if let Some(object) = room.as_object_mut() {
             if let Some(name) = name_of(&state, &others) {

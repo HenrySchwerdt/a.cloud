@@ -1311,3 +1311,25 @@ tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "chat.matrix-relations"
+area = "chat"
+title = "Threads, edits and reactions: list related events and thread roots"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/relations.rs::relations_filter_by_type_page_and_direction", "crates/matrix/tests/matrix_it/relations.rs::recursion_reaches_children_of_children_and_outsiders_are_refused", "crates/matrix/tests/matrix_it/relations.rs::threads_list_roots_with_a_summary_and_honour_participation"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-push-rules"
+area = "chat"
+title = "Notification rules: defaults, mentions, muting a room, custom rules"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/push.rs::the_server_default_rules_are_served_stored_and_synced", "crates/matrix/tests/matrix_it/push.rs::mentions_highlight_only_the_mentioned_member", "crates/matrix/tests/matrix_it/push.rs::custom_rules_mute_a_room_and_disabling_a_default_rule_stops_notifications", "crates/matrix/tests/matrix_it/push.rs::default_rules_cannot_be_replaced_or_deleted_and_placement_is_honoured"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"

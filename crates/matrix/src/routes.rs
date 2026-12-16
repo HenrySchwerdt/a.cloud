@@ -10,7 +10,7 @@ use crate::config::MatrixConfig;
 use crate::state::Matrix;
 use crate::{
     backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login,
-    membership, misc, profile, relations, room_api, send, sync, to_device,
+    membership, misc, profile, push_rules, relations, room_api, send, sync, to_device,
 };
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -77,7 +77,22 @@ fn routes_2() -> Router<Matrix> {
         .route("/rooms/{room}/event/{event}", get(send::event))
         .route("/rooms/{room}/context/{event}", get(send::context))
         .route("/sync", get(sync::sync))
-        .route("/pushrules/", get(misc::push_rules))
+        .route("/pushrules/", get(push_rules::all))
+        .route("/pushrules/{scope}/", get(push_rules::global))
+        .route(
+            "/pushrules/{scope}/{kind}/{id}",
+            get(push_rules::show)
+                .put(push_rules::put)
+                .delete(push_rules::remove),
+        )
+        .route(
+            "/pushrules/{scope}/{kind}/{id}/enabled",
+            get(push_rules::get_enabled).put(push_rules::set_enabled),
+        )
+        .route(
+            "/pushrules/{scope}/{kind}/{id}/actions",
+            get(push_rules::get_actions).put(push_rules::set_actions),
+        )
 }
 
 fn routes_3() -> Router<Matrix> {

@@ -164,3 +164,36 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn display_names(&self, user_ids: &[i64]) -> Result<Vec<(i64, String)>> {
+        Ok(
+            sqlx::query_as("SELECT id, display_name FROM users WHERE id = ANY($1) AND NOT is_team")
+                .bind(user_ids)
+                .fetch_all(&self.db)
+                .await?,
+        )
+    }
+
+    pub async fn global_account_data_of(
+        &self,
+        user_ids: &[i64],
+        data_type: &str,
+    ) -> Result<Vec<(i64, serde_json::Value)>> {
+        let rows: Vec<(i64, String)> = sqlx::query_as(
+            "SELECT user_id, content::text FROM chat_account_data \
+             WHERE user_id = ANY($1) AND room_id = '' AND data_type = $2",
+        )
+        .bind(user_ids)
+        .bind(data_type)
+        .fetch_all(&self.db)
+        .await?;
+        rows.into_iter()
+            .map(|(user, text)| {
+                serde_json::from_str(&text)
+                    .map(|value| (user, value))
+                    .map_err(|error| Error::from(sqlx::Error::Decode(Box::new(error))))
+            })
+            .collect()
+    }
+}

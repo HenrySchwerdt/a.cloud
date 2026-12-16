@@ -18,6 +18,7 @@ pub struct Conn {
     pub extensions: BTreeMap<String, Value>,
     pub sent: HashSet<String>,
     pub positions: Positions,
+    pub replay: Option<(String, Value)>,
 }
 
 struct Entry {

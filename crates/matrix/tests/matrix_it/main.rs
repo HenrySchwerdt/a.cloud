@@ -3,6 +3,7 @@
 mod common;
 mod discovery;
 mod e2ee;
+mod push;
 mod relations;
 mod rooms;
 mod rooms_more;
