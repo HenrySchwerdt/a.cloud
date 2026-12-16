@@ -1,0 +1,58 @@
+mod address;
+mod append;
+mod changes;
+mod copy;
+mod deliver;
+mod domains;
+mod expunge;
+mod flags;
+mod lock;
+mod mailboxes;
+mod messages;
+mod notify;
+mod queue;
+mod queue_work;
+mod search;
+mod sequence;
+mod summary;
+mod threads;
+
+use sqlx::PgPool;
+
+use crate::files::Files;
+
+pub use address::{
+    MAX_ADDRESS_BYTES, MAX_DOMAIN_BYTES, MAX_LOCAL_BYTES, ParsedAddress, parse_address,
+};
+pub use append::{AppendOptions, Appended};
+pub use changes::{Changes, ExpungedUid};
+pub use copy::Transferred;
+pub use deliver::{
+    DeliveryOptions, DeliveryReport, MAX_MESSAGE_BYTES, MAX_RECIPIENTS, RecipientOutcome,
+};
+pub use domains::{AddressKind, Domain, MailAddress};
+pub use expunge::Expunged;
+pub use flags::{FlagOp, Flags, StoreOutcome, Updated};
+pub use mailboxes::{Mailbox, MailboxStatus, Role};
+pub use messages::MailboxMessage;
+pub use notify::{MailChange, MailListener};
+pub use queue::{
+    DSN_RETENTION_SECONDS, MAX_QUEUE_RECIPIENTS, NewQueued, QUEUE_LIFETIME_SECONDS, QueueItem,
+    QueueRecipient, RecipientState,
+};
+pub use search::{Order, Query};
+pub use sequence::{SeqRange, UidRange};
+
+pub const NOTIFY_CHANNEL: &str = "mail";
+
+#[derive(Clone)]
+pub struct Mail {
+    pub(crate) db: PgPool,
+    pub(crate) files: Files,
+}
+
+impl Mail {
+    pub(crate) const fn new(db: PgPool, files: Files) -> Self {
+        Self { db, files }
+    }
+}

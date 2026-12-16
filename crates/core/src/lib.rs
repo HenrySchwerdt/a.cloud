@@ -15,6 +15,7 @@ pub mod home;
 pub mod identity;
 pub mod jobs;
 pub mod locks;
+pub mod mail;
 mod passwords;
 mod pipeline;
 pub mod transfers;
@@ -54,6 +55,7 @@ use groups::Groups;
 use identity::Identity;
 use jobs::Jobs;
 use locks::Locks;
+use mail::Mail;
 use settings::Settings;
 use shares::Shares;
 use teams::Teams;
@@ -77,6 +79,7 @@ pub struct Cloud {
     pub identity: Identity,
     pub jobs: Jobs,
     pub locks: Locks,
+    pub mail: Mail,
     pub properties: Properties,
     pub settings: Settings,
     pub shares: Shares,
@@ -145,6 +148,7 @@ impl Cloud {
             identity,
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
+            mail: Mail::new(db.clone(), files.clone()),
             properties: Properties::new(db.clone()),
             settings,
             shares: Shares::new(db.clone(), files.clone()),
