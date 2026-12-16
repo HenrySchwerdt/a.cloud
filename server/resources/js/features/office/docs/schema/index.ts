@@ -8,7 +8,7 @@ function withKept<Spec extends NodeSpec | MarkSpec>(specs: Record<string, Spec>)
   return Object.fromEntries(Object.entries(specs).map(([name, spec]) => [name, { ...spec, attrs: { ...spec.attrs, kept: KEPT } }]))
 }
 
-export function createSchema(media: MediaUrl): Schema {
+export function createSchema(media: MediaUrl, extensions: Record<string, NodeSpec> = {}): Schema {
   const { text, ...others } = buildNodes(media)
-  return new Schema({ nodes: { ...withKept(others), text: text ?? { group: 'inline' } }, marks: withKept(MARKS) })
+  return new Schema({ nodes: { ...withKept({ ...others, ...extensions }), text: text ?? { group: 'inline' } }, marks: withKept(MARKS) })
 }

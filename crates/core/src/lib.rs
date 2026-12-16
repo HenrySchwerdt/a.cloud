@@ -29,6 +29,7 @@ pub mod throttle;
 pub mod tokens;
 pub mod uploads;
 pub mod users;
+pub mod wiki;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -58,6 +59,7 @@ use teams::Teams;
 use tokens::Tokens;
 use uploads::Uploads;
 use users::Users;
+use wiki::Wiki;
 
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -82,6 +84,7 @@ pub struct Cloud {
     pub transfers: transfers::Transfers,
     pub uploads: Uploads,
     pub users: Users,
+    pub wiki: Wiki,
     pub db: PgPool,
 }
 
@@ -124,6 +127,8 @@ impl Cloud {
         let settings = Settings::new(db.clone());
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
+        let wiki = Wiki::new(db.clone(), identity.notices.clone());
+
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
@@ -149,6 +154,7 @@ impl Cloud {
             uploads: Uploads::open(data.join("uploads"), blobs)?,
             files,
             users,
+            wiki,
             db,
         })
     }

@@ -22,5 +22,6 @@ pub mod retention;
 pub mod share_views;
 pub mod thumbnails;
 pub mod views;
+pub mod wiki_views;
 
 pub use account::Account;

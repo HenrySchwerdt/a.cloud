@@ -1,4 +1,4 @@
-const ACTIVE = /^(https?:|mailto:|tel:|#)/i
+const ACTIVE = /^(https?:|mailto:|tel:|#|\/(?!\/))/i
 
 export function isActiveHref(href: string): boolean {
   return ACTIVE.test(href.trim())

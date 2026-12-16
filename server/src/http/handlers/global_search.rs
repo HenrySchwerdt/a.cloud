@@ -1,14 +1,15 @@
 use std::time::Duration;
 
-use acloud_api::{Person, SearchAnswer};
+use acloud_api::{Person, SearchAnswer, WikiPageHit};
 use acloud_core::Cloud;
 use acloud_core::files::PlaceFilter;
 use acloud_core::secret::unix_now;
+use acloud_core::wiki::HitFilter;
 use laravel::prelude::*;
 
 use crate::http::Result;
 use crate::http::handlers::calendar_search::hits;
-use crate::support::{Account, places, views};
+use crate::support::{Account, places, views, wiki_views};
 
 const PART_TIMEOUT: Duration = Duration::from_millis(400);
 const DEFAULT_LIMIT: u32 = 5;
@@ -81,6 +82,19 @@ async fn events(
     hits(&found)
 }
 
+async fn pages(cloud: &Cloud, me: i64, query: &str, limit: usize) -> Result<Vec<WikiPageHit>> {
+    let found = cloud
+        .wiki
+        .search(
+            me,
+            query,
+            &HitFilter::default(),
+            i64::try_from(limit).unwrap_or(5),
+        )
+        .await?;
+    Ok(found.into_iter().map(wiki_views::hit).collect())
+}
+
 fn or_empty<T>(result: std::result::Result<Vec<T>, String>, late: &mut Vec<String>) -> Vec<T> {
     result.unwrap_or_else(|name| {
         late.push(name);
@@ -102,19 +116,22 @@ pub async fn index(
             files: Vec::new(),
             people: Vec::new(),
             events: Vec::new(),
+            pages: Vec::new(),
             late: Vec::new(),
         }));
     }
-    let (files, people, events) = tokio::join!(
+    let (files, people, events, pages) = tokio::join!(
         within("files", files(&cloud, me, &query, limit)),
         within("people", people(&cloud, me, &query, limit)),
         within("events", events(&cloud, me, &query, limit)),
+        within("pages", pages(&cloud, me, &query, limit)),
     );
     let mut late = Vec::new();
     let answer = SearchAnswer {
         files: or_empty(files, &mut late),
         people: or_empty(people, &mut late),
         events: or_empty(events, &mut late),
+        pages: or_empty(pages, &mut late),
         late: Vec::new(),
     };
 

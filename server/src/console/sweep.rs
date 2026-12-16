@@ -6,6 +6,7 @@ use laravel::prelude::Inject;
 use crate::services::Office;
 
 const AGENT_CALL_DAYS: i64 = 90;
+const WIKI_TRASH_DAYS: i64 = 30;
 const SECONDS_PER_DAY: i64 = 86_400;
 
 pub async fn sweep(cloud: Inject<Cloud>, office: Inject<Office>) -> laravel::Result<()> {
@@ -33,6 +34,8 @@ async fn prune_records(cloud: &Cloud) -> acloud_core::Result<()> {
     let purged = cloud.identity.audit.purge_expired().await?;
     let idle = cloud.identity.sessions.prune_idle().await?;
     tracing::info!(purged, idle, "identity records pruned");
+    let trash = cloud.wiki.purge_expired_trash(WIKI_TRASH_DAYS).await?;
+    tracing::info!(trash, "wiki trash purged");
     prune_agent_calls(cloud).await?;
     Ok(())
 }

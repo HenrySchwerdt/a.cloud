@@ -22,6 +22,7 @@ const candidates = [
   'find_in_page', 'folder_off', 'lock_reset', 'badge', 'help', 'storage', 'sync', 'folder_open',
   'cloud_done', 'cloud_off', 'wifi_off', 'drag_indicator', 'fullscreen', 'skip_next', 'skip_previous', 'home', 'settings', 'filter_list', 'expand_more', 'folder_special', 'view_sidebar', 'splitscreen', 'drive_folder_upload', 'check',
   'calendar_month', 'notifications', 'remove',
+  'title', 'format_list_bulleted', 'format_list_numbered', 'checklist', 'edit_note', 'toc', 'account_tree', 'label', 'alternate_email', 'print', 'comment', 'add_reaction',
 ]
 const filledCandidates = ['star', 'folder', 'check_circle', 'cloud', 'delete', 'hard_drive', 'group', 'schedule', 'person', 'dashboard', 'groups', 'error', 'folder_shared', 'shield', 'storage', 'home', 'info', 'description', 'image', 'slideshow', 'table_chart', 'picture_as_pdf', 'movie', 'audio_file', 'folder_zip', 'article', 'draft', 'code', 'tune', 'lock', 'person_add', 'share', 'settings', 'help', 'edit', 'upload_file', 'create_new_folder', 'visibility']
 
