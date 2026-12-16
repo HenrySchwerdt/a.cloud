@@ -39,6 +39,7 @@ fn every_image_in_the_deployment_files_is_pinned_by_digest() {
                 .find(|part| !part.starts_with("--"))
                 .unwrap_or_default();
             let is_internal = image.starts_with("${ACLOUD_IMAGE")
+                || image.starts_with("${ACLOUD_DB_IMAGE")
                 || ["chef", "builder", "planner", "web", "layout"].contains(&image);
             assert!(
                 is_internal || image.contains("@sha256:"),
