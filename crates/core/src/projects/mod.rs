@@ -1,9 +1,11 @@
 mod access;
 mod activity;
+mod automation;
 mod board;
 mod catalogue;
 mod comments;
 mod configure;
+mod dashboards;
 mod defaults;
 mod filters;
 mod issue_read;
@@ -28,8 +30,10 @@ use sqlx::PgPool;
 use crate::files::Files;
 
 pub use access::parse_key;
+pub use automation::{NewRule, Rule};
 pub use board::{Backlog, Board};
 pub use configure::{ColumnInput, ConfigChange};
+pub use dashboards::{Bucket, Gadget, GadgetData};
 pub use filters::{Filter, FilterShare};
 pub use issue_write::MoveTo;
 pub use model::{IssuePatch, IssueRow, NewIssue, Role};

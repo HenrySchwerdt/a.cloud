@@ -5,6 +5,7 @@ import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { mayAdminister } from '../model/meta'
 import { useScope } from '../state/context'
+import { SettingsAutomation } from './SettingsAutomation'
 import { SettingsColumns } from './SettingsColumns'
 import { SettingsLists } from './SettingsLists'
 import { SettingsMembers } from './SettingsMembers'
@@ -33,6 +34,7 @@ export function Settings() {
           <SettingsMembers />
           <SettingsWorkflow />
           <SettingsColumns />
+          <SettingsAutomation />
           <SettingsLists />
         </>
       ) : null}

@@ -13,6 +13,21 @@ pub const EXTRACTOR_ALLOWLIST: &[(&str, &str, &str)] = &[
         "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",
     ),
     (
+        "server/src/http/handlers/project_transfer.rs",
+        "Bytes",
+        "The import body carries the text of a CSV file, where leading and trailing spaces and empty cells are content, and Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43). IssueImportRequest also lives in crates/api, which must not depend on the framework, so it cannot derive FromInput. CSRF, session and rate-limit middleware still run, and acloud-core caps the size at 1 MiB and 1000 rows and validates every row.",
+    ),
+    (
+        "server/src/http/handlers/project_rules.rs",
+        "Bytes",
+        "NewProjectRuleRequest lives in crates/api, which must not depend on the framework, so it cannot derive FromInput for Valid<T>; the comment text of a rule keeps its spaces and the optional status must stay absent rather than null (laravel-rust-http-0.3.0/src/http/middleware/input.rs:147-156). CSRF, session and rate-limit middleware still run, and acloud-core validates every field and the tests assert the 422 codes.",
+    ),
+    (
+        "server/src/http/handlers/project_dashboard.rs",
+        "Bytes",
+        "NewGadgetRequest lives in crates/api, which must not depend on the framework, so it cannot derive FromInput for Valid<T>, and an absent group-by must stay absent rather than null (laravel-rust-http-0.3.0/src/http/middleware/input.rs:147-156). CSRF, session and rate-limit middleware still run, and acloud-core validates the title, kind, group and query and the tests assert the 422 codes.",
+    ),
+    (
         "server/src/http/handlers/project_work.rs",
         "Bytes",
         "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",

@@ -112,6 +112,44 @@ impl Projects {
             .ok_or_else(|| Error::invalid("file", "a Summary column is required"))?;
         let [kind, priority_at, labels, points, due] =
             ["type", "priority", "labels", "points", "due"].map(|name| column(&headers, name));
+        let (types, fallback) = self.import_types(project).await?;
+        let mut done = Imported {
+            created: 0,
+            failed: Vec::new(),
+        };
+        let columns = Columns {
+            summary,
+            kind,
+            priority: priority_at,
+            labels,
+            points,
+            due,
+        };
+        for (index, record) in reader.records().enumerate() {
+            let row = index + 2;
+            if index >= MAX_IMPORT_ROWS {
+                done.failed.push(RowFailure {
+                    row,
+                    message: format!("only {MAX_IMPORT_ROWS} rows are imported at once"),
+                });
+                break;
+            }
+            let outcome = match record {
+                Ok(record) => {
+                    self.import_row(user, project, &columns, &types, fallback, &record)
+                        .await
+                }
+                Err(_) => Err("the row is not valid CSV".to_owned()),
+            };
+            match outcome {
+                Ok(()) => done.created += 1,
+                Err(message) => done.failed.push(RowFailure { row, message }),
+            }
+        }
+        Ok(done)
+    }
+
+    async fn import_types(&self, project: i64) -> Result<(HashMap<String, i64>, i64)> {
         let types: HashMap<String, i64> = sqlx::query_as::<_, (i64, String)>(
             "SELECT id, lower(name) FROM issue_types WHERE project_id = $1 AND level > 0",
         )
@@ -126,67 +164,56 @@ impl Projects {
             .or_else(|| types.values().min())
             .copied()
             .ok_or_else(|| Error::invalid("file", "the project has no issue types"))?;
-        let mut done = Imported {
-            created: 0,
-            failed: Vec::new(),
-        };
-        for (index, record) in reader.records().enumerate() {
-            let row = index + 2;
-            if index >= MAX_IMPORT_ROWS {
-                done.failed.push(RowFailure {
-                    row,
-                    message: format!("only {MAX_IMPORT_ROWS} rows are imported at once"),
-                });
-                break;
-            }
-            let Ok(record) = record else {
-                done.failed.push(RowFailure {
-                    row,
-                    message: "the row is not valid CSV".to_owned(),
-                });
-                continue;
-            };
-            let cell = |at: Option<usize>| at.and_then(|i| record.get(i)).unwrap_or("").trim();
-            let type_id = match cell(kind) {
-                "" => fallback,
-                name => match types.get(&name.to_lowercase()) {
-                    Some(id) => *id,
-                    None => {
-                        done.failed.push(RowFailure {
-                            row,
-                            message: format!("unknown type {name}"),
-                        });
-                        continue;
-                    }
-                },
-            };
-            let input = NewIssue {
-                type_id,
-                summary: cell(Some(summary)).to_owned(),
-                description: None,
-                priority: priority(cell(priority_at)),
-                assignee_id: None,
-                parent_id: None,
-                sprint_id: None,
-                status_id: None,
-                labels: cell(labels)
-                    .split([' ', ','])
-                    .filter(|label| !label.is_empty())
-                    .map(str::to_owned)
-                    .collect(),
-                due_date: Some(cell(due).to_owned()).filter(|d| !d.is_empty()),
-                points: cell(points).replace(',', ".").parse().ok(),
-                component_ids: Vec::new(),
-                version_ids: Vec::new(),
-            };
-            match self.create_issue(user, project, &input).await {
-                Ok(_) => done.created += 1,
-                Err(error) => done.failed.push(RowFailure {
-                    row,
-                    message: error.to_string(),
-                }),
-            }
-        }
-        Ok(done)
+        Ok((types, fallback))
     }
+
+    async fn import_row(
+        &self,
+        user: i64,
+        project: i64,
+        columns: &Columns,
+        types: &HashMap<String, i64>,
+        fallback: i64,
+        record: &csv::StringRecord,
+    ) -> std::result::Result<(), String> {
+        let cell = |at: Option<usize>| at.and_then(|i| record.get(i)).unwrap_or("").trim();
+        let type_id = match cell(columns.kind) {
+            "" => fallback,
+            name => *types
+                .get(&name.to_lowercase())
+                .ok_or_else(|| format!("unknown type {name}"))?,
+        };
+        let input = NewIssue {
+            type_id,
+            summary: cell(Some(columns.summary)).to_owned(),
+            description: None,
+            priority: priority(cell(columns.priority)),
+            assignee_id: None,
+            parent_id: None,
+            sprint_id: None,
+            status_id: None,
+            labels: cell(columns.labels)
+                .split([' ', ','])
+                .filter(|label| !label.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            due_date: Some(cell(columns.due).to_owned()).filter(|d| !d.is_empty()),
+            points: cell(columns.points).replace(',', ".").parse().ok(),
+            component_ids: Vec::new(),
+            version_ids: Vec::new(),
+        };
+        self.create_issue(user, project, &input)
+            .await
+            .map(drop)
+            .map_err(|error| error.to_string())
+    }
+}
+
+struct Columns {
+    summary: usize,
+    kind: Option<usize>,
+    priority: Option<usize>,
+    labels: Option<usize>,
+    points: Option<usize>,
+    due: Option<usize>,
 }

@@ -56,6 +56,8 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `NavSection` (new) | `title`, `action`, `children` |
 | | `TabLinks` (new) | `tabs` (each an `id`, `label` and `href`), `active`, `label` |
 | | `Properties` and `Property` (new) | `Property` takes `label` and `children` |
+| | `Section` (new) | `title`, `hint`, `actions`, `children`, `className` |
+| | `RowList` and `RowItem` (new) | `RowList` takes `label`; `RowItem` takes `href`, `onClick`, `unread`, `selected`, `className` |
 | Identity | `Avatar` | `name`, `size`, `label` |
 | | `AvatarButton` | `name`, `id`, `size`, `label` |
 | | `Icon` | `icon` (a Lucide icon), `size`, `filled`, `className` |

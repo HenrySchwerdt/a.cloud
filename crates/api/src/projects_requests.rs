@@ -172,6 +172,12 @@ pub fn export_projects_types(config: &Config) -> Result<(), ExportError> {
     MentionPerson::export_all(config)?;
     MemberGroup::export_all(config)?;
     IssueImportRequest::export_all(config)?;
+    ProjectRuleView::export_all(config)?;
+    GadgetView::export_all(config)?;
+    GadgetBucket::export_all(config)?;
+    GadgetDataView::export_all(config)?;
+    NewGadgetRequest::export_all(config)?;
+    NewProjectRuleRequest::export_all(config)?;
     IssueImportFailure::export_all(config)?;
     IssueImportResult::export_all(config)?;
     MemberCandidates::export_all(config)?;

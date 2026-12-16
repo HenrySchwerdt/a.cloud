@@ -14,7 +14,7 @@ type Props = { children: ReactNode; href?: string; onClick?: () => void; unread?
 const ROW = 'flex min-h-row w-full items-center gap-3 px-3 text-left text-sm'
 
 export function RowItem({ children, href, onClick, unread, selected, className }: Props) {
-  const classes = cn(ROW, (href || onClick) && 'cursor-pointer outline-none hover:bg-sidebar focus-visible:bg-sidebar', unread && 'font-medium', selected && 'bg-selected', className)
+  const classes = cn(ROW, (href || onClick) && 'cursor-pointer no-underline outline-none hover:bg-sidebar focus-visible:bg-sidebar', unread && 'font-medium', selected && 'bg-selected', className)
   return (
     <li data-slot="row-item">
       {href ? (

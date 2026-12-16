@@ -153,3 +153,163 @@ async fn issues_import_from_csv_and_export_without_formula_injection(app: Applic
     assert!(text.contains("'=HYPERLINK"));
     assert!(!text.contains(",=HYPERLINK"));
 }
+
+#[laravel::test(app = support::app)]
+async fn rules_act_on_created_and_moved_issues_and_only_administrators_manage_them(
+    app: Application,
+) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    project_with_issue(&app, &alice, "AUTO", "First issue").await;
+    app.put("/projects/AUTO/members")
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"userId": bob.user.id, "role": "member"}))
+        .await
+        .assert_ok();
+    let config = app
+        .get("/projects/AUTO/config")
+        .acting_as(&alice)
+        .await
+        .json();
+    let done = config["statuses"]
+        .as_array()
+        .and_then(|all| all.iter().find(|s| s["category"] == "done"))
+        .and_then(|s| s["id"].as_i64())
+        .expect("done status");
+
+    add_rules(&app, &alice, done).await;
+    app.post("/projects/AUTO/rules")
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"name": "Bad", "event": "created", "action": "priority", "argument": "9"}))
+        .await
+        .assert_unprocessable();
+    app.get("/projects/AUTO/rules")
+        .acting_as(&bob)
+        .await
+        .assert_forbidden();
+
+    let created = issue_in(&app, &bob, "AUTO", "Fix the roof").await;
+    let id = created["id"].as_i64().expect("id");
+    let detail = app
+        .get(format!(
+            "/projects/AUTO/issues/{}",
+            created["key"].as_str().expect("key")
+        ))
+        .acting_as(&bob)
+        .await;
+    detail
+        .assert_inertia()
+        .equals("issue.issue.labels.0", "triage")
+        .equals("issue.issue.priority", 5);
+
+    app.post(format!("/projects/issue/{id}/move"))
+        .acting_as(&bob)
+        .from("/projects")
+        .json(json!({"statusId": done}))
+        .await
+        .assert_ok();
+    app.get(format!(
+        "/projects/AUTO/issues/{}",
+        created["key"].as_str().expect("key")
+    ))
+    .acting_as(&bob)
+    .await
+    .assert_inertia()
+    .equals("issue.comments.0.bodyText", "Shipped, thank you");
+}
+
+async fn add_rules(app: &Application, who: &app::support::Account, done: i64) {
+    for rule in [
+        json!({"name": "Triage", "event": "created", "action": "label", "argument": "triage"}),
+        json!({"name": "Urgent", "event": "created", "action": "priority", "argument": "5"}),
+        json!({"name": "Thanks", "event": "moved", "toStatusId": done, "action": "comment", "argument": "Shipped, thank you"}),
+    ] {
+        app.post("/projects/AUTO/rules")
+            .acting_as(who)
+            .from("/projects")
+            .json(rule)
+            .await
+            .assert_created();
+    }
+}
+
+async fn issue_in(
+    app: &Application,
+    who: &app::support::Account,
+    key: &str,
+    summary: &str,
+) -> Value {
+    let config = app
+        .get(format!("/projects/{key}/config"))
+        .acting_as(who)
+        .await
+        .json();
+    let task = config["types"]
+        .as_array()
+        .and_then(|all| all.iter().find(|t| t["name"] == "Task"))
+        .and_then(|t| t["id"].as_i64())
+        .expect("task");
+    let created = app
+        .post(format!("/projects/{key}/issues"))
+        .acting_as(who)
+        .from("/projects")
+        .json(json!({"typeId": task, "summary": summary, "labels": [], "componentIds": [], "versionIds": []}))
+        .await;
+    created.assert_created();
+    created.json()
+}
+
+#[laravel::test(app = support::app)]
+async fn a_dashboard_shows_gadgets_over_the_issues_the_user_can_see(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    project_with_issue(&app, &alice, "DASH", "Count me").await;
+    issue_in(&app, &alice, "DASH", "Count me too").await;
+
+    let mut first = 0;
+    for gadget in [
+        json!({"title": "All issues", "kind": "list", "query": ""}),
+        json!({"title": "By status", "kind": "count", "query": "project = DASH", "groupBy": "status"}),
+    ] {
+        let made = app
+            .post("/projects/dashboard/gadgets")
+            .acting_as(&alice)
+            .from("/projects")
+            .json(gadget)
+            .await;
+        made.assert_created();
+        first = if first == 0 {
+            made.json()["id"].as_i64().expect("id")
+        } else {
+            first
+        };
+    }
+    app.post("/projects/dashboard/gadgets")
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"title": "Broken", "kind": "list", "query": "status ="}))
+        .await
+        .assert_unprocessable();
+
+    let page = app.get("/projects/dashboard").acting_as(&alice).await;
+    page.assert_inertia()
+        .component("projects/Dashboard")
+        .equals("gadgets.0.total", 2)
+        .equals("gadgets.0.issues.0.key", "DASH-2")
+        .equals("gadgets.1.buckets.0.count", 2);
+    let theirs = app.get("/projects/dashboard").acting_as(&bob).await;
+    theirs.assert_inertia().missing("gadgets.0");
+    let id = first;
+    app.delete(format!("/projects/dashboard/gadgets/{id}"))
+        .acting_as(&bob)
+        .from("/projects")
+        .await
+        .assert_not_found();
+    app.delete(format!("/projects/dashboard/gadgets/{id}"))
+        .acting_as(&alice)
+        .from("/projects")
+        .await
+        .assert_no_content();
+}

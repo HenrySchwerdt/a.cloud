@@ -230,6 +230,12 @@ export type Frequency = "yearly" | "monthly" | "weekly" | "daily" | "hourly" | "
 
 export type Frozen = { rows: number, cols: number, };
 
+export type GadgetBucket = { label: string, count: number, };
+
+export type GadgetDataView = { gadget: GadgetView, total: number, issues: Array<IssueRowView>, buckets: Array<GadgetBucket>, error: string | null, };
+
+export type GadgetView = { id: number, title: string, kind: string, query: string, groupBy: string | null, };
+
 export type Geometry = { x: number, y: number, cx: number, cy: number, rotation?: number, flipH?: boolean, flipV?: boolean, };
 
 export type GroupView = { id: number, name: string, memberCount: number, };
@@ -354,6 +360,10 @@ export type NDay = { day: Weekday, nthOfPeriod?: number, };
 
 export type NewCollectionGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, };
 
+export type NewGadgetRequest = { title: string, kind: string, query: string, groupBy?: string, };
+
+export type NewProjectRuleRequest = { name: string, event: string, toStatusId?: number, action: string, argument: string, };
+
 export type NewShareGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, } | { "kind": "link" };
 
 export type NoticeView = { id: number, kind: string, details: { [key in string]: string }, message: string, createdAt: number, isRead: boolean, };
@@ -427,6 +437,8 @@ export type ProjectMemberRequest = { userId?: number, groupId?: number, role: st
 export type ProjectMemberView = { id: number, userId: number | null, groupId: number | null, name: string, role: string, };
 
 export type ProjectReportView = { sprint: SprintView | null, burndown: Array<BurndownPoint>, flow: Array<FlowPoint>, velocity: Array<VelocityBar>, throughput: Array<CreatedResolvedPoint>, };
+
+export type ProjectRuleView = { id: number, name: string, event: string, toStatusId: number | null, action: string, argument: string, };
 
 export type ProjectStarRequest = { starred: boolean, };
 

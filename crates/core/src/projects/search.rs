@@ -32,7 +32,7 @@ pub struct Search<'a> {
     pub limit: usize,
 }
 
-fn scoped<'a>(
+pub(super) fn scoped<'a>(
     builder: &mut QueryBuilder<'a, Postgres>,
     user: i64,
     parsed: &query::Query,
