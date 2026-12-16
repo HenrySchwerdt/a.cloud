@@ -275,7 +275,7 @@ async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     .fetch_all(&s.db)
     .await
     .unwrap();
-    assert_eq!(tables.len(), 24);
+    assert_eq!(tables.len(), 25);
     for table in &tables {
         assert!(manifest.tables.iter().any(|entry| &entry.name == table), "{table} missing from the backup");
     }
@@ -313,4 +313,32 @@ async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     tx.commit().await.unwrap();
     assert!(appended.stream_pos > said.stream_pos);
     assert!(appended.depth > said.depth);
+}
+
+#[sqlx::test]
+async fn login_tokens_are_single_use_and_expire(db: PgPool) {
+    let s = setup(db).await;
+    let alice = user(&s, "alice").await;
+    let token = s.cloud.chat.issue_login_token(alice, 60).await.unwrap();
+    assert_eq!(s.cloud.chat.redeem_login_token(&token).await.unwrap(), alice);
+    assert!(matches!(
+        s.cloud.chat.redeem_login_token(&token).await,
+        Err(Error::Unauthorized)
+    ));
+    let late = s.cloud.chat.issue_login_token(alice, 1).await.unwrap();
+    sqlx::query("UPDATE chat_login_tokens SET expires_at = 0")
+        .execute(&s.db)
+        .await
+        .unwrap();
+    assert!(s.cloud.chat.redeem_login_token(&late).await.is_err());
+}
+
+#[sqlx::test]
+async fn usernames_resolve_in_both_directions(db: PgPool) {
+    let s = setup(db).await;
+    let alice = user(&s, "alice").await;
+    let names = s.cloud.chat.usernames(&[alice]).await.unwrap();
+    assert_eq!(names, vec![(alice, "alice".to_owned())]);
+    let ids = s.cloud.chat.user_ids_of(&["alice".to_owned()]).await.unwrap();
+    assert_eq!(ids, vec![(alice, "alice".to_owned())]);
 }

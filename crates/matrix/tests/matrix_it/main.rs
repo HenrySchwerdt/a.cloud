@@ -2,3 +2,4 @@
 
 mod common;
 mod discovery;
+mod sign_in;

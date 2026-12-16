@@ -1,11 +1,15 @@
+mod audit;
 mod config;
+mod devices;
 mod discovery;
 mod error;
 mod extract;
 mod ids;
 mod limits;
+mod login;
 mod routes;
 mod state;
+mod uia;
 
 pub use config::MatrixConfig;
 pub use error::{ApiError, ApiResult};

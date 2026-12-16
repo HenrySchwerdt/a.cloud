@@ -4,16 +4,27 @@ use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 
 use crate::config::MatrixConfig;
-use crate::discovery;
+use crate::{devices, discovery, login};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
 
 fn client() -> Router<Matrix> {
-    Router::new().route("/capabilities", get(discovery::capabilities))
+    Router::new()
+        .route("/capabilities", get(discovery::capabilities))
+        .route("/login", get(login::flows).post(login::login))
+        .route("/logout", post(login::logout))
+        .route("/logout/all", post(login::logout_all))
+        .route("/account/whoami", get(login::whoami))
+        .route("/devices", get(devices::list))
+        .route("/delete_devices", post(devices::remove_many))
+        .route(
+            "/devices/{device_id}",
+            get(devices::show).put(devices::rename).delete(devices::remove),
+        )
 }
 
 pub fn router(cloud: Cloud, config: MatrixConfig) -> Router {

@@ -1,4 +1,5 @@
 use acloud_core::Cloud;
+use acloud_core::users::NewUser;
 use acloud_matrix::{ClientAddress, MatrixConfig};
 use axum::Router;
 use axum::body::Body;
@@ -8,6 +9,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tempfile::TempDir;
 use tower::ServiceExt;
+
+pub const PASSWORD: &str = "correct horse battery";
 
 pub struct Harness {
     pub app: Router,
@@ -43,6 +46,34 @@ impl Harness {
             db,
             _dir: dir,
         }
+    }
+
+    pub async fn member(&self, name: &str) -> i64 {
+        self.cloud
+            .users
+            .create(NewUser {
+                username: name.to_owned(),
+                display_name: name.to_owned(),
+                email: None,
+                password: PASSWORD.to_owned(),
+                is_admin: false,
+                quota_bytes: None,
+            })
+            .await
+            .unwrap()
+            .id
+    }
+
+    pub async fn login(&self, name: &str) -> String {
+        let reply = self
+            .call("POST", "/_matrix/client/v3/login", None, Some(serde_json::json!({
+                "type": "m.login.password",
+                "identifier": { "type": "m.id.user", "user": name },
+                "password": PASSWORD,
+            })))
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        reply.body["access_token"].as_str().unwrap().to_owned()
     }
 
     pub async fn call(

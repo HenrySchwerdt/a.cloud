@@ -89,3 +89,14 @@ All against real PostgreSQL and two server processes where marked (2P).
 ## 8. Calls
 
 Element X uses MatrixRTC with LiveKit; Element Call needs a LiveKit SFU and a small JWT service [A]. `str0m` 0.26.0 (MIT or Apache-2.0, sans-IO WebRTC) [V] gives ICE, DTLS, SRTP and RTCP, but not an SFU, signalling, TURN, simulcast layer choice or bandwidth estimation policy [A]. A built-in SFU for up to 20 people is possible in principle (one upstream and up to 19 forwarded streams per person; audio and a few videos), but it would speak our own protocol, so Element X could not join; speaking LiveKit's signalling to stay compatible is a large separate project. Honest estimate: 3 to 5 months for a robust audio-first SFU in our web only, plus TURN for people behind strict firewalls, plus ongoing work on jitter and congestion [A]. Recommendation: no built-in SFU; ship calls as an optional LiveKit container behind a.cloud-issued tokens (a second process, off by default). Revisit when users ask for a one-binary install.
+
+## 9. Status of step 1 (crates/matrix)
+
+Spike result, 2026-12-16 (read from branch heads, no commit SHAs: element-x-android `develop`, matrix-rust-sdk `main`; element-x-ios not read):
+
+- **Element X still accepts password login without OAuth.** `features/login/impl/.../LoginModePresenter.kt` tries OAuth first, then `supportsPasswordLogin -> LoginMode.PasswordLogin`. `RustHomeServerLoginCompatibilityChecker.kt` accepts a server if it supports OAuth or password. matrix-rust-sdk `bindings/matrix-sdk-ffi/src/client.rs` (`homeserver_login_details`) sets `supports_password_login` from `GET /login` flows containing `m.login.password`; a missing `/auth_metadata` only logs and sets OAuth to false. So the OAuth provider is not needed for the first version; it stays the next step for accounts with a second factor.
+- **Sliding sync must be advertised**: the SDK's `DiscoverUnstable` needs `org.matrix.simplified_msc3575: true` in `/versions` `unstable_features`, endpoint `/_matrix/client/unstable/org.matrix.simplified_msc3575/sync`. The old `org.matrix.msc3575.proxy` well-known is no longer used.
+- Not verified: whether sign-in fails or only sync fails without the flag; which `/keys/*` endpoints Element X calls after login (it enables backups and cross-signing automatically); iOS.
+- Accounts with a second factor cannot use the password on `/login` (refused with the reason). They sign in on the web and exchange a one-time login token (`m.login.token`, `Chat::issue_login_token`, ten minutes at most, single use).
+
+Done and tested: discovery (`versions`, `.well-known/matrix/client` with the LiveKit focus from `LIVEKIT_URL`, `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
