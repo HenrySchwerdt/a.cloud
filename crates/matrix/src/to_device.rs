@@ -23,7 +23,9 @@ pub async fn send(
     Path((kind, _txn)): Path<(String, String)>,
     JsonBody(body): JsonBody<Messages>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::ToDevice, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::ToDevice, &session.user_id.to_string())?;
     let server = matrix.server_name().await?;
     let chat = &matrix.cloud.chat;
     let mut deliveries = Vec::new();
@@ -48,6 +50,7 @@ pub async fn send(
     if deliveries.len() > 500 {
         return Err(ApiError::too_large("Too many recipients in one request"));
     }
-    chat.send_to_device(&session.mxid, &kind, &deliveries).await?;
+    chat.send_to_device(&session.mxid, &kind, &deliveries)
+        .await?;
     Ok(Json(json!({})))
 }

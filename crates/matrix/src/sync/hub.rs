@@ -31,7 +31,11 @@ impl Waiter {
 
 impl Drop for Waiter {
     fn drop(&mut self) {
-        let mut parked = self.hub.parked.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut parked = self
+            .hub
+            .parked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some(list) = parked.get_mut(&self.user_id) {
             list.retain(|(id, _)| *id != self.id);
             if list.is_empty() {

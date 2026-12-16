@@ -24,10 +24,15 @@ impl Matrix {
                 sender: mxid.clone(),
                 content: json!({ "membership": "leave", "reason": "The account ended" }),
             });
-            out.member = Some(MemberChange { user_id, membership: Membership::Leave });
+            out.member = Some(MemberChange {
+                user_id,
+                membership: Membership::Leave,
+            });
             match self.send_one(&room_id, out).await {
                 Ok(_) => done += 1,
-                Err(error) => tracing::warn!(room = %room_id, user = %mxid, error = ?error, "could not post the leave event of an ended account"),
+                Err(error) => {
+                    tracing::warn!(room = %room_id, user = %mxid, error = ?error, "could not post the leave event of an ended account")
+                }
             }
         }
         Ok(done)

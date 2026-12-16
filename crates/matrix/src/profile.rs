@@ -55,7 +55,9 @@ pub async fn set_displayname(
     JsonBody(body): JsonBody<DisplayName>,
 ) -> ApiResult {
     if user_id != session.mxid {
-        return Err(ApiError::forbidden("You cannot change another user's profile"));
+        return Err(ApiError::forbidden(
+            "You cannot change another user's profile",
+        ));
     }
     let name = body
         .displayname
@@ -95,7 +97,9 @@ pub async fn set_presence(
     JsonBody(_body): JsonBody<serde_json::Value>,
 ) -> ApiResult {
     if user_id != session.mxid {
-        return Err(ApiError::forbidden("You cannot set the presence of another user"));
+        return Err(ApiError::forbidden(
+            "You cannot set the presence of another user",
+        ));
     }
     Ok(Json(json!({})))
 }

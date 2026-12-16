@@ -62,7 +62,11 @@ impl ApiError {
     }
 
     pub fn unrecognized() -> Self {
-        Self::new(StatusCode::NOT_FOUND, "M_UNRECOGNIZED", "Unrecognized request")
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "M_UNRECOGNIZED",
+            "Unrecognized request",
+        )
     }
 
     pub fn missing_token() -> Self {
@@ -116,13 +120,16 @@ impl From<acloud_core::Error> for ApiError {
             Error::Forbidden => Self::forbidden("You are not allowed to do that"),
             Error::Unauthorized => Self::forbidden("Invalid username or password"),
             Error::Throttled => Self::limited(2000),
-            Error::Invalid { field: "event", reason } => Self::too_large(reason),
-            Error::Invalid { field, reason } => {
-                Self::invalid_param(format!("{field}: {reason}"))
-            }
-            Error::AlreadyExists(name) => {
-                Self::new(StatusCode::BAD_REQUEST, "M_EXCLUSIVE", format!("{name} already exists"))
-            }
+            Error::Invalid {
+                field: "event",
+                reason,
+            } => Self::too_large(reason),
+            Error::Invalid { field, reason } => Self::invalid_param(format!("{field}: {reason}")),
+            Error::AlreadyExists(name) => Self::new(
+                StatusCode::BAD_REQUEST,
+                "M_EXCLUSIVE",
+                format!("{name} already exists"),
+            ),
             Error::Changed | Error::Locked => Self::new(
                 StatusCode::CONFLICT,
                 "M_UNKNOWN",

@@ -18,8 +18,14 @@ pub enum Notice {
 impl Notice {
     pub fn payload(&self) -> String {
         match self {
-            Self::Event { room_id, stream_pos } => format!("{room_id}:{stream_pos}"),
-            Self::Receipt { room_id, stream_pos } => format!("receipt:{room_id}:{stream_pos}"),
+            Self::Event {
+                room_id,
+                stream_pos,
+            } => format!("{room_id}:{stream_pos}"),
+            Self::Receipt {
+                room_id,
+                stream_pos,
+            } => format!("receipt:{room_id}:{stream_pos}"),
             Self::ToDevice { user_id } => format!("to_device:{user_id}"),
             Self::DeviceList { user_id } => format!("device_list:{user_id}"),
             Self::AccountData { user_id } => format!("account:{user_id}"),
@@ -35,13 +41,19 @@ impl Notice {
             });
         }
         if let Some(rest) = payload.strip_prefix("to_device:") {
-            return Some(Self::ToDevice { user_id: rest.parse().ok()? });
+            return Some(Self::ToDevice {
+                user_id: rest.parse().ok()?,
+            });
         }
         if let Some(rest) = payload.strip_prefix("device_list:") {
-            return Some(Self::DeviceList { user_id: rest.parse().ok()? });
+            return Some(Self::DeviceList {
+                user_id: rest.parse().ok()?,
+            });
         }
         if let Some(rest) = payload.strip_prefix("account:") {
-            return Some(Self::AccountData { user_id: rest.parse().ok()? });
+            return Some(Self::AccountData {
+                user_id: rest.parse().ok()?,
+            });
         }
         let (room_id, position) = payload.rsplit_once(':')?;
         room_id.starts_with('!').then_some(())?;

@@ -56,7 +56,9 @@ fn check_device_keys(session: &Session, keys: &Value) -> ApiResult<()> {
     let user = keys.get("user_id").and_then(Value::as_str);
     let device = keys.get("device_id").and_then(Value::as_str);
     if user != Some(session.mxid.as_str()) || device != Some(session.device_id.as_str()) {
-        return Err(ApiError::bad_json("Device keys must name your own user and device"));
+        return Err(ApiError::bad_json(
+            "Device keys must name your own user and device",
+        ));
     }
     Ok(())
 }
@@ -66,32 +68,58 @@ pub async fn upload(
     session: Session,
     JsonBody(body): JsonBody<Upload>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::KeyUpload, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::KeyUpload, &session.user_id.to_string())?;
     let chat = &matrix.cloud.chat;
     if let Some(keys) = &body.device_keys {
         check_device_keys(&session, keys)?;
-        chat.upload_device_keys(session.user_id, &session.device_id, keys).await?;
+        chat.upload_device_keys(session.user_id, &session.device_id, keys)
+            .await?;
     }
     if let Some(fallback) = &body.fallback_keys {
-        let keys: Vec<OneTimeKey> = fallback.iter().map(|(name, key)| split_key(name, key)).collect::<ApiResult<_>>()?;
-        chat.set_fallback_keys(session.user_id, &session.device_id, &keys).await?;
+        let keys: Vec<OneTimeKey> = fallback
+            .iter()
+            .map(|(name, key)| split_key(name, key))
+            .collect::<ApiResult<_>>()?;
+        chat.set_fallback_keys(session.user_id, &session.device_id, &keys)
+            .await?;
     }
     if let Some(one_time) = &body.one_time_keys {
-        let keys: Vec<OneTimeKey> = one_time.iter().map(|(name, key)| split_key(name, key)).collect::<ApiResult<_>>()?;
-        chat.upload_one_time_keys(session.user_id, &session.device_id, &keys).await?;
+        let keys: Vec<OneTimeKey> = one_time
+            .iter()
+            .map(|(name, key)| split_key(name, key))
+            .collect::<ApiResult<_>>()?;
+        chat.upload_one_time_keys(session.user_id, &session.device_id, &keys)
+            .await?;
     }
-    let counts = chat.one_time_key_counts(session.user_id, &session.device_id).await?;
+    let counts = chat
+        .one_time_key_counts(session.user_id, &session.device_id)
+        .await?;
     matrix
-        .audit_session(&session, "chat.keys.upload", "chat_device", &session.device_id, &[])
+        .audit_session(
+            &session,
+            "chat.keys.upload",
+            "chat_device",
+            &session.device_id,
+            &[],
+        )
         .await;
     Ok(Json(json!({ "one_time_key_counts": counts })))
 }
 
-fn with_signatures(mut keys: Value, key_id: &str, rows: &[acloud_core::chat::KeySignature], names: &std::collections::HashMap<i64, String>) -> Value {
+fn with_signatures(
+    mut keys: Value,
+    key_id: &str,
+    rows: &[acloud_core::chat::KeySignature],
+    names: &std::collections::HashMap<i64, String>,
+) -> Value {
     if let Some(object) = keys.as_object_mut() {
         let slot = object.entry("signatures").or_insert_with(|| json!({}));
         for row in rows.iter().filter(|row| row.target_key_id == key_id) {
-            if let (Some(signer), Some(map)) = (names.get(&row.signer_user_id), slot.as_object_mut()) {
+            if let (Some(signer), Some(map)) =
+                (names.get(&row.signer_user_id), slot.as_object_mut())
+            {
                 map.entry(signer.clone())
                     .or_insert_with(|| json!({}))
                     .as_object_mut()
@@ -136,7 +164,10 @@ pub async fn query(
         for device in chat.device_keys(user_id, only).await? {
             let mut keys = with_signatures(device.keys, &device.device_id, &signatures, &names);
             if let Some(object) = keys.as_object_mut() {
-                object.insert("unsigned".to_owned(), json!({ "device_display_name": device.display_name }));
+                object.insert(
+                    "unsigned".to_owned(),
+                    json!({ "device_display_name": device.display_name }),
+                );
             }
             devices.insert(device.device_id, keys);
         }
@@ -162,7 +193,9 @@ pub async fn claim(
     if total > MAX_CLAIMS {
         return Err(ApiError::too_large("Too many devices in one claim"));
     }
-    matrix.limits.hit(Bucket::KeyClaim, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::KeyClaim, &session.user_id.to_string())?;
     let chat = &matrix.cloud.chat;
     let server = matrix.server_name().await?;
     let mut claimed = Map::new();
@@ -179,7 +212,10 @@ pub async fn claim(
                 if key.is_fallback {
                     tracing::info!(user = %mxid, device = %device, "one-time keys exhausted, handed out the fallback key");
                 }
-                per_device.insert(device.clone(), json!({ format!("{}:{}", key.algorithm, key.key_id): key.key }));
+                per_device.insert(
+                    device.clone(),
+                    json!({ format!("{}:{}", key.algorithm, key.key_id): key.key }),
+                );
             }
         }
         claimed.insert(mxid.clone(), Value::Object(per_device));
@@ -194,6 +230,8 @@ pub async fn changes(
 ) -> ApiResult {
     let from = Positions::parse(&range.from)?;
     let to = Positions::parse(&range.to)?;
-    let changed = crate::sync::pieces::device_lists(&matrix, &session, from.device_lists, to.device_lists).await?;
+    let changed =
+        crate::sync::pieces::device_lists(&matrix, &session, from.device_lists, to.device_lists)
+            .await?;
     Ok(Json(json!({ "changed": changed, "left": [] })))
 }

@@ -50,8 +50,14 @@ pub async fn tags(
     Path((user, room)): Path<(String, String)>,
 ) -> ApiResult {
     own(&session, &user)?;
-    let stored = matrix.cloud.chat.account_data(session.user_id, Some(&room), "m.tag").await?;
-    Ok(Json(json!({ "tags": stored.and_then(|found| found.get("tags").cloned()).unwrap_or_else(|| json!({})) })))
+    let stored = matrix
+        .cloud
+        .chat
+        .account_data(session.user_id, Some(&room), "m.tag")
+        .await?;
+    Ok(Json(
+        json!({ "tags": stored.and_then(|found| found.get("tags").cloned()).unwrap_or_else(|| json!({})) }),
+    ))
 }
 
 pub async fn set_tag(
@@ -70,7 +76,13 @@ pub async fn set_tag(
     if let Some(map) = tags.as_object_mut() {
         map.insert(tag, body);
     }
-    chat.set_account_data(session.user_id, Some(&room), "m.tag", &json!({ "tags": tags })).await?;
+    chat.set_account_data(
+        session.user_id,
+        Some(&room),
+        "m.tag",
+        &json!({ "tags": tags }),
+    )
+    .await?;
     Ok(Json(json!({})))
 }
 
@@ -89,6 +101,12 @@ pub async fn remove_tag(
     if let Some(map) = tags.as_object_mut() {
         map.remove(&tag);
     }
-    chat.set_account_data(session.user_id, Some(&room), "m.tag", &json!({ "tags": tags })).await?;
+    chat.set_account_data(
+        session.user_id,
+        Some(&room),
+        "m.tag",
+        &json!({ "tags": tags }),
+    )
+    .await?;
     Ok(Json(json!({})))
 }

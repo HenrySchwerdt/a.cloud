@@ -1,7 +1,7 @@
 use acloud_core::chat::{NewEvent, RoomHead};
+use ruma::canonical_json::redact;
 use ruma::room_version_rules::RoomVersionRules;
 use ruma::signatures::{Ed25519KeyPair, hash_and_sign_event, reference_hash};
-use ruma::canonical_json::redact;
 use ruma::{CanonicalJsonObject, RoomVersionId};
 use serde_json::{Value, json};
 
@@ -104,14 +104,15 @@ impl Signer {
 
 pub fn prune(canonical: &str, version: &str) -> ApiResult<(String, Value)> {
     let rules = rules_of(version)?;
-    let value: Value = serde_json::from_str(canonical)
-        .map_err(|error| ApiError::unknown(error.to_string()))?;
+    let value: Value =
+        serde_json::from_str(canonical).map_err(|error| ApiError::unknown(error.to_string()))?;
     let pruned = redact(canonical_object(value)?, &rules.redaction, None)
         .map_err(|error| ApiError::unknown(format!("Redaction failed: {error}")))?;
     let content = pruned
         .get("content")
         .and_then(|content| serde_json::to_value(content).ok())
         .unwrap_or_else(|| json!({}));
-    let text = serde_json::to_string(&pruned).map_err(|error| ApiError::unknown(error.to_string()))?;
+    let text =
+        serde_json::to_string(&pruned).map_err(|error| ApiError::unknown(error.to_string()))?;
     Ok((text, content))
 }

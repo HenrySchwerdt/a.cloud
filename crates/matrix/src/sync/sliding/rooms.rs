@@ -24,7 +24,10 @@ impl Config {
                     .iter()
                     .filter_map(|pair| {
                         let pair = pair.as_array()?;
-                        Some((pair.first()?.as_str()?.to_owned(), pair.get(1)?.as_str()?.to_owned()))
+                        Some((
+                            pair.first()?.as_str()?.to_owned(),
+                            pair.get(1)?.as_str()?.to_owned(),
+                        ))
                     })
                     .collect()
             })
@@ -34,7 +37,10 @@ impl Config {
             .and_then(Value::as_i64)
             .unwrap_or(0)
             .clamp(0, 100);
-        Self { required_state, timeline_limit }
+        Self {
+            required_state,
+            timeline_limit,
+        }
     }
 }
 
@@ -61,7 +67,10 @@ fn display_of(event: &StoredEvent) -> String {
         .content
         .get("displayname")
         .and_then(Value::as_str)
-        .map_or_else(|| event.state_key.clone().unwrap_or_default(), str::to_owned)
+        .map_or_else(
+            || event.state_key.clone().unwrap_or_default(),
+            str::to_owned,
+        )
 }
 
 fn joined(state: &[StoredEvent], me: &str) -> Vec<StoredEvent> {
@@ -84,14 +93,24 @@ fn name_of(state: &[StoredEvent], others: &[StoredEvent]) -> Option<String> {
         .filter(|name| !name.is_empty());
     named.map(str::to_owned).or_else(|| {
         (!others.is_empty()).then(|| {
-            others.iter().take(5).map(display_of).collect::<Vec<_>>().join(", ")
+            others
+                .iter()
+                .take(5)
+                .map(display_of)
+                .collect::<Vec<_>>()
+                .join(", ")
         })
     })
 }
 
 impl Context<'_> {
     pub async fn invite(&self, item: &RoomListItem) -> ApiResult<Value> {
-        let stripped = self.matrix.cloud.chat.stripped_state(&item.room_id, self.session.user_id).await?;
+        let stripped = self
+            .matrix
+            .cloud
+            .chat
+            .stripped_state(&item.room_id, self.session.user_id)
+            .await?;
         Ok(json!({
             "initial": true,
             "is_dm": item.kind == "dm",
@@ -102,7 +121,15 @@ impl Context<'_> {
 
     pub async fn left(&self, item: &RoomListItem) -> ApiResult<Value> {
         let chat = &self.matrix.cloud.chat;
-        let slice = pieces::slice(chat, &item.room_id, self.session.user_id, self.since.map(|s| s.events), item.membership_pos, 20).await?;
+        let slice = pieces::slice(
+            chat,
+            &item.room_id,
+            self.session.user_id,
+            self.since.map(|s| s.events),
+            item.membership_pos,
+            20,
+        )
+        .await?;
         Ok(json!({
             "initial": false,
             "timeline": render::events(&slice.events),
@@ -121,14 +148,33 @@ impl Context<'_> {
     ) -> ApiResult<Value> {
         let chat = &self.matrix.cloud.chat;
         let user = self.session.user_id;
-        let since = if initial { None } else { self.since.map(|found| found.events) };
-        let slice = if config.timeline_limit == 0 {
-            pieces::Slice { events: Vec::new(), limited: false }
+        let since = if initial {
+            None
         } else {
-            pieces::slice(chat, &item.room_id, user, since, self.current.events, config.timeline_limit).await?
+            self.since.map(|found| found.events)
+        };
+        let slice = if config.timeline_limit == 0 {
+            pieces::Slice {
+                events: Vec::new(),
+                limited: false,
+            }
+        } else {
+            pieces::slice(
+                chat,
+                &item.room_id,
+                user,
+                since,
+                self.current.events,
+                config.timeline_limit,
+            )
+            .await?
         };
         let state = chat.state(&item.room_id, user).await?;
-        let senders: Vec<&str> = slice.events.iter().map(|event| event.sender.as_str()).collect();
+        let senders: Vec<&str> = slice
+            .events
+            .iter()
+            .map(|event| event.sender.as_str())
+            .collect();
         let required: Vec<StoredEvent> = state
             .iter()
             .filter(|event| since.is_none_or(|pos| event.stream_pos > pos))
@@ -138,7 +184,10 @@ impl Context<'_> {
         let others = joined(&state, &self.session.mxid);
         let invited = state
             .iter()
-            .filter(|event| event.event_type == "m.room.member" && event.content.get("membership").and_then(Value::as_str) == Some("invite"))
+            .filter(|event| {
+                event.event_type == "m.room.member"
+                    && event.content.get("membership").and_then(Value::as_str) == Some("invite")
+            })
             .count();
         let live = since.map_or(0, |_| slice.events.len());
         let mut room = json!({

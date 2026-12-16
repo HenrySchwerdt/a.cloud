@@ -35,7 +35,9 @@ fn merge(into: &mut BTreeMap<String, Value>, from: Option<&Value>) {
         return;
     };
     for (name, value) in incoming {
-        let slot = into.entry(name.clone()).or_insert_with(|| Value::Object(Map::new()));
+        let slot = into
+            .entry(name.clone())
+            .or_insert_with(|| Value::Object(Map::new()));
         match (slot.as_object_mut(), value.as_object()) {
             (Some(existing), Some(update)) => existing.extend(update.clone()),
             _ => *slot = value.clone(),
@@ -87,6 +89,12 @@ impl Conns {
         if map.len() >= MAX_CONNECTIONS {
             map.retain(|_, entry| entry.used.elapsed() < IDLE);
         }
-        map.insert(key.to_owned(), Entry { conn, used: Instant::now() });
+        map.insert(
+            key.to_owned(),
+            Entry {
+                conn,
+                used: Instant::now(),
+            },
+        );
     }
 }

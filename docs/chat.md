@@ -99,7 +99,7 @@ Spike result, 2026-12-16 (read from branch heads, no commit SHAs: element-x-andr
 - Not verified: whether sign-in fails or only sync fails without the flag; which `/keys/*` endpoints Element X calls after login (it enables backups and cross-signing automatically); iOS.
 - Accounts with a second factor cannot use the password on `/login` (refused with the reason). They sign in on the web and exchange a one-time login token (`m.login.token`, `Chat::issue_login_token`, ten minutes at most, single use).
 
-Done and tested: discovery (`versions`, `.well-known/matrix/client` with the LiveKit focus from `LIVEKIT_URL`, `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
+Done and tested: discovery (`versions`, `.well-known/matrix/client` with the RTC focus from `MATRIX_RTC_FOCUS_URL`, `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
 
 Done and tested since (branch `claude/matrix-api`, crate `crates/matrix`, mounted by `server` next to `dav` and `mcp`):
 

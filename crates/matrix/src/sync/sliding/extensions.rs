@@ -45,7 +45,10 @@ async fn to_device_part(
         let (events, last) = pieces::to_device(matrix, session, from).await?;
         *quiet &= events.is_empty();
         position = last;
-        body.insert("to_device".to_owned(), json!({ "next_batch": last.to_string(), "events": events }));
+        body.insert(
+            "to_device".to_owned(),
+            json!({ "next_batch": last.to_string(), "events": events }),
+        );
     }
     Ok(position)
 }
@@ -63,16 +66,21 @@ async fn e2ee_part(
     }
     let current_dl = matrix.cloud.chat.max_device_list_pos().await?;
     let changed = match since {
-        Some(found) => pieces::device_lists(matrix, session, found.device_lists, current_dl).await?,
+        Some(found) => {
+            pieces::device_lists(matrix, session, found.device_lists, current_dl).await?
+        }
         None => Vec::new(),
     };
     let (counts, fallback) = pieces::key_counts(matrix, session).await?;
     *quiet &= changed.is_empty();
-    body.insert("e2ee".to_owned(), json!({
-        "device_lists": { "changed": changed, "left": [] },
-        "device_one_time_keys_count": counts,
-        "device_unused_fallback_key_types": fallback,
-    }));
+    body.insert(
+        "e2ee".to_owned(),
+        json!({
+            "device_lists": { "changed": changed, "left": [] },
+            "device_one_time_keys_count": counts,
+            "device_unused_fallback_key_types": fallback,
+        }),
+    );
     Ok(())
 }
 
@@ -92,7 +100,10 @@ pub async fn run(
     if enabled(conn, "account_data") {
         let account = pieces::account_events(matrix, session, eph_since).await?;
         quiet &= account.global.is_empty() && account.rooms.is_empty();
-        body.insert("account_data".to_owned(), json!({ "global": account.global, "rooms": account.rooms }));
+        body.insert(
+            "account_data".to_owned(),
+            json!({ "global": account.global, "rooms": account.rooms }),
+        );
     }
     if enabled(conn, "receipts") {
         let receipts = pieces::receipts_by_room(matrix, session, eph_since).await?;
@@ -116,5 +127,9 @@ pub async fn run(
         body.insert("typing".to_owned(), json!({ "rooms": shown }));
     }
     let _ = current_events;
-    Ok(Outcome { body: Value::Object(body), quiet, to_device: to_device_pos })
+    Ok(Outcome {
+        body: Value::Object(body),
+        quiet,
+        to_device: to_device_pos,
+    })
 }

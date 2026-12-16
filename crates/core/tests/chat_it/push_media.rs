@@ -1,5 +1,5 @@
-use acloud_core::chat::{NewPusher, PushRule};
 use acloud_core::Error;
+use acloud_core::chat::{NewPusher, PushRule};
 use bytes::Bytes;
 use serde_json::json;
 use sqlx::PgPool;
@@ -27,12 +27,20 @@ async fn pushers_belong_to_one_user_per_pushkey_and_are_capped(db: PgPool) {
     chat.set_pusher(bob, &pusher("k1")).await.unwrap();
     assert!(chat.pushers(ann).await.unwrap().is_empty());
     assert_eq!(chat.pushers(bob).await.unwrap().len(), 1);
-    assert_eq!(chat.pushers(bob).await.unwrap()[0].data["format"], "event_id_only");
+    assert_eq!(
+        chat.pushers(bob).await.unwrap()[0].data["format"],
+        "event_id_only"
+    );
     chat.remove_pusher(bob, "app", "k1").await.unwrap();
     for index in 0..20 {
-        chat.set_pusher(ann, &pusher(&format!("p{index}"))).await.unwrap();
+        chat.set_pusher(ann, &pusher(&format!("p{index}")))
+            .await
+            .unwrap();
     }
-    assert!(matches!(chat.set_pusher(ann, &pusher("one-too-many")).await, Err(Error::Throttled)));
+    assert!(matches!(
+        chat.set_pusher(ann, &pusher("one-too-many")).await,
+        Err(Error::Throttled)
+    ));
     chat.set_pusher(ann, &pusher("p3")).await.unwrap();
 }
 
@@ -50,16 +58,32 @@ async fn push_rules_keep_their_order(db: PgPool) {
         actions: json!(["notify"]),
         pattern: None,
     };
-    chat.put_push_rule(ann, &rule("a"), None, None).await.unwrap();
-    chat.put_push_rule(ann, &rule("b"), None, None).await.unwrap();
-    chat.put_push_rule(ann, &rule("c"), Some("a"), None).await.unwrap();
-    chat.put_push_rule(ann, &rule("d"), None, Some("b")).await.unwrap();
+    chat.put_push_rule(ann, &rule("a"), None, None)
+        .await
+        .unwrap();
+    chat.put_push_rule(ann, &rule("b"), None, None)
+        .await
+        .unwrap();
+    chat.put_push_rule(ann, &rule("c"), Some("a"), None)
+        .await
+        .unwrap();
+    chat.put_push_rule(ann, &rule("d"), None, Some("b"))
+        .await
+        .unwrap();
     let ids = |rules: Vec<PushRule>| rules.into_iter().map(|r| r.rule_id).collect::<Vec<_>>();
-    assert_eq!(ids(chat.push_rules(ann).await.unwrap()), vec!["b", "d", "c", "a"]);
-    chat.set_push_rule_enabled(ann, "override", "d", false).await.unwrap();
+    assert_eq!(
+        ids(chat.push_rules(ann).await.unwrap()),
+        vec!["b", "d", "c", "a"]
+    );
+    chat.set_push_rule_enabled(ann, "override", "d", false)
+        .await
+        .unwrap();
     assert!(!chat.push_rules(ann).await.unwrap()[1].is_enabled);
     chat.delete_push_rule(ann, "override", "d").await.unwrap();
-    assert!(matches!(chat.delete_push_rule(ann, "override", "d").await, Err(Error::NotFound)));
+    assert!(matches!(
+        chat.delete_push_rule(ann, "override", "d").await,
+        Err(Error::NotFound)
+    ));
     let mut bad = rule("x");
     bad.kind = "nonsense".to_owned();
     assert!(chat.put_push_rule(ann, &bad, None, None).await.is_err());
@@ -72,21 +96,40 @@ async fn media_keeps_its_blob_alive_until_the_row_goes(db: PgPool) {
     let chat = &s.cloud.chat;
     let body = Bytes::from_static(b"not really a png");
     let media = chat
-        .store_media(ann, "image/png", Some("a.png"), futures_util::stream::iter([Ok::<_, std::io::Error>(body.clone())]), Some(1024))
+        .store_media(
+            ann,
+            "image/png",
+            Some("a.png"),
+            futures_util::stream::iter([Ok::<_, std::io::Error>(body.clone())]),
+            Some(1024),
+        )
         .await
         .unwrap();
     assert_eq!(media.size, 16);
     let dead = |db: PgPool, blob: String| async move {
-        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM dead_blobs WHERE blob = $1").bind(blob).fetch_one(&db).await.unwrap()
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM dead_blobs WHERE blob = $1")
+            .bind(blob)
+            .fetch_one(&db)
+            .await
+            .unwrap()
     };
     assert_eq!(dead(s.db.clone(), media.blob.clone()).await, 0);
     let again = chat
-        .store_media(ann, "image/png", None, futures_util::stream::iter([Ok::<_, std::io::Error>(body.clone())]), None)
+        .store_media(
+            ann,
+            "image/png",
+            None,
+            futures_util::stream::iter([Ok::<_, std::io::Error>(body.clone())]),
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(again.blob, media.blob);
     assert_eq!(dead(s.db.clone(), media.blob.clone()).await, 0);
-    assert_eq!(chat.media(&media.media_id).await.unwrap().content_type, "image/png");
+    assert_eq!(
+        chat.media(&media.media_id).await.unwrap().content_type,
+        "image/png"
+    );
     assert_eq!(chat.media_bytes_of(ann).await.unwrap(), 32);
 
     use futures_util::StreamExt;
@@ -101,10 +144,19 @@ async fn media_keeps_its_blob_alive_until_the_row_goes(db: PgPool) {
     assert_eq!(dead(s.db.clone(), media.blob.clone()).await, 0);
     chat.delete_media(&again.media_id).await.unwrap();
     assert_eq!(dead(s.db.clone(), media.blob.clone()).await, 1);
-    assert!(matches!(chat.media(&media.media_id).await, Err(Error::NotFound)));
+    assert!(matches!(
+        chat.media(&media.media_id).await,
+        Err(Error::NotFound)
+    ));
 
     let too_big = chat
-        .store_media(ann, "image/png", None, futures_util::stream::iter([Ok::<_, std::io::Error>(body)]), Some(4))
+        .store_media(
+            ann,
+            "image/png",
+            None,
+            futures_util::stream::iter([Ok::<_, std::io::Error>(body)]),
+            Some(4),
+        )
         .await;
     assert!(too_big.is_err());
 }

@@ -1,6 +1,6 @@
+use super::Chat;
 use super::event::Membership;
 use super::read::RoomListItem;
-use super::Chat;
 use crate::Result;
 
 impl Chat {

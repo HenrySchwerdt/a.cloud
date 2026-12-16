@@ -7,8 +7,11 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{backup, create, cross_signing, keys, to_device, devices, directory, discovery, ephemeral, login, membership, misc, profile, room_api, send, sync};
 use crate::state::Matrix;
+use crate::{
+    backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login,
+    membership, misc, profile, room_api, send, sync, to_device,
+};
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
 
@@ -54,7 +57,10 @@ fn routes_2() -> Router<Matrix> {
             get(room_api::state_event).put(room_api::set_state),
         )
         .route("/rooms/{room}/members", get(room_api::members))
-        .route("/rooms/{room}/joined_members", get(room_api::joined_members))
+        .route(
+            "/rooms/{room}/joined_members",
+            get(room_api::joined_members),
+        )
         .route("/rooms/{room}/send/{kind}/{txn}", put(send::send))
         .route("/rooms/{room}/redact/{event}/{txn}", put(send::redact))
         .route("/rooms/{room}/messages", get(send::messages))
@@ -69,7 +75,10 @@ fn routes_3() -> Router<Matrix> {
         .route("/pushers", get(misc::pushers))
         .route("/thirdparty/protocols", get(misc::third_party_protocols))
         .route("/account/3pid", get(misc::threepids))
-        .route("/publicRooms", get(misc::public_rooms).post(misc::public_rooms))
+        .route(
+            "/publicRooms",
+            get(misc::public_rooms).post(misc::public_rooms),
+        )
         .route("/voip/turnServer", get(misc::turn_server))
         .route("/user/{user}/rooms/{room}/tags", get(misc::tags))
         .route(
@@ -83,7 +92,10 @@ fn routes_3() -> Router<Matrix> {
         .route("/keys/device_signing/upload", post(cross_signing::upload))
         .route("/keys/signatures/upload", post(cross_signing::signatures))
         .route("/sendToDevice/{kind}/{txn}", put(to_device::send))
-        .route("/room_keys/version", post(backup::create).get(backup::latest))
+        .route(
+            "/room_keys/version",
+            post(backup::create).get(backup::latest),
+        )
         .route(
             "/room_keys/version/{version}",
             get(backup::show).put(backup::update).delete(backup::remove),
@@ -94,18 +106,27 @@ fn routes_4() -> Router<Matrix> {
     Router::new()
         .route(
             "/room_keys/keys",
-            put(backup::put_all).get(backup::get_all).delete(backup::delete_all),
+            put(backup::put_all)
+                .get(backup::get_all)
+                .delete(backup::delete_all),
         )
         .route(
             "/room_keys/keys/{room}",
-            put(backup::put_room).get(backup::get_room).delete(backup::delete_room),
+            put(backup::put_room)
+                .get(backup::get_room)
+                .delete(backup::delete_room),
         )
         .route(
             "/room_keys/keys/{room}/{session}",
-            put(backup::put_session).get(backup::get_session).delete(backup::delete_session),
+            put(backup::put_session)
+                .get(backup::get_session)
+                .delete(backup::delete_session),
         )
         .route("/rooms/{room}/typing/{user}", put(ephemeral::typing))
-        .route("/rooms/{room}/receipt/{kind}/{event}", post(ephemeral::receipt))
+        .route(
+            "/rooms/{room}/receipt/{kind}/{event}",
+            post(ephemeral::receipt),
+        )
         .route("/rooms/{room}/read_markers", post(ephemeral::read_markers))
         .route(
             "/user/{user}/account_data/{kind}",
@@ -121,7 +142,9 @@ fn routes_4() -> Router<Matrix> {
         .route("/delete_devices", post(devices::remove_many))
         .route(
             "/devices/{device_id}",
-            get(devices::show).put(devices::rename).delete(devices::remove),
+            get(devices::show)
+                .put(devices::rename)
+                .delete(devices::remove),
         )
 }
 

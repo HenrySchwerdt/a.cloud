@@ -57,8 +57,15 @@ async fn the_first_request_lists_rooms_and_later_ones_only_changes(db: PgPool) {
     let rooms = &first.body["rooms"];
     assert_eq!(rooms[&dm]["initial"], true);
     assert_eq!(rooms[&dm]["is_dm"], true);
-    assert_eq!(rooms[&dm]["timeline"].as_array().unwrap().last().unwrap()["content"]["body"], "hello");
-    assert!(rooms[&dm]["required_state"].to_string().contains("m.room.encryption"));
+    assert_eq!(
+        rooms[&dm]["timeline"].as_array().unwrap().last().unwrap()["content"]["body"],
+        "hello"
+    );
+    assert!(
+        rooms[&dm]["required_state"]
+            .to_string()
+            .contains("m.room.encryption")
+    );
     assert_eq!(rooms[&dm]["notification_count"], 1);
     assert_eq!(rooms[&group]["initial"], true);
     assert!(first.body["extensions"]["e2ee"]["device_one_time_keys_count"].is_object());
@@ -82,7 +89,11 @@ async fn invites_come_as_stripped_state_and_joining_turns_them_into_rooms(db: Pg
     let first = ask(&h, &bob, None, 0, request()).await;
     let invite = &first.body["rooms"][&dm];
     assert!(invite["invite_state"].to_string().contains("m.room.member"));
-    assert!(!invite["invite_state"].to_string().contains("m.room.message"));
+    assert!(
+        !invite["invite_state"]
+            .to_string()
+            .contains("m.room.message")
+    );
     h.join(&bob, &dm).await;
     let pos = first.body["pos"].as_str().unwrap().to_owned();
     let after = ask(&h, &bob, Some(&pos), 0, json!({ "conn_id": "main" })).await;
@@ -112,12 +123,18 @@ async fn a_parked_sliding_sync_wakes_for_a_message(db: PgPool) {
     let first = ask(&h, &bob, None, 0, request()).await;
     let pos = first.body["pos"].as_str().unwrap().to_owned();
     let started = Instant::now();
-    let (woken, ()) = tokio::join!(ask(&h, &bob, Some(&pos), 20_000, json!({ "conn_id": "main" })), async {
-        tokio::time::sleep(Duration::from_millis(400)).await;
-        other.say(&alice, &room, "ping").await;
-    });
+    let (woken, ()) = tokio::join!(
+        ask(&h, &bob, Some(&pos), 20_000, json!({ "conn_id": "main" })),
+        async {
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            other.say(&alice, &room, "ping").await;
+        }
+    );
     assert!(started.elapsed() < Duration::from_secs(8));
-    assert_eq!(woken.body["rooms"][&room]["timeline"][0]["content"]["body"], "ping");
+    assert_eq!(
+        woken.body["rooms"][&room]["timeline"][0]["content"]["body"],
+        "ping"
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -131,9 +148,25 @@ async fn room_subscriptions_and_left_rooms_are_reported(db: PgPool) {
         "room_subscriptions": { room.clone(): { "required_state": [["*", "*"]], "timeline_limit": 10 } },
     });
     let first = ask(&h, &bob, None, 0, body).await;
-    assert!(first.body["rooms"][&room]["required_state"].as_array().unwrap().len() > 3);
+    assert!(
+        first.body["rooms"][&room]["required_state"]
+            .as_array()
+            .unwrap()
+            .len()
+            > 3
+    );
     let pos = first.body["pos"].as_str().unwrap().to_owned();
-    h.call("POST", &format!("/_matrix/client/v3/rooms/{room}/kick"), Some(&alice), Some(json!({ "user_id": BOB }))).await;
+    h.call(
+        "POST",
+        &format!("/_matrix/client/v3/rooms/{room}/kick"),
+        Some(&alice),
+        Some(json!({ "user_id": BOB })),
+    )
+    .await;
     let gone = ask(&h, &bob, Some(&pos), 0, json!({ "conn_id": "s" })).await;
-    assert!(gone.body["rooms"][&room]["timeline"].to_string().contains("leave"));
+    assert!(
+        gone.body["rooms"][&room]["timeline"]
+            .to_string()
+            .contains("leave")
+    );
 }

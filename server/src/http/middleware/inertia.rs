@@ -2,7 +2,7 @@ use acloud_core::Cloud;
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
-use crate::config::CloudConfig;
+use crate::config::{CallsConfig, CloudConfig};
 use crate::support::{Account, views};
 
 pub struct HandleInertiaRequests;
@@ -13,6 +13,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             .section::<CloudConfig>()
             .product_name
             .clone();
+        let calls = laravel::config().section::<CallsConfig>().enabled();
         let account: Option<Account> = request.user().await?;
         let cloud = laravel::resolve::<Cloud>().await?;
         let me = inertia::lazy(async move || -> laravel::Result<Option<acloud_api::Me>> {
@@ -32,7 +33,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
 
-        Ok(props! { product, passwordMinLength => password_min_length, me => me })
+        Ok(props! { product, calls, passwordMinLength => password_min_length, me => me })
     }
 
     fn error_page(&self) -> Option<&str> {

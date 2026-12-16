@@ -74,9 +74,13 @@ pub async fn send(
     JsonBody(content): JsonBody<Value>,
 ) -> ApiResult {
     if STATE_ONLY.contains(&kind.as_str()) || kind.len() > 255 {
-        return Err(ApiError::forbidden("This event type cannot be sent as a message"));
+        return Err(ApiError::forbidden(
+            "This event type cannot be sent as a message",
+        ));
     }
-    matrix.limits.hit(Bucket::Send, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::Send, &session.user_id.to_string())?;
     let mut out = Outgoing::new(Draft {
         event_type: kind,
         state_key: None,
@@ -94,8 +98,14 @@ pub async fn redact(
     Path((room_id, event_id, txn_id)): Path<(String, String, String)>,
     JsonBody(body): JsonBody<Redaction>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::Send, &session.user_id.to_string())?;
-    let target = matrix.cloud.chat.event(&room_id, session.user_id, &event_id).await?;
+    matrix
+        .limits
+        .hit(Bucket::Send, &session.user_id.to_string())?;
+    let target = matrix
+        .cloud
+        .chat
+        .event(&room_id, session.user_id, &event_id)
+        .await?;
     let mut content = json!({ "redacts": event_id });
     if let (Some(reason), Some(object)) = (body.reason, content.as_object_mut()) {
         object.insert("reason".to_owned(), Value::String(reason));
@@ -129,11 +139,22 @@ pub async fn messages(
     let backward = page.dir.as_deref() != Some("f");
     let from = page.from.as_deref().map(position).transpose()?;
     let to = page.to.as_deref().map(position).transpose()?;
-    let direction = if backward { Direction::Backward } else { Direction::Forward };
+    let direction = if backward {
+        Direction::Backward
+    } else {
+        Direction::Forward
+    };
     let timeline = matrix
         .cloud
         .chat
-        .timeline(&room_id, session.user_id, direction, from, to, page.limit.unwrap_or(10))
+        .timeline(
+            &room_id,
+            session.user_id,
+            direction,
+            from,
+            to,
+            page.limit.unwrap_or(10),
+        )
         .await?;
     let mut body = json!({
         "chunk": render::events(&timeline.events),
@@ -153,7 +174,11 @@ pub async fn event(
     Path((room_id, event_id)): Path<(String, String)>,
 ) -> ApiResult {
     require_seen(&matrix, &session, &room_id).await?;
-    let found = matrix.cloud.chat.event(&room_id, session.user_id, &event_id).await?;
+    let found = matrix
+        .cloud
+        .chat
+        .event(&room_id, session.user_id, &event_id)
+        .await?;
     Ok(Json(render::client_event(&found)))
 }
 
@@ -168,10 +193,24 @@ pub async fn context(
     let found = chat.event(&room_id, session.user_id, &event_id).await?;
     let half = (around.limit.unwrap_or(10) / 2).max(1);
     let before = chat
-        .timeline(&room_id, session.user_id, Direction::Backward, Some(found.stream_pos), None, half)
+        .timeline(
+            &room_id,
+            session.user_id,
+            Direction::Backward,
+            Some(found.stream_pos),
+            None,
+            half,
+        )
         .await?;
     let after = chat
-        .timeline(&room_id, session.user_id, Direction::Forward, Some(found.stream_pos), None, half)
+        .timeline(
+            &room_id,
+            session.user_id,
+            Direction::Forward,
+            Some(found.stream_pos),
+            None,
+            half,
+        )
         .await?;
     let state = chat.state_at(&room_id, found.stream_pos).await?;
     Ok(Json(json!({

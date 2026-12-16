@@ -12,6 +12,8 @@ export type AdminNote = { kind: string, details: { [key in string]: string }, };
 
 export type AdminUser = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, isDisabled: boolean, usage: Usage, createdAt: number, };
 
+export type AdmissionDecision = { admit: boolean, };
+
 export type AgentCallView = { id: number, agentName: string, tool: string, summary: string, outcome: string, createdAt: number, };
 
 export type AgentFolderOption = { id: number, name: string, };
@@ -50,6 +52,8 @@ export type CalendarSearchHit = { event: CalendarEventView, occurrence: Occurren
 
 export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, };
 
+export type CallToken = { token: string, url: string, identity: string, name: string, expiresAt: number, };
+
 export type Cell = { v?: string | number | boolean, e?: string, f?: string, s?: number, rich?: Array<RichRun>, };
 
 export type CellAlign = { horizontal?: string, vertical?: string, wrap?: boolean, indent?: number, };
@@ -65,6 +69,8 @@ export type CellStyle = { numFmt: string | null, font: CellFont | null, fill: st
 export type ChallengeView = { hasTotp: boolean, hasPasskey: boolean, };
 
 export type ChangePasswordRequest = { currentPassword: string, newPassword: string, };
+
+export type ChatSetting = { chat: boolean, };
 
 export type CodeRequest = { code: string, };
 
@@ -107,6 +113,8 @@ export type CreateEventRequest = { calendarId: string, fields: EventFields, recu
 export type CreateFolderRequest = { parentId: number, name: string, };
 
 export type CreateGroupRequest = { name: string, };
+
+export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
 export type CreateOfficeRequest = { parentId: number, kind: OfficeKind, name: string | null, };
 
@@ -190,6 +198,10 @@ export type Geometry = { x: number, y: number, cx: number, cy: number, rotation?
 
 export type GroupView = { id: number, name: string, memberCount: number, };
 
+export type GuestNameRequest = { name: string, };
+
+export type GuestRequestView = { id: number, name: string, requestedAt: number, };
+
 export type HeaderFooter = { id: string, kind: string, variant: string, doc: DocNode, };
 
 export type HomeDay = "today" | "tomorrow";
@@ -203,6 +215,10 @@ export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> 
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
 export type ImportResult = { created: number, skipped: number, failed: Array<string>, changeId: string | null, };
+
+export type JoinMeetingRequest = { code: string, };
+
+export type JoinState = "needsName" | "waiting" | "ready" | "denied";
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -229,6 +245,10 @@ export type Margins = { top: number, right: number, bottom: number, left: number
 export type Me = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, usage: Usage, startPage: string, };
 
 export type MediaRef = { part: string, mime: string, size: number, };
+
+export type MeetAccess = { state: JoinState, name: string, signedIn: boolean, requests: Array<GuestRequestView>, };
+
+export type MeetHome = { rooms: Array<RoomView>, };
 
 export type Merge = { from: CellRef, to: CellRef, };
 
@@ -330,6 +350,8 @@ export type RichRun = { text: string, bold?: boolean, italic?: boolean, underlin
 
 export type Role = "viewer" | "editor";
 
+export type RoomView = { code: string, title: string, lobby: boolean, chat: boolean, link: string, host: boolean, eventUid: string | null, createdAt: number, };
+
 export type RowInfo = { height?: number, hidden?: boolean, s?: number, };
 
 export type RsvpRequest = { status: ParticipationStatus, };
@@ -344,7 +366,7 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, late: Array<string>, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, };
 
 export type SecurityOverview = { hasPassword: boolean, twoFactorPolicy: string, mustEnroll: boolean, totpEnabled: boolean, recoveryRemaining: number, passkeys: Array<PasskeyView>, notices: Array<NoticeView>, identities: Array<IdentityView>, linkable: Array<SsoButton>, };
 
@@ -441,3 +463,81 @@ export type Usage = { used: number, trashed: number, quota: number | null, };
 export type WaitingItem = { "kind": "invitation", id: string, eventId: string, calendarId: string, uid: string, title: string, startMs: number, organizer: string, } | { "kind": "shared", id: string, fileId: number, name: string, by: string, at: number, isDir: boolean, } | { "kind": "notice", id: string, noticeKind: string, details: { [key in string]: string }, at: number, } | { "kind": "storage", id: string, usedBytes: number, quotaBytes: number, };
 
 export type Weekday = "mo" | "tu" | "we" | "th" | "fr" | "sa" | "su";
+
+export type WikiComment = { id: number, parentId: number | null, author: WikiPerson | null, body: string, anchor: JsonValue | null, resolvedAt: number | null, resolvedBy: string | null, createdAt: number, editedAt: number | null, };
+
+export type WikiCommentRequest = { parentId: number | null, body: string, anchor: JsonValue | null, };
+
+export type WikiCommentUpdate = { body: string | null, resolved: boolean | null, };
+
+export type WikiCopyRequest = { spaceId: number, parentId: number | null, withChildren: boolean, locale: string | null, };
+
+export type WikiDraftRequest = { title: string, model: JsonValue, };
+
+export type WikiDraftView = { title: string, model: JsonValue, baseVersion: number, version: number, fromDraft: boolean, updatedAt: number, };
+
+export type WikiGrant = { id: number, userId: number | null, groupId: number | null, name: string, role: WikiRole, };
+
+export type WikiGrantRequest = { userId: number | null, groupId: number | null, role: WikiRole | null, };
+
+export type WikiGranteeRef = { userId: number | null, groupId: number | null, };
+
+export type WikiHome = { spaces: Array<WikiSpaceView>, visited: Array<WikiRecent>, updated: Array<WikiRecent>, starred: Array<WikiRecent>, };
+
+export type WikiHomeRequest = { pageId: number, };
+
+export type WikiLabelCount = { label: string, count: number, };
+
+export type WikiLabelsRequest = { labels: Array<string>, };
+
+export type WikiLocaleRequest = { locale: string, };
+
+export type WikiLookRequest = { emoji: string, cover: string, };
+
+export type WikiMoveRequest = { spaceId: number, parentId: number | null, beforeId: number | null, };
+
+export type WikiNewPageRequest = { parentId: number | null, title: string, template: string | null, locale: string | null, };
+
+export type WikiNode = { id: number, spaceId: number, parentId: number | null, title: string, emoji: string, hasChildren: boolean, published: boolean, };
+
+export type WikiPageHit = { id: number, spaceId: number, spaceKey: string, spaceName: string, title: string, emoji: string, excerpt: string, lastEditor: string | null, lastEditedAt: number | null, };
+
+export type WikiPageView = { id: number, spaceId: number, parentId: number | null, title: string, emoji: string, cover: string, owner: WikiPerson, state: string, role: WikiRole, published: boolean, version: number, model: JsonValue, createdAt: number, lastEditor: WikiPerson | null, lastEditedAt: number | null, hasDraft: boolean, starred: boolean, watching: boolean, labels: Array<string>, reactions: Array<WikiReaction>, viewers: number, restricted: boolean, backlinks: Array<WikiNode>, };
+
+export type WikiPerson = { id: number, name: string, };
+
+export type WikiPublishRequest = { title: string, model: JsonValue, expectedVersion: number | null, summary: string, };
+
+export type WikiPublished = { version: number, };
+
+export type WikiReaction = { emoji: string, count: number, mine: boolean, };
+
+export type WikiRecent = { id: number, spaceId: number, spaceKey: string, spaceName: string, title: string, emoji: string, at: number, editor: string | null, };
+
+export type WikiRestriction = { kind: string, userId: number | null, groupId: number | null, name: string, };
+
+export type WikiRestrictionsRequest = { view: Array<WikiGranteeRef>, edit: Array<WikiGranteeRef>, };
+
+export type WikiRole = "view" | "comment" | "edit" | "admin";
+
+export type WikiSaved = { savedAt: number, };
+
+export type WikiSpaceRequest = { key: string, name: string, description: string, emoji: string, color: string, defaultRole: WikiRole | null, starter: WikiStarter | null, locale: string | null, };
+
+export type WikiSpaceView = { id: number, key: string, name: string, description: string, emoji: string, color: string, personal: boolean, archived: boolean, defaultRole: WikiRole | null, homePageId: number | null, role: WikiRole, starred: boolean, };
+
+export type WikiStarter = "blank" | "team" | "knowledge" | "project";
+
+export type WikiStateRequest = { state: string, };
+
+export type WikiTemplate = { id: string, title: string, emoji: string, description: string, custom: boolean, };
+
+export type WikiTemplateRequest = { title: string, description: string, };
+
+export type WikiToggleRequest = { on: boolean, emoji: string | null, };
+
+export type WikiTrashEntry = { id: number, title: string, emoji: string, at: number, };
+
+export type WikiVersionContent = { version: WikiVersionView, model: JsonValue, };
+
+export type WikiVersionView = { number: number, title: string, author: WikiPerson | null, createdAt: number, summary: string, };

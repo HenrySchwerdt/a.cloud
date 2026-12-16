@@ -57,11 +57,10 @@ impl Chat {
         if active.is_none() {
             return Err(Error::Unauthorized);
         }
-        let count: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM chat_devices WHERE user_id = $1")
-                .bind(new.user_id)
-                .fetch_one(&mut *tx)
-                .await?;
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM chat_devices WHERE user_id = $1")
+            .bind(new.user_id)
+            .fetch_one(&mut *tx)
+            .await?;
         if count >= MAX_DEVICES_PER_USER {
             return Err(Error::Throttled);
         }

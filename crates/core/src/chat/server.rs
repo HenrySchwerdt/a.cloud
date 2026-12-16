@@ -91,13 +91,15 @@ pub(crate) fn normalize_server_name(input: &str) -> Result<String> {
 }
 
 pub(crate) async fn lock_for_first_room(conn: &mut PgConnection) -> Result<()> {
-    let row: Option<(String, Option<i64>)> = sqlx::query_as(
-        "SELECT server_name, locked_at FROM chat_server WHERE id = 1 FOR UPDATE",
-    )
-    .fetch_optional(&mut *conn)
-    .await?;
+    let row: Option<(String, Option<i64>)> =
+        sqlx::query_as("SELECT server_name, locked_at FROM chat_server WHERE id = 1 FOR UPDATE")
+            .fetch_optional(&mut *conn)
+            .await?;
     let Some((name, locked_at)) = row else {
-        return Err(Error::invalid("server_name", "the chat server name is not set"));
+        return Err(Error::invalid(
+            "server_name",
+            "the chat server name is not set",
+        ));
     };
     if locked_at.is_none() && !is_provisional_name(&name) {
         sqlx::query("UPDATE chat_server SET locked_at = $1 WHERE id = 1")
@@ -110,11 +112,13 @@ pub(crate) async fn lock_for_first_room(conn: &mut PgConnection) -> Result<()> {
 
 impl Chat {
     pub async fn server_name(&self) -> Result<Option<ServerName>> {
-        Ok(sqlx::query_as(
-            "SELECT server_name, is_custom, locked_at FROM chat_server WHERE id = 1",
+        Ok(
+            sqlx::query_as(
+                "SELECT server_name, is_custom, locked_at FROM chat_server WHERE id = 1",
+            )
+            .fetch_optional(&self.db)
+            .await?,
         )
-        .fetch_optional(&self.db)
-        .await?)
     }
 
     pub async fn ensure_server_name(&self, public_url: &str) -> Result<ServerName> {

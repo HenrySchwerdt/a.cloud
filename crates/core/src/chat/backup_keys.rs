@@ -1,8 +1,8 @@
 use serde_json::Value;
 use sqlx::{PgConnection, Row};
 
-use super::json_column;
 use super::Chat;
+use super::json_column;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -77,7 +77,11 @@ impl Chat {
         .await?)
     }
 
-    pub async fn backup_version(&self, user_id: i64, version: Option<i64>) -> Result<BackupVersion> {
+    pub async fn backup_version(
+        &self,
+        user_id: i64,
+        version: Option<i64>,
+    ) -> Result<BackupVersion> {
         let row = sqlx::query(VERSION)
             .bind(user_id)
             .bind(version)

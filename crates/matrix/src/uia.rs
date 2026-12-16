@@ -47,7 +47,8 @@ impl Matrix {
             Ok(user) if user.id == session.user_id => Ok(()),
             _ => {
                 self.limits.fail(Bucket::Login, &key);
-                Err(challenge().with(json!({ "errcode": "M_FORBIDDEN", "error": "Invalid password" })))
+                Err(challenge()
+                    .with(json!({ "errcode": "M_FORBIDDEN", "error": "Invalid password" })))
             }
         }
     }

@@ -11,7 +11,12 @@ use crate::rules::{self, Levels, Standing};
 use crate::signer::{Draft, Signer, prune};
 use crate::state::Matrix;
 
-const NOTIFYING: [&str; 4] = ["m.room.message", "m.room.encrypted", "m.sticker", "m.call.invite"];
+const NOTIFYING: [&str; 4] = [
+    "m.room.message",
+    "m.room.encrypted",
+    "m.sticker",
+    "m.call.invite",
+];
 
 pub struct Prepared {
     pub signer: Arc<Signer>,
@@ -40,13 +45,12 @@ impl Outgoing {
 pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
+        })
 }
 
-fn auth_event_ids(
-    first: [Option<&StoredEvent>; 3],
-    extra: Option<&StoredEvent>,
-) -> Vec<String> {
+fn auth_event_ids(first: [Option<&StoredEvent>; 3], extra: Option<&StoredEvent>) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for event in first.into_iter().flatten().chain(extra) {
         if !ids.contains(&event.event_id) {
@@ -80,7 +84,12 @@ fn mentions(content: &Value, localpart: &str) -> bool {
         .get("m.mentions")
         .and_then(|found| found.get("user_ids"))
         .and_then(Value::as_array)
-        .is_some_and(|ids| ids.iter().any(|id| id.as_str().is_some_and(|id| id.starts_with(&format!("@{localpart}:")))));
+        .is_some_and(|ids| {
+            ids.iter().any(|id| {
+                id.as_str()
+                    .is_some_and(|id| id.starts_with(&format!("@{localpart}:")))
+            })
+        });
     named
         || content
             .get("body")
@@ -90,7 +99,11 @@ fn mentions(content: &Value, localpart: &str) -> bool {
 
 impl Matrix {
     async fn notifications(&self, room_id: &str, out: &Outgoing) -> ApiResult<Vec<Notification>> {
-        let is_edit = out.draft.content.pointer("/m.relates_to/rel_type").and_then(Value::as_str)
+        let is_edit = out
+            .draft
+            .content
+            .pointer("/m.relates_to/rel_type")
+            .and_then(Value::as_str)
             == Some("m.replace");
         if !NOTIFYING.contains(&out.draft.event_type.as_str()) || is_edit {
             return Ok(Vec::new());
@@ -107,14 +120,21 @@ impl Matrix {
             .pointer("/m.relates_to/event_id")
             .and_then(Value::as_str)
             .filter(|_| {
-                out.draft.content.pointer("/m.relates_to/rel_type").and_then(Value::as_str)
+                out.draft
+                    .content
+                    .pointer("/m.relates_to/rel_type")
+                    .and_then(Value::as_str)
                     == Some("m.thread")
             })
             .unwrap_or("main")
             .to_owned();
         Ok(names
             .into_iter()
-            .filter(|(_, name)| !out.draft.sender.starts_with(&format!("@{}:", name.to_lowercase())))
+            .filter(|(_, name)| {
+                !out.draft
+                    .sender
+                    .starts_with(&format!("@{}:", name.to_lowercase()))
+            })
             .map(|(user_id, name)| Notification {
                 user_id,
                 highlight: mentions(&out.draft.content, &name.to_lowercase()),
@@ -130,10 +150,17 @@ impl Matrix {
         let policy = tx.head().encryption_policy;
         let algorithm = draft.content.get("algorithm").and_then(Value::as_str);
         if policy == EncryptionPolicy::Forbidden {
-            return Err(ApiError::forbidden("Encryption is not allowed in this room"));
+            return Err(ApiError::forbidden(
+                "Encryption is not allowed in this room",
+            ));
         }
-        if algorithm.is_none() || (tx.state_event("m.room.encryption", "").await?.is_some() && algorithm != Some("m.megolm.v1.aes-sha2")) {
-            return Err(ApiError::forbidden("Encryption cannot be removed or weakened"));
+        if algorithm.is_none()
+            || (tx.state_event("m.room.encryption", "").await?.is_some()
+                && algorithm != Some("m.megolm.v1.aes-sha2"))
+        {
+            return Err(ApiError::forbidden(
+                "Encryption cannot be removed or weakened",
+            ));
         }
         Ok(())
     }
@@ -184,7 +211,11 @@ impl Matrix {
         self.check_policy(tx, &out.draft).await?;
         self.check_redaction(tx, &levels, &mut out)?;
         let auth_ids = auth_event_ids(
-            [find("m.room.power_levels"), sender_member.as_ref(), target_member.as_ref()],
+            [
+                find("m.room.power_levels"),
+                sender_member.as_ref(),
+                target_member.as_ref(),
+            ],
             find("m.room.join_rules").filter(|_| out.draft.event_type == "m.room.member"),
         );
         let head = tx.head().clone();
@@ -220,10 +251,15 @@ impl Matrix {
 
     pub async fn send_one(&self, room_id: &str, out: Outgoing) -> ApiResult<Appended> {
         let prepared = self.prepare(room_id, &out).await?;
-        let mut tx = self.cloud.chat.lock_room(room_id).await.map_err(|error| match error {
-            acloud_core::Error::NotFound => ApiError::not_found("Unknown room"),
-            other => other.into(),
-        })?;
+        let mut tx = self
+            .cloud
+            .chat
+            .lock_room(room_id)
+            .await
+            .map_err(|error| match error {
+                acloud_core::Error::NotFound => ApiError::not_found("Unknown room"),
+                other => other.into(),
+            })?;
         match self.append(&mut tx, out, &prepared).await {
             Ok(appended) => {
                 tx.commit().await?;

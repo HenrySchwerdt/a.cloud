@@ -46,10 +46,13 @@ async fn change(
     });
     let appended = matrix.send_one(room_id, out).await?;
     matrix
-        .audit_session(session, "chat.membership", "chat_room", room_id, &[
-            ("membership", membership.as_str()),
-            ("target", target.1),
-        ])
+        .audit_session(
+            session,
+            "chat.membership",
+            "chat_room",
+            room_id,
+            &[("membership", membership.as_str()), ("target", target.1)],
+        )
         .await;
     Ok(Json(json!({ "event_id": appended.event_id })))
 }
@@ -130,16 +133,29 @@ pub async fn invite(
     Path(room_id): Path<String>,
     JsonBody(body): JsonBody<Target>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::Invite, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::Invite, &session.user_id.to_string())?;
     let (user_id, mxid) = matrix.resolve(&body.user_id).await?;
     if user_id == session.user_id
-        || matrix.cloud.chat.is_blocked_between(session.user_id, user_id).await?
+        || matrix
+            .cloud
+            .chat
+            .is_blocked_between(session.user_id, user_id)
+            .await?
     {
         return Err(ApiError::forbidden("You cannot invite this user"));
     }
-    change(&matrix, &session, &room_id, (user_id, &mxid), Membership::Invite, reason(body.reason))
-        .await
-        .map(|_| Json(json!({})))
+    change(
+        &matrix,
+        &session,
+        &room_id,
+        (user_id, &mxid),
+        Membership::Invite,
+        reason(body.reason),
+    )
+    .await
+    .map(|_| Json(json!({})))
 }
 
 async fn moderate(
@@ -150,9 +166,16 @@ async fn moderate(
     membership: Membership,
 ) -> ApiResult {
     let (user_id, mxid) = matrix.resolve(&body.user_id).await?;
-    change(&matrix, &session, &room_id, (user_id, &mxid), membership, reason(body.reason))
-        .await
-        .map(|_| Json(json!({})))
+    change(
+        &matrix,
+        &session,
+        &room_id,
+        (user_id, &mxid),
+        membership,
+        reason(body.reason),
+    )
+    .await
+    .map(|_| Json(json!({})))
 }
 
 pub async fn kick(

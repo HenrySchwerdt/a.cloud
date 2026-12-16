@@ -22,7 +22,8 @@ impl Typing {
         room.users.retain(|_, until| *until > now);
         let was = room.users.contains_key(user);
         if typing {
-            room.users.insert(user.to_owned(), now + timeout_ms.clamp(1000, 120_000));
+            room.users
+                .insert(user.to_owned(), now + timeout_ms.clamp(1000, 120_000));
         } else {
             room.users.remove(user);
         }

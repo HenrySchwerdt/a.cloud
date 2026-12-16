@@ -18,7 +18,11 @@ pub struct Upload {
     auth: Option<Value>,
 }
 
-fn checked(session: &Session, key: Option<Value>, usage: &str) -> ApiResult<Option<(String, Value)>> {
+fn checked(
+    session: &Session,
+    key: Option<Value>,
+    usage: &str,
+) -> ApiResult<Option<(String, Value)>> {
     let Some(key) = key else {
         return Ok(None);
     };
@@ -28,7 +32,9 @@ fn checked(session: &Session, key: Option<Value>, usage: &str) -> ApiResult<Opti
         .and_then(Value::as_array)
         .is_some_and(|list| list.iter().any(|entry| entry == usage));
     if !owned || !used {
-        return Err(ApiError::bad_json("Cross-signing keys must name your user and their usage"));
+        return Err(ApiError::bad_json(
+            "Cross-signing keys must name your user and their usage",
+        ));
     }
     Ok(Some((usage.to_owned(), key)))
 }
@@ -38,7 +44,9 @@ pub async fn upload(
     session: Session,
     JsonBody(body): JsonBody<Upload>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::KeyUpload, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::KeyUpload, &session.user_id.to_string())?;
     let chat = &matrix.cloud.chat;
     let keys: Vec<(String, Value)> = [
         checked(&session, body.master_key, "master")?,
@@ -50,11 +58,20 @@ pub async fn upload(
     .collect();
     let existing = chat.cross_signing_keys(session.user_id).await?;
     if !existing.is_empty() {
-        matrix.require_password(&session, body.auth.as_ref()).await?;
+        matrix
+            .require_password(&session, body.auth.as_ref())
+            .await?;
     }
-    chat.upload_cross_signing_keys(session.user_id, &keys).await?;
+    chat.upload_cross_signing_keys(session.user_id, &keys)
+        .await?;
     matrix
-        .audit_session(&session, "chat.cross_signing.upload", "user", &session.username, &[])
+        .audit_session(
+            &session,
+            "chat.cross_signing.upload",
+            "user",
+            &session.username,
+            &[],
+        )
         .await;
     Ok(Json(json!({})))
 }
@@ -80,7 +97,9 @@ pub async fn signatures(
             let signed = object.get("signatures").and_then(Value::as_object);
             for (signer, by_key) in signed.into_iter().flatten() {
                 if *signer != session.mxid {
-                    return Err(ApiError::forbidden("You can only upload your own signatures"));
+                    return Err(ApiError::forbidden(
+                        "You can only upload your own signatures",
+                    ));
                 }
                 for (signer_key, signature) in by_key.as_object().into_iter().flatten() {
                     rows.push(KeySignature {

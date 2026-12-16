@@ -42,7 +42,11 @@ struct InitialState {
     content: Value,
 }
 
-fn power_levels(preset: &str, invited_direct: Option<&str>, overrides: Option<Map<String, Value>>) -> Value {
+fn power_levels(
+    preset: &str,
+    invited_direct: Option<&str>,
+    overrides: Option<Map<String, Value>>,
+) -> Value {
     let mut levels = json!({
         "users": {},
         "events": {
@@ -53,7 +57,10 @@ fn power_levels(preset: &str, invited_direct: Option<&str>, overrides: Option<Ma
         "events_default": 0, "state_default": 50, "ban": 50, "kick": 50, "redact": 50,
         "invite": if preset == "public_chat" { 50 } else { 0 },
     });
-    if let (Some(other), Some(users)) = (invited_direct, levels.get_mut("users").and_then(Value::as_object_mut)) {
+    if let (Some(other), Some(users)) = (
+        invited_direct,
+        levels.get_mut("users").and_then(Value::as_object_mut),
+    ) {
         users.insert(other.to_owned(), json!(100));
     }
     if let (Some(extra), Some(object)) = (overrides, levels.as_object_mut()) {
@@ -87,44 +94,120 @@ fn state_draft(sender: &str, kind: &str, key: &str, content: Value) -> Draft {
 }
 
 async fn plan(matrix: &Matrix, session: &Session, body: &CreateRoom) -> ApiResult<Vec<Outgoing>> {
-    let preset = body.preset.as_deref().unwrap_or(if body.is_direct { "trusted_private_chat" } else { "private_chat" });
+    let preset = body.preset.as_deref().unwrap_or(if body.is_direct {
+        "trusted_private_chat"
+    } else {
+        "private_chat"
+    });
     let mut invites = Vec::new();
     for mxid in &body.invite {
         let (user_id, resolved) = matrix.resolve(mxid).await?;
-        if user_id == session.user_id || matrix.cloud.chat.is_blocked_between(session.user_id, user_id).await? {
+        if user_id == session.user_id
+            || matrix
+                .cloud
+                .chat
+                .is_blocked_between(session.user_id, user_id)
+                .await?
+        {
             return Err(ApiError::forbidden("You cannot invite this user"));
         }
         invites.push((user_id, resolved));
     }
     let sender = session.mxid.as_str();
-    let direct = body.is_direct.then(|| invites.first().map(|found| found.1.as_str())).flatten();
-    let mut plan = vec![Outgoing::new(state_draft(sender, "m.room.member", sender, json!({ "membership": "join" })))];
-    plan[0].member = Some(MemberChange { user_id: session.user_id, membership: Membership::Join });
-    let join_rule = if preset == "public_chat" { "public" } else { "invite" };
-    plan.push(Outgoing::new(state_draft(sender, "m.room.power_levels", "", power_levels(preset, direct, body.power_level_content_override.clone()))));
-    plan.push(Outgoing::new(state_draft(sender, "m.room.join_rules", "", json!({ "join_rule": join_rule }))));
-    plan.push(Outgoing::new(state_draft(sender, "m.room.history_visibility", "", json!({ "history_visibility": "shared" }))));
-    plan.push(Outgoing::new(state_draft(sender, "m.room.guest_access", "", json!({ "guest_access": "forbidden" }))));
+    let direct = body
+        .is_direct
+        .then(|| invites.first().map(|found| found.1.as_str()))
+        .flatten();
+    let mut plan = vec![Outgoing::new(state_draft(
+        sender,
+        "m.room.member",
+        sender,
+        json!({ "membership": "join" }),
+    ))];
+    plan[0].member = Some(MemberChange {
+        user_id: session.user_id,
+        membership: Membership::Join,
+    });
+    let join_rule = if preset == "public_chat" {
+        "public"
+    } else {
+        "invite"
+    };
+    plan.push(Outgoing::new(state_draft(
+        sender,
+        "m.room.power_levels",
+        "",
+        power_levels(preset, direct, body.power_level_content_override.clone()),
+    )));
+    plan.push(Outgoing::new(state_draft(
+        sender,
+        "m.room.join_rules",
+        "",
+        json!({ "join_rule": join_rule }),
+    )));
+    plan.push(Outgoing::new(state_draft(
+        sender,
+        "m.room.history_visibility",
+        "",
+        json!({ "history_visibility": "shared" }),
+    )));
+    plan.push(Outgoing::new(state_draft(
+        sender,
+        "m.room.guest_access",
+        "",
+        json!({ "guest_access": "forbidden" }),
+    )));
     if let Some(name) = &body.name {
-        plan.push(Outgoing::new(state_draft(sender, "m.room.name", "", json!({ "name": name }))));
+        plan.push(Outgoing::new(state_draft(
+            sender,
+            "m.room.name",
+            "",
+            json!({ "name": name }),
+        )));
     }
     if let Some(topic) = &body.topic {
-        plan.push(Outgoing::new(state_draft(sender, "m.room.topic", "", json!({ "topic": topic }))));
+        plan.push(Outgoing::new(state_draft(
+            sender,
+            "m.room.topic",
+            "",
+            json!({ "topic": topic }),
+        )));
     }
-    let wants_encryption = body.is_direct || group_policy(matrix, RoomKind::Group).await == EncryptionPolicy::Required;
-    if wants_encryption && !body.initial_state.iter().any(|item| item.event_type == "m.room.encryption") {
-        plan.push(Outgoing::new(state_draft(sender, "m.room.encryption", "", json!({ "algorithm": MEGOLM }))));
+    let wants_encryption =
+        body.is_direct || group_policy(matrix, RoomKind::Group).await == EncryptionPolicy::Required;
+    if wants_encryption
+        && !body
+            .initial_state
+            .iter()
+            .any(|item| item.event_type == "m.room.encryption")
+    {
+        plan.push(Outgoing::new(state_draft(
+            sender,
+            "m.room.encryption",
+            "",
+            json!({ "algorithm": MEGOLM }),
+        )));
     }
     for item in &body.initial_state {
-        plan.push(Outgoing::new(state_draft(sender, &item.event_type, &item.state_key, item.content.clone())));
+        plan.push(Outgoing::new(state_draft(
+            sender,
+            &item.event_type,
+            &item.state_key,
+            item.content.clone(),
+        )));
     }
     for (user_id, resolved) in invites {
         let mut content = json!({ "membership": "invite" });
-        if body.is_direct && let Some(object) = content.as_object_mut() {
+        if body.is_direct
+            && let Some(object) = content.as_object_mut()
+        {
             object.insert("is_direct".to_owned(), Value::Bool(true));
         }
         let mut out = Outgoing::new(state_draft(sender, "m.room.member", &resolved, content));
-        out.member = Some(MemberChange { user_id, membership: Membership::Invite });
+        out.member = Some(MemberChange {
+            user_id,
+            membership: Membership::Invite,
+        });
         plan.push(out);
     }
     Ok(plan)
@@ -166,8 +249,14 @@ pub async fn create(
     session: Session,
     JsonBody(body): JsonBody<CreateRoom>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::CreateRoom, &session.user_id.to_string())?;
-    if body.room_version.as_deref().is_some_and(|version| version != ROOM_VERSION) {
+    matrix
+        .limits
+        .hit(Bucket::CreateRoom, &session.user_id.to_string())?;
+    if body
+        .room_version
+        .as_deref()
+        .is_some_and(|version| version != ROOM_VERSION)
+    {
         return Err(ApiError::new(
             axum::http::StatusCode::BAD_REQUEST,
             "M_UNSUPPORTED_ROOM_VERSION",
@@ -184,7 +273,14 @@ pub async fn create(
     let server = matrix.server_name().await?;
     let blank = blank_head(&session, kind);
     let create_draft = state_draft(&session.mxid, "m.room.create", "", Value::Object(content));
-    let create_event = signer.assemble(&server, ROOM_VERSION, &blank, &create_draft, Vec::new(), now_ms())?;
+    let create_event = signer.assemble(
+        &server,
+        ROOM_VERSION,
+        &blank,
+        &create_draft,
+        Vec::new(),
+        now_ms(),
+    )?;
     let room_id = format!("!{}", create_event.event_id.trim_start_matches('$'));
     let mut tx = matrix
         .cloud
@@ -213,7 +309,13 @@ pub async fn create(
     }
     tx.commit().await?;
     matrix
-        .audit_session(&session, "chat.room.create", "chat_room", &room_id, &[("kind", kind.as_str())])
+        .audit_session(
+            &session,
+            "chat.room.create",
+            "chat_room",
+            &room_id,
+            &[("kind", kind.as_str())],
+        )
         .await;
     Ok(Json(json!({ "room_id": room_id })))
 }

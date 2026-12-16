@@ -5,6 +5,7 @@ use crate::account::Person;
 use crate::calendar::CalendarEventView;
 use crate::calendar_requests::Occurrence;
 use crate::files::FileEntry;
+use crate::wiki::WikiPageHit;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
@@ -29,6 +30,7 @@ pub struct SearchAnswer {
     pub files: Vec<FileEntry>,
     pub people: Vec<Person>,
     pub events: Vec<CalendarSearchHit>,
+    pub pages: Vec<WikiPageHit>,
     pub late: Vec<String>,
 }
 

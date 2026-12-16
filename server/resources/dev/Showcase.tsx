@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useLocale } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton } from '@/ui/kit'
+import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip } from '@/ui/kit'
 
 function Cell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -128,6 +128,22 @@ export function Showcase({ touch }: { touch: boolean }) {
       <Cell title="Date and time">
         <DateField locale={de ? 'de' : 'en'} label={de ? 'Datum' : 'Date'} openLabel={de ? 'Kalender öffnen' : 'Open calendar'} value={day} onChange={setDay} />
         <TimeField label={de ? 'Zeit' : 'Time'} openLabel={de ? 'Zeiten' : 'Times'} value={minutes} onChange={setMinutes} />
+      </Cell>
+      <Cell title="Suggestion list">
+        <Box sx={{ height: 220, position: 'relative' }}>
+          <SuggestList open rect={{ left: 24, top: 24, width: 0, height: 0 }} label="Suggestions" active={1} emptyText="Nothing found" onPick={noop}
+            items={[
+              { id: 'h1', label: de ? 'Überschrift 1' : 'Heading 1', description: de ? 'Große Überschrift' : 'Large heading', icon: 'description', group: de ? 'Text' : 'Text' },
+              { id: 'tb', label: de ? 'Tabelle' : 'Table', description: de ? 'Zeilen und Spalten' : 'Rows and columns', icon: 'table_chart', group: de ? 'Text' : 'Text' },
+              { id: 'cd', label: 'Code', icon: 'code', group: de ? 'Blöcke' : 'Blocks' },
+            ]} />
+        </Box>
+      </Cell>
+      <Cell title="Tag chips">
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <TagChip label="handbook" onClick={noop} onDelete={noop} />
+          <TagChip label="👍 3" selected onClick={noop} />
+        </Box>
       </Cell>
       <Cell title="Picture gallery">
         <PicturePicker

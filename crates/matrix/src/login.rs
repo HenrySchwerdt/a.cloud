@@ -55,8 +55,12 @@ struct Attempt<'a> {
 
 impl Attempt<'_> {
     async fn refuse(&self, reason: &str, message: &str) -> ApiError {
-        self.matrix.limits.fail(Bucket::Login, &format!("ip:{}", self.address));
-        self.matrix.limits.fail(Bucket::Login, &format!("name:{}", self.login));
+        self.matrix
+            .limits
+            .fail(Bucket::Login, &format!("ip:{}", self.address));
+        self.matrix
+            .limits
+            .fail(Bucket::Login, &format!("name:{}", self.login));
         self.matrix
             .audit(Entry {
                 actor_id: None,
@@ -79,7 +83,12 @@ async fn password_user(matrix: &Matrix, attempt: &Attempt<'_>, body: &LoginBody)
         .as_deref()
         .ok_or_else(|| ApiError::missing_param("Missing password"))?;
     let invalid = "Invalid username or password";
-    let user = match matrix.cloud.users.verify_password(attempt.login, password).await {
+    let user = match matrix
+        .cloud
+        .users
+        .verify_password(attempt.login, password)
+        .await
+    {
         Ok(user) => user,
         Err(acloud_core::Error::Unauthorized) => {
             return Err(attempt.refuse("password", invalid).await);
@@ -105,7 +114,10 @@ pub async fn login(
     let server = matrix.server_name().await?;
     let claimed = login_name(&body, &server).unwrap_or_default();
     matrix.limits.hit(Bucket::Login, &format!("ip:{address}"))?;
-    if matrix.limits.is_blocked(Bucket::Login, &format!("name:{claimed}")) {
+    if matrix
+        .limits
+        .is_blocked(Bucket::Login, &format!("name:{claimed}"))
+    {
         return Err(ApiError::limited(60_000));
     }
     let attempt = Attempt {
@@ -128,11 +140,13 @@ pub async fn login(
                 Err(error) => return Err(error.into()),
             }
         }
-        _ => return Err(ApiError::new(
-            axum::http::StatusCode::BAD_REQUEST,
-            "M_UNKNOWN",
-            "Unknown login type",
-        )),
+        _ => {
+            return Err(ApiError::new(
+                axum::http::StatusCode::BAD_REQUEST,
+                "M_UNKNOWN",
+                "Unknown login type",
+            ));
+        }
     };
     finish(&matrix, user_id, &body, &address, &server).await
 }
@@ -182,15 +196,29 @@ async fn finish(
 }
 
 pub async fn logout(State(matrix): State<Matrix>, session: Session) -> ApiResult {
-    matrix.cloud.chat.delete_device(session.user_id, &session.device_id).await?;
     matrix
-        .audit_session(&session, "chat.logout", "chat_device", &session.device_id, &[])
+        .cloud
+        .chat
+        .delete_device(session.user_id, &session.device_id)
+        .await?;
+    matrix
+        .audit_session(
+            &session,
+            "chat.logout",
+            "chat_device",
+            &session.device_id,
+            &[],
+        )
         .await;
     Ok(Json(json!({})))
 }
 
 pub async fn logout_all(State(matrix): State<Matrix>, session: Session) -> ApiResult {
-    matrix.cloud.chat.kill_devices(session.user_id, None).await?;
+    matrix
+        .cloud
+        .chat
+        .kill_devices(session.user_id, None)
+        .await?;
     matrix
         .audit_session(&session, "chat.logout_all", "user", &session.username, &[])
         .await;

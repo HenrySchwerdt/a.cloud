@@ -46,12 +46,23 @@ pub async fn typing(
     JsonBody(body): JsonBody<Typing>,
 ) -> ApiResult {
     own(&session, &user_id)?;
-    matrix.limits.hit(Bucket::Typing, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::Typing, &session.user_id.to_string())?;
     if matrix.cloud.chat.view(&room_id, session.user_id).await? != acloud_core::chat::View::Joined {
         return Err(ApiError::forbidden("You are not in this room"));
     }
-    matrix.typing.set(&room_id, &session.mxid, body.typing, body.timeout.unwrap_or(30_000));
-    let members = matrix.cloud.chat.member_user_ids(&room_id, Membership::Join).await?;
+    matrix.typing.set(
+        &room_id,
+        &session.mxid,
+        body.typing,
+        body.timeout.unwrap_or(30_000),
+    );
+    let members = matrix
+        .cloud
+        .chat
+        .member_user_ids(&room_id, Membership::Join)
+        .await?;
     matrix.hub.wake(&members);
     Ok(Json(json!({})))
 }
@@ -62,16 +73,32 @@ pub async fn receipt(
     Path((room_id, kind, event_id)): Path<(String, String, String)>,
     JsonBody(body): JsonBody<ReceiptBody>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::Receipt, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::Receipt, &session.user_id.to_string())?;
     let chat = &matrix.cloud.chat;
     match kind.as_str() {
         "m.read" | "m.read.private" => {
-            chat.set_receipt(&room_id, session.user_id, &kind, body.thread_id.as_deref().filter(|id| *id != "main"), &event_id, now_ms())
-                .await?;
+            chat.set_receipt(
+                &room_id,
+                session.user_id,
+                &kind,
+                body.thread_id.as_deref().filter(|id| *id != "main"),
+                &event_id,
+                now_ms(),
+            )
+            .await?;
         }
         "m.fully_read" => {
-            chat.set_read_markers(&room_id, session.user_id, Some(&event_id), None, None, now_ms())
-                .await?;
+            chat.set_read_markers(
+                &room_id,
+                session.user_id,
+                Some(&event_id),
+                None,
+                None,
+                now_ms(),
+            )
+            .await?;
         }
         _ => return Err(ApiError::invalid_param("Unknown receipt type")),
     }
@@ -84,7 +111,9 @@ pub async fn read_markers(
     Path(room_id): Path<String>,
     JsonBody(body): JsonBody<Markers>,
 ) -> ApiResult {
-    matrix.limits.hit(Bucket::Receipt, &session.user_id.to_string())?;
+    matrix
+        .limits
+        .hit(Bucket::Receipt, &session.user_id.to_string())?;
     matrix
         .cloud
         .chat
@@ -107,7 +136,11 @@ pub async fn set_account_data(
     JsonBody(content): JsonBody<Value>,
 ) -> ApiResult {
     own(&session, &user_id)?;
-    matrix.cloud.chat.set_account_data(session.user_id, None, &kind, &content).await?;
+    matrix
+        .cloud
+        .chat
+        .set_account_data(session.user_id, None, &kind, &content)
+        .await?;
     Ok(Json(json!({})))
 }
 
@@ -117,8 +150,14 @@ pub async fn get_account_data(
     Path((user_id, kind)): Path<(String, String)>,
 ) -> ApiResult {
     own(&session, &user_id)?;
-    let found = matrix.cloud.chat.account_data(session.user_id, None, &kind).await?;
-    found.map(Json).ok_or_else(|| ApiError::not_found("Account data not found"))
+    let found = matrix
+        .cloud
+        .chat
+        .account_data(session.user_id, None, &kind)
+        .await?;
+    found
+        .map(Json)
+        .ok_or_else(|| ApiError::not_found("Account data not found"))
 }
 
 pub async fn set_room_account_data(
@@ -128,7 +167,11 @@ pub async fn set_room_account_data(
     JsonBody(content): JsonBody<Value>,
 ) -> ApiResult {
     own(&session, &user_id)?;
-    matrix.cloud.chat.set_account_data(session.user_id, Some(&room_id), &kind, &content).await?;
+    matrix
+        .cloud
+        .chat
+        .set_account_data(session.user_id, Some(&room_id), &kind, &content)
+        .await?;
     Ok(Json(json!({})))
 }
 
@@ -138,8 +181,14 @@ pub async fn get_room_account_data(
     Path((user_id, room_id, kind)): Path<(String, String, String)>,
 ) -> ApiResult {
     own(&session, &user_id)?;
-    let found = matrix.cloud.chat.account_data(session.user_id, Some(&room_id), &kind).await?;
-    found.map(Json).ok_or_else(|| ApiError::not_found("Account data not found"))
+    let found = matrix
+        .cloud
+        .chat
+        .account_data(session.user_id, Some(&room_id), &kind)
+        .await?;
+    found
+        .map(Json)
+        .ok_or_else(|| ApiError::not_found("Account data not found"))
 }
 
 pub async fn create_filter(
@@ -153,7 +202,12 @@ pub async fn create_filter(
     matrix
         .cloud
         .chat
-        .set_account_data(session.user_id, None, &format!("org.acloud.filter.{id}"), &filter)
+        .set_account_data(
+            session.user_id,
+            None,
+            &format!("org.acloud.filter.{id}"),
+            &filter,
+        )
         .await?;
     Ok(Json(json!({ "filter_id": id })))
 }
@@ -169,5 +223,7 @@ pub async fn get_filter(
         .chat
         .account_data(session.user_id, None, &format!("org.acloud.filter.{id}"))
         .await?;
-    found.map(Json).ok_or_else(|| ApiError::not_found("Filter not found"))
+    found
+        .map(Json)
+        .ok_or_else(|| ApiError::not_found("Filter not found"))
 }

@@ -40,7 +40,10 @@ pub fn register(app: &mut Registrar) {
             public_url: app.config().app.url.clone(),
             livekit_url: settings.livekit_url.clone(),
         };
-        Ok(acloud_matrix::Matrix::new((*app.resolve::<Cloud>().await?).clone(), config))
+        Ok(acloud_matrix::Matrix::new(
+            (*app.resolve::<Cloud>().await?).clone(),
+            config,
+        ))
     });
     app.singleton(async |app| Ok(Accounts::new(app.resolve::<Cloud>().await?)));
     app.singleton(async |app| Ok(AppPasswords::new(app.resolve::<Cloud>().await?)));

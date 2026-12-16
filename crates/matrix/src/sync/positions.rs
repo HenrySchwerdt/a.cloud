@@ -20,11 +20,13 @@ impl Positions {
     }
 
     pub fn parse(token: &str) -> ApiResult<Self> {
-        let unknown = || ApiError::new(
-            axum::http::StatusCode::BAD_REQUEST,
-            "M_UNKNOWN_POS",
-            "Unknown sync position",
-        );
+        let unknown = || {
+            ApiError::new(
+                axum::http::StatusCode::BAD_REQUEST,
+                "M_UNKNOWN_POS",
+                "Unknown sync position",
+            )
+        };
         let rest = token.strip_prefix('s').ok_or_else(unknown)?;
         let parts: Vec<i64> = rest
             .split('_')

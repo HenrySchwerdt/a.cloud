@@ -94,11 +94,16 @@ impl Harness {
 
     pub async fn login(&self, name: &str) -> String {
         let reply = self
-            .call("POST", "/_matrix/client/v3/login", None, Some(serde_json::json!({
-                "type": "m.login.password",
-                "identifier": { "type": "m.id.user", "user": name },
-                "password": PASSWORD,
-            })))
+            .call(
+                "POST",
+                "/_matrix/client/v3/login",
+                None,
+                Some(serde_json::json!({
+                    "type": "m.login.password",
+                    "identifier": { "type": "m.id.user", "user": name },
+                    "password": PASSWORD,
+                })),
+            )
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
         reply.body["access_token"].as_str().unwrap().to_owned()
@@ -106,9 +111,14 @@ impl Harness {
 
     pub async fn dm(&self, token: &str, invite: &str) -> String {
         let reply = self
-            .call("POST", "/_matrix/client/v3/createRoom", Some(token), Some(serde_json::json!({
-                "is_direct": true, "invite": [invite], "preset": "trusted_private_chat",
-            })))
+            .call(
+                "POST",
+                "/_matrix/client/v3/createRoom",
+                Some(token),
+                Some(serde_json::json!({
+                    "is_direct": true, "invite": [invite], "preset": "trusted_private_chat",
+                })),
+            )
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
         reply.body["room_id"].as_str().unwrap().to_owned()
@@ -116,9 +126,14 @@ impl Harness {
 
     pub async fn group(&self, token: &str, name: &str, invite: &[&str]) -> String {
         let reply = self
-            .call("POST", "/_matrix/client/v3/createRoom", Some(token), Some(serde_json::json!({
-                "name": name, "invite": invite,
-            })))
+            .call(
+                "POST",
+                "/_matrix/client/v3/createRoom",
+                Some(token),
+                Some(serde_json::json!({
+                    "name": name, "invite": invite,
+                })),
+            )
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
         reply.body["room_id"].as_str().unwrap().to_owned()
@@ -126,7 +141,9 @@ impl Harness {
 
     pub async fn join(&self, token: &str, room: &str) {
         let path = format!("/_matrix/client/v3/rooms/{room}/join");
-        let reply = self.call("POST", &path, Some(token), Some(serde_json::json!({}))).await;
+        let reply = self
+            .call("POST", &path, Some(token), Some(serde_json::json!({})))
+            .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
     }
 
@@ -134,7 +151,12 @@ impl Harness {
         let txn = acloud_core::secret::random_token(12);
         let path = format!("/_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}");
         let reply = self
-            .call("PUT", &path, Some(token), Some(serde_json::json!({ "msgtype": "m.text", "body": text })))
+            .call(
+                "PUT",
+                &path,
+                Some(token),
+                Some(serde_json::json!({ "msgtype": "m.text", "body": text })),
+            )
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
         reply.body["event_id"].as_str().unwrap().to_owned()

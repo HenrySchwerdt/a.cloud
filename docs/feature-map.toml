@@ -816,3 +816,496 @@ tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_h
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+id = "meet.rooms"
+area = "calls"
+title = "Start a meeting with one click or join one by code or link; the code looks like abc-defg-hij and cannot be guessed"
+status = "done"
+endpoints = ["GET /meet", "POST /meet", "POST /meet/rooms", "POST /meet/join"]
+tests = ["server/tests/calls.rs::the_landing_page_lists_own_meetings_and_joins_by_code_or_link", "crates/core/tests/it/calls.rs::rooms_get_unique_codes_in_the_meet_shape", "crates/core/src/calls/code.rs::generated_codes_have_the_meet_shape", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found"]
+[feature.ui]
+route = "/meet"
+control = "New meeting button, Join a meeting field"
+
+[[feature]]
+id = "meet.token"
+area = "calls"
+title = "a.cloud issues a signed, short-lived LiveKit access token for the room to members and admitted guests only; calls are off and hidden without LiveKit settings"
+status = "done"
+endpoints = ["POST /meet/{code}/token"]
+tests = ["server/tests/calls.rs::members_get_a_signed_short_lived_token_for_the_room", "server/tests/calls.rs::unknown_rooms_and_strangers_get_no_token", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found", "server/tests/calls.rs::only_the_call_page_may_use_the_camera_and_reach_livekit", "server/tests/calls_chat.rs::switching_chat_off_takes_the_data_right_from_everyone_but_the_host", "server/src/config/calls.rs::calls_are_off_unless_everything_is_set"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Join now"
+
+[[feature]]
+id = "meet.guests"
+area = "calls"
+title = "A guest without an account gives a name, waits in the lobby and joins when the host admits them; the host sees who wants to join; requests are rate limited"
+status = "done"
+endpoints = ["GET /meet/{code}", "POST /meet/{code}/guest", "PUT /meet/{code}/requests/{id}", "GET /meet/{code}/events"]
+tests = ["server/tests/calls.rs::a_guest_waits_in_the_lobby_until_the_host_admits_them", "server/tests/calls.rs::only_the_host_sees_and_decides_requests", "server/tests/calls_chat.rs::the_lobby_stream_tells_a_decided_guest_and_then_ends", "crates/core/tests/it/calls.rs::stale_pending_requests_are_removed_and_decided_ones_stay", "server/tests/calls.rs::a_denied_guest_never_gets_a_token", "server/tests/calls.rs::a_room_without_lobby_lets_guests_in_at_once", "server/tests/calls.rs::guest_requests_are_rate_limited", "crates/core/tests/it/calls.rs::only_the_owner_decides_about_a_guest", "crates/core/tests/it/calls.rs::requests_expire_and_names_are_checked"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Name form, waiting screen, Admit and Deny cards"
+
+[[feature]]
+id = "meet.call"
+area = "calls"
+title = "The call like Google Meet: camera and microphone preview with device pickers, grid of tiles with speaking indicator, microphone, camera, screen share, raise hand, people panel, device settings and leave"
+status = "done"
+endpoints = ["GET /meet/{code}"]
+tests = ["server/tests/calls.rs::a_guest_waits_in_the_lobby_until_the_host_admits_them", "server/resources/js/features/meet/Stage.test.ts::columns grow with the number of people and stay at four from ten"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Bottom bar of the call"
+
+[[feature]]
+id = "meet.calendar-button"
+area = "calls"
+title = "a.cloud Meet hinzufügen in the event editor creates a room and puts its link into the location of the event"
+status = "done"
+endpoints = ["POST /meet/rooms"]
+tests = ["server/tests/calls.rs::members_get_a_signed_short_lived_token_for_the_room", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found"]
+[feature.ui]
+route = "/calendar"
+control = "Add a.cloud Meet in the event editor"
+
+[[feature]]
+id = "meet.upcoming"
+area = "calls"
+title = "Meetings of the calendar with a room link are listed on the Meet page"
+status = "planned"
+endpoints = ["GET /meet"]
+tests = []
+[feature.ui]
+route = "/meet"
+control = "Upcoming meetings"
+
+[[feature]]
+id = "meet.matrixrtc"
+area = "calls"
+title = "Element X and Element Call use the same LiveKit through the rtc_foci entry of .well-known/matrix/client and a JWT service"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/meet"
+control = "Element Call in the Matrix client"
+
+[[feature]]
+id = "meet.chat"
+area = "calls"
+title = "In-call chat in a side panel with unread badge: plain text, safe links, Enter sends, ephemeral; the host can switch participant messages off, enforced by the token grant"
+status = "done"
+endpoints = ["PUT /meet/{code}/chat"]
+tests = ["server/tests/calls_chat.rs::switching_chat_off_takes_the_data_right_from_everyone_but_the_host", "server/resources/js/features/meet/chatText.test.ts::splits text into plain parts and http links only"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Chat button in the bottom bar"
+
+[[feature]]
+id = "meet.chat-persist"
+area = "calls"
+title = "A meeting started from a chat space keeps its messages in the Matrix room of that space"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/meet/{code}"
+control = "Chat panel"
+
+[[feature]]
+id = "wiki.spaces"
+area = "wiki"
+title = "Spaces with key, name, icon and description; creator is admin and gets a home page; personal space once per person; permissions for people and groups with admin, edit, comment and view; favourites"
+status = "done"
+endpoints = ["GET /wiki", "GET /wiki/spaces", "GET /wiki/spaces/{id}", "POST /wiki/spaces", "POST /wiki/personal", "PUT /wiki/spaces/{id}", "PUT /wiki/spaces/{id}/grants", "PUT /wiki/spaces/{id}/star", "PUT /wiki/spaces/{id}/home", "GET /wiki/spaces/{id}/settings"]
+tests = ["crates/core/tests/wiki/spaces.rs::a_new_space_makes_its_creator_admin_and_gets_a_home_page", "crates/core/tests/wiki/spaces.rs::a_personal_space_exists_once_and_stays_private", "crates/core/tests/wiki/spaces.rs::grants_for_users_and_groups_and_a_default_role_decide_the_space_role", "crates/core/tests/wiki/spaces.rs::only_admins_edit_archive_and_everyone_with_access_can_star_a_space", "server/tests/wiki.rs::members_browse_spaces_and_read_pages_as_inertia_pages"]
+[feature.ui]
+route = "/wiki/spaces"
+control = "Space directory and settings"
+
+[[feature]]
+id = "wiki.archive_space"
+area = "wiki"
+title = "Archive a space and bring it back"
+status = "done"
+endpoints = ["POST /wiki/spaces/{id}/archive"]
+tests = ["crates/core/tests/wiki/spaces.rs::only_admins_edit_archive_and_everyone_with_access_can_star_a_space"]
+[feature.ui]
+route = "/wiki/spaces"
+control = "Archive space in space settings"
+
+[[feature]]
+id = "wiki.tree"
+area = "wiki"
+title = "Page tree with lazy levels, breadcrumb, drag and drop reorder and move including between spaces, copy page with children"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/tree", "POST /wiki/spaces/{id}/pages", "POST /wiki/pages/{id}/move", "POST /wiki/pages/{id}/copy", "PUT /wiki/pages/{id}/look"]
+tests = ["crates/core/tests/wiki/pages.rs::the_tree_loads_level_by_level_and_pages_move_and_reorder", "crates/core/tests/wiki/pages.rs::pages_move_with_their_children_between_spaces_only_with_edit_rights_on_both", "crates/core/tests/wiki/pages.rs::copying_a_page_copies_its_visible_children_and_labels"]
+[feature.ui]
+route = "/wiki"
+control = "Space tree in the navigation"
+
+[[feature]]
+id = "wiki.trash"
+area = "wiki"
+title = "Archive and trash of pages with their children, restore, delete for good, and trash purge after 30 days by the scheduler"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/trash", "PUT /wiki/pages/{id}/state", "DELETE /wiki/pages/{id}"]
+tests = ["crates/core/tests/wiki/pages.rs::trash_and_archive_take_the_subtree_along_and_restore_brings_it_back"]
+[feature.ui]
+route = "/wiki/spaces/{id}/trash"
+control = "Trash and archive list"
+
+[[feature]]
+id = "wiki.edit"
+area = "wiki"
+title = "Draft and published pages: autosaved private drafts, publishing with a summary, conflict detection with 412, discard"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}", "GET /wiki/pages/{id}/edit", "PUT /wiki/pages/{id}/draft", "POST /wiki/pages/{id}/publish", "DELETE /wiki/pages/{id}/draft"]
+tests = ["crates/core/tests/wiki/content.rs::a_new_page_is_a_draft_until_published_and_each_publish_makes_a_version", "crates/core/tests/wiki/content.rs::publishing_over_a_newer_version_is_refused_and_drafts_are_private_per_person", "crates/core/tests/wiki/content.rs::invalid_documents_and_empty_titles_are_refused_and_discarding_a_new_page_removes_it", "server/tests/wiki.rs::drafts_save_over_json_and_a_stale_publish_is_refused_with_412"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Page editor"
+
+[[feature]]
+id = "wiki.history"
+area = "wiki"
+title = "Version history with comparison of two versions and restore of an old version"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/history", "GET /wiki/pages/{id}/versions/{number}", "POST /wiki/pages/{id}/versions/{number}/restore"]
+tests = ["crates/core/tests/wiki/content.rs::restoring_a_version_publishes_it_again_as_a_new_version", "server/resources/js/features/wiki/model/diff.test.ts::diffLines"]
+[feature.ui]
+route = "/wiki/pages/{id}/history"
+control = "Page history"
+
+[[feature]]
+id = "wiki.comments"
+area = "wiki"
+title = "Page and inline comments with threads, resolve and reopen, mentions notify"
+status = "done"
+endpoints = ["POST /wiki/pages/{id}/comments", "PUT /wiki/comments/{id}", "DELETE /wiki/comments/{id}"]
+tests = ["crates/core/tests/wiki/comments.rs::inline_and_page_comments_form_threads_that_can_be_resolved_and_reopened", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page", "server/tests/wiki.rs::viewers_cannot_write_or_comment"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Comments panel"
+
+[[feature]]
+id = "wiki.social"
+area = "wiki"
+title = "Labels, watching, reactions, favourites and reader count per page"
+status = "done"
+endpoints = ["PUT /wiki/pages/{id}/labels", "PUT /wiki/pages/{id}/watch", "PUT /wiki/pages/{id}/star", "PUT /wiki/pages/{id}/reactions"]
+tests = ["crates/core/tests/wiki/content.rs::labels_watching_reactions_stars_and_visits_are_kept_per_person"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Labels, reactions and watch button"
+
+[[feature]]
+id = "wiki.restrictions"
+area = "wiki"
+title = "Page restrictions for viewing and editing, inherited by child pages, lifted by space admins"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/restrictions", "PUT /wiki/pages/{id}/restrictions"]
+tests = ["crates/core/tests/wiki/restrictions.rs::a_view_restriction_hides_the_page_and_its_children_from_everyone_else", "crates/core/tests/wiki/restrictions.rs::an_edit_restriction_lets_others_read_and_comment_but_not_change", "crates/core/tests/wiki/restrictions.rs::the_person_who_restricts_keeps_access_and_space_admins_can_always_lift_it"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Restrictions dialog in the page menu"
+
+[[feature]]
+id = "wiki.access"
+area = "wiki"
+title = "A stranger never sees pages, tree, comments, versions, backlinks or search hits of a space; viewers cannot write or get drafts"
+status = "done"
+endpoints = ["GET /wiki/find"]
+tests = ["crates/core/tests/wiki/access.rs::strangers_see_nothing_of_a_space_not_its_pages_tree_versions_comments_or_search_hits", "crates/core/tests/wiki/access.rs::backlinks_never_name_pages_the_reader_cannot_see", "crates/core/tests/wiki/access.rs::a_viewer_cannot_write_and_never_gets_drafts_or_unpublished_pages", "server/tests/wiki.rs::strangers_get_no_page_no_search_hit_and_no_tree"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Page view"
+
+[[feature]]
+id = "wiki.search"
+area = "wiki"
+title = "Full-text search over titles and bodies with filters for space, label, author and date, included in the global search"
+status = "done"
+endpoints = ["GET /wiki/search", "GET /search"]
+tests = ["crates/core/tests/wiki/search.rs::search_finds_titles_and_bodies_by_prefix_and_ranks_titles_first", "crates/core/tests/wiki/search.rs::search_filters_by_space_label_author_and_date_and_ignores_trash_and_drafts", "server/tests/wiki.rs::strangers_get_no_page_no_search_hit_and_no_tree"]
+[feature.ui]
+route = "/wiki/search"
+control = "Wiki search field and filters"
+
+[[feature]]
+id = "wiki.templates"
+area = "wiki"
+title = "Six built-in templates in German and English, space templates saved from pages, creation from a template"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/templates", "POST /wiki/pages/{id}/template", "DELETE /wiki/spaces/{id}/templates/{template}"]
+tests = ["crates/core/tests/wiki/templates.rs::the_six_built_in_templates_create_pages_in_both_languages", "crates/core/tests/wiki/templates.rs::pages_can_become_space_templates_that_are_not_shared_across_spaces"]
+[feature.ui]
+route = "/wiki"
+control = "Create page dialog"
+
+[[feature]]
+id = "wiki.editor"
+area = "wiki"
+title = "Wiki editor on the Docs engine: slash menu, mentions, page links, panels, expandable sections, code blocks, table of contents, child pages list, status labels, floating format bar"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/wiki/model/diff.test.ts::diffLines"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Slash menu in the page editor"
+
+[[feature]]
+id = "wiki.export"
+area = "wiki"
+title = "Export a page as PDF or DOCX file"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/wiki"
+control = "Page menu, Print or save as PDF"
+
+[[feature]]
+id = "wiki.home_today"
+area = "wiki"
+title = "Wiki pages in the Today page"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/wiki"
+control = "Today page"
+
+[[feature]]
+id = "wiki.attachments"
+area = "wiki"
+title = "Images and files on pages and uploaded cover images"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/wiki"
+control = "Page editor"
+
+[[feature]]
+id = "mail.smtp.framing"
+area = "mail"
+title = "SMTP receives data only up to exactly CRLF.CRLF, refuses bare line feeds and carriage returns after reading to the real end, removes dot stuffing once, and answers pipelined commands in order"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::sm_10_to_14_smuggling_variants_are_refused_once_and_run_no_command", "crates/mail/tests/smtp/smtp_framing.rs::sm_15_smuggling_variants_split_at_every_offset_are_refused_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_15_the_real_terminator_split_at_every_offset_is_accepted_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_16_a_leading_space_before_the_dot_is_data_and_a_carriage_return_run_is_refused", "crates/mail/tests/smtp/smtp_framing.rs::sm_17_dot_stuffing_is_removed_exactly_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_18_pipelined_commands_are_answered_in_order_in_one_write"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.chunking"
+area = "mail"
+title = "BDAT chunks are joined, limited by the running sum, checked for bare line feeds across chunks and cut at the data timeout"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::sm_40_a_bdat_chunk_over_the_size_limit_is_refused_without_reading_it", "crates/mail/tests/smtp/smtp_framing.rs::sm_41_chunks_adding_up_past_the_limit_are_refused_and_dropped", "crates/mail/tests/smtp/smtp_framing.rs::sm_42_bdat_state_errors_and_a_command_between_chunks_reset_the_transaction", "crates/mail/tests/smtp/smtp_framing.rs::sm_43_a_bdat_chunk_with_the_data_terminator_is_data_and_chunks_join", "crates/mail/tests/smtp/smtp_framing.rs::sm_43_a_bare_line_feed_inside_bdat_is_refused", "crates/mail/tests/smtp/smtp_framing.rs::sm_44_a_bdat_size_of_twenty_digits_is_a_syntax_error", "crates/mail/tests/smtp/smtp_framing.rs::sm_45_a_client_that_stalls_inside_a_bdat_chunk_is_disconnected"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.durability"
+area = "mail"
+title = "An accepted message is stored in the database before the 250 reaches the sender"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::delivery_is_durable_before_the_250_reaches_the_client"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.relay"
+area = "mail"
+title = "Port 25 never relays, submission only for the signed-in owner of the sender address, and routing tricks, case and trailing dots are handled by one normalisation"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_relay.rs::sm_50_the_relay_matrix_gives_the_exact_reply_and_queues_nothing", "crates/mail/tests/smtp/smtp_relay.rs::sm_50_authentication_is_not_offered_or_accepted_on_port_25", "crates/mail/tests/smtp/smtp_relay.rs::sm_51_routing_tricks_never_relay", "crates/mail/tests/smtp/smtp_relay.rs::sm_52_and_sm_09d_case_and_trailing_dot_match_once_and_local_parts_keep_working"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.enumeration"
+area = "mail"
+title = "VRFY and EXPN are off, a disabled account answers like a missing one, and failed recipients are counted per session and end it"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_relay.rs::sm_55_vrfy_and_expn_are_refused_for_everybody", "crates/mail/tests/smtp/smtp_relay.rs::sm_57_a_disabled_account_answers_like_a_missing_one", "crates/mail/tests/smtp/smtp_relay.rs::sm_06_and_sm_56_failed_recipients_are_counted_per_session_and_end_it"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.tls"
+area = "mail"
+title = "STARTTLS and implicit TLS: no plaintext injection, no state across the handshake, no credentials before TLS, a missing certificate never opens a plaintext listener, shutdown ends sessions with 421"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.authentication"
+area = "mail"
+title = "SMTP AUTH PLAIN and LOGIN accept app tokens only, never the account password, fail slowly and audited, end at three failures, and stop at the next command when the token is revoked"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_auth.rs::au_10_only_app_tokens_work_and_the_account_password_never_does", "crates/mail/tests/smtp/smtp_auth.rs::sm_09_the_three_login_dialogues_outlook_uses_all_work", "crates/mail/tests/smtp/smtp_auth.rs::au_12_malformed_sasl_input_is_refused_without_a_login", "crates/mail/tests/smtp/smtp_auth.rs::au_13_three_failures_end_the_session_and_each_waits_without_blocking_others", "crates/mail/tests/smtp/smtp_auth.rs::au_03_a_revoked_app_token_ends_the_session_at_the_next_command", "crates/mail/tests/smtp/smtp_auth.rs::au_05_failures_from_one_address_do_not_lock_the_account_for_another", "crates/mail/tests/smtp/smtp_auth.rs::au_31_no_secret_reaches_the_audit_trail_and_logins_are_audited"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.sender-identity"
+area = "mail"
+title = "Submission accepts only envelope and header From and Sender addresses owned by the account, completes Date and Message-ID, drops client trace headers and Bcc, and limits messages per hour"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_auth.rs::sb_10_the_envelope_sender_must_belong_to_the_account", "crates/mail/tests/smtp/smtp_auth.rs::sb_14_a_burst_of_messages_is_cut_by_the_hourly_limit", "crates/mail/tests/smtp/smtp_submission.rs::sb_11_every_from_and_sender_address_must_be_owned", "crates/mail/tests/smtp/smtp_submission.rs::sb_12_and_sb_13_headers_are_completed_client_trace_headers_dropped_and_bcc_removed", "crates/mail/tests/smtp/smtp_submission.rs::sb_10_an_unauthenticated_session_never_reaches_the_queue"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.inbound-authentication"
+area = "mail"
+title = "Received mail is checked with SPF, DKIM, DMARC and ARC, forged trace headers are removed, DMARC reject and quarantine are honoured, unclear From headers are refused, and a signature over only a prefix of the body does not count"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_data.rs::sm_54_forged_authentication_headers_are_removed_and_ours_are_written_last", "crates/mail/tests/smtp/smtp_data.rs::sm_53_forged_mail_from_our_own_domain_gets_our_dmarc_policy", "crates/mail/tests/smtp/smtp_data.rs::dm_03_quarantine_policy_delivers_to_junk", "crates/mail/tests/smtp/smtp_data.rs::dm_01_an_aligned_spf_pass_is_delivered_and_recorded", "crates/mail/tests/smtp/smtp_data.rs::dm_02_and_sm_05_from_headers_without_one_clear_author_domain_are_rejected", "crates/mail/tests/smtp/smtp_data.rs::pa_01_a_malformed_from_never_produces_dmarc_pass_for_a_foreign_domain", "crates/mail/tests/smtp/smtp_data.rs::dk_03_a_signature_that_covers_only_a_prefix_of_the_body_does_not_count"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.limits"
+area = "mail"
+title = "Message size, recipients, messages per session, line length, hops and mailbox quota are limited inside the session without accept-then-bounce"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_data.rs::sm_01_limits_cut_recipients_size_line_length_and_messages", "crates/mail/tests/smtp/smtp_data.rs::sm_01_commands_before_ehlo_are_refused_and_the_greeting_phase_times_out", "crates/mail/tests/smtp/smtp_data.rs::qu_11_a_mail_loop_with_too_many_received_headers_is_refused", "crates/mail/tests/smtp/smtp_data.rs::qu_10_a_full_mailbox_is_refused_inside_the_session_and_nothing_is_queued"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.submission.delivery"
+area = "mail"
+title = "Submitted mail goes straight to local recipients and into the outbound queue for remote ones, signed with the domain key, with a notice to the sender when a local mailbox is full"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_submission.rs::local_recipients_are_delivered_directly_and_remote_ones_are_queued_once", "crates/mail/tests/smtp/smtp_submission.rs::dk_07_remote_mail_is_signed_with_the_domain_key_and_verifies", "crates/mail/tests/smtp/smtp_submission.rs::dk_07_a_broken_key_sends_the_mail_unsigned_and_writes_an_audit_event", "crates/mail/tests/smtp/smtp_submission.rs::a_full_local_mailbox_is_reported_to_the_sender_instead_of_being_lost"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.outbound.worker"
+area = "mail"
+title = "The outbound worker delivers queued mail to the mail exchangers with opportunistic TLS, never to private addresses, sends CRLF only, defers temporary failures, and returns a headers-only notice for permanent ones, never to the null sender"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::submitted_mail_for_another_server_is_delivered_with_opportunistic_tls", "crates/mail/tests/smtp/smtp_outbound.rs::qu_02_addresses_in_private_ranges_are_never_connected_to", "crates/mail/tests/smtp/smtp_outbound.rs::qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sender", "crates/mail/tests/smtp/smtp_outbound.rs::qu_10_a_message_with_the_null_sender_never_produces_a_notice", "crates/mail/tests/smtp/smtp_outbound.rs::sm_19_stored_bare_line_feeds_are_sent_as_crlf_only", "crates/mail/tests/smtp/smtp_outbound.rs::a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.serve.command"
+area = "mail"
+title = "The mail:serve command runs the mail server as its own process with health check and clean shutdown, and refuses to start without a usable certificate"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_serve.rs::sm_26_the_mail_command_exits_with_an_error_instead_of_serving_without_a_certificate", "server/tests/mail_serve.rs::the_mail_command_serves_smtp_answers_its_health_check_and_stops_cleanly_on_sigterm", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.setup.dkim-dns"
+area = "mail"
+title = "Administration of mail domains, DKIM key generation and the DNS records to publish with a live check"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.mta-sts-dane"
+area = "mail"
+title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.imap.access"
+area = "mail"
+title = "IMAP4rev2 on 993 with implicit TLS and 143 with STARTTLS; sign-in only with an app password, never the account password; revoking the token or disabling the user ends open sessions"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/imap/session.rs::au_10_the_account_password_never_works_but_an_app_token_does", "crates/mail/tests/imap/session.rs::im_21_login_is_refused_before_tls_and_login_is_disabled", "crates/mail/tests/imap/session.rs::starttls_upgrades_and_the_capabilities_change", "crates/mail/tests/imap/session.rs::im_20_commands_pipelined_behind_starttls_never_run", "crates/mail/tests/imap/session.rs::au_03_deleting_the_app_token_ends_an_open_session_at_its_next_command", "crates/mail/tests/imap/session.rs::au_03_disabling_the_user_ends_the_session", "crates/mail/tests/imap/session.rs::au_33_logins_are_audited_with_the_outcome", "server/tests/mail_serve.rs::the_mail_command_also_serves_imap_with_starttls_and_implicit_tls"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.imap.sync"
+area = "mail"
+title = "Mail clients stay in sync: IDLE pushes arrivals, flag changes and expunges; CONDSTORE and QRESYNC resync after a reconnect; UIDs never repeat"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/imap/sync.rs::idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done", "crates/mail/tests/imap/sync.rs::qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect", "crates/mail/tests/imap/sync.rs::condstore_select_and_status_expose_highestmodseq_and_fetch_modseq", "crates/mail/tests/imap/sync.rs::im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat", "crates/mail/tests/imap/sync.rs::flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.imap.messages"
+area = "mail"
+title = "Fetch, search, copy, move, append and expunge messages with exact stored bytes, envelopes and body structure"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/imap/messages.rs::fetch_returns_flags_uid_size_internaldate_and_the_exact_stored_bytes", "crates/mail/tests/imap/messages.rs::bodystructure_lists_parts_nested_messages_and_attachment_details", "crates/mail/tests/imap/messages.rs::im_55_append_converts_bare_lf_flags_and_internal_date_are_kept", "crates/mail/tests/imap/sync.rs::move_sends_copyuid_then_expunge_and_renumbers_the_view", "crates/mail/tests/imap/sync.rs::expunge_and_uid_expunge_and_close_remove_only_deleted_messages"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.imap.folders"
+area = "mail"
+title = "Create, rename, delete and subscribe folders with special-use names and Unicode names in modified UTF-7"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/imap/mailboxes.rs::create_list_rename_delete_roundtrip_with_special_use_and_children", "crates/mail/tests/imap/mailboxes.rs::im_17_mailbox_names_with_unicode_roundtrip_through_modified_utf7", "crates/mail/tests/imap/mailboxes.rs::im_41_hostile_names_are_data_never_paths", "crates/mail/tests/imap/mailboxes.rs::lsub_subscribe_status_namespace_and_list_status"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.imap.limits"
+area = "mail"
+title = "IMAP holds against hostile clients: request, literal and nesting limits, connection caps per address and account, timeouts and a shared literal memory budget"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process_memory", "crates/mail/tests/imap/limits.rs::im_30_literal_rules_before_and_after_login", "crates/mail/tests/imap/limits.rs::im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing", "crates/mail/tests/imap/limits.rs::im_32_literal_memory_is_budgeted_across_connections", "crates/mail/tests/imap/session.rs::im_59_connections_per_address_and_per_account_are_capped", "crates/mail/tests/imap/limits.rs::im_60_server_text_never_carries_client_bytes_that_forge_responses"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"

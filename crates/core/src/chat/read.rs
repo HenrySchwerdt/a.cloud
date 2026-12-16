@@ -1,7 +1,7 @@
 use sqlx::FromRow;
 
-use super::event::{EVENT_COLUMNS, Membership, StoredEvent};
 use super::Chat;
+use super::event::{EVENT_COLUMNS, Membership, StoredEvent};
 use crate::{Error, Result};
 
 const MAX_PAGE: i64 = 1000;
@@ -55,11 +55,11 @@ const BACKWARD: &str = "JOIN chat_visibility_spans s ON s.room_id = e.room_id AN
 
 impl Chat {
     pub async fn max_stream_pos(&self) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'events'), 0)")
-                .fetch_one(&self.db)
-                .await?,
+        Ok(sqlx::query_scalar(
+            "SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'events'), 0)",
         )
+        .fetch_one(&self.db)
+        .await?)
     }
 
     pub async fn view(&self, room_id: &str, user_id: i64) -> Result<View> {

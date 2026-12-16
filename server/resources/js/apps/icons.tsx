@@ -4,8 +4,10 @@ import admin from './marks/admin.svg'
 import calendar from './marks/calendar.svg'
 import contacts from './marks/contacts.svg'
 import files from './marks/files.svg'
+import meet from './marks/meet.svg'
+import wiki from './marks/wiki.svg'
 
-const icons = { files, calendar, contacts, admin, account }
+const icons = { files, calendar, contacts, meet, wiki, admin, account }
 
 export type AppId = keyof typeof icons | 'home'
 

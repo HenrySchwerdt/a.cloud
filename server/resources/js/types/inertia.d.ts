@@ -5,6 +5,7 @@ declare module '@inertiajs/core' {
   export interface InertiaConfig {
     sharedPageProps: {
       product: string
+      calls: boolean
       me: Me | null
     }
     flashDataType: {

@@ -35,7 +35,9 @@ fn render(device: &Device) -> Value {
 
 pub async fn list(State(matrix): State<Matrix>, session: Session) -> ApiResult {
     let devices = matrix.cloud.chat.devices(session.user_id).await?;
-    Ok(Json(json!({ "devices": devices.iter().map(render).collect::<Vec<_>>() })))
+    Ok(Json(
+        json!({ "devices": devices.iter().map(render).collect::<Vec<_>>() }),
+    ))
 }
 
 pub async fn show(
@@ -43,7 +45,11 @@ pub async fn show(
     session: Session,
     Path(device_id): Path<String>,
 ) -> ApiResult {
-    let device = matrix.cloud.chat.device(session.user_id, &device_id).await?;
+    let device = matrix
+        .cloud
+        .chat
+        .device(session.user_id, &device_id)
+        .await?;
     Ok(Json(render(&device)))
 }
 
@@ -56,9 +62,19 @@ pub async fn rename(
     let name = body
         .display_name
         .ok_or_else(|| ApiError::missing_param("Missing display_name"))?;
-    matrix.cloud.chat.rename_device(session.user_id, &device_id, &name).await?;
     matrix
-        .audit_session(&session, "chat.device.rename", "chat_device", &device_id, &[])
+        .cloud
+        .chat
+        .rename_device(session.user_id, &device_id, &name)
+        .await?;
+    matrix
+        .audit_session(
+            &session,
+            "chat.device.rename",
+            "chat_device",
+            &device_id,
+            &[],
+        )
         .await;
     Ok(Json(json!({})))
 }
@@ -69,10 +85,22 @@ pub async fn remove(
     Path(device_id): Path<String>,
     JsonBody(body): JsonBody<Removal>,
 ) -> ApiResult {
-    matrix.require_password(&session, body.auth.as_ref()).await?;
-    matrix.cloud.chat.delete_device(session.user_id, &device_id).await?;
     matrix
-        .audit_session(&session, "chat.device.delete", "chat_device", &device_id, &[])
+        .require_password(&session, body.auth.as_ref())
+        .await?;
+    matrix
+        .cloud
+        .chat
+        .delete_device(session.user_id, &device_id)
+        .await?;
+    matrix
+        .audit_session(
+            &session,
+            "chat.device.delete",
+            "chat_device",
+            &device_id,
+            &[],
+        )
         .await;
     Ok(Json(json!({})))
 }
@@ -82,14 +110,27 @@ pub async fn remove_many(
     session: Session,
     JsonBody(body): JsonBody<BulkRemoval>,
 ) -> ApiResult {
-    matrix.require_password(&session, body.auth.as_ref()).await?;
+    matrix
+        .require_password(&session, body.auth.as_ref())
+        .await?;
     for device_id in &body.devices {
-        match matrix.cloud.chat.delete_device(session.user_id, device_id).await {
+        match matrix
+            .cloud
+            .chat
+            .delete_device(session.user_id, device_id)
+            .await
+        {
             Ok(()) | Err(acloud_core::Error::NotFound) => {}
             Err(error) => return Err(error.into()),
         }
         matrix
-            .audit_session(&session, "chat.device.delete", "chat_device", device_id, &[])
+            .audit_session(
+                &session,
+                "chat.device.delete",
+                "chat_device",
+                device_id,
+                &[],
+            )
             .await;
     }
     Ok(Json(json!({})))

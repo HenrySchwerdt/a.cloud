@@ -42,12 +42,12 @@ impl Chat {
     }
 
     pub async fn usernames(&self, user_ids: &[i64]) -> Result<Vec<(i64, String)>> {
-        Ok(sqlx::query_as(
-            "SELECT id, username FROM users WHERE id = ANY($1) AND NOT is_team",
+        Ok(
+            sqlx::query_as("SELECT id, username FROM users WHERE id = ANY($1) AND NOT is_team")
+                .bind(user_ids)
+                .fetch_all(&self.db)
+                .await?,
         )
-        .bind(user_ids)
-        .fetch_all(&self.db)
-        .await?)
     }
 
     pub async fn user_ids_of(&self, usernames: &[String]) -> Result<Vec<(i64, String)>> {

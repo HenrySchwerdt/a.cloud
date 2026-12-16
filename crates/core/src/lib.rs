@@ -5,6 +5,7 @@ mod auth_events;
 pub mod backup;
 mod blobs;
 pub mod calendar;
+pub mod calls;
 pub mod chat;
 pub mod collections;
 pub mod contacts;
@@ -31,6 +32,7 @@ pub mod throttle;
 pub mod tokens;
 pub mod uploads;
 pub mod users;
+pub mod wiki;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -47,6 +49,7 @@ use properties::Properties;
 use agents::Agents;
 use backup::Backups;
 use calendar::Calendars;
+use calls::Calls;
 use chat::Chat;
 use collections::Collections;
 use contacts::Contacts;
@@ -62,6 +65,7 @@ use teams::Teams;
 use tokens::Tokens;
 use uploads::Uploads;
 use users::Users;
+use wiki::Wiki;
 
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -71,6 +75,7 @@ pub struct Cloud {
     pub backups: Backups,
     pub calendars: Calendars,
     pub chat: Chat,
+    pub calls: Calls,
     pub collections: Collections,
     pub contacts: Contacts,
     pub files: Files,
@@ -88,6 +93,7 @@ pub struct Cloud {
     pub transfers: transfers::Transfers,
     pub uploads: Uploads,
     pub users: Users,
+    pub wiki: Wiki,
     pub db: PgPool,
 }
 
@@ -131,11 +137,14 @@ impl Cloud {
         let settings = Settings::new(db.clone());
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
+        let wiki = Wiki::new(db.clone(), identity.notices.clone());
+
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
             calendars: Calendars::new(Collections::new(db.clone())),
             chat,
+            calls: Calls::new(db.clone()),
             collections: Collections::new(db.clone()),
             contacts: Contacts::new(Collections::new(db.clone())),
             groups: Groups::new(db.clone()),
@@ -158,6 +167,7 @@ impl Cloud {
             uploads: Uploads::open(data.join("uploads"), blobs)?,
             files,
             users,
+            wiki,
             db,
         })
     }

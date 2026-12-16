@@ -3,6 +3,7 @@ mod admin;
 mod agents;
 mod calendar;
 mod calendar_requests;
+mod calls;
 mod collection_sharing;
 mod contacts;
 mod contacts_requests;
@@ -16,6 +17,8 @@ mod search;
 mod sharing;
 mod start;
 mod teams;
+mod wiki;
+mod wiki_requests;
 
 pub use account::{
     AppTokenView, ChangePasswordRequest, CreateAppTokenRequest, CreatedAppToken, LoginFlowView,
@@ -37,6 +40,11 @@ pub use calendar_requests::{
     CalendarKind, CalendarRights, CalendarView, CreateCalendarRequest, CreateEventRequest,
     EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
     UpdateEventRequest, export_calendar_types,
+};
+pub use calls::{
+    AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
+    GuestRequestView, JoinMeetingRequest, JoinState, MeetAccess, MeetHome, RoomView,
+    export_calls_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
@@ -80,4 +88,16 @@ pub use start::{
 pub use teams::{
     CreateTeamFolderRequest, SetTeamGroupRequest, TeamFolderView, TeamGroupView, TeamRole,
     UpdateTeamFolderRequest,
+};
+pub use wiki::{
+    WikiComment, WikiDraftView, WikiGrant, WikiHome, WikiLabelCount, WikiNode, WikiPageHit,
+    WikiPageView, WikiPerson, WikiReaction, WikiRecent, WikiRestriction, WikiRole, WikiSpaceView,
+    WikiTemplate, WikiTrashEntry, WikiVersionContent, WikiVersionView, export_wiki_types,
+};
+pub use wiki_requests::{
+    WikiCommentRequest, WikiCommentUpdate, WikiCopyRequest, WikiDraftRequest, WikiGrantRequest,
+    WikiGranteeRef, WikiHomeRequest, WikiLabelsRequest, WikiLocaleRequest, WikiLookRequest,
+    WikiMoveRequest, WikiNewPageRequest, WikiPublishRequest, WikiPublished,
+    WikiRestrictionsRequest, WikiSaved, WikiSpaceRequest, WikiStarter, WikiStateRequest,
+    WikiTemplateRequest, WikiToggleRequest,
 };

@@ -77,7 +77,9 @@ async fn put_state(
     content: Value,
 ) -> ApiResult {
     if kind == "m.room.member" || kind == "m.room.create" {
-        return Err(ApiError::forbidden("Use the membership endpoints for this event"));
+        return Err(ApiError::forbidden(
+            "Use the membership endpoints for this event",
+        ));
     }
     let out = Outgoing::new(Draft {
         event_type: kind.to_owned(),
@@ -113,13 +115,23 @@ pub async fn members(
     Path(room_id): Path<String>,
     Query(filter): Query<MemberFilter>,
 ) -> ApiResult {
-    let all = matrix.cloud.chat.members(&room_id, session.user_id, None).await?;
+    let all = matrix
+        .cloud
+        .chat
+        .members(&room_id, session.user_id, None)
+        .await?;
     let chunk: Vec<Value> = all
         .iter()
         .filter(|event| {
             let found = event.content.get("membership").and_then(Value::as_str);
-            filter.membership.as_deref().is_none_or(|wanted| found == Some(wanted))
-                && filter.not_membership.as_deref().is_none_or(|unwanted| found != Some(unwanted))
+            filter
+                .membership
+                .as_deref()
+                .is_none_or(|wanted| found == Some(wanted))
+                && filter
+                    .not_membership
+                    .as_deref()
+                    .is_none_or(|unwanted| found != Some(unwanted))
         })
         .map(render::client_event)
         .collect();
@@ -140,7 +152,11 @@ pub async fn joined_members(
         .iter()
         .filter_map(|event| {
             let user = event.state_key.clone()?;
-            let name = event.content.get("displayname").cloned().unwrap_or(Value::Null);
+            let name = event
+                .content
+                .get("displayname")
+                .cloned()
+                .unwrap_or(Value::Null);
             Some((user, json!({ "display_name": name, "avatar_url": null })))
         })
         .collect();

@@ -25,7 +25,7 @@ pub struct ProviderInput {
     #[serde(default)]
     clear_secret: bool,
     #[serde(default)]
-    scopes: String,
+    scopes: Option<String>,
     #[serde(default)]
     is_enabled: bool,
     #[serde(default)]
@@ -37,11 +37,11 @@ pub struct ProviderInput {
     #[serde(default)]
     allowed_groups: Vec<String>,
     #[serde(default)]
-    claim_username: String,
+    claim_username: Option<String>,
     #[serde(default)]
-    claim_display_name: String,
+    claim_display_name: Option<String>,
     #[serde(default)]
-    claim_email: String,
+    claim_email: Option<String>,
     claim_quota: Option<String>,
     claim_groups: Option<String>,
     claim_admin: Option<String>,
@@ -58,6 +58,7 @@ pub struct ProviderInput {
 #[serde(rename_all = "camelCase")]
 pub struct SettingsInput {
     sso_only: bool,
+    #[validate(required.message("required"))]
     two_factor_policy: String,
 }
 
@@ -193,19 +194,25 @@ fn form(input: &ProviderInput) -> ProviderForm {
         label: input.label.clone(),
         issuer: input.issuer.clone(),
         client_id: input.client_id.clone(),
-        scopes: if input.scopes.trim().is_empty() {
+        scopes: if input
+            .scopes
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .is_empty()
+        {
             "openid profile email".to_owned()
         } else {
-            input.scopes.clone()
+            input.scopes.clone().unwrap_or_default()
         },
         is_enabled: input.is_enabled,
         auto_create: input.auto_create,
         link_by_verified_email: input.link_by_verified_email,
         allowed_domains: input.allowed_domains.clone(),
         allowed_groups: input.allowed_groups.clone(),
-        claim_username: input.claim_username.clone(),
-        claim_display_name: input.claim_display_name.clone(),
-        claim_email: input.claim_email.clone(),
+        claim_username: input.claim_username.clone().unwrap_or_default(),
+        claim_display_name: input.claim_display_name.clone().unwrap_or_default(),
+        claim_email: input.claim_email.clone().unwrap_or_default(),
         claim_quota: input.claim_quota.clone(),
         claim_groups: input.claim_groups.clone(),
         claim_admin: input.claim_admin.clone(),

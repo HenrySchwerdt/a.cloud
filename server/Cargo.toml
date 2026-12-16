@@ -18,6 +18,7 @@ acloud-api.workspace = true
 acloud-core.workspace = true
 acloud-dav.workspace = true
 acloud-matrix.workspace = true
+acloud-mail.workspace = true
 acloud-mcp.workspace = true
 acloud-office.workspace = true
 acloud-render.workspace = true
@@ -65,6 +66,7 @@ tower.workspace = true
 http-body-util.workspace = true
 base64 = "0.22"
 tempfile.workspace = true
+rcgen = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }
 webauthn-authenticator-rs = { version = "0.6", default-features = false, features = ["softpasskey"] }
 

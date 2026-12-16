@@ -27,7 +27,11 @@ pub struct Standing<'a> {
 
 pub fn creators(create: &StoredEvent) -> Vec<String> {
     let mut found = vec![create.sender.clone()];
-    if let Some(extra) = create.content.get("additional_creators").and_then(Value::as_array) {
+    if let Some(extra) = create
+        .content
+        .get("additional_creators")
+        .and_then(Value::as_array)
+    {
         found.extend(extra.iter().filter_map(Value::as_str).map(str::to_owned));
     }
     found
@@ -67,15 +71,17 @@ impl Levels {
     }
 
     pub fn event(&self, event_type: &str, is_state: bool) -> i64 {
-        int(self.power.get("events").and_then(|events| events.get(event_type))).unwrap_or_else(
-            || {
-                self.threshold(if is_state {
-                    "state_default"
-                } else {
-                    "events_default"
-                })
-            },
-        )
+        int(self
+            .power
+            .get("events")
+            .and_then(|events| events.get(event_type)))
+        .unwrap_or_else(|| {
+            self.threshold(if is_state {
+                "state_default"
+            } else {
+                "events_default"
+            })
+        })
     }
 }
 
@@ -107,20 +113,23 @@ fn check_member(
             let allowed = matches!(standing.target, Some("join" | "invite"))
                 || join_rule == "public"
                 || first;
-            allowed.then_some(()).ok_or_else(|| deny("You are not invited to this room"))
+            allowed
+                .then_some(())
+                .ok_or_else(|| deny("You are not invited to this room"))
         }
         Some("invite") => {
             let allowed = sender_joined
                 && !matches!(standing.target, Some("join" | "ban"))
                 && sender_pl >= levels.threshold("invite");
-            allowed.then_some(()).ok_or_else(|| deny("You cannot invite this user"))
+            allowed
+                .then_some(())
+                .ok_or_else(|| deny("You cannot invite this user"))
         }
-        Some("leave") if draft.sender == target => matches!(
-            standing.target,
-            Some("join" | "invite" | "knock")
-        )
-        .then_some(())
-        .ok_or_else(|| deny("You are not in this room")),
+        Some("leave") if draft.sender == target => {
+            matches!(standing.target, Some("join" | "invite" | "knock"))
+                .then_some(())
+                .ok_or_else(|| deny("You are not in this room"))
+        }
         Some("leave") => {
             let banned = standing.target == Some("ban");
             let allowed = sender_joined
@@ -129,12 +138,16 @@ fn check_member(
                 } else {
                     sender_pl >= levels.threshold("kick") && sender_pl > target_pl
                 };
-            allowed.then_some(()).ok_or_else(|| deny("You cannot remove this user"))
+            allowed
+                .then_some(())
+                .ok_or_else(|| deny("You cannot remove this user"))
         }
         Some("ban") => {
             let allowed =
                 sender_joined && sender_pl >= levels.threshold("ban") && sender_pl > target_pl;
-            allowed.then_some(()).ok_or_else(|| deny("You cannot ban this user"))
+            allowed
+                .then_some(())
+                .ok_or_else(|| deny("You cannot ban this user"))
         }
         _ => Err(deny("This membership is not supported")),
     }
@@ -163,7 +176,9 @@ pub fn check_power_levels(levels: &Levels, draft: &Draft) -> ApiResult<()> {
     if let Some(users) = new.get("users").and_then(Value::as_object)
         && users.keys().any(|user| levels.is_creator(user))
     {
-        return Err(ApiError::invalid_param("Room creators must not appear in power levels"));
+        return Err(ApiError::invalid_param(
+            "Room creators must not appear in power levels",
+        ));
     }
     let old = &levels.power;
     let guarded = |before: Option<i64>, after: Option<i64>| {
@@ -188,7 +203,9 @@ pub fn check_power_levels(levels: &Levels, draft: &Draft) -> ApiResult<()> {
             let own_entry = section == "users" && name == draft.sender;
             let outranks = section != "users" || own_entry || was.unwrap_or(0) < sender_pl;
             if !guarded(was, now) || (was != now && !outranks) {
-                return Err(deny("You cannot change the level of someone at or above your own"));
+                return Err(deny(
+                    "You cannot change the level of someone at or above your own",
+                ));
             }
         }
     }
