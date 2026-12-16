@@ -65,6 +65,7 @@ tower.workspace = true
 http-body-util.workspace = true
 base64 = "0.22"
 tempfile.workspace = true
+rcgen = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }
 webauthn-authenticator-rs = { version = "0.6", default-features = false, features = ["softpasskey"] }
 

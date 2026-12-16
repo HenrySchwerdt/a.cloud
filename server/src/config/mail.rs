@@ -14,6 +14,10 @@ pub struct MailConfig {
     pub submission_port: u16,
     #[env("MAIL_SUBMISSIONS_PORT", default = 465)]
     pub submissions_port: u16,
+    #[env("MAIL_IMAP_PORT", default = 143)]
+    pub imap_port: u16,
+    #[env("MAIL_IMAPS_PORT", default = 993)]
+    pub imaps_port: u16,
     #[env("MAIL_TLS_CERT")]
     pub tls_cert: Option<PathBuf>,
     #[env("MAIL_TLS_KEY")]
@@ -28,7 +32,9 @@ pub struct MailConfig {
 
 impl MailConfig {
     pub fn needs_tls(&self) -> bool {
-        self.submission_port != 0 || self.submissions_port != 0
+        [self.submission_port, self.submissions_port, self.imap_port, self.imaps_port]
+            .iter()
+            .any(|port| *port != 0)
     }
 
     pub fn problems(&self) -> Vec<String> {
@@ -41,7 +47,7 @@ impl MailConfig {
         }
         if self.needs_tls() && self.tls_cert.is_none() {
             problems.push(
-                "MAIL_TLS_CERT and MAIL_TLS_KEY are required while the submission ports are on; set the ports to 0 to switch them off"
+                "MAIL_TLS_CERT and MAIL_TLS_KEY are required while the submission or IMAP ports are on; set the ports to 0 to switch them off"
                     .to_owned(),
             );
         }

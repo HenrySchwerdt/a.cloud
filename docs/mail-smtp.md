@@ -12,7 +12,7 @@ Read `docs/mail.md` and `docs/mail-security.md` first. This file records what `c
 | DNS cache and resolver for SPF, DKIM, DMARC, ARC and MX lookups | `crates/mail/src/dns.rs` |
 | Outbound worker, DKIM signing, notices of failure | `crates/mail/src/outbound` |
 | The `mail:serve` and `mail:healthcheck` commands | `server/src/console/mail_*.rs`, config in `server/src/config/mail.rs` |
-| Container `mail` (profile `mail`), ports 25, 465 and 587 mapped to unprivileged ports inside | `deploy/compose.yml` |
+| Container `mail` (profile `mail`), ports 25, 465, 587, 143 and 993 mapped to unprivileged ports inside; IMAP runs in the same `mail:serve` process | `deploy/compose.yml` |
 
 ## Decisions in the code
 

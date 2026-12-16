@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use acloud_core::Cloud;
+use acloud_mail::imap::{self, ImapContext, TlsMode};
 use acloud_mail::outbound::{DeliveryConfig, Worker};
 use acloud_mail::smtp::{Config, KeyOpener, Role, Server, shutdown_channel};
 use acloud_mail::{Dns, tls};
@@ -54,6 +55,19 @@ impl MailServe {
             let server = server.clone();
             tasks.spawn(async move { server.serve(listener, role, implicit).await });
         }
+        for (port, mode) in [(settings.imap_port, TlsMode::StartTls), (settings.imaps_port, TlsMode::Implicit)] {
+            let Some(tls) = imap_tls(settings, port) else {
+                continue;
+            };
+            let listener = TcpListener::bind((settings.listen_host.as_str(), port)).await?;
+            console.info(format!("IMAP listening on {}", listener.local_addr()?));
+            let context = ImapContext::new((*cloud).clone(), tls?, mode);
+            let mut stop = shutdown.clone();
+            tasks.spawn(async move {
+                imap::serve(listener, context, async move { stop.wait().await }).await;
+                Ok(())
+            });
+        }
         let worker = Worker::new((*cloud).clone(), Arc::new(delivery(settings)?), shutdown);
         tasks.spawn(async move {
             worker.run().await;
@@ -93,6 +107,16 @@ fn build(settings: &MailConfig, console: &mut Console) -> Option<Config> {
         }
     }
     Some(config)
+}
+
+fn imap_tls(
+    settings: &MailConfig,
+    port: u16,
+) -> Option<laravel::Result<Arc<tls::ServerConfig>>> {
+    let (Some(cert), Some(key)) = (&settings.tls_cert, &settings.tls_key) else {
+        return None;
+    };
+    (port != 0).then(|| tls::server_config(cert, key).map_err(|error| laravel::Error::msg(error.to_string())))
 }
 
 fn delivery(settings: &MailConfig) -> laravel::Result<DeliveryConfig> {
