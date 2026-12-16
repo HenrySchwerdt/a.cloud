@@ -46,7 +46,7 @@ export function RulesPanel({ data, highlight }: { data: Data; highlight: number 
     <>
       <p className="mb-4 text-sm text-muted-foreground">{t('admin.permissions.rules.lead')}</p>
       <Toolbar label={t('admin.permissions.tab.rules')} end={add}>
-        <span className="text-sm text-muted-foreground">{t('admin.permissions.rules.count', { n: data.rules.length })}</span>
+        <span className="text-sm text-muted-foreground">{t.plural('admin.permissions.rules.count', data.rules.length)}</span>
       </Toolbar>
       {data.rules.length === 0 ? (
         <EmptyNote title={t('admin.permissions.rules.empty')} action={add}>
