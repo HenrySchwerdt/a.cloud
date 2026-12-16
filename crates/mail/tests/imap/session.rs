@@ -204,7 +204,7 @@ async fn au_03_revocation_ends_a_session_that_sits_in_idle(db: PgPool) {
     let (id, secret) = token(&w, ann).await;
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let mut client = Client::login(&server, "ann", &secret).await;
-    assert!(client.cmd("SELECT INBOX").await.ok());
+    assert!(client.select("INBOX").await.ok());
     client.write(b"i1 IDLE\r\n").await;
     assert!(client.line().await.starts_with('+'));
 

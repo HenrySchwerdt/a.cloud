@@ -90,7 +90,7 @@ async fn im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing(db: 
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     let nest = |depth: usize| format!("SEARCH {}ALL{}", "NOT ".repeat(depth), "");
 
     let ok = c.cmd(&nest(31)).await;
@@ -105,7 +105,7 @@ async fn im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing(db: 
     let mut deep = Client::connect(&server).await;
     let (_, secret) = (0, token(&w, w.cloud.users.find_by_username("ann").await.unwrap().id).await.1);
     assert!(deep.cmd(&format!("LOGIN ann {secret}")).await.ok());
-    assert!(deep.cmd("SELECT INBOX").await.ok());
+    assert!(deep.select("INBOX").await.ok());
     deep.try_write(format!("d1 SEARCH {}\r\n", "(".repeat(100_000)).as_bytes()).await;
     let seen = drain_until_closed(&mut deep).await;
     assert!(seen.contains("BYE") || seen.contains("BAD"), "{seen}");
@@ -117,7 +117,7 @@ async fn im_34_pathological_sequence_sets_are_validated(db: PgPool) {
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
     assert!(c.put("INBOX", "one").await.ok());
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     for bad in ["0", "-1", "1:0", "0:*", "abc", "1,,2", "4294967296", "1:2:3", ""] {
         let reply = c.cmd(&format!("FETCH {bad} FLAGS")).await;
@@ -150,7 +150,7 @@ async fn im_50_tags_and_states_are_validated(db: PgPool) {
     c.write(b" NOOP\r\n").await;
     assert!(c.line().await.contains(" BAD "));
 
-    let unauth = c.cmd("SELECT INBOX").await;
+    let unauth = c.select("INBOX").await;
     let fetch = c.cmd("FETCH 1 FLAGS").await;
     let unknown = c.cmd("FROBNICATE").await;
     let idle_arg = c.cmd("NOOP extra").await;
@@ -163,9 +163,9 @@ async fn im_08_a_failed_select_closes_the_previous_selection(db: PgPool) {
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
-    let failed = c.cmd("SELECT nonexistent").await;
+    let failed = c.select("nonexistent").await;
     let expunge = c.cmd("EXPUNGE").await;
 
     assert!(failed.no(), "{}", failed.tagged);
@@ -178,7 +178,7 @@ async fn im_07_recent_cannot_be_set_by_store_or_append(db: PgPool) {
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
     assert!(c.put("INBOX", "one").await.ok());
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     let store = c.cmd("STORE 1 +FLAGS (\\Recent)").await;
     let append = c.append_raw("INBOX", "(\\Recent)", "Subject: x\r\n\r\ny").await;
@@ -192,7 +192,7 @@ async fn im_52_idle_accepts_only_done_and_keeps_the_session(db: PgPool) {
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     c.write(b"i1 IDLE\r\n").await;
     assert!(c.line().await.starts_with('+'));

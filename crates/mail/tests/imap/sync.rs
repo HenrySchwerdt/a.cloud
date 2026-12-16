@@ -16,7 +16,7 @@ async fn exists_comes_first_and_new_mail_is_never_announced_with_an_unsolicited_
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     deliver(&w, ann, "fresh").await;
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -33,7 +33,7 @@ async fn im_11_exists_precedes_responses_that_refer_to_new_messages_during_a_fet
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
     deliver(&w, ann, "old").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     deliver(&w, ann, "new").await;
     let fetch = c.cmd("UID FETCH 1:* (UID FLAGS)").await;
@@ -51,9 +51,9 @@ async fn flag_changes_and_expunges_by_another_session_reach_this_one_with_consis
     for n in 0..4 {
         deliver(&w, ann, &format!("m{n}")).await;
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     let mut other = second(&w, &server).await;
-    assert!(other.cmd("SELECT INBOX").await.ok());
+    assert!(other.select("INBOX").await.ok());
 
     assert!(other.cmd("STORE 2 +FLAGS (\\Deleted \\Flagged)").await.ok());
     assert!(other.cmd("STORE 3 +FLAGS (\\Deleted)").await.ok());
@@ -73,9 +73,9 @@ async fn no_expunge_is_sent_during_a_sequence_number_fetch_but_does_during_uid_c
     for n in 0..3 {
         deliver(&w, ann, &format!("m{n}")).await;
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     let mut other = second(&w, &server).await;
-    assert!(other.cmd("SELECT INBOX").await.ok());
+    assert!(other.select("INBOX").await.ok());
     assert!(other.cmd("STORE 1 +FLAGS (\\Deleted)").await.ok());
     assert!(other.cmd("EXPUNGE").await.ok());
 
@@ -93,14 +93,14 @@ async fn idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done(db: P
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
     deliver(&w, ann, "first").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     c.write(b"i1 IDLE\r\n").await;
     assert!(c.line().await.starts_with('+'));
 
     deliver(&w, ann, "second").await;
     let arrival = c.line().await;
     let mut other = second(&w, &server).await;
-    assert!(other.cmd("SELECT INBOX").await.ok());
+    assert!(other.select("INBOX").await.ok());
     assert!(other.cmd("STORE 1 +FLAGS (\\Seen)").await.ok());
     let flags = c.line().await;
     assert!(other.cmd("STORE 1 +FLAGS (\\Deleted)").await.ok());
@@ -121,7 +121,7 @@ async fn im_13_done_and_the_next_command_in_one_packet_are_both_handled(db: PgPo
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     c.write(b"i1 IDLE\r\n").await;
     assert!(c.line().await.starts_with('+'));
 
@@ -140,7 +140,7 @@ async fn idle_works_without_a_selected_mailbox_and_many_idles_share_one_listener
     let mut idlers = Vec::new();
     for _ in 0..6 {
         let mut client = second(&w, &server).await;
-        assert!(client.cmd("SELECT INBOX").await.ok());
+        assert!(client.select("INBOX").await.ok());
         client.write(b"i1 IDLE\r\n").await;
         assert!(client.line().await.starts_with('+'));
         idlers.push(client);
@@ -164,7 +164,7 @@ async fn copy_reports_copyuid_with_correct_pairs_and_ignores_missing_uids(db: Pg
     }
     assert!(c.cmd("CREATE Target").await.ok());
     assert!(c.put("Target", "pre-existing").await.ok());
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     let copy = c.cmd("COPY 1,3 Target").await;
     let uid_copy = c.cmd("UID COPY 2 Target").await;
@@ -189,7 +189,7 @@ async fn move_sends_copyuid_then_expunge_and_renumbers_the_view(db: PgPool) {
         deliver(&w, ann, &format!("m{n}")).await;
     }
     assert!(c.cmd("CREATE Archive2").await.ok());
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     let moved = c.cmd("MOVE 1:2 Archive2").await;
     let after = c.cmd("FETCH 1:* UID").await;
@@ -213,14 +213,14 @@ async fn expunge_and_uid_expunge_and_close_remove_only_deleted_messages(db: PgPo
     for n in 0..5 {
         deliver(&w, ann, &format!("m{n}")).await;
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     assert!(c.cmd("STORE 1:3 +FLAGS (\\Deleted)").await.ok());
 
     let selective = c.cmd("UID EXPUNGE 2:5").await;
     let rest = c.cmd("EXPUNGE").await;
     assert!(c.cmd("STORE 1 +FLAGS (\\Deleted)").await.ok());
     let close = c.cmd("CLOSE").await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     let left = c.cmd("FETCH 1:* UID").await;
 
     assert!(selective.has("* 2 EXPUNGE\r\n* 2 EXPUNGE\r\n") && !selective.text.contains("* 3 EXPUNGE"), "{}", selective.text);
@@ -234,14 +234,14 @@ async fn im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat(db: P
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
-    let first = c.cmd("SELECT INBOX").await.text;
+    let first = c.select("INBOX").await.text;
     deliver(&w, ann, "one").await;
     assert!(c.cmd("NOOP").await.ok());
     assert!(c.cmd("STORE 1 +FLAGS (\\Deleted)").await.ok());
     assert!(c.cmd("EXPUNGE").await.ok());
     deliver(&w, ann, "two").await;
     let mut again = second(&w, &server).await;
-    let reselect = again.cmd("SELECT INBOX").await;
+    let reselect = again.select("INBOX").await;
 
     let validity = |text: &str| text.split("UIDVALIDITY ").nth(1).unwrap().split(']').next().unwrap().to_owned();
     assert_eq!(validity(&first), validity(&reselect.text));
@@ -258,24 +258,24 @@ async fn qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect(
         deliver(&w, ann, &format!("m{n}")).await;
     }
     assert!(c.cmd("ENABLE QRESYNC").await.has("ENABLED QRESYNC"));
-    let select = c.cmd("SELECT INBOX").await;
+    let select = c.select("INBOX").await;
     let validity = select.text.split("UIDVALIDITY ").nth(1).unwrap().split(']').next().unwrap().to_owned();
     let modseq = select.text.split("HIGHESTMODSEQ ").nth(1).unwrap().split(']').next().unwrap().to_owned();
     assert!(c.cmd("LOGOUT").await.has("BYE"));
 
     let mut other = second(&w, &server).await;
-    assert!(other.cmd("SELECT INBOX").await.ok());
+    assert!(other.select("INBOX").await.ok());
     assert!(other.cmd("STORE 2,3 +FLAGS (\\Deleted)").await.ok());
     assert!(other.cmd("EXPUNGE").await.ok());
     assert!(other.cmd("STORE 1 +FLAGS (\\Flagged)").await.ok());
     let mut back = second(&w, &server).await;
     assert!(back.cmd("ENABLE QRESYNC").await.ok());
 
-    let resync = back.cmd(&format!("SELECT INBOX (QRESYNC ({validity} {modseq} 1:5))")).await;
-    let stale = back.cmd(&format!("SELECT INBOX (QRESYNC (1 {modseq}))")).await;
-    let fresh = back.cmd("SELECT INBOX").await;
+    let resync = back.select(&format!("INBOX (QRESYNC ({validity} {modseq} 1:5))")).await;
+    let stale = back.select(&format!("INBOX (QRESYNC (1 {modseq}))")).await;
+    let fresh = back.select("INBOX").await;
     let current = fresh.text.split("HIGHESTMODSEQ ").nth(1).unwrap().split(']').next().unwrap().to_owned();
-    let nothing = back.cmd(&format!("SELECT INBOX (QRESYNC ({validity} {current}))")).await;
+    let nothing = back.select(&format!("INBOX (QRESYNC ({validity} {current}))")).await;
 
     assert!(resync.has("* VANISHED (EARLIER) 2:3\r\n"), "{}", resync.text);
     assert!(resync.has("* 1 FETCH (UID 1 FLAGS (\\Flagged) MODSEQ ("), "{}", resync.text);
@@ -285,7 +285,7 @@ async fn qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect(
     assert!(uidfetch.has("VANISHED (EARLIER) 2:3") && uidfetch.has("MODSEQ"), "{}", uidfetch.text);
     let no_enable = Client::login(&server, "ann", &token(&w, ann).await.1).await;
     let mut no_enable = no_enable;
-    assert!(no_enable.cmd(&format!("SELECT INBOX (QRESYNC ({validity} {modseq}))")).await.bad());
+    assert!(no_enable.select(&format!("INBOX (QRESYNC ({validity} {modseq}))")).await.bad());
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -295,8 +295,8 @@ async fn condstore_select_and_status_expose_highestmodseq_and_fetch_modseq(db: P
     let (ann, mut c) = session(&w, &server, "ann").await;
     deliver(&w, ann, "one").await;
 
-    let plain = c.cmd("SELECT INBOX").await;
-    let condstore = c.cmd("SELECT INBOX (CONDSTORE)").await;
+    let plain = c.select("INBOX").await;
+    let condstore = c.select("INBOX (CONDSTORE)").await;
     let fetch = c.cmd("FETCH 1 (FLAGS) (CHANGEDSINCE 1)").await;
     let none = c.cmd("FETCH 1 (FLAGS) (CHANGEDSINCE 999999)").await;
 
@@ -316,7 +316,7 @@ async fn im_10_pipelined_fetches_with_large_literals_keep_request_order_and_byte
         let body = format!("Subject: big {n}\r\n\r\n{big}{n}");
         assert!(c.append_raw("INBOX", "", &body).await.ok());
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
 
     let mut batch = String::new();
     for n in 1..=6 {

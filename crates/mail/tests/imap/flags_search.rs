@@ -14,7 +14,7 @@ async fn mailbox_with_three(w: &crate::support::World) -> (crate::support::Serve
         let body = format!("From: {from}\r\nTo: me@here.example\r\nSubject: {subject}\r\nX-Custom: {subject}-header\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\n\r\nbody of {subject} with needle{}", subject.len());
         assert!(c.append_raw("INBOX", flags, &body).await.ok());
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     (server, c)
 }
 
@@ -43,7 +43,7 @@ async fn condstore_store_unchangedsince_fails_for_newer_messages_with_modified(d
     let w = world(db);
     let (server, mut c) = mailbox_with_three(&w).await;
     let mut other = Client::login(&server, "ann", &crate::support::token(&w, w.cloud.users.find_by_username("ann").await.unwrap().id).await.1).await;
-    assert!(other.cmd("SELECT INBOX").await.ok());
+    assert!(other.select("INBOX").await.ok());
     let fetch = c.cmd("FETCH 1:3 (UID MODSEQ)").await;
     assert!(fetch.has("MODSEQ ("), "{}", fetch.text);
     assert!(other.cmd("STORE 2 +FLAGS (\\Answered)").await.ok());

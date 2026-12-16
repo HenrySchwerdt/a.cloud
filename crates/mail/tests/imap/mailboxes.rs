@@ -55,7 +55,7 @@ async fn im_17_mailbox_names_with_unicode_roundtrip_through_modified_utf7(db: Pg
 
     assert!(c.cmd(&format!("CREATE \"{wire}\"")).await.ok(), "{wire}");
     let list = c.cmd("LIST \"\" \"*\"").await;
-    let selected = c.cmd(&format!("SELECT \"{wire}\"")).await;
+    let selected = c.select(&format!("\"{wire}\"")).await;
     let renamed = c.cmd(&format!("RENAME \"{wire}\" \"{}\"", acloud_wire("📂 ñ"))).await;
     let status = c.cmd(&format!("STATUS \"{}\" (MESSAGES)", acloud_wire("📂 ñ"))).await;
 

@@ -11,7 +11,7 @@ async fn prepared(w: &crate::support::World, body: &str) -> (crate::support::Ser
     let server = start_with(w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(w, &server, "ann").await;
     assert!(c.append_raw("INBOX", "", body).await.ok());
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     (server, c)
 }
 
@@ -150,7 +150,7 @@ async fn im_55_append_converts_bare_lf_flags_and_internal_date_are_kept(db: PgPo
     let appended = c
         .append_raw("INBOX", "(\\Seen $Forwarded) \"17-Jul-2026 02:44:25 -0700\"", "Subject: lf only\nFrom: a@b.example\n\nline one\nline two")
         .await;
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     let fetch = c.cmd("FETCH 1 (FLAGS INTERNALDATE BODY.PEEK[])").await;
     let missing = c.append_raw("Nowhere", "", "Subject: x\r\n\r\ny").await;
     let bad_date = c.append_raw("INBOX", "\"31-Feb-2026 00:00:00 +0000\"", "Subject: x\r\n\r\ny").await;
@@ -208,7 +208,7 @@ async fn im_02_im_58_hostile_mime_never_hangs_and_stays_syntactically_valid(db: 
     for (name, body) in &corpus {
         assert!(c.append_raw("INBOX", "", body).await.ok(), "{name}");
     }
-    assert!(c.cmd("SELECT INBOX").await.ok());
+    assert!(c.select("INBOX").await.ok());
     for number in 1..=corpus.len() {
         let started = Instant::now();
         let fetch = c.cmd(&format!("FETCH {number} (BODYSTRUCTURE ENVELOPE BODY.PEEK[1.1.1] BODY.PEEK[TEXT]<0.100>)")).await;
