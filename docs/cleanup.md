@@ -92,3 +92,6 @@ each page.
 - 2026-12-16: the visual direction is a strict, dense professional tool instead of the rounded Google
   Material 3 look: radii of 4 to 8 px, neutral surfaces with thin dividers, 40 px rows and fields, one
   accent colour, monochrome app icons, no illustrations. The rule in `AGENTS.md` says so.
+- 2026-12-16: presentations stay. The PPTX reading and writing in `crates/office` is kept; the dead web
+  placeholder for slides goes, and a real presentation editor is built later on the shared `ui/` blocks.
+  The kept stack does not count against the code goal.
