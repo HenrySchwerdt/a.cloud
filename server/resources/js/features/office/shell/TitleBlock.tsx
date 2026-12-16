@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { InlineInput, Pressable, ToolbarButton } from '@/ui/kit'
 import { useT } from '@/i18n'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import type { SaveStatus } from '../port/types'
 import { SaveIndicator } from './SaveIndicator'
@@ -36,10 +36,10 @@ export function TitleBlock({ file, status, readOnly, compact, onRename, onToggle
   )
 }
 
-export function MarkLink({ icon, label, href }: { icon: IconName; label: string; href: string }) {
+export function MarkLink({ icon, label, href }: { icon: LucideIcon; label: string; href: string }) {
   return (
     <Pressable href={href} aria-label={label} sx={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 2, flex: 'none', mt: '3px', '&:hover': { bgcolor: 'action.hover' } }}>
-      <Icon name={icon} size={24} sx={{ color: 'primary.main' }} />
+      <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'primary.main' }}><Icon icon={icon} size={24} /></Box>
     </Pressable>
   )
 }

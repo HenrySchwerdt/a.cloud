@@ -11,6 +11,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import MuiCheckbox from '@mui/material/Checkbox'
 import MuiSwitch from '@mui/material/Switch'
 import MuiTextField from '@mui/material/TextField'
+import { ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 
 type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
 
@@ -30,7 +31,7 @@ export function TextField({ label, error, helper, trailing, filled, className, i
   const [shown, setShown] = useState(false)
   const reveal = use(FieldLabels)
   const type = wanted === 'password' && shown ? 'text' : wanted
-  const eye = wanted === 'password' ? <IconButton small icon={shown ? 'visibility_off' : 'visibility'} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
+  const eye = wanted === 'password' ? <IconButton small icon={shown ? EyeOffIcon : EyeIcon} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
   return (
     <MuiTextField
       id={id ?? generated}
@@ -102,7 +103,7 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
           >
             <Typography component="span" variant="caption" color="text.secondary" sx={{ position: 'absolute', top: -8, left: 8, px: 0.5, bgcolor: 'background.paper', lineHeight: '16px' }}>{label}</Typography>
             <Typography component="span" variant="body1" noWrap sx={{ minWidth: 0 }}>{shown?.label ?? '\u00a0'}</Typography>
-            <Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary', flex: 'none' }} />
+            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronDownIcon} size={20} /></Box>
           </ButtonBase>
         }
         entries={choices.map((choice) => ({

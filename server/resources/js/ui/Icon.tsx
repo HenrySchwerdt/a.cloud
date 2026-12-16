@@ -1,41 +1,17 @@
-import type { ReactElement, ReactNode } from 'react'
-import SvgIcon from '@mui/material/SvgIcon'
-import type { SxProps, Theme } from '@mui/material/styles'
-import { ICONS, ICONS_FILLED, type IconName } from './icons.generated'
+import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 
-export type { IconName }
+export type { LucideIcon }
 
-type Paths = Partial<Record<IconName, string>>
+export const ICON_STROKE = 1.75
 
-const outline: Paths = { ...ICONS }
-const filledPaths: Paths = { ...ICONS_FILLED }
+type Props = { icon: LucideIcon; filled?: boolean; size?: number; className?: string }
 
-export function registerIcons(paths: Paths, filled: Paths) {
-  Object.assign(outline, paths)
-  Object.assign(filledPaths, filled)
+export function Icon({ icon: Glyph, filled = false, size = 24, className }: Props) {
+  return <Glyph size={size} strokeWidth={ICON_STROKE} fill={filled ? 'currentColor' : 'none'} color="currentColor" aria-hidden="true" focusable="false" className={className} style={{ flex: 'none' }} />
 }
 
-type Props = {
-  name: IconName
-  filled?: boolean
-  size?: number
-  className?: string
-  sx?: SxProps<Theme>
-}
-
-export function Icon({ name, filled = false, size = 24, className, sx }: Props) {
-  const path = (filled ? filledPaths[name] : undefined) ?? outline[name]
-  return (
-    <SvgIcon className={className} viewBox="0 -960 960 960" sx={{ fontSize: size, flex: 'none', ...sx }} aria-hidden="true">
-      <path d={path} />
-    </SvgIcon>
-  )
-}
-
-export function isIconName(value: unknown): value is IconName {
-  return typeof value === 'string' && Object.hasOwn(outline, value)
-}
-
-export function glyph(icon: IconName | ReactElement | undefined, size = 20): ReactNode {
-  return isIconName(icon) ? <Icon name={icon} size={size} /> : (icon ?? null)
+export function glyph(icon: LucideIcon | ReactElement | undefined, size = 20): ReactNode {
+  if (icon === undefined) return null
+  return isValidElement(icon) ? icon : <Icon icon={icon} size={size} />
 }

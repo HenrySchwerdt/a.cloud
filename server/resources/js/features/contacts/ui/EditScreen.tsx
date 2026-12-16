@@ -12,6 +12,7 @@ import { editorReducer, initialEditor } from '../model/editorState'
 import { useContactActions } from '../state/actions'
 import { useContacts, useSessionState } from '../state/context'
 import { EditForm } from './EditForm'
+import { CircleAlertIcon, XIcon } from 'lucide-react'
 
 type Props = { book: string; uid: string | null }
 
@@ -28,7 +29,7 @@ export function EditScreen({ book, uid }: Props) {
 function Loaded({ book, uid, revision }: { book: string; uid: string; revision: number }) {
   const view = use(loadView(book, uid, revision))
   const { t, go } = useContacts()
-  if (!view) return <EmptyState icon="error" title={t('con.notFound')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
+  if (!view) return <EmptyState icon={CircleAlertIcon} title={t('con.notFound')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
   return <Editor key={view.uid} book={book} view={view} />
 }
 
@@ -77,7 +78,7 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
       sx={{ maxWidth: 760, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 8 }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.default' }}>
-        <IconButton icon="close" label={t('con.cancel')} onClick={close} />
+        <IconButton icon={XIcon} label={t('con.cancel')} onClick={close} />
         <Typography component="h1" variant="h4" sx={{ flex: 1 }}>{view ? t('con.editTitle') : t('con.newTitle')}</Typography>
         <Button variant="filled" type="submit" disabled={!dirty || saving}>{state.conflict ? t('con.save.anyway') : t('con.save')}</Button>
       </Box>

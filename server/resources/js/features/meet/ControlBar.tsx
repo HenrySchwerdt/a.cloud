@@ -8,6 +8,7 @@ import { copyLink } from '@/ui/hooks/clipboard'
 import type { RoomView } from '@/types/api'
 import { useMeetT } from './messages'
 import styles from './call.module.css'
+import { CopyIcon, HandIcon, MessageSquareIcon, MicIcon, MicOffIcon, PhoneOffIcon, PresentationIcon, ScreenShareOffIcon, SettingsIcon, UsersRoundIcon, VideoIcon, VideoOffIcon } from 'lucide-react'
 
 type Props = {
   room: RoomView
@@ -38,21 +39,21 @@ export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, o
     <footer className={styles.bar}>
       <div className={styles.barInfo}>
         <span className={styles.barTitle}>{room.title || room.code}</span>
-        <IconButton icon="content_copy" label={t('meet.copyLink')} onClick={() => void copy()} />
+        <IconButton icon={CopyIcon} label={t('meet.copyLink')} onClick={() => void copy()} />
       </div>
       <div className={styles.barControls}>
-        <RoundButton icon={micOn ? 'mic' : 'mic_off'} tone={micOn ? 'neutral' : 'alert'} label={micOn ? t('meet.mic.on') : t('meet.mic.off')} pressed={micOn} onClick={() => run(controls?.setMic(!micOn))} />
-        <RoundButton icon={camOn ? 'videocam' : 'videocam_off'} tone={camOn ? 'neutral' : 'alert'} label={camOn ? t('meet.camera.on') : t('meet.camera.off')} pressed={camOn} onClick={() => run(controls?.setCamera(!camOn))} />
-        <RoundButton icon={sharing ? 'stop_screen_share' : 'present_to_all'} tone={sharing ? 'active' : 'neutral'} label={sharing ? t('meet.screen.on') : t('meet.screen.off')} pressed={sharing} onClick={() => run(controls?.setScreen(!sharing))} />
-        <RoundButton icon="front_hand" tone={hand ? 'active' : 'neutral'} label={hand ? t('meet.hand.on') : t('meet.hand.off')} pressed={hand} onClick={() => run(controls?.setHand(!hand))} />
-        <RoundButton icon="call_end" tone="danger" wide label={t('meet.leave')} onClick={onLeave} />
+        <RoundButton icon={micOn ? MicIcon : MicOffIcon} tone={micOn ? 'neutral' : 'alert'} label={micOn ? t('meet.mic.on') : t('meet.mic.off')} pressed={micOn} onClick={() => run(controls?.setMic(!micOn))} />
+        <RoundButton icon={camOn ? VideoIcon : VideoOffIcon} tone={camOn ? 'neutral' : 'alert'} label={camOn ? t('meet.camera.on') : t('meet.camera.off')} pressed={camOn} onClick={() => run(controls?.setCamera(!camOn))} />
+        <RoundButton icon={sharing ? ScreenShareOffIcon : PresentationIcon} tone={sharing ? 'active' : 'neutral'} label={sharing ? t('meet.screen.on') : t('meet.screen.off')} pressed={sharing} onClick={() => run(controls?.setScreen(!sharing))} />
+        <RoundButton icon={HandIcon} tone={hand ? 'active' : 'neutral'} label={hand ? t('meet.hand.on') : t('meet.hand.off')} pressed={hand} onClick={() => run(controls?.setHand(!hand))} />
+        <RoundButton icon={PhoneOffIcon} tone="danger" wide label={t('meet.leave')} onClick={onLeave} />
       </div>
       <div className={styles.barEnd}>
         <Badge color="primary" badgeContent={unread} max={99}>
-          <RoundButton icon="chat" tone={chatOpen ? 'active' : 'neutral'} label={t('meet.chat')} pressed={chatOpen} onClick={onChat} />
+          <RoundButton icon={MessageSquareIcon} tone={chatOpen ? 'active' : 'neutral'} label={t('meet.chat')} pressed={chatOpen} onClick={onChat} />
         </Badge>
-        <RoundButton icon="groups" tone={peopleOpen ? 'active' : 'neutral'} label={t('meet.people')} pressed={peopleOpen} onClick={onPeople} />
-        <RoundButton icon="settings" label={t('meet.settings')} onClick={onSettings} />
+        <RoundButton icon={UsersRoundIcon} tone={peopleOpen ? 'active' : 'neutral'} label={t('meet.people')} pressed={peopleOpen} onClick={onPeople} />
+        <RoundButton icon={SettingsIcon} label={t('meet.settings')} onClick={onSettings} />
       </div>
     </footer>
   )

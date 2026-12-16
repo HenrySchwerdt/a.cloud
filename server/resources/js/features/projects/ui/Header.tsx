@@ -9,6 +9,7 @@ import { act } from '../model/act'
 import { goTo } from '../model/nav'
 import { useScope } from '../state/context'
 import { ProjectAvatar } from './ProjectAvatar'
+import { StarIcon } from 'lucide-react'
 
 export function Header({ actions }: { actions?: React.ReactNode }) {
   const { project, t } = useScope()
@@ -29,7 +30,7 @@ export function Header({ actions }: { actions?: React.ReactNode }) {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <ProjectAvatar name={project.name} color={project.color} size={32} />
         <Typography component="h1" noWrap variant="h6" sx={{ fontWeight: 400 }}>{project.name}</Typography>
-        <IconButton small icon="star" filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
+        <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
         <Box sx={{ flex: 1 }} />
         {actions}
       </Box>

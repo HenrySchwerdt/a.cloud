@@ -16,6 +16,7 @@ import { Button } from '@/ui/Button'
 import { SelectField, TextField } from '@/ui/Fields'
 import { AdminPage } from '@/features/admin'
 import { AUDIT_ACTIONS, PERIODS, isAuditAction } from './actions'
+import { SearchIcon } from 'lucide-react'
 
 type Props = { page: AuditPage; settings: AuditSettings }
 
@@ -128,7 +129,7 @@ export function AuditView({ page, settings }: Props) {
           ))}
         </SelectField>
         <TextField name="q" label={t('audit.text')} defaultValue={current.q} />
-        <Button type="submit" variant="filled" icon="search">
+        <Button type="submit" variant="filled" icon={SearchIcon}>
           {t('audit.search')}
         </Button>
       </Box>

@@ -6,15 +6,16 @@ import { copyText } from '@/ui/hooks/clipboard'
 import { notify } from '@/ui/hooks/snackbar'
 import Link from '@mui/material/Link'
 import { useContactsT } from '../messages'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { CopyIcon } from 'lucide-react'
 
-type Props = { icon: IconName | null; primary: ReactNode; secondary?: string; href?: string; copy?: string; multiline?: boolean }
+type Props = { icon: LucideIcon | null; primary: ReactNode; secondary?: string; href?: string; copy?: string; multiline?: boolean }
 
 export function DetailRow({ icon, primary, secondary, href, copy, multiline }: Props) {
   const t = useContactsT()
   return (
     <Box sx={{ display: 'flex', alignItems: multiline ? 'flex-start' : 'center', gap: 2, py: 1, minHeight: 48, '&:hover .copy, &:focus-within .copy': { opacity: 1 } }}>
-      <Box sx={{ width: 24, color: 'text.secondary', display: 'flex', pt: multiline ? 0.5 : 0 }}>{icon ? <Icon name={icon} size={22} /> : null}</Box>
+      <Box sx={{ width: 24, color: 'text.secondary', display: 'flex', pt: multiline ? 0.5 : 0 }}>{icon ? <Icon icon={icon} size={22} /> : null}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         {href ? (
           <Link href={href} underline="hover" target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined} sx={{ display: 'block', color: 'primary.main', fontSize: 14, wordBreak: 'break-word', whiteSpace: multiline ? 'pre-wrap' : 'normal' }}>{primary}</Link>
@@ -25,7 +26,7 @@ export function DetailRow({ icon, primary, secondary, href, copy, multiline }: P
       </Box>
       {copy ? (
         <Box className="copy" sx={{ opacity: { xs: 1, md: 0 } }}>
-          <IconButton small icon="content_copy" label={t('con.copy')} onClick={() => void copyText(copy).then((done) => notify(done ? t('con.copied') : t('con.copyFailed')))} />
+          <IconButton small icon={CopyIcon} label={t('con.copy')} onClick={() => void copyText(copy).then((done) => notify(done ? t('con.copied') : t('con.copyFailed')))} />
         </Box>
       ) : null}
     </Box>

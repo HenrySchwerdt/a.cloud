@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button'
 import { absoluteUrl } from '@/ui/hooks/absoluteUrl'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useMeetT } from './messages'
+import { VideoIcon } from 'lucide-react'
 
 type Props = { title: string; location: string; onLocation: (location: string) => void }
 
@@ -18,7 +19,7 @@ export function AddMeet({ title, location, onLocation }: Props) {
   const link = location.match(MEET_LINK) ? location : null
   if (link) {
     return (
-      <Button variant="tonal" icon="video_call" href={link}>
+      <Button variant="tonal" icon={VideoIcon} href={link}>
         {t('meet.calendar.join')}
       </Button>
     )
@@ -32,7 +33,7 @@ export function AddMeet({ title, location, onLocation }: Props) {
       .finally(() => setBusy(false))
   }
   return (
-    <Button variant="tonal" icon="video_call" disabled={busy} onClick={add}>
+    <Button variant="tonal" icon={VideoIcon} disabled={busy} onClick={add}>
       {t('meet.calendar.add')}
     </Button>
   )

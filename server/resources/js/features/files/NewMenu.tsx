@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button'
 import { FilePicker } from '@/ui/FilePicker'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { fromFileList, uploads } from '@/features/upload'
+import { FileTextIcon, FileUpIcon, FolderPlusIcon, FolderUpIcon, PlusIcon, SheetIcon } from 'lucide-react'
 const NewFolderDialog = lazy(() => import('./NewFolderDialog').then((module) => ({ default: module.NewFolderDialog })))
 
 type Props = { variant: 'raised' | 'fab' }
@@ -25,12 +26,12 @@ export function NewMenu({ variant }: Props) {
 
   const entries: MenuEntry[] = canWrite
     ? [
-        { id: 'folder', label: t('files.new.folder'), icon: 'create_new_folder', onSelect: () => setFolderDialog(true) },
-        { id: 'document', label: t('kind.doc'), icon: 'description', onSelect: () => createOffice('document') },
-        { id: 'spreadsheet', label: t('kind.sheet'), icon: 'table_chart', onSelect: () => createOffice('spreadsheet') },
+        { id: 'folder', label: t('files.new.folder'), icon: FolderPlusIcon, onSelect: () => setFolderDialog(true) },
+        { id: 'document', label: t('kind.doc'), icon: FileTextIcon, onSelect: () => createOffice('document') },
+        { id: 'spreadsheet', label: t('kind.sheet'), icon: SheetIcon, onSelect: () => createOffice('spreadsheet') },
         { kind: 'separator', id: 'sep' },
-        { id: 'files', label: t('files.new.upload'), icon: 'upload_file', onSelect: () => filesRef.current?.click() },
-        { id: 'dir', label: t('files.new.uploadFolder'), icon: 'drive_folder_upload', onSelect: () => folderRef.current?.click() },
+        { id: 'files', label: t('files.new.upload'), icon: FileUpIcon, onSelect: () => filesRef.current?.click() },
+        { id: 'dir', label: t('files.new.uploadFolder'), icon: FolderUpIcon, onSelect: () => folderRef.current?.click() },
       ]
     : [{ kind: 'heading', id: 'hint', label: t('files.new.hint') }]
 
@@ -42,7 +43,7 @@ export function NewMenu({ variant }: Props) {
     <>
       <Menu
         trigger={
-          <Button variant={variant} icon="add">
+          <Button variant={variant} icon={PlusIcon}>
             {t('files.new')}
           </Button>
         }

@@ -9,6 +9,7 @@ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
 import { Icon } from '@/ui/Icon'
+import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
 
 type Props = {
   hidden: boolean
@@ -36,17 +37,17 @@ export function TopBar(props: Props) {
   return createPortal(
     <>
         {phone ? null : <Button variant="neutral" onClick={props.onToday}>{t('cal.today')}</Button>}
-        <IconButton icon="chevron_left" label={t('cal.previous')} onClick={props.onPrev} />
-        <IconButton icon="chevron_right" label={t('cal.next')} onClick={props.onNext} />
+        <IconButton icon={ChevronLeftIcon} label={t('cal.previous')} onClick={props.onPrev} />
+        <IconButton icon={ChevronRightIcon} label={t('cal.next')} onClick={props.onNext} />
         <Typography component="h1" variant="h6" noWrap sx={{ ml: { xs: 0.5, md: 1.5 }, flex: 1 }} aria-live="polite">
           {props.title}
         </Typography>
         {phone ? (
-          <ToolbarButton icon={<Icon name="today" />} label={t('cal.today')} onClick={props.onToday} />
+          <ToolbarButton icon={<Icon icon={CalendarCheckIcon} />} label={t('cal.today')} onClick={props.onToday} />
         ) : (
           <>
-            <IconButton icon="undo" label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={props.onUndo} />
-            <ToolbarButton icon={<Icon name="redo" />} label={t('cal.redo')} shortcut="Ctrl+Shift+Z" disabled={!props.canRedo} onClick={props.onRedo} />
+            <IconButton icon={Undo2Icon} label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={props.onUndo} />
+            <ToolbarButton icon={<Icon icon={Redo2Icon} />} label={t('cal.redo')} shortcut="Ctrl+Shift+Z" disabled={!props.canRedo} onClick={props.onRedo} />
           </>
         )}
         <Select
@@ -59,9 +60,9 @@ export function TopBar(props: Props) {
         />
         <Menu
           align="end"
-          trigger={<IconButton icon="settings" label={t('cal.settings')} tipAlign="end" />}
+          trigger={<IconButton icon={SettingsIcon} label={t('cal.settings')} tipAlign="end" />}
           entries={[
-            { id: 'shortcuts', label: t('cal.shortcuts'), icon: <Icon name="keyboard" size={20} />, onSelect: props.onShortcuts },
+            { id: 'shortcuts', label: t('cal.shortcuts'), icon: <Icon icon={KeyboardIcon} size={20} />, onSelect: props.onShortcuts },
             { kind: 'separator', id: 'separator' },
             { kind: 'heading', id: 'zone', label: t('cal.zone.second') },
             ...[null, ...props.zones].map((zone) => ({

@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 import { Button, IconButton } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
 import { useScope } from '../state/context'
+import { Trash2Icon } from 'lucide-react'
 
 export function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -21,7 +22,7 @@ export function ItemRow({ children, onRemove, removeLabel }: { children: ReactNo
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: 40, borderBottom: 1, borderColor: 'divider' }}>
       <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>{children}</Box>
-      {onRemove ? <IconButton small icon="delete" label={removeLabel} onClick={onRemove} /> : null}
+      {onRemove ? <IconButton small icon={Trash2Icon} label={removeLabel} onClick={onRemove} /> : null}
     </Box>
   )
 }

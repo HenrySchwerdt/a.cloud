@@ -9,6 +9,7 @@ import { Checkbox, TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { serverError } from '@/i18n/serverErrors'
 import { AuthLayout, authStyles } from './AuthLayout'
+import { CircleAlertIcon } from 'lucide-react'
 
 export function LoginForm({ login }: { login: LoginOptions }) {
   const t = useT()
@@ -21,7 +22,7 @@ export function LoginForm({ login }: { login: LoginOptions }) {
     <AuthLayout title={t('auth.login.title', { product })} subtitle={t('auth.login.subtitle')}>
       {failure ? (
         <div className={authStyles.error} role="alert">
-          <Icon name="error" size={20} />
+          <Icon icon={CircleAlertIcon} size={20} />
           {failure}
         </div>
       ) : null}
@@ -41,7 +42,7 @@ export function LoginForm({ login }: { login: LoginOptions }) {
             <>
               {errors.login || errors.password ? (
                 <div className={authStyles.error} role="alert">
-                  <Icon name="error" size={20} />
+                  <Icon icon={CircleAlertIcon} size={20} />
                   {serverError(t, errors.login ?? errors.password)}
                 </div>
               ) : null}

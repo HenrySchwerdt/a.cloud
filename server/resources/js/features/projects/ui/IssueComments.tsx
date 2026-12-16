@@ -9,6 +9,7 @@ import { act } from '../model/act'
 import { useFormatter } from '../model/format'
 import { richLabels, richSource } from '../model/rich'
 import { useScope } from '../state/context'
+import { Trash2Icon } from 'lucide-react'
 
 type Props = { issueId: number; comments: IssueCommentView[]; activity: IssueActivityView[]; mode: 'comments' | 'activity' }
 
@@ -24,7 +25,7 @@ function Comment({ comment }: { comment: IssueCommentView }) {
           <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{comment.authorName ?? t('prj.deletedUser')}</Typography>
           <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{format.dateTime(comment.createdAt)}{comment.editedAt ? ` · ${t('prj.comment.edited')}` : ''}</Typography>
           <Box sx={{ flex: 1 }} />
-          {canEdit ? <IconButton small icon="delete" label={t('prj.delete')} onClick={() => void act(() => projectsApi.deleteComment(comment.id))} /> : null}
+          {canEdit ? <IconButton small icon={Trash2Icon} label={t('prj.delete')} onClick={() => void act(() => projectsApi.deleteComment(comment.id))} /> : null}
         </Box>
         <RichField value={comment.body} version={`${comment.id}:${comment.editedAt ?? 0}`} labels={richLabels(t, t('prj.comment.field'))} source={richSource(t, project.id)} readOnly={!canEdit} onSave={async (body) => { if (body) await act(() => projectsApi.editComment(comment.id, { body })) }} />
       </Box>

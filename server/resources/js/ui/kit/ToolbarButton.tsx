@@ -1,11 +1,13 @@
+import Box from '@mui/material/Box'
 import { forwardRef, type ButtonHTMLAttributes, type ReactElement } from 'react'
 import ButtonBase from '@mui/material/ButtonBase'
-import { Icon, glyph, type IconName } from '../Icon'
+import { Icon, glyph, type LucideIcon } from '../Icon'
 import { tokens } from '../theme/tokens'
 import { Tooltip } from './Tooltip'
+import { ChevronDownIcon } from 'lucide-react'
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
-  icon?: IconName | ReactElement
+  icon?: LucideIcon | ReactElement
   label: string
   shortcut?: string
   pressed?: boolean
@@ -44,7 +46,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function Toolb
         >
           {glyph(icon)}
           {text ? <span>{text}</span> : null}
-          {menu ? <Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary', ml: text ? 0.25 : -0.25 }} /> : null}
+          {menu ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', ml: text ? 0.25 : -0.25 }}><Icon icon={ChevronDownIcon} size={20} /></Box> : null}
         </ButtonBase>
       </span>
     </Tooltip>

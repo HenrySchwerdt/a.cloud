@@ -1,4 +1,3 @@
-import './icons.generated'
 export { AdminNav } from './AdminNav'
 export { HomeView } from './HomeView'
 export { UsersView } from './UsersView'

@@ -14,6 +14,7 @@ import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Card } from './AccountPage'
+import { KeyRoundIcon } from 'lucide-react'
 
 export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls: AgentCallView[] }) {
   const t = useT()
@@ -42,7 +43,7 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
                 }
               >
                 <ListItemIcon>
-                  <Icon name="key" size={24} />
+                  <Icon icon={KeyRoundIcon} size={24} />
                 </ListItemIcon>
                 <ListItemText
                   primary={token.name}

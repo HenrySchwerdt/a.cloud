@@ -10,6 +10,7 @@ import { openMeetStream } from '@/http/meetStream'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { useMeetT } from './messages'
 import styles from './meet.module.css'
+import { UserIcon, VideoIcon } from 'lucide-react'
 
 export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess }) {
   const t = useMeetT()
@@ -43,11 +44,11 @@ export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess
         {({ errors, processing }) => (
           <>
             <TextField name="name" label={t('meet.guest.name')} autoComplete="name" autoFocus required error={serverError(core, errors.name)} />
-            <Button type="submit" variant="filled" icon="video_call" disabled={processing}>
+            <Button type="submit" variant="filled" icon={VideoIcon} disabled={processing}>
               {t('meet.guest.ask')}
             </Button>
             <p className={styles.gateText}>
-              <Icon name="person" size={16} /> {t('meet.guest.or')}{' '}
+              <Icon icon={UserIcon} size={16} /> {t('meet.guest.or')}{' '}
               <Button variant="text" compact href={`/login`}>
                 {t('meet.guest.signIn')}
               </Button>

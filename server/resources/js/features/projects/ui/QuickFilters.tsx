@@ -4,6 +4,7 @@ import type { IssueRowView } from '@/types/api'
 import { SearchInput, ToggleChip } from '@/ui/kit'
 import { useProjectsT } from '../messages'
 import { Icon } from '@/ui/Icon'
+import { SearchIcon } from 'lucide-react'
 
 export type Quick = { mine: boolean; recent: boolean; text: string }
 
@@ -28,7 +29,7 @@ export function QuickFilters({ value, onChange }: { value: Quick; onChange: (nex
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, height: 36, borderRadius: 2, bgcolor: 'action.hover', width: 220 }}>
-        <Icon name="search" size={18} />
+        <Icon icon={SearchIcon} size={18} />
         <SearchInput value={value.text} placeholder={t('prj.filter.text')} onChange={(event) => onChange({ ...value, text: event.target.value })} inputProps={{ 'aria-label': t('prj.filter.text') }} />
       </Box>
       <ToggleChip label={t('prj.filter.mine')} pressed={value.mine} onChange={(mine) => onChange({ ...value, mine })} />

@@ -7,7 +7,8 @@ import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { swatchFor } from './palette'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { CalendarDaysIcon, LinkIcon, MailIcon, MapPinIcon, MessageSquareIcon, PaperclipIcon, PencilIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react'
 
 type Props = {
   occurrence: Occurrence | null
@@ -21,12 +22,12 @@ type Props = {
   onRsvp: (status: ParticipationStatus) => void
 }
 
-const LINK_ICONS: Record<Link['kind'], IconName> = { file: 'attach_file', mail: 'mail', chat: 'chat', other: 'link' }
+const LINK_ICONS: Record<Link['kind'], LucideIcon> = { file: PaperclipIcon, mail: MailIcon, chat: MessageSquareIcon, other: LinkIcon }
 
-function Row({ icon, children }: { icon: IconName; children: ReactNode }) {
+function Row({ icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', py: 0.75 }}>
-      <Icon name={icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
+      <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', mt: '2px' }}><Icon icon={icon} size={20} /></Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>{children}</Box>
     </Box>
   )
@@ -44,9 +45,9 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   return (
     <Surface open position={anchor} onClose={onClose} width={448} padding={16} rounded label={occurrence.title || t('cal.noTitle')}>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mx: -0.5 }}>
-        {canEdit && <IconButton small icon="edit" label={t('cal.edit')} onClick={onEdit} />}
-        {canEdit && <IconButton small icon="delete" label={t('cal.delete')} onClick={onDelete} />}
-        <IconButton small icon="close" label={t('cal.close')} onClick={onClose} />
+        {canEdit && <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} />}
+        {canEdit && <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} />}
+        <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
       </Box>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', pb: 0.5 }}>
         <Box sx={{ width: 20, height: 20, mt: '6px', borderRadius: 1, bgcolor: swatch.fill, flex: 'none' }} />
@@ -65,12 +66,12 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
         </Box>
       </Box>
       {occurrence.location ? (
-        <Row icon="location_on">
+        <Row icon={MapPinIcon}>
           <Typography variant="body1">{occurrence.location}</Typography>
         </Row>
       ) : null}
       {guests.length > 0 ? (
-        <Row icon="group">
+        <Row icon={UsersIcon}>
           {guests.map(([key, participant]) => (
             <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
               <Typography variant="body2" noWrap>
@@ -85,7 +86,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
         </Row>
       ) : null}
       {links.length > 0 || slots.files || slots.mail || slots.chat ? (
-        <Row icon="link">
+        <Row icon={LinkIcon}>
           {kinds.map((kind) => {
             const custom = slots[kind === 'file' ? 'files' : kind === 'mail' ? 'mail' : 'chat']
             const own = links.filter(([, link]) => link.kind === kind)
@@ -94,14 +95,14 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             return (
               <Box key={kind} sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', py: 0.25 }}>
                 {own.map(([key, link]) => (
-                  <StatusChip key={key} outlined icon={<Icon name={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
+                  <StatusChip key={key} outlined icon={<Icon icon={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
                 ))}
               </Box>
             )
           })}
         </Row>
       ) : null}
-      <Row icon="calendar_month">
+      <Row icon={CalendarDaysIcon}>
         <Typography variant="body2">{calendarName}</Typography>
       </Row>
       {occurrence.myStatus !== null && me !== undefined ? (

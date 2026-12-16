@@ -12,6 +12,7 @@ import { openCreate } from '../state/create'
 import { Row } from './BacklogRow'
 import { SprintDialog } from './SprintDialog'
 import { useCursor } from './useCursor'
+import { PlusIcon } from 'lucide-react'
 
 type Dialog = { kind: 'start' | 'complete'; sprint: SprintView } | null
 
@@ -41,7 +42,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
         {extra}
       </Box>
       {issues.length === 0 ? <Typography sx={{ p: 2, fontSize: 14, color: 'text.secondary' }}>{t('prj.backlog.emptySection')}</Typography> : issues.map((issue) => <Row key={issue.id} issue={issue} selected={selected === issue.key} drag={drag} />)}
-      {canEdit ? <Box sx={{ p: 1 }}><Button variant="text" icon="add" onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>{t('prj.issue.create')}</Button></Box> : null}
+      {canEdit ? <Box sx={{ p: 1 }}><Button variant="text" icon={PlusIcon} onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>{t('prj.issue.create')}</Button></Box> : null}
     </Box>
   )
 }
@@ -81,7 +82,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
         issues={ofSprint(null)}
         selected={selected}
         drag={drag}
-        extra={canEdit ? <Button variant="tonal" icon="add" onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
+        extra={canEdit ? <Button variant="tonal" icon={PlusIcon} onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
       />
       {dialog ? <SprintDialog kind={dialog.kind} sprint={dialog.sprint} others={open.filter((sprint) => sprint.id !== dialog.sprint.id)} onClose={() => setDialog(null)} /> : null}
     </Box>

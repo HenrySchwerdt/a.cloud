@@ -7,6 +7,7 @@ import { EmptyState } from '@/ui/EmptyState'
 import type { WikiNode, WikiSpaceView, WikiTrashEntry } from '@/types/api'
 import { send } from '../data/api'
 import { Section } from './Cards'
+import { ArrowLeftIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { space: WikiSpaceView; trashed: WikiTrashEntry[]; archived: WikiTrashEntry[]; tree: WikiNode[] }
 
@@ -15,13 +16,13 @@ export function TrashScreen({ space, trashed, archived }: Props) {
   return (
     <Box sx={{ maxWidth: 800, mx: 'auto', px: { xs: 2, md: 6 }, py: 4 }}>
       <Head title={t('wiki.space.trash')} />
-      <Button variant="text" icon="arrow_back" href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki'}>
+      <Button variant="text" icon={ArrowLeftIcon} href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki'}>
         {space.name}
       </Button>
       <Typography component="h1" variant="h4" sx={{ fontWeight: 400, my: 2 }}>
         {t('wiki.space.trash')}
       </Typography>
-      {trashed.length === 0 && archived.length === 0 ? <EmptyState icon="delete" title={t('wiki.trash.empty')} body={t('wiki.trash.empty.body')} /> : null}
+      {trashed.length === 0 && archived.length === 0 ? <EmptyState icon={Trash2Icon} title={t('wiki.trash.empty')} body={t('wiki.trash.empty.body')} /> : null}
       {trashed.length > 0 ? (
         <Section title={t('wiki.trash.trashed')}>
           <Rows entries={trashed} purge />

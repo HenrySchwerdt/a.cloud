@@ -5,6 +5,7 @@ import type { IssueRowView } from '@/types/api'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
 import { Icon } from '@/ui/Icon'
+import { ClockIcon } from 'lucide-react'
 
 type Props = {
   issue: IssueRowView
@@ -54,7 +55,7 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <TypeIcon type={lookup.type(issue.typeId)} size={16} />
         <IssueKey value={issue.key} resolved={issue.resolved} />
-        {issue.dueDate ? <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, color: 'text.secondary' }}><Icon name="schedule" size={14} /><Typography sx={{ fontSize: 11 }}>{issue.dueDate.slice(5)}</Typography></Box> : null}
+        {issue.dueDate ? <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, color: 'text.secondary' }}><Icon icon={ClockIcon} size={14} /><Typography sx={{ fontSize: 11 }}>{issue.dueDate.slice(5)}</Typography></Box> : null}
         <Box sx={{ flex: 1 }} />
         {issue.points !== null ? <Typography component="span" sx={{ fontSize: 11, px: 0.75, borderRadius: 2, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
         <PriorityIcon value={issue.priority} />

@@ -4,6 +4,7 @@ import InputBase from '@mui/material/InputBase'
 import { IconButton } from '../Button'
 import { Icon } from '../Icon'
 import { tokens } from '../theme/tokens'
+import { SearchIcon, XIcon } from 'lucide-react'
 
 type Props = {
   label: string
@@ -49,7 +50,7 @@ export function SearchField({ label, placeholder, clearLabel, value, defaultValu
         '&:focus-within': { borderColor: 'primary.main', boxShadow: '0 0 0 1px var(--mui-palette-primary-main)' },
       }}
     >
-      <Icon name="search" size={20} sx={{ color: 'text.secondary' }} />
+      <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={SearchIcon} size={20} /></Box>
       <InputBase
         inputRef={inputRef}
         type="search"
@@ -65,7 +66,7 @@ export function SearchField({ label, placeholder, clearLabel, value, defaultValu
         slotProps={{ input: { 'aria-label': label, enterKeyHint: 'search', ...inputProps, style: { padding: 0 } } }}
         sx={{ fontSize: '0.875rem', '& input::placeholder': { color: 'text.secondary', opacity: 1 }, '& input::-webkit-search-cancel-button': { display: 'none' } }}
       />
-      {value && onClear && clearLabel ? <IconButton small icon="close" label={clearLabel} onClick={onClear} /> : null}
+      {value && onClear && clearLabel ? <IconButton small icon={XIcon} label={clearLabel} onClick={onClear} /> : null}
     </Box>
   )
 }

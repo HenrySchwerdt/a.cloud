@@ -16,6 +16,7 @@ import { FileNodePicker } from '@/ui/FileNodePicker'
 import { httpApi } from '@/http/client'
 import { IssueKey, TypeIcon } from './Glyphs'
 import { Icon } from '@/ui/Icon'
+import { LockIcon, PaperclipIcon, PlusIcon, XIcon } from 'lucide-react'
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -63,7 +64,7 @@ export function IssueExtras({ detail }: { detail: IssueDetailView }) {
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       {detail.subtasks.length > 0 || editable ? (
-        <Section title={t('prj.subtasks')} action={editable ? <IconButton small icon="add" label={t('prj.subtask.add')} onClick={() => openCreate({ project: project.id, parent: id })} /> : null}>
+        <Section title={t('prj.subtasks')} action={editable ? <IconButton small icon={PlusIcon} label={t('prj.subtask.add')} onClick={() => openCreate({ project: project.id, parent: id })} /> : null}>
           {detail.subtasks.map((task) => (
             <Box key={task.id} component="button" onClick={() => goTo(issueUrl(project.key, task.key))} sx={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1, py: 0.5, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}>
               <TypeIcon type={lookup.type(task.typeId)} size={16} />
@@ -74,7 +75,7 @@ export function IssueExtras({ detail }: { detail: IssueDetailView }) {
           ))}
         </Section>
       ) : null}
-      <Section title={t('prj.links')} action={editable ? <IconButton small icon="add" label={t('prj.link.add')} onClick={() => setLinking(true)} /> : null}>
+      <Section title={t('prj.links')} action={editable ? <IconButton small icon={PlusIcon} label={t('prj.link.add')} onClick={() => setLinking(true)} /> : null}>
         {detail.links.length === 0 ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('prj.link.none')}</Typography> : null}
         {detail.links.map((link) => (
           <Box key={link.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 32 }}>
@@ -83,18 +84,18 @@ export function IssueExtras({ detail }: { detail: IssueDetailView }) {
               <IssueKey value={link.other} resolved={link.otherResolved} />
               <Typography noWrap sx={{ fontSize: 14 }}>{link.otherSummary}</Typography>
             </Box>
-            {editable ? <IconButton small icon="close" label={t('prj.link.remove')} onClick={() => void act(() => projectsApi.unlink(link.id))} /> : null}
+            {editable ? <IconButton small icon={XIcon} label={t('prj.link.remove')} onClick={() => void act(() => projectsApi.unlink(link.id))} /> : null}
           </Box>
         ))}
       </Section>
-      <Section title={t('prj.attachments')} action={editable ? <IconButton small icon="add" label={t('prj.attachment.add')} onClick={() => setAttaching(true)} /> : null}>
+      <Section title={t('prj.attachments')} action={editable ? <IconButton small icon={PlusIcon} label={t('prj.attachment.add')} onClick={() => setAttaching(true)} /> : null}>
         {detail.attachments.length === 0 ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('prj.attachment.none')}</Typography> : null}
         {detail.attachments.map((file) => (
           <Box key={file.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 32 }}>
-            <Icon name={file.accessible ? 'attach_file' : 'lock'} size={18} />
+            <Icon icon={file.accessible ? PaperclipIcon : LockIcon} size={18} />
             <Typography noWrap sx={{ fontSize: 14, flex: 1, color: file.accessible ? 'text.primary' : 'text.secondary' }}>{file.accessible ? file.name : t('prj.attachment.hidden')}</Typography>
             {file.accessible ? <Button variant="text" href={`/files/search?q=${encodeURIComponent(file.name ?? '')}&open=${file.nodeId}`}>{t('prj.attachment.open')}</Button> : null}
-            {editable ? <IconButton small icon="close" label={t('prj.attachment.remove')} onClick={() => void act(() => projectsApi.detach(file.id))} /> : null}
+            {editable ? <IconButton small icon={XIcon} label={t('prj.attachment.remove')} onClick={() => void act(() => projectsApi.detach(file.id))} /> : null}
           </Box>
         ))}
       </Section>

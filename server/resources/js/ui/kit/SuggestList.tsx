@@ -4,12 +4,12 @@ import ButtonBase from '@mui/material/ButtonBase'
 import Paper from '@mui/material/Paper'
 import Popper from '@mui/material/Popper'
 import Typography from '@mui/material/Typography'
-import { Icon, glyph, type IconName } from '../Icon'
+import { glyph, type LucideIcon } from '../Icon'
 import type { ReactElement } from 'react'
 import { tokens } from '../theme/tokens'
 import type { Rect } from './FloatingBar'
 
-export type Suggestion = { id: string; label: string; description?: string; icon?: IconName | ReactElement; trailing?: ReactNode; group?: string }
+export type Suggestion = { id: string; label: string; description?: string; icon?: LucideIcon | ReactElement; trailing?: ReactNode; group?: string }
 
 type Props = {
   open: boolean
@@ -50,7 +50,7 @@ export function SuggestList({ open, rect, label, items, active, emptyText, onPic
               onClick={() => onPick(index)}
               sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: '100%', justifyContent: 'flex-start', textAlign: 'left', px: 2, py: 0.75, bgcolor: index === active ? 'secondaryContainer.main' : 'transparent' }}
             >
-              {item.icon ? <Box sx={{ display: 'flex', color: 'text.secondary' }}>{typeof item.icon === 'string' ? <Icon name={item.icon} size={20} /> : glyph(item.icon)}</Box> : null}
+              {item.icon ? <Box sx={{ display: 'flex', color: 'text.secondary' }}>{glyph(item.icon)}</Box> : null}
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" noWrap>
                   {item.label}

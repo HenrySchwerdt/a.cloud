@@ -10,6 +10,7 @@ import { FullscreenDialog } from '@/ui/FullscreenDialog'
 import { Skeleton } from '@/ui/Skeleton'
 import { stepTo, targetFor, viewerKind, type ViewerItem } from './viewerState'
 import styles from './viewer.module.css'
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, UserPlusIcon } from 'lucide-react'
 
 export type ViewerProps = {
   items: readonly ViewerItem[]
@@ -55,7 +56,7 @@ function Stage({ item, url, downloadUrl }: { item: ViewerItem; url: string; down
           <FileTypeIcon mime={item.mime} name={item.name} isDir={false} size={96} />
           <p>{t('viewer.noPreview')}</p>
           <p className={styles.meta}>{format.bytes(item.size)}</p>
-          <Button variant="filled" icon="download" href={downloadUrl} download>
+          <Button variant="filled" icon={DownloadIcon} href={downloadUrl} download>
             {t('files.action.download')}
           </Button>
         </div>
@@ -80,7 +81,7 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
   return (
     <FullscreenDialog label={item.name} onClose={onClose} onKeyDown={onKeyDown}>
       <Box component="header" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 64, px: 1.5, background: 'linear-gradient(#000a, transparent)', '& .MuiIconButton-root': { color: '#f2f2f2' } }}>
-        <IconButton icon="arrow_back" label={t('viewer.close')} onClick={onClose} />
+        <IconButton icon={ArrowLeftIcon} label={t('viewer.close')} onClick={onClose} />
         <FileTypeIcon mime={item.mime} name={item.name} isDir={false} />
         <Typography variant="subtitle1" component="h2" noWrap sx={{ flex: 1, minWidth: 0 }}>
           {item.name}
@@ -88,20 +89,20 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
         <Typography variant="body2" aria-live="polite" sx={{ color: '#c4c7c5', display: { xs: 'none', sm: 'block' } }}>
           {t('viewer.position', { index: index + 1, total: items.length })}
         </Typography>
-        {onShare ? <IconButton icon="person_add" label={t('files.action.share')} onClick={() => onShare(item.id)} /> : null}
-        <IconLink href={downloadUrl(item.id)} icon="download" label={t('files.action.download')} download />
+        {onShare ? <IconButton icon={UserPlusIcon} label={t('files.action.share')} onClick={() => onShare(item.id)} /> : null}
+        <IconLink href={downloadUrl(item.id)} icon={DownloadIcon} label={t('files.action.download')} download />
       </Box>
       <div className={styles.stage}>
         <Stage item={item} url={contentUrl(item.id)} downloadUrl={downloadUrl(item.id)} />
       </div>
       {previous !== null ? (
         <Box className={`${styles.nav} ${styles.prev}`}>
-          <IconButton icon="chevron_left" label={t('viewer.previous')} onClick={() => onNavigate(previous)} />
+          <IconButton icon={ChevronLeftIcon} label={t('viewer.previous')} onClick={() => onNavigate(previous)} />
         </Box>
       ) : null}
       {next !== null ? (
         <Box className={`${styles.nav} ${styles.next}`}>
-          <IconButton icon="chevron_right" label={t('viewer.next')} onClick={() => onNavigate(next)} />
+          <IconButton icon={ChevronRightIcon} label={t('viewer.next')} onClick={() => onNavigate(next)} />
         </Box>
       ) : null}
     </FullscreenDialog>

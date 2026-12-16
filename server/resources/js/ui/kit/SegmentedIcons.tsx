@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react'
 import Box from '@mui/material/Box'
-import type { IconName } from '../Icon'
+import type { LucideIcon } from '../Icon'
 import { tokens } from '../theme/tokens'
 import { ToolbarButton } from './ToolbarButton'
 
-export type SegmentItem = { id: string; icon: IconName | ReactElement; label: string; shortcut?: string; selected: boolean; disabled?: boolean }
+export type SegmentItem = { id: string; icon: LucideIcon | ReactElement; label: string; shortcut?: string; selected: boolean; disabled?: boolean }
 
 type Props = { items: readonly SegmentItem[]; onPick: (id: string) => void; label: string }
 

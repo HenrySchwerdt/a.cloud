@@ -14,6 +14,7 @@ import { Icon } from '@/ui/Icon'
 import { AdminPage } from './AdminPage'
 import { TeamFolderCard } from './TeamFolderCard'
 import { bytesFromGigabytes } from './teamFolderQuota'
+import { InfoIcon, PlusIcon } from 'lucide-react'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 
@@ -44,13 +45,13 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
       title={t('admin.teams.title')}
       lead={t('admin.teams.lead')}
       actions={
-        <Button variant="filled" icon="add" onClick={() => setCreating(true)}>
+        <Button variant="filled" icon={PlusIcon} onClick={() => setCreating(true)}>
           {t('admin.teams.create')}
         </Button>
       }
     >
-      {folders.length === 0 ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.empty')} /> : null}
-      {folders.some((folder) => folder.deletedAt !== null) ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.deletedNote')} spaced /> : null}
+      {folders.length === 0 ? <StatusChip icon={<Icon icon={InfoIcon} size={18} />} label={t('admin.teams.empty')} /> : null}
+      {folders.some((folder) => folder.deletedAt !== null) ? <StatusChip icon={<Icon icon={InfoIcon} size={18} />} label={t('admin.teams.deletedNote')} spaced /> : null}
       {folders.length > 0 ? (
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', maxWidth: 900, borderColor: 'divider' }}>
           <List disablePadding aria-label={t('admin.teams.title')}>

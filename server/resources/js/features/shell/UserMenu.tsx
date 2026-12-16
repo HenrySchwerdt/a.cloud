@@ -10,6 +10,7 @@ import { Avatar } from '@/ui/Avatar'
 import { Icon } from '@/ui/Icon'
 import { Button } from '@/ui/Button'
 import { Pressable, Surface } from '@/ui/kit'
+import { GlobeIcon, LogOutIcon, UserCogIcon } from 'lucide-react'
 
 export function UserMenu({ me }: { me: Me }) {
   const t = useT()
@@ -27,15 +28,15 @@ export function UserMenu({ me }: { me: Me }) {
             {me.email ?? me.username}
           </Typography>
         </Stack>
-        <Button href="/account" variant="outlined" block icon="manage_accounts">
+        <Button href="/account" variant="outlined" block icon={UserCogIcon}>
           {t('user.manage')}
         </Button>
         <Divider sx={{ my: 1 }} />
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", px: 1, py: 0.5 }}>
-          <Icon name="language" size={20} />
+          <Icon icon={GlobeIcon} size={20} />
           <LocaleSelect />
         </Stack>
-        <Button block align="start" icon="logout" onClick={() => router.post('/logout')}>
+        <Button block align="start" icon={LogOutIcon} onClick={() => router.post('/logout')}>
           {t('user.signOut')}
         </Button>
       </Surface>

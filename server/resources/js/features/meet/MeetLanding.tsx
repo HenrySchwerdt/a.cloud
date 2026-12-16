@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
 import { RoomList } from './RoomList'
 import { useMeetT } from './messages'
+import { VideoIcon } from 'lucide-react'
 
 function codeProblem(t: ReturnType<typeof useMeetT>, problem: string | undefined): string | null {
   if (!problem) return null
@@ -24,7 +25,7 @@ export function MeetLanding({ meet }: { meet: MeetHome }) {
           {t('meet.lead')}
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', mb: 6 }}>
-          <Button variant="filled" icon="video_call" onClick={() => router.post('/meet', { title: '', lobby: true })}>
+          <Button variant="filled" icon={VideoIcon} onClick={() => router.post('/meet', { title: '', lobby: true })}>
             {t('meet.new')}
           </Button>
           <Form action="/meet/join" method="post" transform={(data) => ({ code: String(data.code ?? '').trim() })}>

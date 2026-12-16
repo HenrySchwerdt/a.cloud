@@ -3,6 +3,7 @@ import Box from '@mui/material/Box'
 import { Icon } from '../Icon'
 import { InlineInput } from './InlineInput'
 import { ToolbarButton } from './ToolbarButton'
+import { MinusIcon, PlusIcon } from 'lucide-react'
 
 type Props = { label: string; value: number; min?: number; max?: number; step?: number; decreaseLabel: string; increaseLabel: string; onChange: (value: number) => void }
 
@@ -18,7 +19,7 @@ export function Stepper({ label, value, min = 1, max = 400, step = 1, decreaseLa
   }
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
-      <ToolbarButton icon={<Icon name="remove" size={18} />} label={decreaseLabel} width={28} disabled={value <= min} onClick={() => onChange(clamp(value - step))} />
+      <ToolbarButton icon={<Icon icon={MinusIcon} size={18} />} label={decreaseLabel} width={28} disabled={value <= min} onClick={() => onChange(clamp(value - step))} />
       <InlineInput
         label={label}
         width={44}
@@ -34,7 +35,7 @@ export function Stepper({ label, value, min = 1, max = 400, step = 1, decreaseLa
         }}
         inputProps={{ inputMode: 'numeric' }}
       />
-      <ToolbarButton icon={<Icon name="add" size={18} />} label={increaseLabel} width={28} disabled={value >= max} onClick={() => onChange(clamp(value + step))} />
+      <ToolbarButton icon={<Icon icon={PlusIcon} size={18} />} label={increaseLabel} width={28} disabled={value >= max} onClick={() => onChange(clamp(value + step))} />
     </Box>
   )
 }

@@ -8,6 +8,7 @@ import { useProjectsT } from '../messages'
 import { act } from '../model/act'
 import { useFormatter } from '../model/format'
 import { goTo, issueUrl } from '../model/nav'
+import { ClockIcon } from 'lucide-react'
 
 export function NoticesView({ notices }: { notices: IssueNoticeView[] }) {
   const t = useProjectsT()
@@ -21,7 +22,7 @@ export function NoticesView({ notices }: { notices: IssueNoticeView[] }) {
         <Typography component="h1" variant="h5" sx={{ flex: 1, fontWeight: 400 }}>{t('prj.nav.notifications')}</Typography>
         <Button variant="text" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>
       </Box>
-      {notices.length === 0 ? <EmptyState icon="schedule" title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : null}
+      {notices.length === 0 ? <EmptyState icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : null}
       <Box sx={{ border: notices.length ? 1 : 0, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper' }}>
         {notices.map((notice) => (
           <Box key={notice.id} component="button" onClick={() => open(notice)} sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1.5, px: 2, minHeight: 56, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: notice.read ? 'transparent' : 'primaryContainer.main', '&:hover': { bgcolor: 'action.hover' } }}>

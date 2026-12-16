@@ -34,5 +34,5 @@ export default defineConfig({
       },
     },
   },
-  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, include: ['resources/js/**/*.test.ts', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
+  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, include: ['resources/js/**/*.test.ts', 'resources/js/**/*.test.tsx', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
 })

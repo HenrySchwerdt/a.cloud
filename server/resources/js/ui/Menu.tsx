@@ -7,15 +7,16 @@ import ListSubheader from '@mui/material/ListSubheader'
 import MuiMenu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
-import { Icon, glyph, type IconName } from './Icon'
+import { Icon, glyph, type LucideIcon } from './Icon'
 import { tokens } from './theme/tokens'
+import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 
 export type MenuItemEntry = {
   kind?: 'item'
   id: string
   label: ReactNode
   text?: string
-  icon?: IconName | ReactElement
+  icon?: LucideIcon | ReactElement
   shortcut?: string
   description?: string
   danger?: boolean
@@ -40,7 +41,7 @@ function Leading({ entry, reserve }: { entry: MenuItemEntry; reserve: boolean })
   if (entry.checked !== undefined) {
     return (
       <ListItemIcon>
-        <Icon name="check" size={20} sx={{ visibility: entry.checked ? 'visible' : 'hidden' }} />
+        <Box component="span" sx={{ display: 'inline-flex', flex: 'none', visibility: entry.checked ? 'visible' : 'hidden' }}><Icon icon={CheckIcon} size={20} /></Box>
       </ListItemIcon>
     )
   }
@@ -56,7 +57,7 @@ function Body({ entry }: { entry: MenuItemEntry }) {
         secondary={entry.description}
         slotProps={{ primary: { variant: 'body1', component: 'div' }, secondary: { variant: 'body2', sx: { color: 'inherit', opacity: 0.75 } } }}
       />
-      {entry.icon && entry.checked ? <Icon name="check" size={18} sx={{ ml: 1 }} /> : null}
+      {entry.icon && entry.checked ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', ml: 1 }}><Icon icon={CheckIcon} size={18} /></Box> : null}
       {entry.shortcut ? (
         <Typography variant="body2" color="inherit" sx={{ ml: 3, opacity: 0.7 }}>
           {entry.shortcut}
@@ -129,7 +130,7 @@ function Row({ entry, close, reserve, sub, keyboard, openSub, closeSub }: RowPro
             }}
             sx={{ display: 'inline-flex', ml: 1, color: 'text.secondary' }}
           >
-            <Icon name="chevron_right" size={20} />
+            <Icon icon={ChevronRightIcon} size={20} />
           </Box>
         ) : null}
       </MenuItem>

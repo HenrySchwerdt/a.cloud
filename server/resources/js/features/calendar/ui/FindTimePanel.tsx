@@ -8,6 +8,7 @@ import type { Suggestion } from '../engine/availability'
 import type { Person } from '../engine/model'
 import { dayNumberOf, MS_DAY, zoneTable } from '../engine/time'
 import { PERSON_HUES } from './palette'
+import { XIcon } from 'lucide-react'
 
 type Props = {
   directory: readonly Person[]
@@ -39,7 +40,7 @@ export function FindTimePanel(props: Props) {
     <Box component="aside" aria-label={t('cal.ft.title')} sx={{ width: { xs: '100%', md: 360 }, flex: 'none', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', borderRadius: 2, overflow: 'hidden', ml: { md: 2 } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', pl: 2.5, pr: 1, pt: 1.5 }}>
         <Typography variant="h6" component="h2" sx={{ flex: 1 }}>{t('cal.ft.title')}</Typography>
-        <IconButton icon="close" label={t('cal.close')} onClick={props.onClose} />
+        <IconButton icon={XIcon} label={t('cal.close')} onClick={props.onClose} />
       </Box>
       <Box sx={{ px: 2.5, pb: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <MultiSelectField label={t('cal.ft.people')} options={props.directory.filter((person) => person.email !== myEmail).map((person) => ({ id: person.id, label: person.name }))} value={props.selected} onChange={props.onPeople} />

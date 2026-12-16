@@ -13,6 +13,7 @@ import { PeoplePicker } from '../dialogs/PeoplePicker'
 import { send } from '../data/api'
 import { useDraft } from '../model/draft'
 import { Section } from './Cards'
+import { ArrowLeftIcon, Trash2Icon, UsersRoundIcon, XIcon } from 'lucide-react'
 
 type Props = { space: WikiSpaceView; grants: WikiGrant[]; templates: WikiTemplate[] }
 
@@ -29,7 +30,7 @@ export function SettingsScreen({ space, grants, templates }: Props) {
   return (
     <Box sx={{ maxWidth: 800, mx: 'auto', px: { xs: 2, md: 6 }, py: 4 }}>
       <Head title={t('wiki.space.settings')} />
-      <Button variant="text" icon="arrow_back" href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki'}>
+      <Button variant="text" icon={ArrowLeftIcon} href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki'}>
         {space.name}
       </Button>
       <Typography component="h1" variant="h4" sx={{ fontWeight: 400, my: 2 }}>
@@ -54,10 +55,10 @@ export function SettingsScreen({ space, grants, templates }: Props) {
         <Box sx={{ display: 'grid', gap: 1, mb: 2 }}>
           {grants.map((entry) => (
             <Box key={entry.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              {entry.userId !== null ? <Avatar name={entry.name} id={entry.userId} size={32} /> : <Icon name="groups" />}
+              {entry.userId !== null ? <Avatar name={entry.name} id={entry.userId} size={32} /> : <Icon icon={UsersRoundIcon} />}
               <Typography sx={{ flex: 1 }}>{entry.name}</Typography>
               <Select label={t('wiki.settings.roleFor', { name: entry.name })} value={entry.role} options={roleOptions} width={130} onChange={(role) => grant(entry.userId, entry.groupId, role)} />
-              <IconButton icon="close" label={t('wiki.settings.remove')} onClick={() => grant(entry.userId, entry.groupId, null)} />
+              <IconButton icon={XIcon} label={t('wiki.settings.remove')} onClick={() => grant(entry.userId, entry.groupId, null)} />
             </Box>
           ))}
         </Box>
@@ -68,7 +69,7 @@ export function SettingsScreen({ space, grants, templates }: Props) {
         {templates.map((entry) => (
           <Box key={entry.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.5 }}>
             <Typography sx={{ flex: 1 }}>{entry.title}</Typography>
-            <IconButton icon="delete" label={t('wiki.settings.templates.delete')} onClick={() => send('delete', `/wiki/spaces/${space.id}/templates/${entry.id}`)} />
+            <IconButton icon={Trash2Icon} label={t('wiki.settings.templates.delete')} onClick={() => send('delete', `/wiki/spaces/${space.id}/templates/${entry.id}`)} />
           </Box>
         ))}
       </Section>

@@ -4,6 +4,7 @@ import { Button } from '@/ui/Button'
 import { NewPageDialog } from '../dialogs/NewPageDialog'
 import { NewSpaceDialog } from '../dialogs/NewSpaceDialog'
 import { canEdit, useWikiFrame } from '../model/context'
+import { PlusIcon } from 'lucide-react'
 
 export function WikiCreate({ variant }: { variant: 'raised' | 'fab' }) {
   const t = useT()
@@ -12,7 +13,7 @@ export function WikiCreate({ variant }: { variant: 'raised' | 'fab' }) {
   const inSpace = space !== null && canEdit(space.role) && !space.archived
   return (
     <>
-      <Button variant={variant} icon="add" onClick={() => setOpen(true)}>
+      <Button variant={variant} icon={PlusIcon} onClick={() => setOpen(true)}>
         {inSpace ? t('wiki.page.new') : t('wiki.space.new')}
       </Button>
       {open && inSpace ? <NewPageDialog space={space} parent={page?.id ?? null} onClose={() => setOpen(false)} /> : null}

@@ -1,4 +1,3 @@
-import './icons.generated'
 export { Frame } from './ui/Frame'
 export { ProjectPage } from './ui/ProjectPage'
 export { Board } from './ui/Board'

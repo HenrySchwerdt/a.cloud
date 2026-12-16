@@ -1,10 +1,11 @@
 import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
-import { Icon, type IconName } from '../Icon'
+import { Icon, type LucideIcon } from '../Icon'
 import { tokens } from '../theme/tokens'
 import { Menu, type MenuEntry } from '../Menu'
+import { ChevronDownIcon } from 'lucide-react'
 
-type Props = { label: string; icon?: IconName; value: string | null; entries: MenuEntry[]; onClear: () => void }
+type Props = { label: string; icon?: LucideIcon; value: string | null; entries: MenuEntry[]; onClear: () => void }
 
 export function FilterChip({ label, icon, value, entries, onClear }: Props) {
   const active = value !== null
@@ -16,9 +17,9 @@ export function FilterChip({ label, icon, value, entries, onClear }: Props) {
           aria-label={active ? `${label}: ${value}` : label}
           label={
             <Stack direction="row" component="span" sx={{ alignItems: 'center', gap: 0.5 }}>
-              {icon ? <Icon name={icon} size={18} /> : null}
+              {icon ? <Icon icon={icon} size={18} /> : null}
               {value ?? label}
-              {active ? null : <Icon name="arrow_drop_down" size={20} />}
+              {active ? null : <Icon icon={ChevronDownIcon} size={20} />}
             </Stack>
           }
           onDelete={active ? onClear : undefined}

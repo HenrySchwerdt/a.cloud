@@ -12,6 +12,7 @@ import { Icon } from '@/ui/Icon'
 import { Menu } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
 import { prefetchFolder, type EntryBinding } from './binding'
+import { EllipsisVerticalIcon, StarIcon } from 'lucide-react'
 
 type Props = {
   entry: FileEntry
@@ -58,8 +59,8 @@ function Header({ entry, binding, size, compact }: { entry: FileEntry; binding: 
       <Typography variant="subtitle2" noWrap={!compact} sx={{ flex: 1, minWidth: 0, color: 'inherit', ...(compact ? { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '16px', fontSize: '0.8125rem' } : {}) }}>
         {entry.name}
       </Typography>
-      {entry.isStarred && !compact ? <Icon name="star" filled size={16} sx={{ color: 'text.secondary' }} /> : null}
-      <Menu align="end" trigger={<IconButton small icon="more_vert" label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={binding.menu()} />
+      {entry.isStarred && !compact ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={StarIcon} filled size={16} /></Box> : null}
+      <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={binding.menu()} />
     </Box>
   )
 }

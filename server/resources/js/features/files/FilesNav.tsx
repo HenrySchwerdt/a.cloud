@@ -9,6 +9,7 @@ import { Icon } from '@/ui/Icon'
 import { useDropTarget } from '@/ui/hooks/dnd'
 import { moveEntries, trashEntries } from './fileVisits'
 import styles from './nav.module.css'
+import { ClockIcon, CloudIcon, HardDriveIcon, HouseIcon, StarIcon, Trash2Icon, UsersIcon } from 'lucide-react'
 
 type PageProps = { view?: FolderView; entries?: FileEntry[]; me: Me | null }
 
@@ -33,13 +34,13 @@ export function FilesNav() {
   const isMine = path === '/files' || path.startsWith('/files/folders')
   return (
     <List component="nav" aria-label={t('nav.files')} disablePadding className={styles.nav}>
-      <NavItem href="/files/home" icon="home" label={t('nav.home')} active={path === '/files/home'} filledWhenActive={false} />
-      <NavItem href="/files" icon="hard_drive" label={t('nav.myFiles')} active={isMine} drop={rootDrop} filledWhenActive={false} />
-      <NavItem href="/files/shared" icon="group" label={t('nav.shared')} active={path === '/files/shared'} filledWhenActive={false} />
-      <NavItem href="/files/recent" icon="schedule" label={t('nav.recent')} active={path === '/files/recent'} filledWhenActive={false} />
-      <NavItem href="/files/starred" icon="star" label={t('nav.starred')} active={path === '/files/starred'} filledWhenActive={false} />
+      <NavItem href="/files/home" icon={HouseIcon} label={t('nav.home')} active={path === '/files/home'} />
+      <NavItem href="/files" icon={HardDriveIcon} label={t('nav.myFiles')} active={isMine} drop={rootDrop} />
+      <NavItem href="/files/shared" icon={UsersIcon} label={t('nav.shared')} active={path === '/files/shared'} />
+      <NavItem href="/files/recent" icon={ClockIcon} label={t('nav.recent')} active={path === '/files/recent'} />
+      <NavItem href="/files/starred" icon={StarIcon} label={t('nav.starred')} active={path === '/files/starred'} />
       <div className={styles.separator} role="separator" />
-      <NavItem href="/files/trash" icon="delete" label={t('nav.trash')} active={path === '/files/trash'} drop={trashDrop} filledWhenActive={false} />
+      <NavItem href="/files/trash" icon={Trash2Icon} label={t('nav.trash')} active={path === '/files/trash'} drop={trashDrop} />
       {props.me ? <StorageMeter me={props.me} /> : null}
     </List>
   )
@@ -53,7 +54,7 @@ function StorageMeter({ me }: { me: Me }) {
   return (
     <section className={styles.storage} aria-label={t('nav.storage')}>
       <div className={styles.storageHead}>
-        <Icon name="cloud" size={20} />
+        <Icon icon={CloudIcon} size={20} />
         <Typography variant="subtitle2">{t('nav.storage')}</Typography>
       </div>
       {quota ? <ProgressBar value={fraction} tone="meter" label={t('nav.storage')} /> : null}

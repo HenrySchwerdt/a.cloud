@@ -1,4 +1,3 @@
-import './icons.generated'
 export { CalendarPage, type CalendarPageProps } from './views/CalendarPage'
 export type { ContextSlots } from './state/env'
 export { CalendarStore } from './state/store'

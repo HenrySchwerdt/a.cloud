@@ -10,6 +10,7 @@ import { calendarLabel, calendarNameKey } from './calendarNames'
 import { CalendarShareDialog } from './CalendarShareDialog'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
 import { MiniMonth } from './MiniMonth'
+import { ChevronDownIcon, ChevronUpIcon, EllipsisVerticalIcon, PlusIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 
 type Props = {
   calendars: readonly CalendarInfo[]
@@ -47,9 +48,9 @@ export function Sidebar(props: Props) {
       <Box sx={{ display: 'flex', alignItems: 'center', px: 1, mb: 0.5 }}>
         <Typography component="h2" sx={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{title}</Typography>
         {items === mine ? (
-          <IconButton small icon="add" label={t('cal.manage.create')} onClick={() => patchManage({ target: { kind: 'create' } })} />
+          <IconButton small icon={PlusIcon} label={t('cal.manage.create')} onClick={() => patchManage({ target: { kind: 'create' } })} />
         ) : null}
-        <IconButton small icon={closed ? 'keyboard_arrow_down' : 'keyboard_arrow_up'} label={title} aria-expanded={!closed} onClick={() => patchManage({ collapsed: closed ? manage.collapsed.filter((entry) => entry !== title) : [...manage.collapsed, title] })} />
+        <IconButton small icon={closed ? ChevronDownIcon : ChevronUpIcon} label={title} aria-expanded={!closed} onClick={() => patchManage({ collapsed: closed ? manage.collapsed.filter((entry) => entry !== title) : [...manage.collapsed, title] })} />
       </Box>
       {closed ? null : items.map((calendar) => (
         <Box key={calendar.id} sx={{ display: 'flex', alignItems: 'center', '&:hover .calendar-more, &:focus-within .calendar-more': { opacity: 1 } }}>
@@ -58,9 +59,9 @@ export function Sidebar(props: Props) {
         </Box>
         {calendar.rights.mayAdmin && (
           <Box className="calendar-more" sx={{ opacity: 0, '&:focus-within': { opacity: 1 } }}>
-            <Menu trigger={<IconButton small tip={false} icon="more_vert" label={t('cal.manage.more', { name: calendar.name })} />}
+            <Menu trigger={<IconButton small tip={false} icon={EllipsisVerticalIcon} label={t('cal.manage.more', { name: calendar.name })} />}
               entries={[
-                { id: 'share', label: t('cal.share'), icon: 'person_add', onSelect: () => patchManage({ sharing: calendar }) },
+                { id: 'share', label: t('cal.share'), icon: UserPlusIcon, onSelect: () => patchManage({ sharing: calendar }) },
                 { id: 'edit', label: t('cal.manage.edit'), onSelect: () => patchManage({ target: { kind: 'edit', calendar } }) },
                 { id: 'delete', label: t('cal.delete'), onSelect: () => patchManage({ target: { kind: 'delete', calendar } }) },
               ]} />
@@ -74,12 +75,12 @@ export function Sidebar(props: Props) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', pt: 0.5, overflowY: 'auto', height: '100%' }}>
       <Box sx={{ mb: 2, alignSelf: 'flex-start' }}>
-        <Button variant="raised" icon="add" onClick={props.onCreate}>{t('cal.create')}</Button>
+        <Button variant="raised" icon={PlusIcon} onClick={props.onCreate}>{t('cal.create')}</Button>
       </Box>
       <MiniMonth anchorDay={props.anchorDay} today={props.today} rangeFrom={props.rangeFrom} rangeTo={props.rangeTo} counts={props.counts} onPick={props.onPick} onMonth={props.onMonth} />
       {props.canFindTime ? (
       <Box sx={{ mt: 2, '& .MuiButton-root': { justifyContent: 'flex-start', height: 36, borderRadius: 2, color: 'text.secondary', bgcolor: props.findTimeOpen ? undefined : 'surfaceContainer' } }}>
-        <Button variant={props.findTimeOpen ? 'tonal' : 'text'} icon="group" block onClick={props.onFindTime} aria-pressed={props.findTimeOpen}>{t('cal.searchPeople')}</Button>
+        <Button variant={props.findTimeOpen ? 'tonal' : 'text'} icon={UsersIcon} block onClick={props.onFindTime} aria-pressed={props.findTimeOpen}>{t('cal.searchPeople')}</Button>
       </Box>
       ) : null}
       {list(t('cal.myCalendars'), mine)}

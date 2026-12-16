@@ -5,6 +5,7 @@ import { TagChip } from '@/ui/kit'
 import { IconButton } from '@/ui/Button'
 import { InlineInput } from '@/ui/kit'
 import { send, visit } from '../data/api'
+import { PlusIcon } from 'lucide-react'
 
 type Props = { pageId: number; labels: readonly string[]; editable: boolean }
 
@@ -28,7 +29,7 @@ export function Labels({ pageId, labels, editable }: Props) {
       {editable && adding ? (
         <InlineInput label={t('wiki.labels.add')} value={text} autoFocus width={140} placeholder={t('wiki.labels.placeholder')} onChange={(event) => setText(event.target.value)} onBlur={add} onKeyDown={(event) => (event.key === 'Enter' ? add() : event.key === 'Escape' ? setAdding(false) : undefined)} />
       ) : null}
-      {editable && !adding ? <IconButton small icon="add" label={t('wiki.labels.add')} onClick={() => setAdding(true)} /> : null}
+      {editable && !adding ? <IconButton small icon={PlusIcon} label={t('wiki.labels.add')} onClick={() => setAdding(true)} /> : null}
     </Box>
   )
 }

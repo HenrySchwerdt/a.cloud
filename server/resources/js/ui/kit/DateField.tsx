@@ -6,6 +6,7 @@ import { IconButton } from '../Button'
 import { TextField } from '../Fields'
 import { Surface } from './Surface'
 import { formatDateText, isoOf, parseDateText, ymdOfIso, type DateLocale, type Ymd } from './dateText'
+import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 type Props = { compact?: boolean; locale: DateLocale; label: string; value: string | null; onChange: (iso: string | null) => void; openLabel: string; min?: string; error?: string | null }
 
@@ -48,7 +49,7 @@ export function DateField({ compact, locale, label, value, onChange, openLabel, 
         onBlur={(event) => commit(event.target.value)}
         onKeyDown={(event) => (event.key === 'Enter' ? commit(event.currentTarget.value) : undefined)}
         onClick={compact ? (event) => patch({ anchor: event.currentTarget }) : undefined}
-        trailing={compact ? undefined : <IconButton small icon="calendar_month" label={openLabel} onClick={(event) => patch({ anchor: event.currentTarget })} />}
+        trailing={compact ? undefined : <IconButton small icon={CalendarDaysIcon} label={openLabel} onClick={(event) => patch({ anchor: event.currentTarget })} />}
       />
       <Surface open={state.anchor !== null} anchor={state.anchor} onClose={() => patch({ anchor: null })} label={label} padding={12}>
         <Box sx={{ width: 252 }}>
@@ -56,8 +57,8 @@ export function DateField({ compact, locale, label, value, onChange, openLabel, 
             <Typography variant="body1" sx={{ flex: 1, fontWeight: 500 }}>
               {names}
             </Typography>
-            <IconButton small icon="chevron_left" label="‹" onClick={() => step(-1)} />
-            <IconButton small icon="chevron_right" label="›" onClick={() => step(1)} />
+            <IconButton small icon={ChevronLeftIcon} label="‹" onClick={() => step(-1)} />
+            <IconButton small icon={ChevronRightIcon} label="›" onClick={() => step(1)} />
           </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: '2px', textAlign: 'center' }}>
             {weekdays.map((name, index) => (

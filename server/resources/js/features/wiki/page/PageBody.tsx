@@ -9,6 +9,7 @@ import { canComment, canEdit } from '../model/context'
 import { coverBackground } from '../model/covers'
 import { Labels } from './Labels'
 import { Reactions } from './Reactions'
+import { LockIcon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; rich: RichEngine; commenting: boolean; onComment: (quote: string, blockId: string | null) => void }
 
@@ -31,7 +32,7 @@ export function PageBody({ page, space, rich, commenting, onComment }: Props) {
         <Typography variant="body2">{t('wiki.page.owner', { name: page.owner.name })}</Typography>
         {page.lastEditor && page.lastEditedAt ? <Typography variant="body2">{t('wiki.page.edited', { name: page.lastEditor.name, when: format.modified(page.lastEditedAt) })}</Typography> : null}
         <Typography variant="body2">{t.plural('wiki.page.views', page.viewers)}</Typography>
-        {page.restricted ? <StatusChip label={t('wiki.page.restricted')} icon={<Icon name="lock" size={16} />} /> : null}
+        {page.restricted ? <StatusChip label={t('wiki.page.restricted')} icon={<Icon icon={LockIcon} size={16} />} /> : null}
         {space.archived ? <StatusChip label={t('wiki.space.archived')} /> : null}
         {page.hasDraft ? <StatusChip tone="warning" label={t('wiki.page.hasDraft')} /> : null}
       </Box>

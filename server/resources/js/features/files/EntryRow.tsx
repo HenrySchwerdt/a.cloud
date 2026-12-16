@@ -13,9 +13,10 @@ import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry, type MenuItemEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
 import { prefetchFolder, type EntryBinding } from './binding'
+import { DownloadIcon, EllipsisVerticalIcon, PenLineIcon, StarIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 
 const QUICK_ORDER = ['share', 'download', 'rename', 'star', 'unstar'] as const
-const QUICK_ICONS = { share: 'person_add', download: 'download', rename: 'drive_file_rename', star: 'star', unstar: 'star' } as const
+const QUICK_ICONS = { share: UserPlusIcon, download: DownloadIcon, rename: PenLineIcon, star: StarIcon, unstar: StarIcon } as const
 
 function isQuick(entry: MenuEntry): entry is MenuItemEntry & { id: keyof typeof QUICK_ICONS; onSelect: () => void } {
   return (entry.kind === undefined || entry.kind === 'item') && entry.id in QUICK_ICONS && entry.onSelect !== undefined
@@ -77,8 +78,8 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
               </Typography>
             ) : null}
           </Box>
-          {entry.isStarred ? <Icon name="star" filled size={16} sx={muted} /> : null}
-          {entry.isShared ? <Icon name="group" size={16} sx={muted} /> : null}
+          {entry.isStarred ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', ...muted }}><Icon icon={StarIcon} filled size={16} /></Box> : null}
+          {entry.isShared ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', ...muted }}><Icon icon={UsersIcon} size={16} /></Box> : null}
         </Box>
       </TableCell>
       {columns.owner ? (
@@ -112,7 +113,7 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
               <IconButton key={item.id} small icon={QUICK_ICONS[item.id]} filled={item.id === 'unstar'} label={typeof item.label === 'string' ? item.label : item.id} onClick={item.onSelect} />
             ))}
           </Box>
-          {showActions ? <Menu align="end" trigger={<IconButton small icon="more_vert" label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} /> : <Box sx={{ width: 40, height: 40 }} />}
+          {showActions ? <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} /> : <Box sx={{ width: 40, height: 40 }} />}
         </Box>
       </TableCell>
     </TableRow>

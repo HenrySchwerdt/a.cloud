@@ -7,6 +7,7 @@ import { IconButton } from '@/ui/Button'
 import { useScope } from '../state/context'
 import { openCreate } from '../state/create'
 import { IssueCard } from './IssueCard'
+import { PlusIcon } from 'lucide-react'
 
 type Props = {
   column: BoardColumnView
@@ -44,7 +45,7 @@ export function BoardColumn({ column, issues, total, selected, dragged, start, e
           {column.wipLimit === null ? total : t('prj.board.wip', { n: total, limit: column.wipLimit })}
         </Typography>
         <Box sx={{ flex: 1 }} />
-        {canEdit ? <IconButton small icon="add" label={t('prj.issue.create')} onClick={() => openCreate({ project: project.id, status: column.statusIds[0] ?? null })} /> : null}
+        {canEdit ? <IconButton small icon={PlusIcon} label={t('prj.issue.create')} onClick={() => openCreate({ project: project.id, status: column.statusIds[0] ?? null })} /> : null}
       </Box>
       <Box sx={{ display: 'grid', gap: 1, p: 1, pt: 0, alignContent: 'start', flex: 1 }}>
         {issues.map((issue) => (

@@ -12,6 +12,7 @@ import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { ProgressBar } from '@/ui/ProgressBar'
 import type { UploadItem } from './queueState'
 import { uploads, useUploads } from './uploads'
+import { ChevronDownIcon, ChevronUpIcon, CircleCheckIcon, RefreshCwIcon, XIcon } from 'lucide-react'
 
 function Row({ item }: { item: UploadItem }) {
   const t = useT()
@@ -64,9 +65,9 @@ function Row({ item }: { item: UploadItem }) {
         ) : null}
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', height: 24 }}>
-        {item.status === 'done' ? <Icon name="check_circle" filled size={20} sx={{ color: 'success.main' }} /> : null}
-        {item.status === 'error' || item.status === 'cancelled' ? <IconButton small icon="refresh" label={t('upload.retry')} onClick={() => uploads.retry(item.id)} /> : null}
-        {running || item.status === 'conflict' ? <IconButton small icon="close" label={t('upload.cancel')} onClick={() => uploads.cancel(item.id)} /> : null}
+        {item.status === 'done' ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'success.main' }}><Icon icon={CircleCheckIcon} size={20} /></Box> : null}
+        {item.status === 'error' || item.status === 'cancelled' ? <IconButton small icon={RefreshCwIcon} label={t('upload.retry')} onClick={() => uploads.retry(item.id)} /> : null}
+        {running || item.status === 'conflict' ? <IconButton small icon={XIcon} label={t('upload.cancel')} onClick={() => uploads.cancel(item.id)} /> : null}
       </Box>
     </ListItem>
   )
@@ -105,8 +106,8 @@ export function UploadCard() {
               {t('upload.cancelAll')}
             </Button>
           ) : null}
-          <IconButton icon={collapsed ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} label={collapsed ? t('upload.expand') : t('upload.collapse')} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} tip={false} />
-          {finished ? <IconButton icon="close" label={t('common.close')} onClick={() => uploads.clearFinished()} tip={false} /> : null}
+          <IconButton icon={collapsed ? ChevronUpIcon : ChevronDownIcon} label={collapsed ? t('upload.expand') : t('upload.collapse')} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} tip={false} />
+          {finished ? <IconButton icon={XIcon} label={t('common.close')} onClick={() => uploads.clearFinished()} tip={false} /> : null}
         </Box>
         {collapsed ? null : (
           <List disablePadding className="scroll-thin" sx={{ maxHeight: 264, overflowY: 'auto' }}>

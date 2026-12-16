@@ -6,23 +6,24 @@ import Typography from '@mui/material/Typography'
 import { useLocale, useT, type Translator } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { deviceLabel } from '@/i18n/device'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
 import { useFormat } from '@/i18n'
 import { clock, shortDay } from './format'
 import type { WaitingItem } from './types'
+import { CalendarDaysIcon, CloudIcon, ShieldIcon, UsersIcon } from 'lucide-react'
 
-type Line = { icon: IconName; title: string; detail: string; action: string; href: string }
+type Line = { icon: LucideIcon; title: string; detail: string; action: string; href: string }
 
 function lineOf(item: WaitingItem, t: Translator, locale: 'de' | 'en', bytes: (n: number) => string): Line {
   switch (item.kind) {
     case 'invitation':
-      return { icon: 'calendar_month', title: t('home.waiting.invitation', { title: item.title }), detail: `${t('home.waiting.from', { name: item.organizer })} · ${shortDay(item.startMs, locale)}, ${clock(item.startMs, locale)}`, action: t('home.waiting.answer'), href: '/calendar' }
+      return { icon: CalendarDaysIcon, title: t('home.waiting.invitation', { title: item.title }), detail: `${t('home.waiting.from', { name: item.organizer })} · ${shortDay(item.startMs, locale)}, ${clock(item.startMs, locale)}`, action: t('home.waiting.answer'), href: '/calendar' }
     case 'shared':
-      return { icon: 'group', title: t('home.waiting.shared', { name: item.name }), detail: t('home.waiting.from', { name: item.by }), action: t('home.waiting.open'), href: item.isDir ? `/files/folders/${item.fileId}` : `/files/shared` }
+      return { icon: UsersIcon, title: t('home.waiting.shared', { name: item.name }), detail: t('home.waiting.from', { name: item.by }), action: t('home.waiting.open'), href: item.isDir ? `/files/folders/${item.fileId}` : `/files/shared` }
     case 'notice':
-      return { icon: 'shield', title: t('notices.newDevice', { device: deviceLabel(t, item.details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: item.details.address ?? '' }), detail: '', action: t('home.waiting.review'), href: '/account/security' }
+      return { icon: ShieldIcon, title: t('notices.newDevice', { device: deviceLabel(t, item.details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: item.details.address ?? '' }), detail: '', action: t('home.waiting.review'), href: '/account/security' }
     case 'storage':
-      return { icon: 'cloud', title: t('home.waiting.storage', { used: bytes(item.usedBytes), quota: bytes(item.quotaBytes) }), detail: '', action: t('home.waiting.manage'), href: '/files/trash' }
+      return { icon: CloudIcon, title: t('home.waiting.storage', { used: bytes(item.usedBytes), quota: bytes(item.quotaBytes) }), detail: '', action: t('home.waiting.manage'), href: '/files/trash' }
   }
 }
 
@@ -45,7 +46,7 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
           return (
             <Box component="li" key={item.id} sx={{ display: 'grid', gridTemplateColumns: item.kind === 'invitation' ? '1fr' : '1fr auto', rowGap: 1, alignItems: 'center', columnGap: 2, py: 1, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
               <Box sx={{ minWidth: 0, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Icon name={line.icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
+                <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', mt: '2px' }}><Icon icon={line.icon} size={20} /></Box>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body1" sx={{ overflowWrap: 'anywhere' }}>
                     {line.title}

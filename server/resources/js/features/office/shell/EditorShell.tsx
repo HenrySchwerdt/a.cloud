@@ -11,7 +11,7 @@ import type { SaveStatus } from '../port/types'
 import { pruneMenus } from './pruneMenu'
 import { HeaderActions } from './HeaderActions'
 import { MenuBar } from './MenuBar'
-import type { IconName } from '@/ui/Icon'
+import type { LucideIcon } from '@/ui/Icon'
 import { MarkLink, TitleBlock } from './TitleBlock'
 import { Toolbar } from './Toolbar'
 import type { MenuSpec, ModeId, OfficeFileInfo, OfficeUser, ToolItem } from './types'
@@ -19,7 +19,7 @@ import type { MenuSpec, ModeId, OfficeFileInfo, OfficeUser, ToolItem } from './t
 export type ShellProps = {
   file: OfficeFileInfo
   user: OfficeUser
-  mark: IconName
+  mark: LucideIcon
   markLabel: string
   homeHref: string
   menus: readonly MenuSpec[]
@@ -86,7 +86,7 @@ export function EditorShell(props: ShellProps) {
       </Box>
       {collapsed ? (
         <Box sx={{ position: 'absolute', top: 50, right: 24, zIndex: 1, bgcolor: 'surfaceContainer', borderRadius: '50%', '@media print': { display: 'none' } }}>
-          <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_up" size={22} sx={{ transform: 'rotate(180deg)' }} />} onClick={() => setCollapsed(false)} />
+          <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_down" size={22} />} onClick={() => setCollapsed(false)} />
         </Box>
       ) : (
         <Toolbar items={props.toolbar} menus={menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />

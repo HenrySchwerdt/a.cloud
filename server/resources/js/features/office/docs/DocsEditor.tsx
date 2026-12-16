@@ -29,6 +29,7 @@ import { DOCS_MENUS } from './menus'
 import type { DocsChange, DocsModel } from './model'
 import { docsToolbar } from './toolbar'
 import { INITIAL_UI, uiReducer } from './uiState'
+import { FileTextIcon } from 'lucide-react'
 
 const SPACINGS: readonly (readonly [string, number])[] = [['spacingSingle', 1], ['spacing115', 1.15], ['spacing15', 1.5], ['spacingDouble', 2]]
 
@@ -85,7 +86,7 @@ function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
     <EditorShell
       file={file}
       user={session.user}
-      mark="description"
+      mark={FileTextIcon}
       markLabel={t('office.header.back')}
       homeHref="/files"
       menus={DOCS_MENUS}

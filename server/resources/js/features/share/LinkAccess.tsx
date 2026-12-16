@@ -16,6 +16,7 @@ import { addShare, removeShare, replaceShare } from './shareCache'
 import { dateInputValue, expiryFromInput } from './expiry'
 import { toApiTime } from '@/i18n/format'
 import { failureText } from '@/i18n/serverErrors'
+import { GlobeIcon, LockIcon } from 'lucide-react'
 
 function fail(failure: unknown): void {
   notifyError(failureText(currentTranslator(), failure))
@@ -58,7 +59,7 @@ function LinkSettings({ nodeId, share }: { nodeId: number; share: ShareView }) {
         onChange={(iso) => save({ expiresAt: iso === null ? null : expiryFromInput(iso) })}
       />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Icon name="lock" size={20} />
+        <Icon icon={LockIcon} size={20} />
         <Typography variant="body1" sx={{ flex: 1 }}>{t('share.passwordProtect')}</Typography>
         <Switch checked={hasPassword || editing} label={t('share.passwordProtect')} onChange={(on) => (on ? setEditing(true) : save({ password: { kind: 'clear' } }).then(() => setEditing(false)))} />
       </Box>
@@ -101,7 +102,7 @@ export function LinkAccess({ entry }: { entry: FileEntry }) {
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1 }}>
         <Box sx={{ width: 36, height: 36, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: enabled ? 'primaryContainer.main' : 'surfaceContainerHigh', color: enabled ? 'primaryContainer.contrastText' : 'text.secondary' }}>
-          <Icon name={enabled ? 'public' : 'lock'} size={20} />
+          <Icon icon={enabled ? GlobeIcon : LockIcon} size={20} />
         </Box>
         <Box>
           <Select

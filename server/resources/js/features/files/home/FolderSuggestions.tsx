@@ -7,6 +7,7 @@ import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Menu } from '@/ui/Menu'
 import { TileButton } from '@/ui/kit'
 import { openEntry } from '../openEntry'
+import { EllipsisVerticalIcon, FolderIcon } from 'lucide-react'
 
 export function FolderSuggestions({ folders }: { folders: readonly FileEntry[] }) {
   const t = useT()
@@ -21,7 +22,7 @@ export function FolderSuggestions({ folders }: { folders: readonly FileEntry[] }
             </Typography>
           </TileButton>
           <Box sx={{ position: 'absolute', right: 8, top: 10 }}>
-            <Menu trigger={<IconButton small icon="more_vert" label={t('files.moreActions')} />} align="end" entries={[{ id: 'open', label: t('files.action.open'), icon: 'folder', onSelect: () => openEntry(folder) }]} />
+            <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} align="end" entries={[{ id: 'open', label: t('files.action.open'), icon: FolderIcon, onSelect: () => openEntry(folder) }]} />
           </Box>
         </Box>
       ))}

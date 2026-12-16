@@ -5,6 +5,7 @@ import { useT } from '@/i18n'
 import type { MenuEntry } from '@/ui/Menu'
 import { FilterChip } from '@/ui/kit'
 import { isFiltering, KIND_OPTIONS, MODIFIED_OPTIONS, noFilters, ownersOf, placesOf, type Filters } from './filters'
+import { ClockIcon, FileTextIcon, FolderIcon, UserIcon } from 'lucide-react'
 
 type Props = { flush?: boolean; places?: boolean; entries: readonly FileEntry[]; filters: Filters; onChange: (filters: Filters) => void }
 
@@ -20,10 +21,10 @@ export function FilterChips({ flush, places, entries, filters, onChange }: Props
   const ownerName = owners.find((owner) => owner.id === filters.owner)?.name ?? null
   return (
     <Stack direction="row" role="group" aria-label={t('files.home.filters')} sx={{ gap: 1, px: flush ? 0 : 2, pb: flush ? 0 : 1, flexWrap: 'wrap', alignItems: 'center' }}>
-      <FilterChip icon="description" label={t('files.filter.type')} value={filters.kind ? t(`files.filter.kind.${filters.kind}`) : null} entries={kindEntries} onClear={() => onChange({ ...filters, kind: null })} />
-      <FilterChip icon="person" label={t('files.filter.people')} value={ownerName} entries={ownerEntries} onClear={() => onChange({ ...filters, owner: null })} />
-      <FilterChip icon="schedule" label={t('files.filter.modified')} value={filters.modified ? t(`files.filter.when.${filters.modified}`) : null} entries={whenEntries} onClear={() => onChange({ ...filters, modified: null })} />
-      {places ? <FilterChip icon="folder" label={t('files.filter.place')} value={placeName} entries={placeEntries} onClear={() => onChange({ ...filters, place: null })} /> : null}
+      <FilterChip icon={FileTextIcon} label={t('files.filter.type')} value={filters.kind ? t(`files.filter.kind.${filters.kind}`) : null} entries={kindEntries} onClear={() => onChange({ ...filters, kind: null })} />
+      <FilterChip icon={UserIcon} label={t('files.filter.people')} value={ownerName} entries={ownerEntries} onClear={() => onChange({ ...filters, owner: null })} />
+      <FilterChip icon={ClockIcon} label={t('files.filter.modified')} value={filters.modified ? t(`files.filter.when.${filters.modified}`) : null} entries={whenEntries} onClear={() => onChange({ ...filters, modified: null })} />
+      {places ? <FilterChip icon={FolderIcon} label={t('files.filter.place')} value={placeName} entries={placeEntries} onClear={() => onChange({ ...filters, place: null })} /> : null}
       {isFiltering(filters) ? <Button compact onClick={() => onChange(noFilters)}>{t('files.filter.reset')}</Button> : null}
     </Stack>
   )

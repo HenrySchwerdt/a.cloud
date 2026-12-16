@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import { addMonthsToDay, ymdOfDay } from '../engine/time'
 import { monthWeekStarts } from '../state/range'
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 type Props = { anchorDay: number; today: number; rangeFrom: number; rangeTo: number; counts: ReadonlyMap<number, number>; onPick: (day: number) => void; onMonth: (day: number) => void }
 
@@ -16,8 +17,8 @@ export function MiniMonth({ anchorDay, today, onPick, onMonth }: Props) {
     <Box role="group" aria-label={t('cal.mini.label')} sx={{ px: 0.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
         <Typography sx={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{fmt.monthYear(anchorDay)}</Typography>
-        <IconButton small icon="chevron_left" label={t('cal.previous')} onClick={() => onMonth(addMonthsToDay(anchorDay, -1))} />
-        <IconButton small icon="chevron_right" label={t('cal.next')} onClick={() => onMonth(addMonthsToDay(anchorDay, 1))} />
+        <IconButton small icon={ChevronLeftIcon} label={t('cal.previous')} onClick={() => onMonth(addMonthsToDay(anchorDay, -1))} />
+        <IconButton small icon={ChevronRightIcon} label={t('cal.next')} onClick={() => onMonth(addMonthsToDay(anchorDay, 1))} />
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', mt: 0.5, textAlign: 'center' }}>
         {Array.from({ length: 7 }, (_, i) => (weeks[0] ?? 0) + i).map((day) => (

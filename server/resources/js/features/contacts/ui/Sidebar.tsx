@@ -16,7 +16,8 @@ import { BookShareDialog } from './BookShareDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { LabelDialog } from './LabelDialog'
 import { NavRow } from './NavRow'
-import { Icon } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { BookUserIcon, EllipsisVerticalIcon, FileUpIcon, PlusIcon, SparklesIcon, StarIcon, TagIcon, UserIcon, UsersIcon } from 'lucide-react'
 
 type Dialog = { kind: 'none' } | { kind: 'share'; id: string } | { kind: 'newLabel' } | { kind: 'renameLabel' | 'deleteLabel' | 'renameBook' | 'deleteBook'; name: string; id?: string } | { kind: 'newBook' }
 const NONE: Dialog = { kind: 'none' }
@@ -25,7 +26,7 @@ function Heading({ title, add, addLabel }: { title: string; add: () => void; add
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', px: 2, mt: 2, mb: 0.5 }}>
       <Typography component="h2" sx={{ flex: 1, fontSize: 12, fontWeight: 500, letterSpacing: '0.3px', color: 'text.secondary', textTransform: 'uppercase' }}>{title}</Typography>
-      <IconButton small icon="add" label={addLabel} onClick={add} />
+      <IconButton small icon={PlusIcon} label={addLabel} onClick={add} />
     </Box>
   )
 }
@@ -41,7 +42,7 @@ export function Sidebar() {
   const activeLabel = view.kind === 'list' ? view.label : null
   const activeBook = view.kind === 'list' ? view.book : null
   const reloadBooks = () => router.reload({ only: ['books'] })
-  const icon = (name: 'contacts' | 'cleaning_services' | 'upload_file' | 'label' | 'person' | 'more_vert' | 'star' | 'group') => <Icon name={name} size={20} />
+  const icon = (name: LucideIcon) => <Icon icon={name} size={20} />
   const close = () => setDialog(NONE)
   const open = (view: Parameters<typeof go>[0]) => {
     setSearchText('')
@@ -53,17 +54,17 @@ export function Sidebar() {
   return (
     <Box component="nav" aria-label={t('con.nav.label')} sx={{ py: 1, overflowY: 'auto' }}>
       <List disablePadding>
-        <NavRow icon={icon('contacts')} label={t('con.nav.all')} count={meta?.total ?? null} active={view.kind === 'list' && !activeLabel && !activeBook} onClick={() => open({ kind: 'list', label: null, book: null })} href="/contacts" />
-        <NavRow icon={icon('star')} label={t('con.starred')} active={activeLabel === STARRED} onClick={() => open({ kind: 'list', label: STARRED, book: null })} href={hrefOf({ kind: 'list', label: STARRED, book: null })} />
-        <NavRow icon={icon('cleaning_services')} label={t('con.nav.merge')} active={view.kind === 'merge'} onClick={() => go({ kind: 'merge', book: null })} href={hrefOf({ kind: 'merge', book: null })} />
-        <NavRow icon={icon('upload_file')} label={t('con.nav.import')} active={view.kind === 'import'} onClick={() => go({ kind: 'import', book: null })} href={hrefOf({ kind: 'import', book: null })} />
+        <NavRow icon={icon(BookUserIcon)} label={t('con.nav.all')} count={meta?.total ?? null} active={view.kind === 'list' && !activeLabel && !activeBook} onClick={() => open({ kind: 'list', label: null, book: null })} href="/contacts" />
+        <NavRow icon={icon(StarIcon)} label={t('con.starred')} active={activeLabel === STARRED} onClick={() => open({ kind: 'list', label: STARRED, book: null })} href={hrefOf({ kind: 'list', label: STARRED, book: null })} />
+        <NavRow icon={icon(SparklesIcon)} label={t('con.nav.merge')} active={view.kind === 'merge'} onClick={() => go({ kind: 'merge', book: null })} href={hrefOf({ kind: 'merge', book: null })} />
+        <NavRow icon={icon(FileUpIcon)} label={t('con.nav.import')} active={view.kind === 'import'} onClick={() => go({ kind: 'import', book: null })} href={hrefOf({ kind: 'import', book: null })} />
       </List>
       <Heading title={t('con.nav.labels')} addLabel={t('con.label.new')} add={() => setDialog({ kind: 'newLabel' })} />
       <List disablePadding aria-label={t('con.nav.labels')}>
         {labels.map((name) => (
           <NavRow
             key={name}
-            icon={icon('label')}
+            icon={icon(TagIcon)}
             label={name}
             count={counts.get(name) ?? 0}
             active={activeLabel === name}
@@ -72,7 +73,7 @@ export function Sidebar() {
             trailing={
               <Menu
                 align="end"
-                trigger={<IconButton small icon="more_vert" label={t('con.moreFor', { name })} />}
+                trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('con.moreFor', { name })} />}
                 entries={[
                   { id: 'rename', label: t('con.label.rename'), onSelect: () => setDialog({ kind: 'renameLabel', name }) },
                   { id: 'delete', label: t('con.label.delete'), danger: true, onSelect: () => setDialog({ kind: 'deleteLabel', name }) },
@@ -87,7 +88,7 @@ export function Sidebar() {
         {books.map((book) => (
           <NavRow
             key={book.id}
-            icon={icon(book.owner ? 'group' : 'person')}
+            icon={icon(book.owner ? UsersIcon : UserIcon)}
             label={book.owner ? t('con.book.owner', { name: book.name, owner: book.owner }) : book.name}
             active={activeBook === book.id}
             onClick={() => open({ kind: 'list', label: null, book: book.id })}
@@ -95,7 +96,7 @@ export function Sidebar() {
             trailing={
               <Menu
                 align="end"
-                trigger={<IconButton small icon="more_vert" label={t('con.moreFor', { name: book.name })} />}
+                trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('con.moreFor', { name: book.name })} />}
                 entries={[
                   ...(book.rights.mayAdmin ? [{ id: 'share', label: t('con.share'), onSelect: () => setDialog({ kind: 'share', id: book.id }) }] : []),
                   ...(book.rights.mayAdmin ? [{ id: 'rename', label: t('con.book.rename'), onSelect: () => setDialog({ kind: 'renameBook', name: book.name, id: book.id }) }] : []),

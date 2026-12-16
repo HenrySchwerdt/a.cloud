@@ -8,6 +8,7 @@ import { useProjectsT } from '../messages'
 import { goTo, issueUrl } from '../model/nav'
 import { openCreate } from '../state/create'
 import { IssueKey, PriorityIcon } from './Glyphs'
+import { ClockIcon, PlusIcon } from 'lucide-react'
 
 function List({ title, issues, empty }: { title: string; issues: IssueRowView[]; empty: string }) {
   return (
@@ -32,9 +33,9 @@ export function WorkView({ work }: { work: ProjectWorkView }) {
     <Box sx={{ p: 3, display: 'grid', gap: 2.5, maxWidth: 960 }}>
       <Box sx={{ display: 'flex', alignItems: 'center' }}>
         <Typography component="h1" variant="h5" sx={{ flex: 1, fontWeight: 400 }}>{t('prj.nav.work')}</Typography>
-        <Button variant="filled" icon="add" onClick={() => openCreate()}>{t('prj.issue.create')}</Button>
+        <Button variant="filled" icon={PlusIcon} onClick={() => openCreate()}>{t('prj.issue.create')}</Button>
       </Box>
-      {work.assigned.length === 0 && work.recent.length === 0 ? <EmptyState icon="schedule" title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : null}
+      {work.assigned.length === 0 && work.recent.length === 0 ? <EmptyState icon={ClockIcon} title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : null}
       {work.assigned.length > 0 || work.recent.length > 0 ? <List title={t('prj.work.assigned')} issues={work.assigned} empty={t('prj.work.noneAssigned')} /> : null}
       {work.recent.length > 0 ? <List title={t('prj.work.recent')} issues={work.recent} empty="" /> : null}
     </Box>

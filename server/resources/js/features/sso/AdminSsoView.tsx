@@ -13,6 +13,7 @@ import { AdminSecurityCard } from './AdminSecurityCard'
 import { ProviderCard } from './ProviderCard'
 import { ProviderDialog } from './ProviderDialog'
 import { draftOf, emptyDraft } from './draft'
+import { PlusIcon, UserLockIcon } from 'lucide-react'
 
 type Editing = { id: number | null; provider: ProviderView | null } | null
 
@@ -24,7 +25,7 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
       title={t('admin.sso.title')}
       lead={t('admin.sso.lead')}
       actions={
-        <Button variant="filled" icon="add" onClick={() => setEditing({ id: null, provider: null })}>
+        <Button variant="filled" icon={PlusIcon} onClick={() => setEditing({ id: null, provider: null })}>
           {t('admin.sso.new')}
         </Button>
       }
@@ -35,7 +36,7 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
         </Typography>
         {providers.length === 0 ? (
           <Card sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Icon name="lock_person" size={32} sx={{ color: 'text.secondary' }} />
+            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={UserLockIcon} size={32} /></Box>
             <Typography color="text.secondary" sx={{ flex: 1 }}>
               {t('admin.sso.none')}
             </Typography>

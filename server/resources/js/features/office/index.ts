@@ -1,4 +1,3 @@
-import './icons.generated'
 export { OfficeEditorHost, type OfficeEditorHostProps } from './OfficeEditorHost'
 export { createSession, type OfficeSession, type SessionActions, type SessionInput } from './session'
 export { mergeDocsChange } from './docs/model'

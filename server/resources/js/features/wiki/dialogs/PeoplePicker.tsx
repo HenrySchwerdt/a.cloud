@@ -10,6 +10,7 @@ import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { ShareTargets } from '@/types/api'
+import { UsersRoundIcon } from 'lucide-react'
 
 export type Grantee = { userId: number | null; groupId: number | null; name: string }
 
@@ -42,7 +43,7 @@ export function PeoplePicker({ onPick, exclude }: { onPick: (grantee: Grantee) =
               }}
               sx={{ gap: 1.5 }}
             >
-              {row.userId !== null ? <Avatar name={row.name} id={row.userId} size={28} /> : <Icon name="groups" />}
+              {row.userId !== null ? <Avatar name={row.name} id={row.userId} size={28} /> : <Icon icon={UsersRoundIcon} />}
               <Typography variant="body2">{row.name}</Typography>
             </ListItemButton>
           ))}

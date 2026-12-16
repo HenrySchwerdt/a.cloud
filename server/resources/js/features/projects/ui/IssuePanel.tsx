@@ -19,6 +19,7 @@ import { IssueComments } from './IssueComments'
 import { IssueExtras } from './IssueExtras'
 import { IssueFields } from './IssueFields'
 import { IssueKey, TypeIcon } from './Glyphs'
+import { CopyIcon, EllipsisVerticalIcon, ExternalLinkIcon, EyeIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = { detail: IssueDetailView; panel: boolean }
 
@@ -27,10 +28,10 @@ export function IssuePanel({ detail, panel }: Props) {
   const [tab, setTab] = useState('comments')
   const issue = detail.issue
   const editable = canEdit && detail.mayEdit
-  const remove: MenuEntry = { id: 'delete', label: t('prj.delete'), icon: 'delete', danger: true, onSelect: () => void act(() => projectsApi.remove(issue.id)).then((done) => { if (done !== null) goTo(`/projects/${project.key}/issues`) }) }
+  const remove: MenuEntry = { id: 'delete', label: t('prj.delete'), icon: Trash2Icon, danger: true, onSelect: () => void act(() => projectsApi.remove(issue.id)).then((done) => { if (done !== null) goTo(`/projects/${project.key}/issues`) }) }
   const entries: MenuEntry[] = [
-    { id: 'copy', label: t('prj.issue.copyLink'), icon: 'content_copy', onSelect: () => void copyLink(issueUrl(project.key, issue.key)).then(() => notify(t('prj.issue.linkCopied'))) },
-    { id: 'watch', label: detail.watching ? t('prj.issue.unwatch') : t('prj.issue.watch'), icon: 'visibility', onSelect: () => void act(() => projectsApi.watch(issue.id, !detail.watching)) },
+    { id: 'copy', label: t('prj.issue.copyLink'), icon: CopyIcon, onSelect: () => void copyLink(issueUrl(project.key, issue.key)).then(() => notify(t('prj.issue.linkCopied'))) },
+    { id: 'watch', label: detail.watching ? t('prj.issue.unwatch') : t('prj.issue.watch'), icon: EyeIcon, onSelect: () => void act(() => projectsApi.watch(issue.id, !detail.watching)) },
     ...(editable ? [remove] : []),
   ]
   return (
@@ -40,9 +41,9 @@ export function IssuePanel({ detail, panel }: Props) {
         <IssueKey value={issue.key} resolved={issue.resolved} />
         {issue.parentKey ? <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>/ {issue.parentKey}</Typography> : null}
         <Box sx={{ flex: 1 }} />
-        <Menu trigger={<IconButton icon="more_vert" label={t('prj.more')} />} entries={entries} align="end" />
-        {panel ? <IconButton icon="open_in_new" label={t('prj.issue.openFull')} onClick={() => goTo(issueUrl(project.key, issue.key))} /> : null}
-        {panel ? <IconButton icon="close" label={t('prj.close')} onClick={() => open(null)} /> : null}
+        <Menu trigger={<IconButton icon={EllipsisVerticalIcon} label={t('prj.more')} />} entries={entries} align="end" />
+        {panel ? <IconButton icon={ExternalLinkIcon} label={t('prj.issue.openFull')} onClick={() => goTo(issueUrl(project.key, issue.key))} /> : null}
+        {panel ? <IconButton icon={XIcon} label={t('prj.close')} onClick={() => open(null)} /> : null}
       </Box>
       <InlineInput key={issue.summary} label={t('prj.field.summary')} variant="title" defaultValue={issue.summary} readOnly={!editable} onBlur={(event) => { const value = (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ? event.target.value : issue.summary).trim(); if (value && value !== issue.summary) void act(() => projectsApi.patch(issue.id, { summary: value })) }} />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: panel ? '1fr' : { xs: '1fr', md: 'minmax(0, 1fr) 340px' }, alignItems: 'start' }}>

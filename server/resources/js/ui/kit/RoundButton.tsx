@@ -1,12 +1,12 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import MuiIconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
-import { Icon, type IconName } from '../Icon'
+import { Icon, type LucideIcon } from '../Icon'
 
 type Tone = 'neutral' | 'alert' | 'danger' | 'active'
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
-  icon: IconName
+  icon: LucideIcon
   label: string
   tone?: Tone
   wide?: boolean
@@ -32,7 +32,7 @@ export const RoundButton = forwardRef<HTMLButtonElement, Props>(function RoundBu
         sx={{ backgroundColor, color, width: wide ? 72 : 48, height: 48, borderRadius: wide ? 2 : '50%', '&:hover': { backgroundColor: hover, filter: 'brightness(1.08)' } }}
         {...rest}
       >
-        <Icon name={icon} filled size={24} />
+        <Icon icon={icon} size={24} />
       </MuiIconButton>
     </Tooltip>
   )

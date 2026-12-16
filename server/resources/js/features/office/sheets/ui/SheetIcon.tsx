@@ -1,13 +1,90 @@
-import SvgIcon from '@mui/material/SvgIcon'
-import type { SxProps, Theme } from '@mui/material/styles'
-import { SHEET_ICONS } from './sheetIcons.generated'
+import { ALargeSmallIcon, ArrowDownAZIcon, ArrowDownIcon, ArrowDownToLineIcon, ArrowLeftIcon, ArrowLeftRightIcon, ArrowRightIcon, ArrowUpDownIcon, ArrowUpIcon, ArrowUpToLineIcon, BaselineIcon, BetweenHorizontalEndIcon, BetweenHorizontalStartIcon, BetweenVerticalEndIcon, BetweenVerticalStartIcon, BoldIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronsUpDownIcon, ClipboardPasteIcon, Columns2Icon, Columns3Icon, CopyIcon, DecimalsArrowLeftIcon, DecimalsArrowRightIcon, EllipsisVerticalIcon, EraserIcon, EuroIcon, EyeIcon, EyeOffIcon, FoldVerticalIcon, FunnelIcon, Grid3x3Icon, HashIcon, ItalicIcon, LinkIcon, MergeIcon, MessageSquarePlusIcon, MinusIcon, PaintBucketIcon, PaletteIcon, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PanelTopIcon, PenLineIcon, PenToolIcon, PencilIcon, PercentIcon, PlusIcon, Redo2Icon, ReplaceIcon, RotateCcwIcon, Rows2Icon, Rows3Icon, ScissorsIcon, SearchIcon, SeparatorHorizontalIcon, SeparatorVerticalIcon, LucideSheet, SigmaIcon, SplitIcon, SquareDashedIcon, SquareIcon, StrikethroughIcon, TextAlignCenterIcon, TextAlignEndIcon, TextAlignJustifyIcon, TextAlignStartIcon, Trash2Icon, TypeIcon, Undo2Icon, WrapTextIcon, XIcon } from 'lucide-react'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+
+const SHEET_ICONS = {
+  border_top: PanelTopIcon,
+  border_bottom: PanelBottomIcon,
+  border_left: PanelLeftIcon,
+  border_right: PanelRightIcon,
+  border_inner: PlusIcon,
+  border_horizontal: SeparatorHorizontalIcon,
+  border_vertical: SeparatorVerticalIcon,
+  border_clear: SquareDashedIcon,
+  border_all: Grid3x3Icon,
+  border_outer: SquareIcon,
+  border_color: PenLineIcon,
+  border_style: PenToolIcon,
+  sort_by_alpha: ArrowDownAZIcon,
+  arrow_upward: ArrowUpIcon,
+  arrow_downward: ArrowDownIcon,
+  visibility_off: EyeOffIcon,
+  visibility: EyeIcon,
+  swap_horiz: ArrowLeftRightIcon,
+  format_color_reset: EraserIcon,
+  sort: ArrowUpDownIcon,
+  delete: Trash2Icon,
+  content_copy: CopyIcon,
+  content_cut: ScissorsIcon,
+  content_paste: ClipboardPasteIcon,
+  add_row_above: BetweenHorizontalStartIcon,
+  add_row_below: BetweenHorizontalEndIcon,
+  add_column_left: BetweenVerticalStartIcon,
+  add_column_right: BetweenVerticalEndIcon,
+  filter_alt: FunnelIcon,
+  functions: SigmaIcon,
+  cell_merge: MergeIcon,
+  vertical_align_top: ArrowUpToLineIcon,
+  vertical_align_center: FoldVerticalIcon,
+  vertical_align_bottom: ArrowDownToLineIcon,
+  wrap_text: WrapTextIcon,
+  link: LinkIcon,
+  add_comment: MessageSquarePlusIcon,
+  search: SearchIcon,
+  find_replace: ReplaceIcon,
+  table_rows: Rows3Icon,
+  view_column: Columns3Icon,
+  format_bold: BoldIcon,
+  format_italic: ItalicIcon,
+  strikethrough_s: StrikethroughIcon,
+  format_color_text: BaselineIcon,
+  format_color_fill: PaintBucketIcon,
+  euro: EuroIcon,
+  percent: PercentIcon,
+  decimal_decrease: DecimalsArrowLeftIcon,
+  decimal_increase: DecimalsArrowRightIcon,
+  '123': HashIcon,
+  undo: Undo2Icon,
+  redo: Redo2Icon,
+  more_vert: EllipsisVerticalIcon,
+  arrow_drop_down: ChevronDownIcon,
+  check: CheckIcon,
+  chevron_right: ChevronRightIcon,
+  palette: PaletteIcon,
+  edit: PencilIcon,
+  select_all: SquareDashedIcon,
+  grid_on: Grid3x3Icon,
+  format_align_left: TextAlignStartIcon,
+  format_align_center: TextAlignCenterIcon,
+  format_align_right: TextAlignEndIcon,
+  format_align_justify: TextAlignJustifyIcon,
+  text_rotation_none: RotateCcwIcon,
+  unfold_more: ChevronsUpDownIcon,
+  call_split: SplitIcon,
+  add: PlusIcon,
+  close: XIcon,
+  text_fields: TypeIcon,
+  format_size: ALargeSmallIcon,
+  remove: MinusIcon,
+  vertical_split: Columns2Icon,
+  horizontal_split: Rows2Icon,
+  table_chart: LucideSheet,
+  splitscreen: Columns2Icon,
+  arrow_back: ArrowLeftIcon,
+  arrow_forward: ArrowRightIcon,
+} as const satisfies Record<string, LucideIcon>
 
 export type SheetIconName = keyof typeof SHEET_ICONS
 
-export function SheetIcon({ name, size = 20, sx }: { name: SheetIconName; size?: number; sx?: SxProps<Theme> }) {
-  return (
-    <SvgIcon viewBox="0 -960 960 960" sx={{ fontSize: size, flex: 'none', ...sx }} aria-hidden="true">
-      <path d={SHEET_ICONS[name]} />
-    </SvgIcon>
-  )
+export function SheetIcon({ name, size = 20 }: { name: SheetIconName; size?: number }) {
+  return <Icon icon={SHEET_ICONS[name]} size={size} />
 }

@@ -3,15 +3,15 @@ import MuiButton from '@mui/material/Button'
 import Fab from '@mui/material/Fab'
 import MuiIconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
-import { Icon, type IconName } from './Icon'
+import { Icon, type LucideIcon } from './Icon'
 import { isRouterHref } from './linkTarget'
 
 type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab' | 'neutral' | 'quiet'
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
   variant?: Variant
-  icon?: IconName
-  endIcon?: IconName
+  icon?: LucideIcon
+  endIcon?: LucideIcon
   align?: 'start' | 'center'
   compact?: boolean
   block?: boolean
@@ -27,8 +27,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   if (variant === 'raised' || variant === 'fab') {
     return (
-      <Fab ref={ref} variant="extended" color="primary" type={type} sx={{ '& .MuiSvgIcon-root': { color: 'primary.main' } }} {...rest}>
-        {icon ? <Icon name={icon} size={24} /> : null}
+      <Fab ref={ref} variant="extended" color="primary" type={type} sx={{ '& .lucide': { color: 'primary.main' } }} {...rest}>
+        {icon ? <Icon icon={icon} size={24} /> : null}
         {children}
       </Fab>
     )
@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const sx = { ...(variant === 'tonal' ? tonal : {}), ...(variant === 'quiet' ? quiet : {}), ...(variant === 'neutral' ? neutral : {}), ...(align === 'start' && { justifyContent: 'flex-start' }) }
   const mui = variant === 'filled' || variant === 'danger' ? 'contained' : variant === 'tonal' ? 'contained' : variant === 'neutral' ? 'outlined' : variant === 'quiet' ? 'text' : variant
   if (href) {
-    const common = { variant: mui, color: variant === 'danger' ? 'error' : 'primary', size: compact ? 'small' : 'medium', fullWidth: block, startIcon: icon ? <Icon name={icon} size={18} /> : undefined, endIcon: endIcon ? <Icon name={endIcon} size={18} /> : undefined, sx } as const
+    const common = { variant: mui, color: variant === 'danger' ? 'error' : 'primary', size: compact ? 'small' : 'medium', fullWidth: block, startIcon: icon ? <Icon icon={icon} size={18} /> : undefined, endIcon: endIcon ? <Icon icon={endIcon} size={18} /> : undefined, sx } as const
     return isRouterHref(href, { download, target }) ? (
       <MuiButton href={href} {...common}>
         {children}
@@ -62,8 +62,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       color={variant === 'danger' ? 'error' : 'primary'}
       size={compact ? 'small' : 'medium'}
       fullWidth={block}
-      startIcon={icon ? <Icon name={icon} size={18} /> : undefined}
-      endIcon={endIcon ? <Icon name={endIcon} size={18} /> : undefined}
+      startIcon={icon ? <Icon icon={icon} size={18} /> : undefined}
+      endIcon={endIcon ? <Icon icon={endIcon} size={18} /> : undefined}
       sx={sx}
       {...rest}
     >
@@ -73,7 +73,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 })
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
-  icon: IconName
+  icon: LucideIcon
   label: string
   filled?: boolean
   small?: boolean
@@ -88,7 +88,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   const placement = tipAlign === 'start' ? 'bottom-start' : tipAlign === 'end' ? 'bottom-end' : 'bottom'
   const button = (
     <MuiIconButton ref={ref} type={type} size={small ? 'small' : 'medium'} aria-label={label} {...rest}>
-      <Icon name={icon} filled={filled} size={small ? 20 : 24} />
+      <Icon icon={icon} filled={filled} size={small ? 20 : 24} />
     </MuiIconButton>
   )
   return tip ? (
@@ -100,10 +100,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   )
 })
 
-type IconLinkProps = { href: string; icon: IconName; label: string; download?: boolean; target?: string }
+type IconLinkProps = { href: string; icon: LucideIcon; label: string; download?: boolean; target?: string }
 
 export function IconLink({ href, icon, label, download, target }: IconLinkProps) {
-  const glyph = <Icon name={icon} />
+  const glyph = <Icon icon={icon} />
   return (
     <Tooltip title={label}>
       {isRouterHref(href, { download, target }) ? (

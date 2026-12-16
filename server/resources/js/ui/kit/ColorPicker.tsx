@@ -6,6 +6,7 @@ import { Button, IconButton } from '../Button'
 import { TextField } from '../Fields'
 import { Tooltip } from './Tooltip'
 import { PALETTE } from './palette'
+import { CircleXIcon, PlusIcon } from 'lucide-react'
 
 type Props = {
   value: string | null
@@ -42,7 +43,7 @@ export function ColorPicker({ value, documentColors = [], resetLabel, documentLa
   const parsed = HEX.exec(hex.trim())
   return (
     <Box sx={{ display: 'grid', gap: 1, width: 'max-content' }}>
-      <Button variant="text" compact icon="cancel" onClick={() => onPick(null)}>
+      <Button variant="text" compact icon={CircleXIcon} onClick={() => onPick(null)}>
         {resetLabel}
       </Button>
       <Box role="grid" sx={{ display: 'grid', gap: '4px' }}>
@@ -69,7 +70,7 @@ export function ColorPicker({ value, documentColors = [], resetLabel, documentLa
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
         <Box aria-hidden sx={{ width: 28, height: 28, flex: 'none', borderRadius: '50%', border: '1px solid', borderColor: 'outlineVariant', bgcolor: parsed?.[1] ? `#${parsed[1]}` : 'transparent' }} />
         <TextField label={customLabel} value={hex} onChange={(event) => setHex(event.target.value)} />
-        <IconButton icon="add" label={addLabel} disabled={!parsed} onClick={() => parsed?.[1] && onPick(`#${parsed[1].toLowerCase()}`)} />
+        <IconButton icon={PlusIcon} label={addLabel} disabled={!parsed} onClick={() => parsed?.[1] && onPick(`#${parsed[1].toLowerCase()}`)} />
       </Box>
     </Box>
   )

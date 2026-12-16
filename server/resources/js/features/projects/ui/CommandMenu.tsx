@@ -6,6 +6,7 @@ import { goTo } from '../model/nav'
 import { openCreate } from '../state/create'
 import { projectHome } from './Nav'
 import { Icon } from '@/ui/Icon'
+import { KeyboardIcon } from 'lucide-react'
 
 export function CommandMenu({ projects, onClose }: { projects: ProjectView[]; onClose: () => void }) {
   const t = useProjectsT()
@@ -31,7 +32,7 @@ export function CommandMenu({ projects, onClose }: { projects: ProjectView[]; on
   }
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())} title={t('prj.command.title')} width={480}>
-      <CommandPicker options={options} label={t('prj.command.title')} placeholder={t('prj.command.placeholder')} emptyText={t('prj.command.empty')} icon={<Icon name="keyboard" size={20} />} onPick={pick} />
+      <CommandPicker options={options} label={t('prj.command.title')} placeholder={t('prj.command.placeholder')} emptyText={t('prj.command.empty')} icon={<Icon icon={KeyboardIcon} size={20} />} onPick={pick} />
     </Dialog>
   )
 }

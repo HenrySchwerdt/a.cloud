@@ -1,4 +1,5 @@
-import type { IconName } from './Icon'
+import type { LucideIcon } from './Icon'
+import { CodeIcon, FileArchiveIcon, FileAudioIcon, FileIcon, FileTextIcon, FileTypeIcon, FilmIcon, FolderIcon, ImageIcon, PresentationIcon, SheetIcon } from 'lucide-react'
 
 export type FileKind =
   | 'folder'
@@ -66,17 +67,17 @@ export function fileKind(mime: string, name: string, isDir: boolean): FileKind {
   return 'file'
 }
 
-export const KIND_ICON: Record<FileKind, IconName> = {
-  folder: 'folder',
-  pdf: 'picture_as_pdf',
-  doc: 'description',
-  sheet: 'table_chart',
-  slides: 'slideshow',
-  image: 'image',
-  video: 'movie',
-  audio: 'audio_file',
-  archive: 'folder_zip',
-  code: 'code',
-  text: 'article',
-  file: 'draft',
+export const KIND_ICON: Record<FileKind, LucideIcon> = {
+  folder: FolderIcon,
+  pdf: FileTypeIcon,
+  doc: FileTextIcon,
+  sheet: SheetIcon,
+  slides: PresentationIcon,
+  image: ImageIcon,
+  video: FilmIcon,
+  audio: FileAudioIcon,
+  archive: FileArchiveIcon,
+  code: CodeIcon,
+  text: FileTextIcon,
+  file: FileIcon,
 }

@@ -6,6 +6,7 @@ import { IconButton } from '@/ui/Button'
 import { setThemePreference } from '@/ui/hooks/theme'
 import { useResolvedTheme } from '@/ui/hooks/useResolvedTheme'
 import styles from './AuthLayout.module.css'
+import { MoonIcon, SunIcon } from 'lucide-react'
 
 type Props = { title: string; subtitle?: string; children: ReactNode; hero?: ReactNode }
 
@@ -26,7 +27,7 @@ export function AuthLayout({ title, subtitle, children, hero }: Props) {
       <footer className={styles.footer}>
         <LocaleSelect />
         <IconButton
-          icon={dark ? 'light_mode' : 'dark_mode'}
+          icon={dark ? SunIcon : MoonIcon}
           label={dark ? t('theme.light') : t('theme.dark')}
           onClick={() => setThemePreference(dark ? 'light' : 'dark')}
         />

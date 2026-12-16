@@ -11,6 +11,7 @@ import { IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
+import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, FolderIcon } from 'lucide-react'
 
 const VISIBLE_TAIL = 2
 
@@ -49,7 +50,7 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
   const hiddenMenu: MenuEntry[] = hidden.map((crumb) => ({
     id: String(crumb.id),
     label: crumb.name,
-    icon: 'folder',
+    icon: FolderIcon,
     onSelect: () => router.visit(crumb.id === rootId ? '/files' : urls.folder(crumb.id)),
   }))
   const title = current ? (crumbs.length === 1 ? rootLabel : current.name) : ''
@@ -57,10 +58,10 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
     <Box component="nav" aria-label={t('files.breadcrumbs')} sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
       {parent ? (
         <Box sx={{ display: { xs: 'block', sm: 'none' }, mr: 0.5 }}>
-          <IconButton icon="arrow_back" label={t('common.back')} onClick={() => router.visit(parent.id === rootId ? '/files' : urls.folder(parent.id))} />
+          <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => router.visit(parent.id === rootId ? '/files' : urls.folder(parent.id))} />
         </Box>
       ) : null}
-      <MuiBreadcrumbs maxItems={99} separator={<Icon name="chevron_right" size={20} />} sx={{ display: { xs: parent ? 'none' : 'block', sm: 'block' }, minWidth: 0 }}>
+      <MuiBreadcrumbs maxItems={99} separator={<Icon icon={ChevronRightIcon} size={20} />} sx={{ display: { xs: parent ? 'none' : 'block', sm: 'block' }, minWidth: 0 }}>
         {hidden.length > 0 ? (
           <Menu trigger={<Button aria-label={t('files.moreFolders')}>…</Button>} entries={hiddenMenu} />
         ) : null}
@@ -70,7 +71,7 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
         {current ? (
           <Menu
             trigger={
-              <Button variant="quiet" aria-current="page" endIcon="arrow_drop_down">
+              <Button variant="quiet" aria-current="page" endIcon={ChevronDownIcon}>
                 <Typography variant="h6" component="span" noWrap sx={{ maxWidth: '40vw' }}>
                   {title}
                 </Typography>

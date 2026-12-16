@@ -12,6 +12,7 @@ import { listName } from '../model/display'
 import { hrefOf } from '../model/route'
 import { ContactAvatar } from './ContactAvatar'
 import { RowFrame, type Columns } from './Rows'
+import { EllipsisVerticalIcon, PencilIcon, StarIcon } from 'lucide-react'
 
 type Props = {
   contact: ContactSummary | undefined
@@ -99,12 +100,12 @@ export function ContactRow({ contact, columns, selected, selecting, tabIndex, on
         <Box onClick={stop} sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           {canWrite ? (
             <Box className={contact.isFavorite ? undefined : 'row-actions'} sx={{ opacity: contact.isFavorite ? 1 : { xs: 0, sm: 0 }, '&:focus-within': { opacity: 1 } }}>
-              <IconButton small icon="star" filled={contact.isFavorite} label={contact.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} aria-pressed={contact.isFavorite} onClick={() => onStar(contact)} style={contact.isFavorite ? { color: 'var(--mui-palette-warning-main, #b45309)' } : undefined} />
+              <IconButton small icon={StarIcon} filled={contact.isFavorite} label={contact.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} aria-pressed={contact.isFavorite} onClick={() => onStar(contact)} style={contact.isFavorite ? { color: 'var(--mui-palette-warning-main, #b45309)' } : undefined} />
             </Box>
           ) : null}
           <Box className="row-actions" sx={{ display: 'flex', opacity: { xs: columns === 'narrow' ? 1 : 0, sm: 0 }, '&:focus-within': { opacity: 1 } }}>
-            {columns === 'narrow' || !canWrite ? null : <IconButton small icon="edit" label={t('con.edit')} onClick={() => onEdit(contact)} />}
-            <Menu trigger={<IconButton small icon="more_vert" label={t('con.moreFor', { name })} />} entries={menu(contact)} align="end" />
+            {columns === 'narrow' || !canWrite ? null : <IconButton small icon={PencilIcon} label={t('con.edit')} onClick={() => onEdit(contact)} />}
+            <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('con.moreFor', { name })} />} entries={menu(contact)} align="end" />
           </Box>
         </Box>
       </RowFrame>

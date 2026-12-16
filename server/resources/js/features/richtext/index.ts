@@ -1,4 +1,3 @@
-import './icons.generated'
 export { RichEditor } from './RichEditor'
 export { createRichEngine, type RichEngine, type RichOptions } from './engine'
 export type { ChildLink, RichContext } from './context'

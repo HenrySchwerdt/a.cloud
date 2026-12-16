@@ -10,6 +10,7 @@ import type { QuickParse } from '../nlp/parse'
 import { minutesToLabel } from './describe'
 import type { ViewState } from '../state/viewState'
 import { Icon } from '@/ui/Icon'
+import { CalendarDaysIcon, ClockIcon, MapPinIcon, RepeatIcon, UsersIcon, XIcon } from 'lucide-react'
 
 type Props = {
   quick: NonNullable<ViewState['quick']>
@@ -45,7 +46,7 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
       <Surface open anchor={anchor} onClose={onClose} placement={quick.side === 'left' ? 'left-start' : 'right-start'} padding={0} restoreFocus={false} rounded label={t('cal.add.title')}>
         <Box sx={{ width: 448, maxWidth: 'calc(100vw - 16px)', p: 2.5 }}>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mr: -1 }}>
-            <IconButton icon="close" label={t('cal.close')} small tip={false} onClick={onClose} />
+            <IconButton icon={XIcon} label={t('cal.close')} small tip={false} onClick={onClose} />
           </Box>
           <form onSubmit={(event) => { event.preventDefault(); onSave() }}>
             <Box sx={{ pl: { xs: 0, sm: 5 }, mb: 2 }}>
@@ -53,29 +54,29 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <Icon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
+                <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ClockIcon} size={20} /></Box>
                 <Typography variant="body1">{when}</Typography>
               </Box>
               {parsed?.recurrence ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <Icon name="repeat" size={20} sx={{ color: 'text.secondary' }} />
+                  <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={RepeatIcon} size={20} /></Box>
                   <Typography variant="body1">{ruleText(parsed.recurrence, t)}</Typography>
                 </Box>
               ) : null}
               {parsed?.location ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <Icon name="location_on" size={20} sx={{ color: 'text.secondary' }} />
+                  <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={MapPinIcon} size={20} /></Box>
                   <Typography variant="body1">{parsed.location}</Typography>
                 </Box>
               ) : null}
               {parsed && parsed.participants.length > 0 ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <Icon name="group" size={20} sx={{ color: 'text.secondary' }} />
+                  <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={UsersIcon} size={20} /></Box>
                   <Typography variant="body1">{parsed.participants.join(', ')}</Typography>
                 </Box>
               ) : null}
               <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <Icon name="calendar_month" size={20} sx={{ color: 'text.secondary' }} />
+                <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={CalendarDaysIcon} size={20} /></Box>
                 <Select label={t('cal.calendar')} value={quick.calendarId} onChange={onCalendar} options={writable.map((calendar) => ({ value: calendar.id, label: calendarLabel(calendar, t), text: calendarLabel(calendar, t) }))} />
               </Box>
             </Box>

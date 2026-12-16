@@ -7,6 +7,7 @@ import { useFormatter } from '../model/format'
 import { goTo, issueUrl } from '../model/nav'
 import { IssueKey, Person, PriorityIcon } from './Glyphs'
 import { QueryBar } from './QueryBar'
+import { SearchIcon } from 'lucide-react'
 
 type Props = { url: string; result: IssuePage; query: string; error: string | null; filters: IssueFilterView[] }
 
@@ -17,7 +18,7 @@ export function SearchView({ url, result, query, error, filters }: Props) {
     <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
       <QueryBar url={url} query={query} error={error} total={result.total} filters={filters} />
       {query === '' ? <Typography sx={{ fontSize: 14, color: 'text.secondary', maxWidth: 640 }}>{t('prj.query.help')}</Typography> : null}
-      {query !== '' && result.issues.length === 0 && !error ? <EmptyState icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
+      {query !== '' && result.issues.length === 0 && !error ? <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
       <Box sx={{ border: result.issues.length ? 1 : 0, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper' }}>
         {result.issues.map((issue) => (
           <Box key={issue.id} component="button" onClick={() => goTo(issueUrl(issue.projectKey, issue.key))} sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1.5, px: 2, minHeight: 48, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, '&:hover': { bgcolor: 'action.hover' } }}>
