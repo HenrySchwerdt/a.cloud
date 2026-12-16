@@ -1552,7 +1552,7 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/outbox.rs::a_domain_write_and_its_outbox_row_commit_or_roll_back_together", "crates/core/tests/search/outbox.rs::a_burst_of_edits_is_one_job", "crates/core/tests/search/outbox.rs::the_index_matches_the_domain_after_creates_renames_moves_and_deletes", "crates/core/tests/search/outbox.rs::two_workers_never_claim_the_same_job", "crates/core/tests/search/outbox.rs::a_killed_worker_loses_nothing", "crates/core/tests/search/outbox.rs::failing_jobs_back_off_and_end_up_dead_after_ten_tries"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.content"
@@ -1563,7 +1563,7 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/outbox.rs::file_content_is_extracted_once_per_blob_and_replaced_on_change", "crates/extract/tests/extract.rs::docx_text_comes_out_paragraph_by_paragraph", "crates/extract/tests/extract.rs::xlsx_gives_sheet_names_and_cell_strings", "crates/extract/tests/extract.rs::pptx_gives_slides_in_order_and_speaker_notes", "crates/extract/tests/extract.rs::pdf_text_is_extracted", "crates/extract/tests/extract.rs::damaged_and_hostile_files_fail_cleanly"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.permissions"
@@ -1574,7 +1574,7 @@ endpoints = ["GET /search"]
 tests = ["server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing", "crates/core/tests/search/permissions.rs::a_stranger_never_sees_a_hit_title_snippet_or_count", "crates/core/tests/search/permissions.rs::the_owner_finds_every_kind", "crates/core/tests/search/permissions.rs::a_shared_folder_shows_its_files_and_nothing_else", "crates/core/tests/search/permissions.rs::shared_calendars_show_public_events_only", "crates/core/tests/search/permissions.rs::project_members_see_issues_and_others_do_not", "crates/core/tests/search/permissions.rs::a_stale_index_with_a_stranger_added_to_a_space_still_hides_restricted_pages", "crates/core/tests/search/revocation.rs::an_unshared_folder_disappears_in_the_next_request_without_a_worker", "crates/core/tests/search/revocation.rs::a_trashed_file_is_hidden_before_the_index_catches_up", "crates/core/tests/search/revocation.rs::a_removed_group_member_and_a_removed_project_member_lose_access_at_once", "crates/core/tests/search/revocation.rs::a_deleted_account_leaves_no_documents_behind"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.ranking"
@@ -1585,7 +1585,7 @@ endpoints = ["GET /search/full"]
 tests = ["server/tests/search.rs::the_full_search_returns_groups_snippets_facets_and_chips", "crates/core/tests/search/ranking.rs::german_words_match_by_stem_and_titles_rank_first", "crates/core/tests/search/ranking.rs::english_words_match_by_stem", "crates/core/tests/search/ranking.rs::accents_are_ignored_in_both_directions", "crates/core/tests/search/ranking.rs::instant_mode_finds_prefixes_substrings_and_typos_from_titles", "crates/core/tests/search/ranking.rs::instant_mode_never_reads_bodies", "crates/core/tests/search/ranking.rs::snippets_mark_the_matched_words", "crates/core/tests/search/ranking.rs::phrases_and_negations_narrow_the_result", "crates/core/tests/search/ranking.rs::paging_returns_every_hit_exactly_once"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.operators"
@@ -1596,7 +1596,7 @@ endpoints = ["GET /search"]
 tests = ["crates/core/tests/search/operators.rs::recognised_operators_become_chips_and_leave_the_text", "crates/core/tests/search/operators.rs::unknown_operators_and_bad_values_stay_plain_text", "crates/core/tests/search/operators.rs::german_and_english_date_words_give_the_same_range", "crates/core/tests/search/operators.rs::operators_only_narrow_never_widen", "crates/core/tests/search/operators.rs::von_and_typ_select_by_author_and_kind", "crates/core/tests/search/operators.rs::filter_only_queries_browse_by_recency"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.instant-latency"
@@ -1607,7 +1607,7 @@ endpoints = ["GET /search"]
 tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.embeddings"
@@ -1740,4 +1740,26 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/mail_chat.rs::mail_is_found_by_its_owner_only_and_drafts_trash_and_quotes_are_not_indexed", "crates/core/tests/search/mail_chat.rs::a_deleted_mail_is_hidden_at_once_and_unindexed_later", "crates/core/tests/search/mail_chat.rs::chat_follows_joined_history_visibility_and_leaving_hides_it", "crates/core/tests/search/mail_chat.rs::an_encrypted_room_is_purged_and_never_indexed_again", "crates/core/tests/search/mail_chat.rs::edits_replace_the_text_and_redactions_remove_it"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
+
+[[feature]]
+id = "search.full-page"
+area = "search"
+title = "Full search page with type facets, snippets with marks and paging, reached from the palette"
+status = "done"
+endpoints = ["GET /search/results", "GET /search/full"]
+tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between"]
+[feature.ui]
+route = "/search/results"
+control = "Show all results in the command palette"
+
+[[feature]]
+id = "shell.new-contributions"
+area = "shell"
+title = "Apps add their own entries to the global New menu (files, wiki, contacts); no per-app New buttons"
+status = "done"
+endpoints = []
+tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
+[feature.ui]
+route = "/files"
+control = "New button in the header lists folder and upload entries first"

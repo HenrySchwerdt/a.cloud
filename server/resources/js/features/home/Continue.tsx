@@ -15,7 +15,7 @@ export function Continue({ entries }: { entries: FileEntry[] }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {entries.slice(0, 4).map((entry) => (
           <li key={entry.id}>
-            <Link href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+            <Link href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
               <span className="relative grid h-20 place-items-center overflow-hidden bg-muted text-muted-foreground">
                 {entry.hasThumbnail ? <img src={`/files/${entry.id}/thumbnail`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
               </span>
