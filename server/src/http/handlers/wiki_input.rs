@@ -9,9 +9,9 @@ pub struct SpaceInput {
     #[validate(required.message("required"), max_length(120).message("max_length::max"))]
     pub name: String,
     #[validate(max_length(1000).message("max_length::max"))]
-    pub description: String,
-    pub emoji: String,
-    pub color: String,
+    pub description: Option<String>,
+    pub emoji: Option<String>,
+    pub color: Option<String>,
     pub default_role: Option<String>,
     pub starter: Option<String>,
     pub locale: Option<String>,
@@ -32,7 +32,7 @@ pub struct GrantInput {
 pub struct NewPageInput {
     pub parent_id: Option<i64>,
     #[validate(max_length(200).message("max_length::max"))]
-    pub title: String,
+    pub title: Option<String>,
     pub template: Option<String>,
     pub locale: Option<String>,
 }
@@ -42,7 +42,7 @@ pub struct NewPageInput {
 #[serde(rename_all = "camelCase")]
 pub struct DraftInput {
     #[validate(max_length(200).message("max_length::max"))]
-    pub title: String,
+    pub title: Option<String>,
     pub model: Value,
 }
 
@@ -55,7 +55,7 @@ pub struct PublishInput {
     pub model: Value,
     pub expected_version: Option<i32>,
     #[validate(max_length(300).message("max_length::max"))]
-    pub summary: String,
+    pub summary: Option<String>,
 }
 
 #[laravel::input]
@@ -71,9 +71,9 @@ pub struct LocaleInput {
 #[serde(rename_all = "camelCase")]
 pub struct LookInput {
     #[validate(max_length(16).message("max_length::max"))]
-    pub emoji: String,
+    pub emoji: Option<String>,
     #[validate(max_length(32).message("max_length::max"))]
-    pub cover: String,
+    pub cover: Option<String>,
 }
 
 #[laravel::input]
@@ -159,7 +159,7 @@ pub struct TemplateInput {
     #[validate(required.message("required"), max_length(200).message("max_length::max"))]
     pub title: String,
     #[validate(max_length(500).message("max_length::max"))]
-    pub description: String,
+    pub description: Option<String>,
 }
 
 #[laravel::input]

@@ -10,9 +10,9 @@ fn fields(input: &SpaceInput) -> Result<SpaceFields> {
     Ok(SpaceFields {
         key: input.key.clone(),
         name: input.name.clone(),
-        description: input.description.clone(),
-        emoji: input.emoji.clone(),
-        color: input.color.clone(),
+        description: input.description.clone().unwrap_or_default(),
+        emoji: input.emoji.clone().unwrap_or_default(),
+        color: input.color.clone().unwrap_or_default(),
         default_role: input.default_role.as_deref().map(Role::parse).transpose()?,
     })
 }

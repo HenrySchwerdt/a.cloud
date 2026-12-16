@@ -21,7 +21,7 @@ pub async fn create(
             account.user.id,
             space,
             input.parent_id,
-            &input.title,
+            input.title.as_deref().unwrap_or_default(),
             input.template.as_deref(),
             &views::locale(input.locale.as_deref()),
         )
@@ -58,7 +58,7 @@ pub async fn look(
 ) -> Result<Redirect> {
     cloud
         .wiki
-        .set_page_look(account.user.id, id, &input.emoji, &input.cover)
+        .set_page_look(account.user.id, id, input.emoji.as_deref().unwrap_or_default(), input.cover.as_deref().unwrap_or_default())
         .await?;
 
     Ok(Redirect::back())
@@ -232,7 +232,7 @@ pub async fn save_template(
 ) -> Result<Redirect> {
     cloud
         .wiki
-        .save_as_template(account.user.id, id, &input.title, &input.description)
+        .save_as_template(account.user.id, id, &input.title, input.description.as_deref().unwrap_or_default())
         .await
         .map_err(|error| Failure::on_field(error, "title"))?;
 

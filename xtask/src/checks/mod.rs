@@ -10,6 +10,7 @@ mod feature_map;
 mod inertia;
 mod laravel;
 mod laravel_extractors;
+mod laravel_inputs;
 mod manifests;
 mod paths;
 mod react;

@@ -161,3 +161,14 @@ async fn viewers_cannot_write_or_comment(app: Application) {
         .await
         .assert_forbidden();
 }
+
+#[laravel::test(app = support::app)]
+async fn a_space_with_its_optional_fields_left_empty_is_created(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+
+    app.post("/wiki/spaces")
+        .acting_as(&alice)
+        .json(json!({"key": "PROD", "name": "Produkt", "description": "", "emoji": "", "color": "", "starter": "blank"}))
+        .await
+        .assert_redirect_to("/wiki/spaces/PROD");
+}
