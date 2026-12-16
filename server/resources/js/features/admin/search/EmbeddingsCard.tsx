@@ -53,6 +53,11 @@ export function EmbeddingsCard({ settings }: { settings: SearchSettings }) {
         </span>
       </SettingRow>
       {draft.enabled ? (
+        <SettingRow title={t('admin.search.rerank')} description={t('admin.search.rerankBody')}>
+          <Switch checked={draft.rerank} onChange={(rerank) => patch({ rerank })} label={t('admin.search.rerank')} />
+        </SettingRow>
+      ) : null}
+      {draft.enabled ? (
         <div className="grid gap-3 border-t border-border pt-3">
           <p className="text-sm font-medium">{t('admin.search.where')}</p>
           <RadioChoices

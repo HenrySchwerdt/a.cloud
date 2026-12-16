@@ -9,6 +9,8 @@ export const deAdminSearch = {
   'admin.search.cardBody': 'Schalte sie ein und wähle, ob die Zahlen auf diesem Server oder von einem Dienst deiner Wahl berechnet werden.',
   'admin.search.noVectors': 'Die Vektor-Erweiterung fehlt',
   'admin.search.noVectorsBody': 'In der Datenbank fehlt pgvector, deshalb lässt sich die Suche nach Bedeutung nicht einschalten. Nutze ein PostgreSQL-Image mit pgvector und starte den Server neu.',
+  'admin.search.rerank': 'Beste Treffer neu ordnen',
+  'admin.search.rerankBody': 'Vor der Anzeige ordnet ein zweites Modell die 30 besten Treffer danach, wie gut sie die Frage beantworten. Es fügt nie Treffer hinzu und wird übersprungen, wenn es länger als 1,5 Sekunden braucht.',
   'admin.search.enable': 'Suche nach Bedeutung',
   'admin.search.enableBody': 'Standardmäßig aus. Wenn sie an ist, werden neue und geänderte Inhalte im Hintergrund indiziert.',
   'admin.search.on': 'An',
