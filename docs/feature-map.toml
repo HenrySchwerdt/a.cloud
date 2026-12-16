@@ -790,7 +790,7 @@ area = "chat"
 title = "Create direct and group chats, invite, join, leave, kick and ban"
 status = "done"
 endpoints = []
-tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
+tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_more.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
@@ -816,6 +816,8 @@ tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_h
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+
+[[feature]]
 id = "meet.rooms"
 area = "calls"
 title = "Start a meeting with one click or join one by code or link; the code looks like abc-defg-hij and cannot be guessed"
