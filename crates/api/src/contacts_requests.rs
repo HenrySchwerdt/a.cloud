@@ -46,6 +46,23 @@ pub struct ContactList {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ContactCounts {
+    #[ts(type = "number")]
+    pub total: i64,
+    pub labels: Vec<LabelCount>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct BookDuplicates {
+    pub book: String,
+    pub group: DuplicateGroup,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts", optional_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateContactRequest {
@@ -121,6 +138,8 @@ pub fn export_contact_types(config: &Config) -> Result<(), ExportError> {
     AddressBookRights::export_all(config)?;
     AddressBookName::export_all(config)?;
     ContactList::export_all(config)?;
+    ContactCounts::export_all(config)?;
+    BookDuplicates::export_all(config)?;
     CreateContactRequest::export_all(config)?;
     UpdateContactRequest::export_all(config)?;
     RelabelRequest::export_all(config)?;
