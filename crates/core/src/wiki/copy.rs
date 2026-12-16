@@ -76,6 +76,7 @@ impl Wiki {
             .bind(&row.2)
             .execute(&self.db)
             .await?;
+        self.carry_attachments(page, created).await?;
         sqlx::query("INSERT INTO wiki_labels (page_id, label) SELECT $2, label FROM wiki_labels WHERE page_id = $1")
             .bind(page)
             .bind(created)
@@ -106,5 +107,45 @@ impl Wiki {
             }
         }
         Ok(created)
+    }
+
+    async fn carry_attachments(&self, from: i64, to: i64) -> Result<()> {
+        let pairs = self.copy_attachments(from, to).await?;
+        if pairs.is_empty() {
+            return Ok(());
+        }
+        let (doc, cover): (Option<Value>, String) = sqlx::query_as(
+            "SELECT v.doc, p.cover FROM wiki_pages p LEFT JOIN wiki_versions v ON v.id = p.published_version WHERE p.id = $1",
+        )
+        .bind(to)
+        .fetch_one(&self.db)
+        .await?;
+        let mut text = doc.map(|doc| doc.to_string());
+        let mut cover = cover;
+        for (old, new) in pairs {
+            if let Some(text) = text.as_mut() {
+                *text = text.replace(
+                    &format!("/wiki/attachments/{old}\""),
+                    &format!("/wiki/attachments/{new}\""),
+                );
+            }
+            if cover == format!("attachment:{old}") {
+                cover = format!("attachment:{new}");
+            }
+        }
+        if let Some(text) = text {
+            let doc: Value = serde_json::from_str(&text).map_err(|_| Error::WorkerStopped)?;
+            sqlx::query("UPDATE wiki_versions SET doc = $2 WHERE id = (SELECT published_version FROM wiki_pages WHERE id = $1)")
+                .bind(to)
+                .bind(&doc)
+                .execute(&self.db)
+                .await?;
+        }
+        sqlx::query("UPDATE wiki_pages SET cover = $2 WHERE id = $1")
+            .bind(to)
+            .bind(&cover)
+            .execute(&self.db)
+            .await?;
+        Ok(())
     }
 }

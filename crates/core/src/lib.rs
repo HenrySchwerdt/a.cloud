@@ -139,7 +139,7 @@ impl Cloud {
         let settings = Settings::new(db.clone());
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
-        let wiki = Wiki::new(db.clone(), identity.notices.clone());
+        let wiki = Wiki::new(db.clone(), identity.notices.clone(), Arc::clone(&blobs));
 
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
@@ -155,6 +155,7 @@ impl Cloud {
                 files.clone(),
                 Calendars::new(Collections::new(db.clone())),
                 identity.notices.clone(),
+                wiki.clone(),
             ),
             identity,
             jobs: Jobs::new(db.clone()),

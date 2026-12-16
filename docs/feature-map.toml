@@ -1018,35 +1018,35 @@ control = "Slash menu in the page editor"
 [[feature]]
 id = "wiki.export"
 area = "wiki"
-title = "Export a page as PDF or DOCX file"
-status = "planned"
-endpoints = []
-tests = []
+title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/export.docx", "GET /wiki/pages/{id}/export.pdf"]
+tests = ["server/tests/wiki_files.rs::pages_export_as_pdf_and_docx_for_readers_only", "crates/office/tests/wiki_export.rs::plain_documents_hold_only_blocks_the_docx_writer_knows", "crates/office/tests/wiki_export.rs::the_pdf_is_a_well_formed_file_with_the_text_in_it", "crates/office/tests/wiki_export.rs::long_documents_break_into_pages_and_stay_capped"]
 [feature.ui]
-route = "/wiki"
-control = "Page menu, Print or save as PDF"
+route = "/wiki/pages/{id}"
+control = "Page menu, Export as PDF or Word"
 
 [[feature]]
 id = "wiki.home_today"
 area = "wiki"
-title = "Wiki pages in the Today page"
-status = "planned"
-endpoints = []
-tests = []
+title = "Wiki pages in the Today page: the pages edited last that the person may see"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["crates/core/tests/wiki/home.rs::the_start_page_names_recent_pages_but_never_restricted_ones_to_others", "server/tests/wiki_files.rs::the_start_page_lists_recent_wiki_pages_the_person_may_see"]
 [feature.ui]
-route = "/wiki"
-control = "Today page"
+route = "/home"
+control = "Today page, Wiki card"
 
 [[feature]]
 id = "wiki.attachments"
 area = "wiki"
-title = "Images and files on pages and uploaded cover images"
-status = "planned"
-endpoints = []
-tests = []
+title = "Images and files on pages and uploaded cover images, stored in the blob store and readable only with the rights on the page"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/attachments", "POST /wiki/pages/{id}/attachments", "GET /wiki/attachments/{id}", "DELETE /wiki/attachments/{id}", "PUT /wiki/pages/{id}/look"]
+tests = ["crates/core/tests/wiki/attachments.rs::editors_attach_files_and_readers_list_and_read_them", "crates/core/tests/wiki/attachments.rs::an_image_that_is_not_one_is_never_served_inline_and_oversized_files_are_refused", "crates/core/tests/wiki/attachments.rs::strangers_and_restricted_pages_hide_attachments_and_covers_need_an_attached_image", "crates/core/tests/wiki/attachments.rs::deleting_clears_the_cover_and_purging_a_page_releases_the_blob", "crates/core/tests/wiki/attachments.rs::copying_a_page_copies_its_attachments_and_points_cover_and_body_at_the_copies", "server/tests/wiki_files.rs::attachments_upload_serve_safely_and_stay_behind_the_page_rights", "server/tests/wiki_files.rs::viewers_read_attachments_but_cannot_add_or_remove_them"]
 [feature.ui]
-route = "/wiki"
-control = "Page editor"
+route = "/wiki/pages/{id}/edit"
+control = "Insert image or file in the page editor"
 
 [[feature]]
 id = "mail.smtp.framing"

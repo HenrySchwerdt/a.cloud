@@ -11,12 +11,14 @@ use crate::calendar::Calendars;
 use crate::files::{Entry, Files};
 use crate::identity::Notices;
 use crate::secret::unix_now;
+use crate::wiki::{RecentPage, Wiki};
 
 pub use events::{DayName, HomeEvent, HomeEvents};
 pub use waiting::Waiting;
 
 const PART_TIMEOUT: Duration = Duration::from_millis(200);
 const RECENT_FILES: i64 = 8;
+const RECENT_WIKI_PAGES: i64 = 5;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdminNote {
@@ -36,6 +38,7 @@ pub struct HomeParts {
     pub events: Option<HomeEvents>,
     pub waiting: Option<Vec<Waiting>>,
     pub recent: Option<Vec<Entry>>,
+    pub wiki: Option<Vec<RecentPage>>,
     pub notes: Option<Vec<AdminNote>>,
 }
 
@@ -45,6 +48,7 @@ pub struct Home {
     files: Files,
     calendars: Calendars,
     notices: Notices,
+    wiki: Wiki,
 }
 
 async fn within<T>(part: impl Future<Output = crate::Result<T>>) -> Option<T> {
@@ -67,12 +71,14 @@ impl Home {
         files: Files,
         calendars: Calendars,
         notices: Notices,
+        wiki: Wiki,
     ) -> Self {
         Self {
             db,
             files,
             calendars,
             notices,
+            wiki,
         }
     }
 
@@ -81,10 +87,11 @@ impl Home {
     }
 
     pub async fn read_at(&self, reader: Reader<'_>, now: i64) -> HomeParts {
-        let (events, waiting, recent, notes) = tokio::join!(
+        let (events, waiting, recent, wiki, notes) = tokio::join!(
             within(self.events(reader, now)),
             within(self.waiting(reader, now)),
             within(self.files.recent(reader.id, RECENT_FILES)),
+            within(self.wiki.recently_updated(reader.id, RECENT_WIKI_PAGES)),
             self.admin_notes(reader, now),
         );
 
@@ -92,6 +99,7 @@ impl Home {
             events,
             waiting,
             recent,
+            wiki,
             notes,
         }
     }

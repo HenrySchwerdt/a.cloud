@@ -103,9 +103,10 @@ pub use teams::{
     UpdateTeamFolderRequest,
 };
 pub use wiki::{
-    WikiComment, WikiDraftView, WikiGrant, WikiHome, WikiLabelCount, WikiNode, WikiPageHit,
-    WikiPageView, WikiPerson, WikiReaction, WikiRecent, WikiRestriction, WikiRole, WikiSpaceView,
-    WikiTemplate, WikiTrashEntry, WikiVersionContent, WikiVersionView, export_wiki_types,
+    WikiAttachment, WikiComment, WikiDraftView, WikiGrant, WikiHome, WikiLabelCount, WikiNode,
+    WikiPageHit, WikiPageView, WikiPerson, WikiReaction, WikiRecent, WikiRestriction, WikiRole,
+    WikiSpaceView, WikiTemplate, WikiTrashEntry, WikiVersionContent, WikiVersionView,
+    export_wiki_types,
 };
 pub use wiki_requests::{
     WikiCommentRequest, WikiCommentUpdate, WikiCopyRequest, WikiDraftRequest, WikiGrantRequest,
