@@ -10,6 +10,8 @@ import { Brand } from './Brand'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { BarEnd, SkipLink, TopBar } from './Header'
+import { BarActions } from './BarActions'
+import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
 import { MenuIcon, SettingsIcon } from 'lucide-react'
 
@@ -49,6 +51,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
         <div className="flex max-w-140 min-w-0 flex-1 empty:hidden">{search}</div>
         <div ref={slotTarget(BAR_SLOT)} className="flex min-w-0 flex-1 items-center gap-1 empty:hidden" />
         <BarEnd>
+          {me ? <BarActions /> : null}
           {me && !phone && app.id !== 'calendar' ? <IconButton icon={SettingsIcon} label={t('app.settings')} onClick={() => router.visit('/account')} /> : null}
           {me ? <AppSwitcher apps={apps} current={app.id} /> : null}
           {me ? <UserMenu me={me} /> : null}
@@ -73,6 +76,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
         </main>
       </div>
       {phone && bottomItems ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}
+      {me ? <Overlays /> : null}
       {phone && fab ? <div className="fixed right-4 bottom-22 z-1050">{fab}</div> : null}
     </div>
   )

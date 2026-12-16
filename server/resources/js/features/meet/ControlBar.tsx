@@ -1,4 +1,3 @@
-import Badge from '@mui/material/Badge'
 import type { LiveControls } from '@/ui/hooks/useLiveRoom'
 import type { LiveTile } from '@/ui/hooks/liveSnapshot'
 import { IconButton } from '@/ui/Button'
@@ -49,9 +48,10 @@ export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, o
         <RoundButton icon={PhoneOffIcon} tone="danger" wide label={t('meet.leave')} onClick={onLeave} />
       </div>
       <div className={styles.barEnd}>
-        <Badge color="primary" badgeContent={unread} max={99}>
+        <span className="relative inline-flex">
           <RoundButton icon={MessageSquareIcon} tone={chatOpen ? 'active' : 'neutral'} label={t('meet.chat')} pressed={chatOpen} onClick={onChat} />
-        </Badge>
+          {unread > 0 ? <span className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-sm bg-primary px-1 text-center text-xs text-primary-foreground">{unread > 99 ? '99+' : unread}</span> : null}
+        </span>
         <RoundButton icon={UsersRoundIcon} tone={peopleOpen ? 'active' : 'neutral'} label={t('meet.people')} pressed={peopleOpen} onClick={onPeople} />
         <RoundButton icon={SettingsIcon} label={t('meet.settings')} onClick={onSettings} />
       </div>

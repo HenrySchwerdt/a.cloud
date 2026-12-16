@@ -114,6 +114,7 @@ export function resolvePage(store: Store, session: Session, path: string, query:
   }
   if (path === '/calendar') return calendarPage()
   if (path === '/home') return { component: 'home/Home', props: { home: suiteHome(store, user, query.get('state') ?? 'day', Date.now()) } }
+  if (path === '/meet') return { component: 'meet/Landing', props: { meet: { rooms: [{ code: 'abc-defg-hij', title: 'Sprint planning', lobby: true, chat: true, host: true, eventUid: null, link: '/meet/abc-defg-hij', createdAt: Math.floor(Date.now() / 1000) - 3600 }, { code: 'klm-nopq-rst', title: '', lobby: true, chat: true, host: true, eventUid: null, link: '/meet/klm-nopq-rst', createdAt: Math.floor(Date.now() / 1000) - 86400 }] } } }
   if (path === '/files/home') return { component: 'files/Home', props: { home: homeOf(store, user) } }
   const kind = path.match(/^\/files\/(recent|starred|shared|trash|search)$/)
   if (kind) {

@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { ClockIcon, FileUpIcon, MonitorSmartphoneIcon } from 'lucide-react'
@@ -7,14 +5,12 @@ import { ClockIcon, FileUpIcon, MonitorSmartphoneIcon } from 'lucide-react'
 export function Onboarding() {
   const t = useT()
   return (
-    <Box component="section" aria-labelledby="home-start" sx={{ maxWidth: 640 }}>
-      <Typography id="home-start" variant="h6" component="h2" sx={{ mb: 0.5 }}>
+    <section aria-labelledby="home-start" className="max-w-160">
+      <h2 id="home-start" className="mb-1 text-base font-semibold">
         {t('home.start.title')}
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 2.5 }}>
-        {t('home.start.lead')}
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+      </h2>
+      <p className="mb-4 text-sm text-muted-foreground">{t('home.start.lead')}</p>
+      <div className="flex flex-wrap gap-2">
         <Button variant="filled" icon={FileUpIcon} href="/files">
           {t('home.start.upload')}
         </Button>
@@ -24,7 +20,7 @@ export function Onboarding() {
         <Button variant="neutral" icon={ClockIcon} href="/calendar">
           {t('home.start.event')}
         </Button>
-      </Box>
-    </Box>
+      </div>
+    </section>
   )
 }

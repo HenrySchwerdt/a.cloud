@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Typography from '@mui/material/Typography'
 import type { MeetAccess, RoomView } from '@/types/api'
 import { meetApi } from '@/http/meet'
 import { Button } from '@/ui/Button'
@@ -59,13 +58,13 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
       {room.host ? <AdmissionCards code={room.code} requests={access.requests} /> : null}
       {live.status === 'connecting' || live.status === 'reconnecting' ? (
-        <Typography className={styles.notice} role="status">
+        <p className={styles.notice} role="status">
           {live.status === 'connecting' ? t('meet.status.connecting') : t('meet.status.reconnecting')}
-        </Typography>
+        </p>
       ) : null}
       {live.status === 'failed' || live.status === 'ended' ? (
         <div className={styles.notice} role="alert">
-          <Typography>{live.status === 'failed' ? t('meet.status.failed') : t('meet.ended.title')}</Typography>
+          <p>{live.status === 'failed' ? t('meet.status.failed') : t('meet.ended.title')}</p>
           <Button variant="filled" onClick={onRetry}>
             {live.status === 'failed' ? t('meet.status.retry') : t('meet.ended.rejoin')}
           </Button>

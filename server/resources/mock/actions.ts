@@ -1,4 +1,4 @@
-import { ancestors, folderView, personOf, roleOf, toEntry } from './entries.ts'
+import { ancestors, folderView, personOf, roleOf, toEntry, visibleTo } from './entries.ts'
 import { adminUser, me, publicFolder, suggest, userOf, type Session } from './pages.ts'
 import { addNode, now, type Node, type Store, type User } from './store.ts'
 
@@ -185,6 +185,11 @@ export function httpApi(store: Store, session: Session, method: string, path: st
     const created = { id: Math.max(0, ...store.tokens.map((token) => token.id)) + 1, userId: user.id, name: text(body.name), createdAt: now(), lastUsedAt: null }
     store.tokens.push(created)
     return json({ token: created, secret: `acl-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}` })
+  }
+  if (path === '/search') {
+    const q = (query.get('q') ?? '').toLowerCase()
+    const files = visibleTo(store, user).filter((node) => node.name.toLowerCase().includes(q)).slice(0, 5).map((node) => toEntry(store, user, node))
+    return json({ files, people: [], events: [], pages: [{ id: 3, spaceId: 1, spaceKey: 'ENG', spaceName: 'Engineering', title: `Handbook ${q}`, emoji: '', excerpt: '', lastEditor: null, lastEditedAt: null }], late: [] })
   }
   if (path === '/files/suggest') return json(suggest(store, user, query.get('q') ?? ''))
   if (path === '/share-targets') {
