@@ -15,7 +15,7 @@ pub async fn folder_head(cloud: &Cloud, user_id: i64, folder_id: i64) -> Result<
     if !folder.node.is_dir {
         return Err(Error::NotFound);
     }
-    let crumbs = cloud.files.crumbs(user_id, folder_id).await?;
+    let crumbs = cloud.files.crumbs_of(user_id, &folder).await?;
 
     Ok(FolderHead {
         folder: views::file_entry(&folder),

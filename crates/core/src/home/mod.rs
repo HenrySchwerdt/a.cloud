@@ -11,6 +11,7 @@ use crate::calendar::Calendars;
 use crate::files::{Entry, Files};
 use crate::identity::Notices;
 use crate::secret::unix_now;
+use crate::users::Users;
 use crate::wiki::{RecentPage, Wiki};
 
 pub use events::{DayName, HomeEvent, HomeEvents};
@@ -49,6 +50,7 @@ pub struct Home {
     calendars: Calendars,
     notices: Notices,
     wiki: Wiki,
+    users: Users,
 }
 
 async fn within<T>(part: impl Future<Output = crate::Result<T>>) -> Option<T> {
@@ -72,6 +74,7 @@ impl Home {
         calendars: Calendars,
         notices: Notices,
         wiki: Wiki,
+        users: Users,
     ) -> Self {
         Self {
             db,
@@ -79,6 +82,7 @@ impl Home {
             calendars,
             notices,
             wiki,
+            users,
         }
     }
 
@@ -130,6 +134,7 @@ impl Home {
             .bind(page)
             .execute(&self.db)
             .await?;
+        self.users.invalidate();
 
         Ok(())
     }

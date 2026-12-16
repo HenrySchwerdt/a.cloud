@@ -1018,10 +1018,10 @@ control = "Slash menu in the page editor"
 [[feature]]
 id = "wiki.export"
 area = "wiki"
-title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter"
+title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter, PDF with embedded Unicode font subsets and the images of the page"
 status = "done"
 endpoints = ["GET /wiki/pages/{id}/export.docx", "GET /wiki/pages/{id}/export.pdf"]
-tests = ["server/tests/wiki_files.rs::pages_export_as_pdf_and_docx_for_readers_only", "crates/office/tests/wiki_export.rs::plain_documents_hold_only_blocks_the_docx_writer_knows", "crates/office/tests/wiki_export.rs::the_pdf_is_a_well_formed_file_with_the_text_in_it", "crates/office/tests/wiki_export.rs::long_documents_break_into_pages_and_stay_capped"]
+tests = ["server/tests/wiki_files.rs::pages_export_as_pdf_and_docx_for_readers_only", "crates/office/tests/wiki_export.rs::plain_documents_hold_only_blocks_the_docx_writer_knows", "crates/office/tests/wiki_export.rs::the_pdf_is_a_well_formed_file_with_the_text_in_it", "crates/office/tests/wiki_export.rs::long_documents_break_into_pages_and_stay_capped", "crates/office/tests/wiki_export.rs::text_outside_latin_one_survives_instead_of_turning_into_question_marks", "crates/office/tests/wiki_export.rs::listed_images_are_embedded_and_unknown_ones_become_a_placeholder", "server/tests/wiki_files.rs::pdf_exports_keep_unicode_text_and_embed_only_images_of_the_same_page"]
 [feature.ui]
 route = "/wiki/pages/{id}"
 control = "Page menu, Export as PDF or Word"

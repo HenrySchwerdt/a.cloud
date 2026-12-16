@@ -188,7 +188,7 @@ async fn pages_export_as_pdf_and_docx_for_readers_only(app: Application) {
     pdf.assert_ok()
         .assert_header("content-type", "application/pdf")
         .assert_header_contains("content-disposition", "attachment");
-    assert!(pdf.text().starts_with("%PDF-1.4"));
+    assert!(pdf.text().starts_with("%PDF-1.5"));
     app.get(format!("/wiki/pages/{}/export.pdf", setup.page))
         .acting_as(&bob)
         .await
@@ -204,6 +204,70 @@ async fn pages_export_as_pdf_and_docx_for_readers_only(app: Application) {
     docx.assert_ok()
         .assert_header_contains("content-disposition", "Home.docx");
     assert!(docx.text().starts_with("PK"));
+}
+
+fn real_png() -> Vec<u8> {
+    let mut data = Vec::new();
+    image::RgbImage::from_fn(6, 4, |x, y| {
+        image::Rgb([
+            200,
+            u8::try_from(x * 30).unwrap_or(0),
+            u8::try_from(y * 40).unwrap_or(0),
+        ])
+    })
+    .write_to(
+        &mut std::io::Cursor::new(&mut data),
+        image::ImageFormat::Png,
+    )
+    .expect("png");
+    data
+}
+
+async fn publish_images(app: &Application, owner: &Account, page: i64, ids: &[i64]) {
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let mut model = blank_document();
+    let mut blocks = vec![
+        json!({"type": "paragraph", "content": [{"type": "text", "text": "\u{41f}\u{440}\u{438}\u{432}\u{435}\u{442} 25 \u{20ac}"}]}),
+    ];
+    blocks.extend(ids.iter().map(|id| json!({"type": "image", "attrs": {"src": format!("/wiki/attachments/{id}"), "alt": "chart"}})));
+    model["doc"]["content"] = Value::Array(blocks);
+    cloud
+        .wiki
+        .publish(owner.user.id, page, None, Some(model), None, "")
+        .await
+        .expect("publish");
+}
+
+#[laravel::test(app = support::app)]
+async fn pdf_exports_keep_unicode_text_and_embed_only_images_of_the_same_page(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let mine = page_with_text(&app, &alice, "PIM").await;
+    let other = page_with_text(&app, &alice, "PIO").await;
+    let own = upload(&app, &alice, mine.page, "a.png", "image/png", &real_png()).await;
+    let own_id = own.json()["id"].as_i64().expect("id");
+    let foreign = upload(&app, &alice, other.page, "b.png", "image/png", &real_png()).await;
+    let foreign_id = foreign.json()["id"].as_i64().expect("id");
+    publish_images(&app, &alice, mine.page, &[own_id]).await;
+    let pdf = app
+        .get(format!("/wiki/pages/{}/export.pdf", mine.page))
+        .acting_as(&alice)
+        .await;
+    pdf.assert_ok();
+    let body = pdf.text();
+    assert_eq!(body.matches("/Subtype /Image").count(), 1);
+    assert!(body.contains("/CIDFontType2"));
+    publish_images(&app, &alice, mine.page, &[foreign_id]).await;
+    let leaked = app
+        .get(format!("/wiki/pages/{}/export.pdf", mine.page))
+        .acting_as(&alice)
+        .await;
+    leaked.assert_ok();
+    assert!(!leaked.text().contains("/Subtype /Image"));
+    app.get(format!("/wiki/pages/{}/export.pdf", mine.page))
+        .acting_as(&bob)
+        .await
+        .assert_not_found();
 }
 
 #[laravel::test(app = support::app)]

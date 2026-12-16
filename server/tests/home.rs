@@ -59,6 +59,14 @@ async fn the_front_door_follows_the_personal_start_page(app: Application) {
         .json(json!({"page": "files"}))
         .await
         .assert_redirect_back();
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let alice = app::support::Account::from(
+        cloud
+            .users
+            .credentials(alice.user.id)
+            .await
+            .expect("reload"),
+    );
     app.get("/")
         .acting_as(&alice)
         .await

@@ -1,20 +1,19 @@
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
 use bytes::Bytes;
 use futures_util::Stream;
 use sqlx::PgPool;
 use tokio::fs::{self, File};
-use tokio::io::{AsyncReadExt, AsyncWriteExt, BufWriter};
 
-use crate::pipeline::{BlobStream, read_range, write_file};
+use crate::pipeline::{BlobStream, Tap, read_range, write_file};
 use crate::secret::unix_now;
 use crate::transfers::TransferGuard;
 
 use crate::error::{Error, Result};
 use crate::secret::random_token;
 
-const WRITE_BUFFER: usize = 256 * 1024;
+const JOIN_BUFFER: usize = 1024 * 1024;
 const HASH_LENGTH: usize = 64;
 
 #[derive(Clone, Debug)]
@@ -71,11 +70,28 @@ impl Blobs {
         S: Stream<Item = std::result::Result<Bytes, E>>,
         E: Into<Box<dyn std::error::Error + Send + Sync>>,
     {
-        let mut staged = self.stage();
-        let written = write_file(staged.path.clone(), chunks, limit, true).await?;
-        let hash = written.hash.ok_or(Error::WorkerStopped)?;
+        self.store_tapped(chunks, limit, None::<()>)
+            .await
+            .map(|(stored, _)| stored)
+    }
 
-        self.adopt(&mut staged, hash, written.size).await
+    pub async fn store_tapped<S, E, T>(
+        &self,
+        chunks: S,
+        limit: Option<i64>,
+        tap: Option<T>,
+    ) -> Result<(StoredBlob, Option<T>)>
+    where
+        S: Stream<Item = std::result::Result<Bytes, E>>,
+        E: Into<Box<dyn std::error::Error + Send + Sync>>,
+        T: Tap,
+    {
+        let mut staged = self.stage();
+        let (written, tap) = write_file(staged.path.clone(), chunks, limit, true, tap).await?;
+        let hash = written.hash.ok_or(Error::WorkerStopped)?;
+        let stored = self.adopt(&mut staged, hash, written.size).await?;
+
+        Ok((stored, tap))
     }
 
     pub async fn read(&self, hash: &str, start: u64, length: u64) -> Result<BlobStream> {
@@ -96,32 +112,12 @@ impl Blobs {
 
     pub async fn join(&self, parts: &[PathBuf], limit: Option<i64>) -> Result<StoredBlob> {
         let mut staged = self.stage();
-        let mut file = BufWriter::with_capacity(WRITE_BUFFER, File::create(&staged.path).await?);
-        let mut hasher = blake3::Hasher::new();
-        let mut size = 0_i64;
-        let mut buffer = vec![0; WRITE_BUFFER];
-
-        for part in parts {
-            let mut source = File::open(part).await?;
-            loop {
-                let read = source.read(&mut buffer).await?;
-                if read == 0 {
-                    break;
-                }
-                size += i64::try_from(read).unwrap_or(i64::MAX);
-                if limit.is_some_and(|limit| size > limit) {
-                    return Err(Error::QuotaExceeded);
-                }
-                hasher.update(&buffer[..read]);
-                file.write_all(&buffer[..read]).await?;
-            }
-        }
-        file.flush().await?;
-        file.get_ref().sync_data().await?;
-        drop(file);
-
-        self.adopt(&mut staged, hasher.finalize().to_hex().to_string(), size)
+        let (path, parts) = (staged.path.clone(), parts.to_vec());
+        let (hash, size) = tokio::task::spawn_blocking(move || assemble(&path, &parts, limit))
             .await
+            .map_err(|_| Error::WorkerStopped)??;
+
+        self.adopt(&mut staged, hash, size).await
     }
 
     pub async fn open_blob(&self, hash: &str) -> Result<File> {
@@ -186,4 +182,29 @@ async fn register_and_rename(registry: &PgPool, hash: &str, from: &Path, to: &Pa
     fs::rename(from, to).await?;
     tx.commit().await?;
     Ok(())
+}
+
+fn assemble(path: &Path, parts: &[PathBuf], limit: Option<i64>) -> Result<(String, i64)> {
+    let mut file = std::fs::File::create(path)?;
+    let mut hasher = blake3::Hasher::new();
+    let mut size = 0_i64;
+    let mut buffer = vec![0_u8; JOIN_BUFFER];
+    for part in parts {
+        let mut source = std::fs::File::open(part)?;
+        loop {
+            let read = source.read(&mut buffer)?;
+            if read == 0 {
+                break;
+            }
+            size += i64::try_from(read).unwrap_or(i64::MAX);
+            if limit.is_some_and(|limit| size > limit) {
+                return Err(Error::QuotaExceeded);
+            }
+            hasher.update(&buffer[..read]);
+            file.write_all(&buffer[..read])?;
+        }
+    }
+    file.sync_data()?;
+
+    Ok((hasher.finalize().to_hex().to_string(), size))
 }
