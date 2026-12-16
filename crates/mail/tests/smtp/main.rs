@@ -1,5 +1,6 @@
 #![expect(clippy::unwrap_used)]
 
+mod client;
 mod support;
 
 mod smtp_auth;

@@ -15,6 +15,7 @@ dependencies = [
  "acloud-api",
  "acloud-core",
  "acloud-dav",
+ "acloud-mail",
  "acloud-mcp",
  "acloud-office",
  "acloud-render",
