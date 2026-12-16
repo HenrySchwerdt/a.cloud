@@ -1,8 +1,8 @@
 import { useReducer, type PointerEvent } from 'react'
-import Box from '@mui/material/Box'
-import Slider from '@mui/material/Slider'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
+import { cn } from '@/ui/shadcn/utils'
+import { Slider } from '@/ui/Slider'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useContactsT } from '../messages'
 import { MAX_ZOOM, clampOffset, coverScale } from '../model/crop'
@@ -51,7 +51,7 @@ function CropBody({ picked, onCancel, onDone }: { picked: Picked; onCancel: () =
   const pointer = (event: PointerEvent<HTMLElement>) => ({ px: event.clientX, py: event.clientY })
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())} title={t('con.photo.crop')} width={380}>
-      <Box
+      <div
         role="img"
         aria-label={t('con.photo.cropHint')}
         onPointerDown={(event) => {
@@ -61,21 +61,23 @@ function CropBody({ picked, onCancel, onDone }: { picked: Picked; onCancel: () =
         onPointerMove={(event) => dispatch({ type: 'move', ...pointer(event) })}
         onPointerUp={() => dispatch({ type: 'up' })}
         onPointerCancel={() => dispatch({ type: 'up' })}
-        sx={{ position: 'relative', width: FRAME, height: FRAME, mx: 'auto', overflow: 'hidden', borderRadius: '50%', bgcolor: 'surfaceContainer', cursor: state.drag ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' }}
+        className={cn('relative mx-auto touch-none overflow-hidden rounded-full bg-muted select-none', state.drag ? 'cursor-grabbing' : 'cursor-grab')}
+        style={{ width: FRAME, height: FRAME }}
       >
         <img
           src={picked.url}
           alt=""
           draggable={false}
-          style={{ position: 'absolute', left: '50%', top: '50%', width: picked.width * scale, height: picked.height * scale, maxWidth: 'none', transform: `translate(calc(-50% + ${state.x}px), calc(-50% + ${state.y}px))`, pointerEvents: 'none' }}
+          className="pointer-events-none absolute top-1/2 left-1/2 max-w-none"
+          style={{ width: picked.width * scale, height: picked.height * scale, transform: `translate(calc(-50% + ${state.x}px), calc(-50% + ${state.y}px))` }}
         />
-      </Box>
-      <Box sx={{ px: 2, pt: 2 }}>
-        <Slider min={1} max={MAX_ZOOM} step={0.01} value={state.zoom} onChange={(_, value) => dispatch({ type: 'zoom', zoom: Array.isArray(value) ? (value[0] ?? 1) : value })} aria-label={t('con.photo.zoom')} />
-      </Box>
+      </div>
+      <div className="px-2 pt-3">
+        <Slider min={1} max={MAX_ZOOM} step={0.01} value={state.zoom} onChange={(zoom) => dispatch({ type: 'zoom', zoom })} label={t('con.photo.zoom')} />
+      </div>
       <DialogActions>
-        <Button variant="text" onClick={onCancel}>{t('con.cancel')}</Button>
-        <Button variant="text" disabled={state.busy} onClick={() => void apply()}>{t('con.photo.apply')}</Button>
+        <Button variant="outlined" onClick={onCancel}>{t('con.cancel')}</Button>
+        <Button variant="filled" disabled={state.busy} onClick={() => void apply()}>{t('con.photo.apply')}</Button>
       </DialogActions>
     </Dialog>
   )

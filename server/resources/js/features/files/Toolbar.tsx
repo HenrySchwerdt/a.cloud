@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
 import { Button, IconButton } from '@/ui/Button'
-import { SegmentedIcons } from '@/ui/kit'
+import { ToolbarButton } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { Menu } from '@/ui/Menu'
 import type { SortKey, Sorting } from './viewState'
@@ -22,31 +21,29 @@ export function Toolbar({ lead, layout, onLayout, sorting, onSort, panelOpen, on
   const t = useT()
   const sortLabels: Record<SortKey, string> = { name: t('files.col.name'), modified: t('files.col.modified'), size: t('files.col.size') }
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 56, px: 2, flex: 'none' }}>
-      <Box sx={{ flex: 1, minWidth: 0 }}>{lead}</Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <div className="flex min-h-toolbar flex-none items-center gap-2 border-b border-border px-4">
+      <div className="min-w-0 flex-1">{lead}</div>
+      <div className="flex items-center gap-2">
         {extra}
-        <Menu
+        <div className={layout === 'grid' ? 'inline-flex' : 'inline-flex sm:hidden'}>
+          <Menu
             align="end"
             trigger={
-              <Box sx={{ display: layout === 'grid' ? 'inline-flex' : { xs: 'inline-flex', sm: 'none' } }}>
-                <Button variant="outlined" compact endIcon={sorting.dir === 'asc' ? ArrowUpIcon : ArrowDownIcon}>{sortLabels[sorting.key]}</Button>
-              </Box>
+              <Button variant="outlined" compact endIcon={sorting.dir === 'asc' ? ArrowUpIcon : ArrowDownIcon}>
+                {sortLabels[sorting.key]}
+              </Button>
             }
             entries={(['name', 'modified', 'size'] as const).map((key) => ({ id: key, label: sortLabels[key], checked: sorting.key === key, onSelect: () => onSort(key) }))}
           />
-        <SegmentedIcons
-          label={t('files.layout')}
-          items={[
-            { id: 'list', icon: ListIcon, label: t('files.layout.list'), selected: layout === 'list' },
-            { id: 'grid', icon: LayoutGridIcon, label: t('files.layout.grid'), selected: layout === 'grid' },
-          ]}
-          onPick={(next) => { if (next === 'list' || next === 'grid') onLayout(next) }}
-        />
-        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+        </div>
+        <div role="group" aria-label={t('files.layout')} className="inline-flex gap-0.5 rounded-md bg-muted p-0.5">
+          <ToolbarButton icon={ListIcon} label={t('files.layout.list')} pressed={layout === 'list'} onClick={() => onLayout('list')} />
+          <ToolbarButton icon={LayoutGridIcon} label={t('files.layout.grid')} pressed={layout === 'grid'} onClick={() => onLayout('grid')} />
+        </div>
+        <div className="hidden sm:block">
           <IconButton icon={InfoIcon} aria-pressed={panelOpen} label={t('files.action.details')} tipAlign="end" onClick={onTogglePanel} />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }

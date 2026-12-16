@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import type { Translator } from '@/i18n'
 import type { MenuEntry } from '@/ui/Menu'
 import { formatShortcut, type ShortcutStyle } from '../commands/shortcuts'
@@ -6,11 +5,11 @@ import type { BoundCommand } from '../commands/types'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import type { MenuNode } from './types'
 
-const LOOKS: Readonly<Record<string, { fontWeight?: number; fontStyle?: string; textDecoration?: string }>> = {
-  bold: { fontWeight: 700 },
-  italic: { fontStyle: 'italic' },
-  underline: { textDecoration: 'underline' },
-  strike: { textDecoration: 'line-through' },
+const LOOKS: Readonly<Record<string, string>> = {
+  bold: 'font-bold',
+  italic: 'italic',
+  underline: 'underline',
+  strike: 'line-through',
 }
 
 export type CustomRenderers = Readonly<Record<string, (close: () => void) => React.ReactNode>>
@@ -26,7 +25,7 @@ export function menuEntries(nodes: readonly MenuNode[], context: Context, path =
       return render ? [{ kind: 'node', id, node: render(context.close) }] : []
     }
     if (node.kind === 'submenu') {
-      return [{ id, label: context.t(node.label), icon: node.icon ? <OfficeIcon name={node.icon} size={20} /> : undefined, submenu: menuEntries(node.entries, context, id) }]
+      return [{ id, label: context.t(node.label), icon: node.icon ? <OfficeIcon name={node.icon} size={18} /> : undefined, submenu: menuEntries(node.entries, context, id) }]
     }
     const command = context.commands.get(node.id)
     if (!command?.visible) return []
@@ -35,15 +34,9 @@ export function menuEntries(nodes: readonly MenuNode[], context: Context, path =
     return [
       {
         id: command.id,
-        label: look ? (
-          <Box component="span" sx={look}>
-            {label}
-          </Box>
-        ) : (
-          label
-        ),
+        label: look ? <span className={look}>{label}</span> : label,
         text: label,
-        icon: command.icon ? <OfficeIcon name={command.icon} size={20} /> : undefined,
+        icon: command.icon ? <OfficeIcon name={command.icon} size={18} /> : undefined,
         checked: command.active ? true : undefined,
         shortcut: command.shortcut ? formatShortcut(command.shortcut, context.style) : undefined,
         disabled: !command.enabled,

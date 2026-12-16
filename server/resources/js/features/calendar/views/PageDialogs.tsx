@@ -1,10 +1,9 @@
 import { usePage } from '@inertiajs/react'
 import type { Dispatch } from 'react'
-import Alert from '@mui/material/Alert'
-import { Button } from '@/ui/Button'
-import Snackbar from '@mui/material/Snackbar'
+import { Toast } from '@/ui/Toast'
 import { useEnv } from '../state/env'
 import { calendarLabel } from '../ui/calendarNames'
+import { DEFAULT_COLOR } from '../ui/palette'
 import { choiceForRule, draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor, rulesFor } from '../state/editorDraft'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { Person } from '../engine/model'
@@ -82,7 +81,7 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
         occurrence={popover}
         anchor={view.popover}
         calendarName={calendar ? calendarLabel(calendar, t) : ''}
-        calendarColor={calendar?.color ?? '#039be5'}
+        calendarColor={calendar?.color ?? DEFAULT_COLOR}
         canEdit={popover ? model.editableCalendars.has(popover.calendarId) : false}
         onClose={() => dispatch({ type: 'popover', value: null })}
         onEdit={() => popover && dispatch({ type: 'editor', value: draftFromOccurrence(popover, occurrenceInterval(popover, displayZone)) })}
@@ -114,7 +113,6 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
         <EventEditor
           draft={view.editor}
           calendars={model.state.calendars}
-          people={people}
           editing={editing !== undefined}
           repeatLocked={editing?.recurring ?? false}
           onChange={(draft) => dispatch({ type: 'editor', value: draft })}
@@ -125,25 +123,13 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
       <ScopeDialog key={view.scope ? 'edit' : 'x'} open={view.scope !== null} heading={t('cal.scope.title')} onChoose={commitScope} onCancel={() => dispatch({ type: 'scope', value: null })} />
       <ScopeDialog key={view.deleting ? 'del' : 'y'} open={view.deleting !== null} heading={t('cal.delete')} onChoose={deleteScope} onCancel={() => dispatch({ type: 'deleting', value: null })} />
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
-      <Snackbar
+      <Toast
         open={toastOpen}
-        autoHideDuration={6000}
-        onClose={(_, reason) => reason !== 'clickaway' && dispatch({ type: 'dismiss', value: action })}
         message={action ? (action.kind === 'commit' ? toastLabel(action.label, t) : t(action.kind === 'undo' ? 'cal.toast.undone' : 'cal.toast.redone', { what: toastLabel(action.label, t) })) : ''}
-        action={
-          action ? (
-            <Button compact onClick={() => (action.kind === 'undo' ? store.redo() : store.undo())}>
-              {action.kind === 'undo' ? t('cal.redo') : t('cal.undo')}
-            </Button>
-          ) : undefined
-        }
-        sx={{ bottom: { xs: 88, md: 24 } }}
+        action={action ? { label: action.kind === 'undo' ? t('cal.redo') : t('cal.undo'), run: () => (action.kind === 'undo' ? store.redo() : store.undo()) } : undefined}
+        onClose={() => dispatch({ type: 'dismiss', value: action })}
       />
-      <Snackbar open={model.state.failure !== null} autoHideDuration={8000} onClose={() => store.clearFailure()}>
-        <Alert severity="error" variant="filled" onClose={() => store.clearFailure()}>
-          {t(model.state.failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed')}
-        </Alert>
-      </Snackbar>
+      <Toast open={model.state.failure !== null} tone="error" message={t(model.state.failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed')} closeAfter={8000} onClose={() => store.clearFailure()} />
     </>
   )
 }

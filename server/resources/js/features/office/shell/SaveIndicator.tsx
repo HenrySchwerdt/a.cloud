@@ -1,6 +1,6 @@
-import Box from '@mui/material/Box'
 import { useT, type MessageKey } from '@/i18n'
 import { Tooltip } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { OfficeIcon, type OfficeIconName } from '../icons/OfficeIcon'
 import type { BlockedReason, SaveStatus } from '../port/types'
 
@@ -30,18 +30,10 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
   const text = t(look.label)
   return (
     <Tooltip label={text}>
-      <Box
-        role="status"
-        aria-label={text}
-        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, minWidth: 32, height: 32, px: look.warn ? 1 : 0, color: look.warn ? 'error.main' : 'text.primary' }}
-      >
-        <OfficeIcon name={look.icon} size={20} />
-        {look.warn ? (
-          <Box component="span" sx={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-            {text}
-          </Box>
-        ) : null}
-      </Box>
+      <div role="status" aria-label={text} className={cn('flex h-dense min-w-dense items-center justify-center gap-1.5', look.warn ? 'px-2 text-destructive' : 'text-subtle')}>
+        <OfficeIcon name={look.icon} size={16} />
+        {look.warn ? <span className="text-xs whitespace-nowrap">{text}</span> : null}
+      </div>
     </Tooltip>
   )
 }

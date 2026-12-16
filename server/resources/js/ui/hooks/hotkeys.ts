@@ -1,0 +1,90 @@
+import { useEffect, useEffectEvent, useSyncExternalStore } from 'react'
+import { later } from '../timers'
+import { isTypingTarget } from './useHotkeys'
+
+export type Hotkey = { id: string; keys: string; label: string; group: string; run: () => void; global?: boolean }
+
+const SEQUENCE_MS = 1200
+
+let registry: readonly Hotkey[] = []
+const listeners = new Set<() => void>()
+
+function publish(next: readonly Hotkey[]): void {
+  registry = next
+  listeners.forEach((listener) => listener())
+}
+
+export function useHotkeyList(): readonly Hotkey[] {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => registry,
+    () => [],
+  )
+}
+
+export type KeyPress = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>
+
+export function matches(keys: string, event: KeyPress): boolean {
+  const parts = keys.split('+')
+  const key = parts.at(-1) ?? ''
+  const wantsMod = parts.includes('mod')
+  const hasMod = event.metaKey || event.ctrlKey
+  if (wantsMod !== hasMod || event.altKey) return false
+  return event.key.toLowerCase() === key.toLowerCase()
+}
+
+export function display(keys: string, mac: boolean): string {
+  return keys
+    .split(' ')
+    .map((chord) => chord.split('+').map((part) => (part === 'mod' ? (mac ? '⌘' : 'Ctrl') : part.length === 1 ? part.toUpperCase() : part)).join(mac ? '' : '+'))
+    .join(' then ')
+}
+
+export function useRegisterHotkeys(keys: readonly Hotkey[]): void {
+  useEffect(() => {
+    const ids = new Set(keys.map((key) => key.id))
+    publish([...registry.filter((key) => !ids.has(key.id)), ...keys])
+    return () => publish(registry.filter((key) => !ids.has(key.id)))
+  }, [keys])
+}
+
+export function useHotkeyDispatcher(): void {
+  const dispatch = useEffectEvent((event: KeyboardEvent, pending: string | null): string | null => {
+    const typing = isTypingTarget(event.target)
+    for (const hotkey of registry) {
+      if (typing && !hotkey.global) continue
+      const [first, second] = hotkey.keys.split(' ')
+      if (second === undefined && matches(hotkey.keys, event)) {
+        event.preventDefault()
+        hotkey.run()
+        return null
+      }
+      if (second !== undefined && pending === first && matches(second, event)) {
+        event.preventDefault()
+        hotkey.run()
+        return null
+      }
+    }
+    if (typing || event.metaKey || event.ctrlKey) return null
+    const starts = registry.some((hotkey) => hotkey.keys.split(' ')[0] === event.key && hotkey.keys.includes(' '))
+    return starts ? event.key : null
+  })
+  useEffect(() => {
+    let pending: string | null = null
+    let cancel = (): void => undefined
+    const listener = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return
+      pending = dispatch(event, pending)
+      cancel()
+      if (pending !== null) cancel = later(() => (pending = null), SEQUENCE_MS)
+    }
+    document.addEventListener('keydown', listener)
+    return () => {
+      cancel()
+      document.removeEventListener('keydown', listener)
+    }
+  }, [])
+}

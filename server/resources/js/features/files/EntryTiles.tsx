@@ -1,67 +1,38 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { FileEntry } from '@/types/api'
 import { useT } from '@/i18n'
-import type { MarqueeBox } from '@/ui/hooks/useMarquee'
 import { EntryTile } from './EntryTile'
 import type { EntryBinding } from './binding'
-import { normalizeRect } from './marquee'
-import type { TileLayout } from './tiles'
+import type { Selection } from './selection'
 
 type Props = {
   entries: readonly FileEntry[]
-  layout: TileLayout
-  visible: ReadonlySet<number>
-  selection: ReadonlySet<number>
-  focus: number | null
+  folders: number
+  selection: Selection
+  label: string
   bind: (entry: FileEntry) => EntryBinding
-  marquee: MarqueeBox | null
 }
 
-export function EntryTiles({ entries, layout, visible, selection, focus, bind, marquee }: Props) {
+const GRID = 'grid grid-cols-1 gap-3 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-5 @7xl:grid-cols-6'
+
+export function EntryTiles({ entries, folders, selection, label, bind }: Props) {
   const t = useT()
-  const { metrics } = layout
-  const rect = marquee ? normalizeRect(marquee.from.x, marquee.from.y, marquee.to.x, marquee.to.y) : null
+  const section = (title: string, from: number, to: number) =>
+    to > from ? (
+      <section role="row" className="mb-4">
+        <h2 role="columnheader" className="mb-2 h-6 text-xs font-medium text-muted-foreground">
+          {title}
+        </h2>
+        <div role="presentation" className={GRID}>
+          {entries.slice(from, to).map((entry, offset) => (
+            <EntryTile key={entry.id} entry={entry} index={from + offset} selected={selection.ids.has(entry.id)} active={selection.focus === entry.id} binding={bind(entry)} />
+          ))}
+        </div>
+      </section>
+    ) : null
   return (
-    <Box role="presentation" sx={{ position: 'relative', height: layout.total }}>
-      {layout.rows.map((row, rowIndex) => {
-        if (row.kind === 'heading') {
-          return (
-            <Box key={`h-${row.section}`} role="row" sx={{ display: 'contents' }}>
-              <Typography role="columnheader" variant="body1" color="text.secondary" sx={{ fontWeight: 450, position: 'absolute', left: metrics.padding, top: row.top, height: row.height, display: 'flex', alignItems: 'center' }}>
-                {t(row.section === 'folders' ? 'files.section.folders' : 'files.section.files')}
-              </Typography>
-            </Box>
-          )
-        }
-        if (!visible.has(rowIndex)) return null
-        return (
-          <Box key={`r-${rowIndex}`} role="row" sx={{ display: 'contents' }}>
-            {Array.from({ length: row.count }, (_, column) => {
-          const index = row.start + column
-          const entry = entries[index]
-          if (!entry) return null
-          return (
-            <EntryTile
-              key={entry.id}
-              entry={entry}
-              index={index}
-              left={metrics.padding + column * (metrics.tileWidth + metrics.gap)}
-              top={row.top}
-              width={metrics.tileWidth}
-              height={row.section === 'folders' ? metrics.folderHeight : metrics.cardHeight}
-              selected={selection.has(entry.id)}
-              active={focus === entry.id}
-              binding={bind(entry)}
-            />
-          )
-            })}
-          </Box>
-        )
-      })}
-      {rect ? (
-        <Box sx={{ position: 'absolute', left: 0, top: 0, border: '1px solid', borderColor: 'primary.main', backgroundColor: 'primary.main', opacity: 0.16, pointerEvents: 'none', transform: `translate(${rect.left}px, ${rect.top}px)`, width: rect.right - rect.left, height: rect.bottom - rect.top }} />
-      ) : null}
-    </Box>
+    <div role="grid" aria-label={label} aria-multiselectable="true" aria-activedescendant={selection.focus === null ? undefined : `entry-${selection.focus}`} tabIndex={0} className="@container min-h-full p-4 outline-none">
+      {section(t('files.section.folders'), 0, folders)}
+      {section(t('files.section.files'), folders, entries.length)}
+    </div>
   )
 }

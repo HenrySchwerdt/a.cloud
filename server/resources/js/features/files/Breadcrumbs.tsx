@@ -1,16 +1,12 @@
-import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import { Button } from '@/ui/Button'
-import Link from '@mui/material/Link'
-import MuiBreadcrumbs from '@mui/material/Breadcrumbs'
-import Typography from '@mui/material/Typography'
+import { Link, router } from '@inertiajs/react'
 import type { Crumb } from '@/types/api'
 import { urls } from '@/http/url'
 import { useT } from '@/i18n'
-import { IconButton } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
+import { cn } from '@/ui/shadcn/utils'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, FolderIcon } from 'lucide-react'
 
 const VISIBLE_TAIL = 2
@@ -25,15 +21,7 @@ type Props = {
 function CrumbLink({ crumb, href, label, onDropEntries }: { crumb: Crumb; href: string; label: string; onDropEntries: Props['onDropEntries'] }) {
   const drop = useDropTarget({ onEntries: (ids) => onDropEntries(ids, crumb.id) })
   return (
-    <Link
-            href={href}
-     
-      underline="none"
-      color="text.secondary"
-      variant="h6"
-      {...drop.bind}
-      sx={{ px: 1, mx: -1, py: 0.5, borderRadius: 2, outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', '&:hover': { backgroundColor: 'action.hover' } }}
-    >
+    <Link href={href} {...drop.bind} className={cn('truncate rounded-md px-2 py-1 text-md font-semibold text-muted-foreground no-underline hover:bg-accent hover:text-foreground', drop.isOver && 'ring-2 ring-primary')}>
       {label}
     </Link>
   )
@@ -47,45 +35,41 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
   const hidden = ancestors.length > VISIBLE_TAIL ? ancestors.slice(0, ancestors.length - VISIBLE_TAIL) : []
   const shown = ancestors.slice(hidden.length)
   const rootId = crumbs[0]?.id
-  const hiddenMenu: MenuEntry[] = hidden.map((crumb) => ({
-    id: String(crumb.id),
-    label: crumb.name,
-    icon: FolderIcon,
-    onSelect: () => router.visit(crumb.id === rootId ? '/files' : urls.folder(crumb.id)),
-  }))
+  const hrefOf = (crumb: Crumb) => (crumb.id === rootId ? '/files' : urls.folder(crumb.id))
+  const hiddenMenu: MenuEntry[] = hidden.map((crumb) => ({ id: String(crumb.id), label: crumb.name, icon: FolderIcon, onSelect: () => router.visit(hrefOf(crumb)) }))
   const title = current ? (crumbs.length === 1 ? rootLabel : current.name) : ''
   return (
-    <Box component="nav" aria-label={t('files.breadcrumbs')} sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+    <nav aria-label={t('files.breadcrumbs')} className="flex min-w-0 items-center">
       {parent ? (
-        <Box sx={{ display: { xs: 'block', sm: 'none' }, mr: 0.5 }}>
-          <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => router.visit(parent.id === rootId ? '/files' : urls.folder(parent.id))} />
-        </Box>
+        <div className="mr-1 sm:hidden">
+          <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => router.visit(hrefOf(parent))} />
+        </div>
       ) : null}
-      <MuiBreadcrumbs maxItems={99} separator={<Icon icon={ChevronRightIcon} size={20} />} sx={{ display: { xs: parent ? 'none' : 'block', sm: 'block' }, minWidth: 0 }}>
+      <div className={cn('min-w-0 items-center gap-0.5', parent ? 'hidden sm:flex' : 'flex')}>
         {hidden.length > 0 ? (
-          <Menu trigger={<Button aria-label={t('files.moreFolders')}>…</Button>} entries={hiddenMenu} />
+          <>
+            <Menu trigger={<Button aria-label={t('files.moreFolders')}>…</Button>} entries={hiddenMenu} />
+            <Icon icon={ChevronRightIcon} size={16} className="text-subtle" />
+          </>
         ) : null}
         {shown.map((crumb) => (
-          <CrumbLink key={crumb.id} crumb={crumb} href={crumb.id === rootId ? '/files' : urls.folder(crumb.id)} label={crumb.id === rootId ? rootLabel : crumb.name} onDropEntries={onDropEntries} />
+          <span key={crumb.id} className="flex min-w-0 items-center gap-0.5">
+            <CrumbLink crumb={crumb} href={hrefOf(crumb)} label={crumb.id === rootId ? rootLabel : crumb.name} onDropEntries={onDropEntries} />
+            <Icon icon={ChevronRightIcon} size={16} className="text-subtle" />
+          </span>
         ))}
         {current ? (
           <Menu
             trigger={
               <Button variant="quiet" aria-current="page" endIcon={ChevronDownIcon}>
-                <Typography variant="h6" component="span" noWrap sx={{ maxWidth: '40vw' }}>
-                  {title}
-                </Typography>
+                <span className="max-w-60 truncate text-md font-semibold">{title}</span>
               </Button>
             }
             entries={currentMenu}
           />
         ) : null}
-      </MuiBreadcrumbs>
-      {parent ? (
-        <Typography variant="h6" noWrap sx={{ display: { xs: 'block', sm: 'none' } }}>
-          {title}
-        </Typography>
-      ) : null}
-    </Box>
+      </div>
+      {parent ? <span className="truncate text-md font-semibold sm:hidden">{title}</span> : null}
+    </nav>
   )
 }

@@ -1,6 +1,6 @@
 import { useReducer, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import Box from '@mui/material/Box'
+import { router, usePage } from '@inertiajs/react'
 import { Button } from '@/ui/Button'
 import { useLocale } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
@@ -17,8 +17,9 @@ import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { loadParser, useParser } from '../nlp/loader'
 import { FindTimePanel } from '../ui/FindTimePanel'
 import { makeFormatter } from '../ui/format'
+import { DEFAULT_COLOR } from '../ui/palette'
 import { Sidebar } from '../ui/Sidebar'
-import { TopBar } from '../ui/TopBar'
+import { Header } from '../ui/Header'
 import { AgendaView } from './AgendaView'
 import { MonthView } from './MonthView'
 import { createActions, derivedInterval } from './pageActions'
@@ -26,7 +27,6 @@ import { PageDialogs } from './PageDialogs'
 import { TimeGrid } from './TimeGrid'
 import { useCalendarModel } from './useCalendarModel'
 import { usePageKeys } from './usePageKeys'
-import styles from './page.module.css'
 import { PlusIcon } from 'lucide-react'
 
 export type CalendarPageProps = {
@@ -96,6 +96,12 @@ export function CalendarPage(props: CalendarPageProps) {
     const minute = model.days.includes(model.today) ? local : day * 1440 + 9 * 60
     actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre())
   }
+  const createRequested = new URL(usePage().url, 'http://local').searchParams.get('new') === '1'
+  useLoadOnChange(createRequested ? 'new' : 'idle', () => {
+    if (!createRequested) return
+    openCreate()
+    router.replace({ url: '/calendar', preserveState: true })
+  })
   const gotoPicked = (index: number) => {
     const suggestion = model.suggestions[index]
     dispatch({ type: 'findTime', value: { picked: index } })
@@ -122,7 +128,7 @@ export function CalendarPage(props: CalendarPageProps) {
       pendingTitle={parsedQuick?.title || view.quick?.title || ''}
       suggestion={model.suggestionInterval}
       lanes={model.lanes}
-      createColor={model.colors.get(view.quick?.calendarId ?? '') ?? '#039be5'}
+      createColor={model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR}
       secondZone={view.secondZone}
       workStart={model.workStart}
       workEnd={model.workEnd}
@@ -134,8 +140,8 @@ export function CalendarPage(props: CalendarPageProps) {
       showWeek={view.view === 'week' || view.view === 'workweek'}
     />
   ) : view.view === 'month' ? (
-    <div className={phone ? styles.monthSplit : undefined} style={{ height: '100%' }}>
-      <div className={phone ? styles.monthTop : undefined} style={phone ? undefined : { height: '100%' }}>
+    <div className="flex h-full flex-col">
+      <div className={phone ? 'h-75 flex-none' : 'min-h-0 flex-1'}>
         <MonthView
           weekStarts={model.weekStarts}
           anchorMonth={view.anchorDay}
@@ -152,7 +158,7 @@ export function CalendarPage(props: CalendarPageProps) {
         />
       </div>
       {phone ? (
-        <div className={styles.monthList}>
+        <div className="min-h-0 flex-1 border-t border-border">
           <AgendaView fromDay={view.anchorDay} toDay={view.anchorDay + 1} today={model.today} occurrences={model.occurrences} colors={model.colors} onOpen={(id, at) => actions.handleEmit({ kind: 'click-event', id }, at)} emptyText={t('cal.noEventsDay')} />
         </div>
       ) : null}
@@ -166,15 +172,8 @@ export function CalendarPage(props: CalendarPageProps) {
       calendars={model.state.calendars}
       anchorDay={view.anchorDay}
       today={model.today}
-      rangeFrom={model.range.fromDay}
-      rangeTo={model.range.toDay}
-      counts={model.counts}
       findTimeOpen={view.findTime.open}
       canFindTime={props.people.length > 0}
-      onCreate={() => {
-        dispatch({ type: 'drawer', value: false })
-        openCreate()
-      }}
       onFindTime={() => dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })}
       onPick={(day) => dispatch({ type: 'goto', day })}
       onMonth={(day) => dispatch({ type: 'goto', day })}
@@ -184,10 +183,9 @@ export function CalendarPage(props: CalendarPageProps) {
 
   return (
     <CalendarEnvContext.Provider value={env}>
-      <div className={styles.page}>
-        <Box sx={{ display: view.editor ? 'none' : 'contents' }}>
-        <TopBar
-          hidden={view.editor !== null}
+      <div data-slot="calendar" className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+        {navSlot ? createPortal(sidebar, navSlot) : null}
+        <Header
           title={title}
           view={view.view}
           canUndo={undoable}
@@ -200,40 +198,37 @@ export function CalendarPage(props: CalendarPageProps) {
           onToday={() => dispatch({ type: 'goto', day: model.today })}
           onUndo={() => store.undo()}
           onRedo={() => store.redo()}
+          onCreate={openCreate}
           onSecondZone={(zone) => dispatch({ type: 'secondZone', value: zone })}
           onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
         />
-        <div className={styles.body}>
-          {navSlot && !view.editor ? createPortal(sidebar, navSlot) : null}
-          <div ref={mainRef} className={styles.main} tabIndex={-1}>
+        <div className="flex min-h-0 flex-1">
+          <div ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             {main}
-            {props.isSample && !phone ? <span className={styles.sample}>{t('cal.sampleBanner')}</span> : null}
+            {props.isSample && !phone ? <span className="pointer-events-none absolute right-3 bottom-2 z-8 rounded-sm bg-muted px-2 text-xs text-muted-foreground">{t('cal.sampleBanner')}</span> : null}
           </div>
           {view.findTime.open ? (
-            <div className={styles.panel}>
-              <FindTimePanel
-                directory={props.people}
-                selected={view.findTime.people}
-                duration={view.findTime.duration}
-                relax={view.findTime.relax}
-                suggestions={model.suggestions}
-                picked={view.findTime.picked}
-                onPeople={(ids) => dispatch({ type: 'findTime', value: { people: ids, picked: null } })}
-                onDuration={(minutes) => dispatch({ type: 'findTime', value: { duration: minutes, picked: null } })}
-                onRelax={(relax) => dispatch({ type: 'findTime', value: { relax, picked: null } })}
-                onPick={gotoPicked}
-                onCreate={createFromSuggestion}
-                onClose={() => dispatch({ type: 'findTime', value: { open: false, picked: null } })}
-              />
-            </div>
+            <FindTimePanel
+              directory={props.people}
+              selected={view.findTime.people}
+              duration={view.findTime.duration}
+              relax={view.findTime.relax}
+              suggestions={model.suggestions}
+              picked={view.findTime.picked}
+              onPeople={(ids) => dispatch({ type: 'findTime', value: { people: ids, picked: null } })}
+              onDuration={(minutes) => dispatch({ type: 'findTime', value: { duration: minutes, picked: null } })}
+              onRelax={(relax) => dispatch({ type: 'findTime', value: { relax, picked: null } })}
+              onPick={gotoPicked}
+              onCreate={createFromSuggestion}
+              onClose={() => dispatch({ type: 'findTime', value: { open: false, picked: null } })}
+            />
           ) : null}
         </div>
         {phone ? (
-          <Box sx={{ position: 'fixed', right: 16, bottom: 20, zIndex: 1100 }}>
-            <Button variant="fab" icon={PlusIcon} aria-label={t('cal.create')} onClick={openCreate} style={{ minWidth: 56, width: 56, height: 56, padding: 0 }} />
-          </Box>
+          <div className="fixed right-4 bottom-5 z-1100">
+            <Button variant="fab" icon={PlusIcon} aria-label={t('cal.create')} onClick={openCreate} className="size-14 rounded-lg p-0" />
+          </div>
         ) : null}
-        </Box>
         <PageDialogs
           view={view}
           dispatch={dispatch}
@@ -247,11 +242,10 @@ export function CalendarPage(props: CalendarPageProps) {
           editing={editing}
           popover={popover}
         />
-        <Box className={styles.visuallyHidden} role="status" aria-live="polite">
+        <div className="sr-only" role="status" aria-live="polite">
           {view.announcement}
-        </Box>
+        </div>
       </div>
     </CalendarEnvContext.Provider>
   )
 }
-

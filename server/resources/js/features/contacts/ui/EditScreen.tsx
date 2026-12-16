@@ -1,36 +1,22 @@
-import { Suspense, use, useReducer, useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { useReducer, useState } from 'react'
 import type { ContactView } from '@/types/api'
-import { Button, IconButton } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
-import { Skeleton } from '@/ui/Skeleton'
+import { Button } from '@/ui/Button'
 import { contactsApi } from '../data/contactsApi'
-import { loadView } from '../data/viewCache'
 import { changedKeys, cleanFields, fieldsOfView, hasChanges, isBlank, patchOf } from '../model/draft'
 import { editorReducer, initialEditor } from '../model/editorState'
+import { listView } from '../model/route'
 import { useContactActions } from '../state/actions'
-import { useContacts, useSessionState } from '../state/context'
+import { useContacts } from '../state/context'
 import { EditForm } from './EditForm'
-import { CircleAlertIcon, XIcon } from 'lucide-react'
+import { Missing } from './Missing'
+import { ScreenHeader } from './ScreenHeader'
 
-type Props = { book: string; uid: string | null }
+type Props = { book: string; contact: ContactView | null }
 
-export function EditScreen({ book, uid }: Props) {
-  const [frozen] = useState(useSessionState().revision)
-  if (uid === null) return <Editor key="new" book={book} view={null} />
-  return (
-    <Suspense fallback={<Box sx={{ maxWidth: 720, mx: 'auto', p: 3 }}><Skeleton height={320} radius={16} /></Box>}>
-      <Loaded book={book} uid={uid} revision={frozen} />
-    </Suspense>
-  )
-}
-
-function Loaded({ book, uid, revision }: { book: string; uid: string; revision: number }) {
-  const view = use(loadView(book, uid, revision))
-  const { t, go } = useContacts()
-  if (!view) return <EmptyState icon={CircleAlertIcon} title={t('con.notFound')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
-  return <Editor key={view.uid} book={book} view={view} />
+export function EditScreen({ book, contact }: Props) {
+  const { view } = useContacts()
+  if (view.kind === 'edit' && !contact) return <Missing />
+  return <Editor key={contact?.etag ?? 'new'} book={book} view={contact} />
 }
 
 function Editor({ book, view }: { book: string; view: ContactView | null }) {
@@ -39,7 +25,7 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
   const [state, dispatch] = useReducer(editorReducer, view, (initial) => initialEditor(initial))
   const [saving, setSaving] = useState(false)
   const dirty = view ? hasChanges(state.base, state.fields, state.photo) : !isBlank(state.fields) || state.photo !== undefined
-  const close = () => (view ? go({ kind: 'detail', book, uid: view.uid }) : go({ kind: 'list', label: null, book: null }))
+  const close = (replace = false) => go(view ? { kind: 'detail', book, uid: view.uid } : listView(), replace)
 
   const save = async () => {
     if (saving || !dirty) return
@@ -56,15 +42,15 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
         dispatch({ type: 'conflict', etag: fresh.etag, changed: changedKeys(state.base, fieldsOfView(fresh)) })
         return
       }
-      if (result) go({ kind: 'detail', book, uid: view.uid }, true)
+      if (result) close(true)
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Box
-      component="form"
+    <form
+      className="flex min-h-full flex-col"
       onSubmit={(event) => {
         event.preventDefault()
         void save()
@@ -75,23 +61,27 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
           void save()
         }
       }}
-      sx={{ maxWidth: 760, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 8 }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.default' }}>
-        <IconButton icon={XIcon} label={t('con.cancel')} onClick={close} />
-        <Typography component="h1" variant="h4" sx={{ flex: 1 }}>{view ? t('con.editTitle') : t('con.newTitle')}</Typography>
-        <Button variant="filled" type="submit" disabled={!dirty || saving}>{state.conflict ? t('con.save.anyway') : t('con.save')}</Button>
-      </Box>
+      <ScreenHeader
+        title={view ? t('con.editTitle') : t('con.newTitle')}
+        back={() => close()}
+        actions={
+          <>
+            <Button variant="outlined" onClick={() => close()}>{t('con.cancel')}</Button>
+            <Button variant="filled" type="submit" disabled={!dirty || saving}>{state.conflict ? t('con.save.anyway') : t('con.save')}</Button>
+          </>
+        }
+      />
       {state.conflict ? (
-        <Box role="alert" sx={{ mb: 2, p: 2, borderRadius: 2, bgcolor: 'errorContainer.main', color: 'errorContainer.contrastText' }}>
-          <Typography sx={{ fontWeight: 500, fontSize: 14 }}>{t('con.conflict.title')}</Typography>
-          <Typography sx={{ fontSize: 14 }}>{t('con.conflict.body')}</Typography>
-          <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>
-            <Button variant="text" onClick={() => go({ kind: 'detail', book, uid: view?.uid ?? '' }, true)}>{t('con.conflict.discard')}</Button>
-          </Box>
-        </Box>
+        <div role="alert" className="mx-6 mt-4 flex max-w-180 flex-col gap-1 rounded-md border border-destructive p-3 text-sm">
+          <p className="font-medium">{t('con.conflict.title')}</p>
+          <p className="text-muted-foreground">{t('con.conflict.body')}</p>
+          <div>
+            <Button variant="outlined" compact onClick={() => close(true)}>{t('con.conflict.discard')}</Button>
+          </div>
+        </div>
       ) : null}
       <EditForm state={state} dispatch={dispatch} view={view} />
-    </Box>
+    </form>
   )
 }

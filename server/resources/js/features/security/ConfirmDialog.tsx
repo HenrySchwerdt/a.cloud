@@ -1,14 +1,13 @@
 import { useReducer } from 'react'
-import Box from '@mui/material/Box'
-import { ChoiceGroup } from '@/ui/kit'
-import Typography from '@mui/material/Typography'
 import { HttpFailure } from '@/http/client'
 import { identityApi } from '@/http/identity'
 import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
+import { Segmented } from '@/ui/Segmented'
 import { getPasskey } from '@/ui/hooks/passkey'
 import { cancelConfirmation, finishConfirmation } from '@/http/confirmation'
 
@@ -22,17 +21,16 @@ export default function ConfirmBody() {
   const [state, patch] = useReducer(merge, initial)
   const { method, secret, error, busy } = state
   const fail = (cause: unknown) => patch({ busy: false, error: cause instanceof HttpFailure ? failureText(t, cause) : t('confirm.failed') })
-  const done = () => finishConfirmation()
   const submit = () => {
     patch({ busy: true, error: null })
-    identityApi.confirm({ currentPassword: method === 'password' ? secret : null, code: method === 'code' ? secret : null }).then(done, fail)
+    identityApi.confirm({ currentPassword: method === 'password' ? secret : null, code: method === 'code' ? secret : null }).then(() => finishConfirmation(), fail)
   }
   const withPasskey = async () => {
     patch({ busy: true, error: null })
     try {
       const credential = await getPasskey(await identityApi.confirmPasskeyOptions())
       await identityApi.confirmPasskey(credential)
-      done()
+      finishConfirmation()
     } catch (cause) {
       fail(cause)
     }
@@ -42,6 +40,7 @@ export default function ConfirmBody() {
       open
       onOpenChange={(open) => (open ? undefined : cancelConfirmation())}
       title={t('confirm.title')}
+      description={t('confirm.dialog.lead')}
       width={460}
       actions={
         <>
@@ -52,33 +51,40 @@ export default function ConfirmBody() {
         </>
       }
     >
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-        {t('confirm.dialog.lead')}
-      </Typography>
-      <ChoiceGroup label={t('challenge.methods')} value={method}
-        onChange={(next) => { if (next === 'password' || next === 'code' || next === 'passkey') patch({ method: next, secret: '', error: null }) }}
-        options={[{ id: 'password', label: t('auth.password') }, { id: 'code', label: t('challenge.method.code') }, { id: 'passkey', label: t('challenge.method.passkey') }]} />
-      <Box component="form" onSubmit={(event) => { event.preventDefault(); if (method !== 'passkey' && secret.trim() !== '') submit() }}>
-        {method === 'passkey' ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('challenge.subtitle.passkey')}
-          </Typography>
-        ) : (
-          <TextField
-            label={method === 'password' ? t('account.security.current') : t('confirm.code')}
-            type={method === 'password' ? 'password' : 'text'}
-            value={secret}
-            onChange={(event) => patch({ secret: event.target.value })}
-            autoComplete={method === 'password' ? 'current-password' : 'one-time-code'}
-            autoFocus
-          />
-        )}
-        {error ? (
-          <Typography variant="body2" color="error" role="alert" sx={{ mt: 1.5 }}>
-            {error}
-          </Typography>
-        ) : null}
-      </Box>
+      <div className="grid gap-3">
+        <Segmented<Method>
+          block
+          label={t('challenge.methods')}
+          value={method}
+          onChange={(next) => patch({ method: next, secret: '', error: null })}
+          options={[
+            { id: 'password', label: t('auth.password') },
+            { id: 'code', label: t('challenge.method.code') },
+            { id: 'passkey', label: t('challenge.method.passkey') },
+          ]}
+        />
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (method !== 'passkey' && secret.trim() !== '') submit()
+          }}
+        >
+          {method === 'passkey' ? (
+            <p className="text-sm text-muted-foreground">{t('challenge.subtitle.passkey')}</p>
+          ) : (
+            <TextField
+              label={method === 'password' ? t('account.security.current') : t('confirm.code')}
+              type={method === 'password' ? 'password' : 'text'}
+              value={secret}
+              onChange={(event) => patch({ secret: event.target.value })}
+              autoComplete={method === 'password' ? 'current-password' : 'one-time-code'}
+              autoFocus
+            />
+          )}
+          {error ? <Callout tone="warning">{error}</Callout> : null}
+        </form>
+      </div>
     </Dialog>
   )
 }

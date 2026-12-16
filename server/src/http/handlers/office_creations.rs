@@ -20,8 +20,8 @@ pub enum Kind {
 #[validate(authenticated)]
 #[serde(rename_all = "camelCase")]
 pub struct NewOffice {
-    #[validate(required.message("required"), min_value(1).message("min_value::min"))]
-    parent_id: i64,
+    #[validate(min_value(1).message("min_value::min"))]
+    parent_id: Option<i64>,
     kind: Kind,
     #[validate(max_length(255).message("max_length::max"))]
     name: Option<String>,
@@ -50,7 +50,11 @@ pub async fn store(
         requested.as_deref().unwrap_or_else(|| default_name(kind)),
         kind,
     );
-    let entry = create_file(&cloud, account.user.id, input.parent_id, &name, bytes).await?;
+    let parent_id = match input.parent_id {
+        Some(id) => id,
+        None => cloud.files.root(account.user.id).await?.node.id,
+    };
+    let entry = create_file(&cloud, account.user.id, parent_id, &name, bytes).await?;
 
     Ok(Redirect::to(format!("/office/{}", entry.node.id)))
 }

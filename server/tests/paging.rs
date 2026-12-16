@@ -48,18 +48,11 @@ async fn a_folder_page_carries_totals_and_a_cursor_for_the_rest(app: Application
     assert_eq!(page["entries"].as_array().expect("entries").len(), 5);
     let cursor = page["next"].as_str().expect("a cursor").to_owned();
 
-    let second = app
-        .get(format!(
-            "/files/folders/{folder}/entries?limit=20&after={cursor}"
-        ))
+    app.get(format!("/files/folders/{folder}?limit=20&after={cursor}"))
         .acting_as(&alice)
-        .header("accept", "application/json")
-        .await;
-    second.assert_ok();
-    let rest = second.json();
-    assert_eq!(rest["entries"].as_array().expect("entries").len(), 7);
-    assert_eq!(rest["entries"][0]["name"], "file-05.txt");
-    assert!(rest["next"].is_null());
+        .await
+        .assert_inertia()
+        .equals("entries.data.0.name", "file-05.txt");
 }
 
 #[laravel::test(app = support::app)]
@@ -73,8 +66,7 @@ async fn the_inertia_page_and_the_selection_follow_the_same_filters(app: Applica
     .acting_as(&alice)
     .await
     .assert_inertia()
-    .equals("view.total", 6)
-    .equals("view.entries.0.name", "file-00.txt");
+    .equals("entries.data.0.name", "file-00.txt");
     let selected = app
         .post(format!("/files/select?folderId={folder}&kind=image"))
         .acting_as(&alice)

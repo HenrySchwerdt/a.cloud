@@ -32,7 +32,7 @@ export function LabelDialog({ open, title, fieldLabel, initial, confirm, taken, 
         <TextField label={fieldLabel ?? t('con.label.name')} value={typed ?? initial} autoFocus error={clash ? t('con.label.taken') : null} onChange={(event) => setTyped(event.target.value)} />
         <DialogActions>
           <Button variant="text" onClick={close}>{t('con.cancel')}</Button>
-          <Button variant="text" type="submit" disabled={!valid}>{confirm}</Button>
+          <Button variant="filled" type="submit" disabled={!valid}>{confirm}</Button>
         </DialogActions>
       </form>
     </Dialog>

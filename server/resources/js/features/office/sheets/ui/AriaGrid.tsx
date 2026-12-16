@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { columnLabel, rangeSize } from '../engine/addr'
 import { selectionLabel } from '../engine/navigation'
@@ -7,8 +6,6 @@ import { cellIn, valueIn } from '../engine/read'
 import type { SheetStore } from '../engine/SheetStore'
 import { showValue } from '../engine/values'
 import { useSheet } from './useSheet'
-
-const HIDDEN = { position: 'absolute', width: 1, height: 1, p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 } as const
 
 export function AriaGrid({ store }: { store: SheetStore }) {
   const t = useT()
@@ -25,13 +22,13 @@ export function AriaGrid({ store }: { store: SheetStore }) {
   const size = rangeSize(range)
   const many = size.rows * size.cols > 1
   return (
-    <Box role="grid" aria-label={t('office.sheet.grid')} aria-rowcount={data?.rowCount ?? 0} aria-colcount={data?.colCount ?? 0} sx={HIDDEN}>
-      <Box role="row" aria-rowindex={active.row + 1}>
-        <Box role="gridcell" aria-colindex={active.col + 1} aria-selected aria-label={`${columnLabel(active.col)}${active.row + 1}`}>
+    <div role="grid" aria-label={t('office.sheet.grid')} aria-rowcount={data?.rowCount ?? 0} aria-colcount={data?.colCount ?? 0} className="sr-only">
+      <div role="row" aria-rowindex={active.row + 1}>
+        <div role="gridcell" aria-colindex={active.col + 1} aria-selected aria-label={`${columnLabel(active.col)}${active.row + 1}`}>
           {text}
-        </Box>
-      </Box>
-      <Box role="status" aria-live="polite">{many ? selectionLabel(selection) : ''}</Box>
-    </Box>
+        </div>
+      </div>
+      <div role="status" aria-live="polite">{many ? selectionLabel(selection) : ''}</div>
+    </div>
   )
 }

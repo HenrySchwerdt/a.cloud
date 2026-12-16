@@ -26,6 +26,18 @@ layout_shift = 0.02
 scroll_frames_per_second = 60
 list_entries_without_jank = 10000
 
+[search]
+instant_titles_p95_ms = 40
+words_p95_ms = 100
+hybrid_p95_ms = 200
+query_embedding_p95_ms = 15
+vector_recall_at_10_min = 0.9
+text_searchable_after_write_p95_seconds = 5
+vector_searchable_after_write_p95_seconds = 300
+revoked_access_hidden_after_ms = 0
+permission_leaks = 0
+chunks_in_benchmark = 1000000
+
 [correctness]
 real_desktop_client_scenarios_passed_percent = 100
 lost_or_corrupted_files = 0

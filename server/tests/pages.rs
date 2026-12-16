@@ -24,7 +24,8 @@ async fn members_see_their_folder_with_shared_props(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("files/Folder")
-        .has("view.folder")
+        .has("folder")
+        .has("entries.data")
         .equals("me.username", "alice")
         .has("product");
 }

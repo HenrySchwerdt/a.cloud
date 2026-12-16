@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Pressable } from '@/ui/kit'
+import { RowButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useInitialScroll } from '@/ui/hooks/useInitialScroll'
 import { useEnv } from '../state/env'
@@ -13,9 +14,7 @@ import { AllDayRow } from './AllDayRow'
 import { DayColumns, type Lane } from './DayColumns'
 import { AllDayGhosts, TimedGhosts } from './DragLayer'
 import { useGridInteraction } from './gridInteraction'
-import { clamp, MINUTES_PER_DAY } from './geometry'
-import type { CssVars } from './css-vars'
-import styles from './timegrid.module.css'
+import { clamp, GUTTER_COLUMNS, MINUTES_PER_DAY } from './geometry'
 
 export type TimeGridProps = {
   days: readonly number[]
@@ -94,14 +93,13 @@ export function TimeGrid(props: TimeGridProps) {
   const todayIndex = days.indexOf(todayDay)
   const nowMinute = (zoneTable(zone).instantToLocal(env.now) - todayDay * MS_DAY) / 60_000
   const firstDay = days[0] ?? 0
-  const rootStyle: CssVars = { '--hh': `${hourHeight}px`, '--n': days.length }
+  const columns = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const secondBase = zoneTable(zone).localToInstant(firstDay * MS_DAY)
 
   return (
     <div
       ref={rootRef}
-      className={styles.root}
-      style={rootStyle}
+      className="relative flex h-full min-h-0 flex-col bg-background outline-none select-none touch-pan-y"
       role="grid"
       aria-label={t('cal.grid', { range: fmt.rangeTitle(firstDay, days[days.length - 1] ?? firstDay) })}
       aria-colcount={days.length}
@@ -113,20 +111,24 @@ export function TimeGrid(props: TimeGridProps) {
         if (occurrence) props.onEventKey(occurrence, event)
       }}
     >
-      <div ref={scrollRef} className={styles.scroller}>
-        <div ref={headRef} className={styles.sticky} role="rowgroup">
-          <div className={styles.headRow} role="row">
-            <div className={styles.weekLabel}>{props.showWeek ? t('cal.week', { n: isoWeekNumber(firstDay) }) : null}</div>
-            <div className={styles.dayHeads} style={rootStyle}>
+      <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 overflow-x-hidden overflow-y-scroll overscroll-contain">
+        <div ref={headRef} className="sticky top-0 z-6 bg-background" role="rowgroup">
+          <div className="grid border-b border-border" style={GUTTER_COLUMNS} role="row">
+            <div className="flex items-end justify-center pb-2 text-xs text-subtle">{props.showWeek ? t('cal.week', { n: isoWeekNumber(firstDay) }) : null}</div>
+            <div className="grid" style={columns}>
               {days.map((day) => {
                 const shape = dayShape(zone, day)
                 return (
-                  <div key={day} role="columnheader" aria-label={fmt.dayLong(day)} className={`${styles.dayHead} ${day === todayDay ? styles.today : ''}`}>
-                    <span className={styles.dayName}>{fmt.weekdayShort(day)}</span>
-                    <Pressable className={styles.dayNumber} sx={{ borderRadius: '50%' }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
+                  <div key={day} role="columnheader" aria-label={fmt.dayLong(day)} className="flex min-w-0 flex-col items-center gap-0.5 py-1.5">
+                    <span className={cn('text-xs font-medium tracking-wide text-subtle uppercase', day === todayDay && 'text-primary')}>{fmt.weekdayShort(day)}</span>
+                    <RowButton
+                      className={cn('size-8 min-h-0 w-8 justify-center rounded-md p-0 text-md', day === todayDay && 'bg-primary font-medium text-primary-foreground hover:bg-primary')}
+                      onClick={() => props.onGotoDay(day)}
+                      aria-label={fmt.dayLong(day)}
+                    >
                       {fmt.dayNumber(day)}
-                    </Pressable>
-                    {shape.lengthMinutes !== 1440 ? <span className={styles.dstChip}>{shape.lengthMinutes < 1440 ? t('cal.dstShort') : t('cal.dstLong')}</span> : null}
+                    </RowButton>
+                    {shape.lengthMinutes !== 1440 ? <span className="rounded-sm bg-muted px-1.5 text-xs text-muted-foreground">{shape.lengthMinutes < 1440 ? t('cal.dstShort') : t('cal.dstLong')}</span> : null}
                   </div>
                 )
               })}
@@ -156,22 +158,25 @@ export function TimeGrid(props: TimeGridProps) {
             }
           />
         </div>
-        <div className={styles.body} role="row" style={{ height: 24 * hourHeight }}>
-          <div className={styles.gutter} aria-hidden="true">
+        <div className="relative grid" role="row" style={{ ...GUTTER_COLUMNS, height: 24 * hourHeight }}>
+          <div className="relative" aria-hidden="true">
             {Array.from({ length: 23 }, (_, index) => index + 1).map((hour) => (
-              <span key={hour} className={styles.hourLabel} style={{ top: hour * hourHeight }}>
+              <span key={hour} className="absolute right-2 -translate-y-1/2 text-xs whitespace-nowrap text-subtle tabular-nums" style={{ top: hour * hourHeight }}>
                 {fmt.hourLabel(hour)}
               </span>
             ))}
             {props.secondZone
               ? Array.from({ length: 23 }, (_, index) => index + 1).map((hour) => (
-                  <span key={hour} className={styles.secondLabel} style={{ top: hour * hourHeight }}>
+                  <span key={hour} className="absolute left-1 -translate-y-1/2 text-xs whitespace-nowrap text-subtle tabular-nums" style={{ top: hour * hourHeight }}>
                     {fmt.hourLabelIn(secondBase + hour * MS_HOUR, props.secondZone ?? zone)}
                   </span>
                 ))
               : null}
           </div>
-          <div ref={daysRef} className={styles.days}>
+          <div ref={daysRef} className="relative">
+            {Array.from({ length: 23 }, (_, index) => index + 1).map((hour) => (
+              <div key={hour} className="pointer-events-none absolute inset-x-0 border-t border-border" style={{ top: hour * hourHeight }} />
+            ))}
             <DayColumns
               days={days}
               layouts={layouts}
@@ -191,8 +196,8 @@ export function TimeGrid(props: TimeGridProps) {
             />
             {todayIndex >= 0 ? (
               <div
-                className={styles.now}
-                style={{ top: (nowMinute / 60) * hourHeight, left: `${(todayIndex / days.length) * 100}%`, width: `${100 / days.length}%`, right: 'auto' }}
+                className="pointer-events-none absolute z-4 h-0 border-t-2 border-destructive before:absolute before:-top-1.5 before:-left-1.5 before:size-2.5 before:rounded-full before:bg-destructive"
+                style={{ top: (nowMinute / 60) * hourHeight, left: `${(todayIndex / days.length) * 100}%`, width: `${100 / days.length}%` }}
                 aria-hidden="true"
               />
             ) : null}

@@ -1,7 +1,7 @@
-import Alert from '@mui/material/Alert'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
+import { SIGNAL_TEXT } from '@/ui/theme/signal'
 import type { AdminNote } from './types'
 import { TriangleAlertIcon } from 'lucide-react'
 
@@ -25,8 +25,12 @@ export function AdminNotes({ notes }: { notes: AdminNote[] }) {
     return line ? [line] : []
   })
   return (
-    <Alert severity="warning" icon={<Icon icon={TriangleAlertIcon} size={20} />} action={<Button variant="neutral" compact href="/admin">{t('home.admin.open')}</Button>} sx={{ mb: 3 }}>
-      {text.join(' · ')}
-    </Alert>
+    <div role="status" className="mb-6 flex min-h-row items-center gap-3 rounded-md border border-border px-3 py-1 text-sm">
+      <Icon icon={TriangleAlertIcon} size={16} className={SIGNAL_TEXT.amber} />
+      <p className="min-w-0 flex-1">{text.join(' · ')}</p>
+      <Button variant="neutral" compact href="/admin">
+        {t('home.admin.open')}
+      </Button>
+    </div>
   )
 }

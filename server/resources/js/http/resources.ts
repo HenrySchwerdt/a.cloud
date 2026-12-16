@@ -1,6 +1,6 @@
 import type { DeletionPlanView, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView } from '@/types/api'
 import { httpApi } from './client'
-import { ResourceCache } from './resource'
+import { ResourceCache, useResource } from './resource'
 
 export const entryCache = new ResourceCache<FileEntry>()
 export const versionsCache = new ResourceCache<FileVersion[]>()
@@ -17,4 +17,8 @@ export const loaders = {
   suggest: (q: string) => () => httpApi.suggest(q),
   deletion: (id: number) => () => httpApi.deletionPlan(id),
   targets: (q: string) => () => httpApi.shareTargets(q),
+}
+
+export function useTargetPeople(query: string): ShareTargets['people'] {
+  return useResource(targetsCache, query, loaders.targets(query)).people
 }

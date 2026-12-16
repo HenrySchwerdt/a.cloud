@@ -52,6 +52,14 @@ pub struct Totals {
     pub users: i64,
     pub files: i64,
     pub stored_bytes: i64,
+    pub admins: i64,
+    pub groups: i64,
+    pub team_folders: i64,
+    pub sessions: i64,
+    pub mail_domains: i64,
+    pub providers: i64,
+    pub events_today: i64,
+    pub failures_today: i64,
 }
 
 #[derive(Clone, sqlx::FromRow)]
@@ -191,8 +199,17 @@ impl Users {
         Ok(sqlx::query_as(
             "SELECT (SELECT count(*) FROM users WHERE NOT is_team AND deleted_at IS NULL) AS users,
                     (SELECT count(*) FROM nodes WHERE NOT is_dir AND trashed_at IS NULL) AS files,
-                    (SELECT coalesce(sum(size), 0)::bigint FROM nodes WHERE NOT is_dir) AS stored_bytes",
+                    (SELECT coalesce(sum(size), 0)::bigint FROM nodes WHERE NOT is_dir) AS stored_bytes,
+                    (SELECT count(*) FROM users WHERE is_admin AND NOT is_team AND deleted_at IS NULL) AS admins,
+                    (SELECT count(*) FROM groups) AS groups,
+                    (SELECT count(*) FROM users WHERE is_team AND deleted_at IS NULL) AS team_folders,
+                    (SELECT count(*) FROM login_sessions) AS sessions,
+                    (SELECT count(*) FROM mail_domains) AS mail_domains,
+                    (SELECT count(*) FROM oidc_providers) AS providers,
+                    (SELECT count(*) FROM audit_events WHERE at >= $1) AS events_today,
+                    (SELECT count(*) FROM audit_events WHERE at >= $1 AND outcome = 'fail') AS failures_today",
         )
+        .bind(unix_now() - 86_400)
         .fetch_one(&self.db)
         .await?)
     }

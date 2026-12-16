@@ -1,11 +1,8 @@
-import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { Link, router } from '@inertiajs/react'
 import type { RoomView } from '@/types/api'
 import { useFormat } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
-import { Pressable } from '@/ui/kit'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { notify } from '@/ui/hooks/snackbar'
 import { useMeetT } from './messages'
@@ -18,31 +15,27 @@ export function RoomList({ rooms }: { rooms: RoomView[] }) {
     if (await copyLink(room.link)) notify(t('meet.linkCopied'))
   }
   return (
-    <Box component="section" aria-label={t('meet.recent')}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-        {t('meet.recent')}
-      </Typography>
+    <section aria-label={t('meet.recent')}>
+      <h2 className="mb-2 text-base font-semibold">{t('meet.recent')}</h2>
       {rooms.length === 0 ? (
-        <Typography color="text.secondary">{t('meet.recentEmpty')}</Typography>
+        <p className="text-sm text-muted-foreground">{t('meet.recentEmpty')}</p>
       ) : (
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        <ul className="divide-y divide-border border-y border-border">
           {rooms.map((room) => (
-            <Box component="li" key={room.code} sx={{ display: 'flex', alignItems: 'center', gap: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Pressable href={room.link} sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 2, py: 1.5, px: 1, borderRadius: 2 }}>
-                <Icon icon={VideoIcon} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap>{room.title || t('meet.untitled')}</Typography>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    {room.code} · {t('meet.created', { when: format.dateTime(room.createdAt) })}
-                  </Typography>
-                </Box>
-              </Pressable>
-              <IconButton icon={CopyIcon} label={t('meet.copyLink')} onClick={() => void copy(room)} />
-              <IconButton icon={ExternalLinkIcon} label={t('meet.open')} onClick={() => router.visit(room.link)} />
-            </Box>
+            <li key={room.code} className="flex items-center gap-1">
+              <Link href={room.link} className="flex h-row min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+                <Icon icon={VideoIcon} size={16} className="text-muted-foreground" />
+                <span className="truncate text-sm">{room.title || t('meet.untitled')}</span>
+                <span className="ml-auto truncate text-xs text-muted-foreground">
+                  {room.code} · {t('meet.created', { when: format.dateTime(room.createdAt) })}
+                </span>
+              </Link>
+              <IconButton small icon={CopyIcon} label={t('meet.copyLink')} onClick={() => void copy(room)} />
+              <IconButton small icon={ExternalLinkIcon} label={t('meet.open')} onClick={() => router.visit(room.link)} />
+            </li>
           ))}
-        </Box>
+        </ul>
       )}
-    </Box>
+    </section>
   )
 }

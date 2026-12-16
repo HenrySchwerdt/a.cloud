@@ -1,75 +1,55 @@
-import { Suspense, startTransition, useState } from 'react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import { ListAction } from '@/ui/kit'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
-import type { FileEntry } from '@/types/api'
+import { useState } from 'react'
+import { ArrowLeftIcon } from 'lucide-react'
+import type { FileEntry, FolderView } from '@/types/api'
+import { httpApi } from '@/http/client'
 import { useT } from '@/i18n'
-import { Button } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import { IconButton } from '@/ui/Button'
-import { Skeleton } from '@/ui/Skeleton'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { useResource } from '@/http/resource'
-import { childrenCache, loaders } from '@/http/resources'
+import { Placeholder } from '@/ui/Placeholder'
+import { RowButton } from '@/ui/kit'
+import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { TransferMode } from './dialogState'
 import { copyEntries, moveEntries } from './fileVisits'
-import { ArrowLeftIcon } from 'lucide-react'
 
 type Props = { entries: readonly FileEntry[]; mode: TransferMode; startId: number; onClose: () => void }
 
 type BrowserProps = {
-  folderId: number
+  view: FolderView
   moving: ReadonlySet<number>
   disableAt: number | null
   onOpen: (id: number) => void
   onChoose: (target: { id: number; name: string }) => void
 }
 
-function Browser({ folderId, moving, disableAt, onOpen, onChoose }: BrowserProps) {
+function Browser({ view, moving, disableAt, onOpen, onChoose }: BrowserProps) {
   const t = useT()
-  const view = useResource(childrenCache, String(folderId), loaders.children(folderId))
   const parent = view.crumbs[view.crumbs.length - 2]
   const folders = view.entries.filter((entry) => entry.isDir)
   const blocked = view.crumbs.some((crumb) => moving.has(crumb.id))
+  const name = view.crumbs.length === 1 ? t('nav.myFiles') : view.folder.name
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+      <div className="mb-2 flex items-center gap-2">
         {parent ? <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
-        <Typography variant="subtitle1">{view.crumbs.length === 1 ? t('nav.myFiles') : view.folder.name}</Typography>
-      </Box>
-      <List className="scroll-thin" disablePadding sx={{ height: 240, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-        {folders.map((folder) => {
-          const disabled = moving.has(folder.id)
-          return (
-            <ListItem key={folder.id} disablePadding>
-              <ListAction disabled={disabled} onClick={() => onOpen(folder.id)} variant="compact">
-                <ListItemIcon>
-                  <FileTypeIcon mime={folder.mime} name={folder.name} isDir />
-                </ListItemIcon>
-                <ListItemText primary={folder.name} />
-              </ListAction>
-            </ListItem>
-          )
-        })}
-        {folders.length === 0 ? (
-          <Typography color="text.secondary" sx={{ p: 2 }}>
-            {t('files.transfer.noFolders')}
-          </Typography>
-        ) : null}
-      </List>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-        <Button
-          variant="filled"
-          disabled={blocked || view.folder.id === disableAt}
-          onClick={() => onChoose({ id: view.folder.id, name: view.crumbs.length === 1 ? t('nav.myFiles') : view.folder.name })}
-        >
+        <h3 className="text-base font-semibold">{name}</h3>
+      </div>
+      <ul className="scroll-thin h-60 overflow-y-auto rounded-md border border-border">
+        {folders.map((folder) => (
+          <li key={folder.id}>
+            <RowButton className="h-9 px-3 disabled:opacity-50" disabled={moving.has(folder.id)} onClick={() => onOpen(folder.id)}>
+              <FileTypeIcon mime={folder.mime} name={folder.name} isDir size={20} />
+              <span className="truncate">{folder.name}</span>
+            </RowButton>
+          </li>
+        ))}
+        {folders.length === 0 ? <li className="p-4 text-sm text-muted-foreground">{t('files.transfer.noFolders')}</li> : null}
+      </ul>
+      <div className="mt-4 flex justify-end">
+        <Button variant="filled" disabled={blocked || view.folder.id === disableAt} onClick={() => onChoose({ id: view.folder.id, name })}>
           {t('files.transfer.here')}
         </Button>
-      </Box>
+      </div>
     </>
   )
 }
@@ -78,6 +58,8 @@ export function TransferDialog({ entries, mode, startId, onClose }: Props) {
   const t = useT()
   const [browsing, setBrowsing] = useState<number | null>(null)
   const folderId = browsing ?? startId
+  const view = useAsyncResult<FolderView | null>(String(folderId), (id) => httpApi.children(Number(id)), null, 0)
+  const ready = view !== null && view.folder.id === folderId ? view : null
   const moving = new Set(entries.map((entry) => entry.id))
   const choose = (target: { id: number; name: string }) => {
     if (mode === 'move') moveEntries(entries, startId, target.id, target.name)
@@ -92,15 +74,7 @@ export function TransferDialog({ entries, mode, startId, onClose }: Props) {
       width={480}
       actions={<Button onClick={onClose}>{t('common.cancel')}</Button>}
     >
-      <Suspense fallback={<Skeleton height={220} />}>
-        <Browser
-          folderId={folderId}
-          moving={moving}
-          disableAt={mode === 'move' ? startId : null}
-          onOpen={(id) => startTransition(() => setBrowsing(id))}
-          onChoose={choose}
-        />
-      </Suspense>
+      {ready ? <Browser view={ready} moving={moving} disableAt={mode === 'move' ? startId : null} onOpen={setBrowsing} onChoose={choose} /> : <Placeholder className="h-56" />}
     </Dialog>
   )
 }

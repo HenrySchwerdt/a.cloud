@@ -1,11 +1,11 @@
 import { memo, type ReactNode } from 'react'
-import { Pressable } from '@/ui/kit'
+import { RowButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { useEnv } from '../state/env'
 import type { BarSegment } from '../layout/bars'
-import { swatchFor } from '../ui/palette'
-import type { CssVars } from './css-vars'
-import { visualClasses } from './EventBlock'
-import blocks from './blocks.module.css'
+import { DEFAULT_COLOR, signalFor } from '../ui/palette'
+import { GUTTER_COLUMNS } from './geometry'
+import { chipClass, SignalBar } from './chip'
 
 export const LANE_HEIGHT = 22
 const COLLAPSED_LANES = 3
@@ -29,53 +29,46 @@ export const AllDayRow = memo(function AllDayRow({ days, bars, colors, selectedI
   const limit = expanded ? laneCount : Math.min(laneCount, COLLAPSED_LANES)
   const rows = Math.max(1, limit + (laneCount > COLLAPSED_LANES ? 1 : 0))
   const first = days[0] ?? 0
-  const rowStyle: CssVars = { height: rows * LANE_HEIGHT + 8, '--n': days.length }
   const count = days.length
   const hidden = days.map((day) => bars.filter((bar) => bar.lane >= limit && bar.startDay <= day && bar.endDay > day).length)
   return (
-    <div className={blocks.alldayRow}>
-      <div className={blocks.alldayLabel} />
-      <div className={blocks.alldayCells} style={rowStyle} data-zone="allday" role="row">
+    <div className="grid border-t border-border" style={GUTTER_COLUMNS}>
+      <div className="flex items-start justify-end pt-1.5 pr-2 text-xs text-subtle" />
+      <div className="relative grid" style={{ height: rows * LANE_HEIGHT + 8, gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }} data-zone="allday" role="row">
         {days.map((day, index) => {
           const mine = bars.filter((bar) => bar.lane < limit && Math.max(bar.startDay, first) === day)
           return (
-            <div key={day} role="gridcell" aria-label={`${fmt.dayLong(day)}, ${t('cal.allDay')}`} className={blocks.alldayCell}>
+            <div key={day} role="gridcell" aria-label={`${fmt.dayLong(day)}, ${t('cal.allDay')}`} className="border-l border-border">
               {index === 0 ? ghost : null}
               {mine.map((bar) => {
                 const occurrence = bar.occurrence
-                const swatch = swatchFor(occurrence.color ?? colors.get(occurrence.calendarId) ?? '#039be5')
-                const style: CssVars = {
-                  top: 4 + bar.lane * LANE_HEIGHT,
-                  left: `calc(${((bar.startDay - first) / count) * 100}% + 2px)`,
-                  width: `calc(${((bar.endDay - bar.startDay) / count) * 100}% - 4px)`,
-                  '--ev-fill': swatch.fill,
-                  '--ev-text': swatch.text,
-                }
-                const className = [blocks.bar, visualClasses(occurrence), bar.continuesBefore ? blocks.barCutStart : '', bar.continuesAfter ? blocks.barCutEnd : '', selectedId === occurrence.id ? blocks.evSelected : ''].join(' ')
+                const signal = signalFor(occurrence.color ?? colors.get(occurrence.calendarId) ?? DEFAULT_COLOR)
                 return (
                   <div
                     key={occurrence.id}
                     ref={(element) => register(occurrence.id, element)}
                     role="button"
                     tabIndex={tabbableId === occurrence.id ? 0 : -1}
-                    className={className}
-                    style={style}
+                    className={cn(chipClass(occurrence, selectedId === occurrence.id), 'h-5 truncate pr-1.5 pl-2.5 text-xs leading-5 font-medium whitespace-nowrap', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
+                    style={{ top: 4 + bar.lane * LANE_HEIGHT, left: `calc(${((bar.startDay - first) / count) * 100}% + 2px)`, width: `calc(${((bar.endDay - bar.startDay) / count) * 100}% - 4px)` }}
                     data-occ={occurrence.id}
                     aria-label={`${occurrence.title}, ${t('cal.allDay')}`}
                     title={occurrence.title}
                   >
+                    <SignalBar signal={signal} />
                     {occurrence.title || t('cal.noTitle')}
                   </div>
                 )
               })}
               {laneCount > COLLAPSED_LANES && ((hidden[index] ?? 0) > 0 || expanded) ? (
-                <Pressable
+                <RowButton
                   onClick={onToggle}
                   aria-expanded={expanded}
-                  sx={{ position: 'absolute', top: 4 + limit * LANE_HEIGHT, left: `calc(${(index / count) * 100}% + 4px)`, fontSize: 11, fontWeight: 500, color: 'text.secondary', borderRadius: 1, px: 0.5, zIndex: 1 }}
+                  className="absolute z-1 min-h-0 w-auto text-xs font-medium text-muted-foreground"
+                  style={{ top: 4 + limit * LANE_HEIGHT, left: `calc(${(index / count) * 100}% + 4px)` }}
                 >
                   {expanded ? '–' : moreLabel(hidden[index] ?? 0)}
-                </Pressable>
+                </RowButton>
               ) : null}
             </div>
           )

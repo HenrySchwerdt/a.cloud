@@ -4,6 +4,7 @@ use acloud_dav::ClientAddress;
 use acloud_office::{OfficeKind, OfficeModel, SpreadsheetPatch, apply_patch};
 use axum::Extension;
 use axum::body::Bytes;
+use axum::http::HeaderMap;
 use laravel::prelude::*;
 use serde::Deserialize;
 
@@ -30,9 +31,10 @@ pub async fn update(
     cloud: Inject<Cloud>,
     office: Inject<Office>,
     address: Option<Extension<ClientAddress>>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<SavedOffice>> {
-    let request: Patch = parse(&body)?;
+    let request: Patch = parse(&headers, &body)?;
     require_revision(&request.revision)?;
     let entry = cloud.files.find(account.user.id, id).await?;
     if shared::kind_of(&entry) != Some(OfficeKind::Spreadsheet) {

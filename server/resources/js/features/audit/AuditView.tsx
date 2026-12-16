@@ -1,25 +1,23 @@
 import { router, usePage } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Card from '@mui/material/Card'
-import { StatusChip } from '@/ui/kit'
-import Paper from '@mui/material/Paper'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
-import Typography from '@mui/material/Typography'
 import type { AuditEventView, AuditPage, AuditSettings } from '@/types/api'
 import { useFormat, useT, type Translator } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { EmptyNote } from '@/ui/EmptyNote'
 import { SelectField, TextField } from '@/ui/Fields'
-import { AdminPage } from '@/features/admin'
+import type { Signal } from '@/ui/theme/signal'
+import { Card } from '@/ui/Card'
+import { Page } from '@/ui/Page'
+import { ROW_CLASS } from '@/ui/Toolbar'
+import { useListKeys } from '@/ui/hooks/useListKeys'
+import { TableCard } from '@/ui/TableCard'
+import { StatusChip } from '@/ui/kit'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
 import { AUDIT_ACTIONS, PERIODS, isAuditAction } from './actions'
 import { SearchIcon } from 'lucide-react'
 
 type Props = { page: AuditPage; settings: AuditSettings }
 
+const OUTCOME_SIGNALS: Record<string, Signal> = { ok: 'green', failed: 'red', denied: 'amber' }
 const COLUMNS = ['audit.time', 'audit.event', 'audit.address', 'audit.result'] as const
 
 function actionText(t: Translator, action: string): string {
@@ -73,14 +71,13 @@ function filtersOf(url: string): { actor: string; action: string; q: string; per
 function Row({ entry }: { entry: AuditEventView }) {
   const t = useT()
   const format = useFormat()
-  const ok = entry.outcome === 'ok'
   return (
-    <TableRow hover>
-      <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{format.dateTime(entry.at)}</TableCell>
-      <TableCell>{sentenceOf(t, entry)}</TableCell>
-      <TableCell sx={{ color: 'text.secondary' }}>{entry.ip}</TableCell>
+    <TableRow data-row tabIndex={-1} className={ROW_CLASS}>
+      <TableCell className="text-muted-foreground">{format.dateTime(entry.at)}</TableCell>
+      <TableCell className="whitespace-normal">{sentenceOf(t, entry)}</TableCell>
+      <TableCell className="text-muted-foreground">{entry.ip}</TableCell>
       <TableCell>
-        <StatusChip label={outcomeText(t, entry.outcome)} tone={ok ? 'primary' : 'error'} />
+        <StatusChip label={outcomeText(t, entry.outcome)} signal={OUTCOME_SIGNALS[entry.outcome] ?? 'gray'} />
       </TableCell>
     </TableRow>
   )
@@ -89,6 +86,7 @@ function Row({ entry }: { entry: AuditEventView }) {
 export function AuditView({ page, settings }: Props) {
   const t = useT()
   const url = usePage().url
+  useListKeys('input[name=q]')
   const current = filtersOf(url)
   const last = page.events[page.events.length - 1]
   const query = (form: FormData, before?: number) => {
@@ -102,15 +100,15 @@ export function AuditView({ page, settings }: Props) {
     }
   }
   return (
-    <AdminPage title={t('audit.title')} lead={t('audit.lead')}>
-      <Box
+    <Page title={t('audit.title')} lead={t('audit.lead')}>
+      <form
         key={url}
-        component="form"
+        aria-label={t('audit.search')}
         onSubmit={(event) => {
           event.preventDefault()
           router.get('/admin/audit', query(new FormData(event.currentTarget)), { preserveState: true, replace: true })
         }}
-        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1.3fr 1fr 1.2fr auto' }, gap: 1.5, alignItems: 'start', mb: 3 }}
+        className="mb-4 grid items-end gap-2 md:grid-cols-5"
       >
         <TextField name="actor" label={t('audit.person')} defaultValue={current.actor} />
         <SelectField name="action" label={t('audit.action')} defaultValue={current.action}>
@@ -132,43 +130,35 @@ export function AuditView({ page, settings }: Props) {
         <Button type="submit" variant="filled" icon={SearchIcon}>
           {t('audit.search')}
         </Button>
-      </Box>
-      <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'divider' }}>
-        <TableContainer>
+      </form>
+      {page.events.length === 0 ? (
+        <EmptyNote title={t('audit.none')} />
+      ) : (
+        <TableCard>
           <Table aria-label={t('audit.title')}>
-            <TableHead>
+            <TableHeader>
               <TableRow>
                 {COLUMNS.map((key) => (
-                  <TableCell key={key} sx={{ fontWeight: 450, color: 'text.secondary', height: 44 }}>
-                    {t(key)}
-                  </TableCell>
+                  <TableHead key={key}>{t(key)}</TableHead>
                 ))}
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {page.events.map((entry) => (
                 <Row key={entry.id} entry={entry} />
               ))}
             </TableBody>
           </Table>
-        </TableContainer>
-        {page.events.length === 0 ? (
-          <Typography color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
-            {t('audit.none')}
-          </Typography>
-        ) : null}
-      </Paper>
+        </TableCard>
+      )}
       {page.hasMore && last ? (
-        <Box sx={{ mt: 2 }}>
+        <div className="mt-3">
           <Button variant="outlined" onClick={() => router.get('/admin/audit', { ...query(new FormData(), last.id), actor: current.actor, action: current.action, q: current.q }, { preserveState: true })}>
             {t('audit.older')}
           </Button>
-        </Box>
+        </div>
       ) : null}
-      <Card component="section" aria-label={t('audit.retentionTitle')} sx={{ mt: 4, p: 2.5, maxWidth: 520 }}>
-        <Typography variant="subtitle1" component="h2" sx={{ mb: 2 }}>
-          {t('audit.retentionTitle')}
-        </Typography>
+      <Card title={t('audit.retentionTitle')} description={t('audit.retentionBody')} className="mt-6 max-w-140">
         <TextField
           label={t('audit.retentionDays')}
           type="number"
@@ -176,6 +166,6 @@ export function AuditView({ page, settings }: Props) {
           onBlur={(event) => router.put('/admin/audit/settings', { retentionDays: Number(event.target.value) }, { preserveScroll: true })}
         />
       </Card>
-    </AdminPage>
+    </Page>
   )
 }

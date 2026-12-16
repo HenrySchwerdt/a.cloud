@@ -2,18 +2,19 @@ import init, { Model } from '@ironcalc/wasm'
 import wasmUrl from '@ironcalc/wasm/wasm_bg.wasm?url'
 import { later } from '@/ui/timers'
 import { Calc } from './engine'
+import { modelArguments } from './localisation'
 import type { FromWorker, ToWorker } from './protocol'
 
 const FULL_FLUSH_MS = 250
 let calc: Promise<Calc> | null = null
 const post = (message: FromWorker) => postMessage(message)
 
-async function boot(): Promise<Calc> {
+async function boot(locale: 'de' | 'en'): Promise<Calc> {
   await init({ module_or_path: wasmUrl })
-  return new Calc(new Model('Book', 'en', 'UTC', 'en'))
+  return new Calc(new Model(...modelArguments(locale)), locale)
 }
 
-const ready = () => (calc ??= boot())
+const ready = (locale: 'de' | 'en') => (calc ??= boot(locale))
 
 let cancelFull: (() => void) | null = null
 
@@ -27,7 +28,7 @@ function flushLater(engine: Calc) {
 }
 
 async function handle(message: ToWorker) {
-  const engine = await ready()
+  const engine = await ready(message.t === 'load' ? message.locale : 'en')
   if (message.t === 'load') {
     engine.begin()
     message.sheets.forEach((sheet, index) => {

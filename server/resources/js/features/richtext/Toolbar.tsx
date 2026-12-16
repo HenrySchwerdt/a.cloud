@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
 import { OfficeIcon, STYLE_CHOICES, insertTable, setStyle, toggle, toggleList, type DocsEngine } from '@/features/office'
 import { useT, type MessageKey } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
@@ -15,10 +14,10 @@ export function Toolbar({ engine, actions, onLink, compact }: Props) {
   const t = useT()
   const state = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
   const styleOptions = STYLE_CHOICES.filter((choice) => STYLE_IDS.includes(choice.style.id)).map((choice) => ({ value: choice.style.id, label: t(STYLE_LABEL[choice.style.id] ?? 'rt.style.Normal') }))
-  const insert: MenuEntry[] = SLASH_ITEMS.filter((item) => !item.id.startsWith('h')).map((item) => ({ id: item.id, label: t(item.label), icon: item.icon, description: t(item.hint), onSelect: () => item.run(engine, actions) }))
+  const insert: MenuEntry[] = SLASH_ITEMS.filter((item) => !item.id.startsWith('h') && (item.id !== 'attach' || actions.attach !== undefined)).map((item) => ({ id: item.id, label: t(item.label), icon: item.icon, description: t(item.hint), onSelect: () => item.run(engine, actions) }))
   const keep = (event: { preventDefault: () => void }) => event.preventDefault()
   return (
-    <Box role="toolbar" aria-label={t('rt.toolbar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexWrap: 'wrap' }}>
+    <div role="toolbar" aria-label={t('rt.toolbar')} className="flex flex-wrap items-center gap-0.5">
       <ToolbarButton icon={<OfficeIcon name="undo" />} label={t('rt.undo')} shortcut="Ctrl+Z" disabled={!state.canUndo} onMouseDown={keep} onClick={() => void engine.undo()} />
       <ToolbarButton icon={<OfficeIcon name="redo" />} label={t('rt.redo')} shortcut="Ctrl+Y" disabled={!state.canRedo} onMouseDown={keep} onClick={() => void engine.redo()} />
       <Select
@@ -40,6 +39,6 @@ export function Toolbar({ engine, actions, onLink, compact }: Props) {
       {compact ? null : <ToolbarButton icon={<OfficeIcon name="checklist" />} label={t('rt.slash.todo')} pressed={state.list === 'check'} onMouseDown={keep} onClick={() => void engine.exec(toggleList('check'))} />}
       {compact ? null : <ToolbarButton icon={<OfficeIcon name="table_chart" />} label={t('rt.slash.table')} onMouseDown={keep} onClick={() => void engine.exec(insertTable(3, 3, 460))} />}
       <Menu restoreFocus={false} trigger={<ToolbarButton icon={<OfficeIcon name="add" />} label={t('rt.insertMenu')} text={t('rt.insertMenu')} menu />} entries={insert} />
-    </Box>
+    </div>
   )
 }
