@@ -1,0 +1,63 @@
+# Cleanup round
+
+Goals set by the owner on 2026-12-16, measured against the baseline below:
+
+| Goal | Measure |
+| --- | --- |
+| 20 % less network traffic | bytes over the wire for a cold load of each app, a cached load, and a switch between apps |
+| 20 % less code | lines of Rust and TypeScript outside tests and generated files |
+| 20 % more performance | WebDAV throughput (`cargo xtask bench`), page response time, server memory |
+| A clean structure and architecture | `cargo xtask verify` enforces the layering; no duplicate component, module or API |
+
+## Baseline at 77888ab
+
+### Code
+
+Lines in `.rs`, `.ts` and `.tsx` files tracked by git, without generated files.
+
+| Area | Source | Tests |
+| --- | ---: | ---: |
+| crates/core | 33 615 | 19 386 |
+| crates/api | 4 741 | 62 |
+| crates/dav | 8 737 | 5 116 |
+| crates/render | 410 | 224 |
+| crates/office | 11 404 | 2 322 |
+| crates/mcp | 873 | 563 |
+| crates/mail | 8 416 | 5 209 |
+| crates/matrix | 5 740 | 1 998 |
+| server/src | 17 510 | 10 627 |
+| server/resources/js | 46 241 | 4 033 |
+| xtask | 7 431 | |
+| **Source total** | **145 118** | |
+
+Target: at most 116 100 lines of source.
+
+### Frontend bundle
+
+`server/public/build`: 121 JavaScript files, 3 799 KiB of JavaScript and 114 KiB of CSS before compression.
+The largest chunks are livekit-client (599 KiB), Button (419 KiB, the shared Material UI code), office (394 KiB),
+shell (304 KiB), Calendar (225 KiB), projects (225 KiB) and react (214 KiB).
+
+### Network
+
+Chromium through Playwright, signed in, against the seeded screenshot instance. Bytes are the encoded
+(compressed) sizes on the wire.
+
+| Page | Cold load | of it JavaScript | Requests | Cached load |
+| --- | ---: | ---: | ---: | ---: |
+| /home | 625 KiB | 554 KiB | 57 | 8.4 KiB |
+| /files | 582 KiB | 520 KiB | 49 | 8.2 KiB |
+| /calendar | 707 KiB | 635 KiB | 57 | 10.8 KiB |
+| /contacts | 613 KiB | 548 KiB | 52 | 11.5 KiB |
+| /meet | 637 KiB | 570 KiB | 54 | 8.9 KiB |
+| /wiki | 597 KiB | 514 KiB | 47 | 9.5 KiB |
+| /account | 613 KiB | 550 KiB | 50 | 8.2 KiB |
+| /admin | 590 KiB | 529 KiB | 47 | 8.0 KiB |
+
+Switching from /home to /files through the app switcher is a full document load: 49 requests and 17.4 KiB,
+because the links of `ui` render a plain `<a>` instead of an Inertia visit.
+
+### Performance
+
+Filled in from a release build of this commit: `cargo xtask bench` for WebDAV and the response time of
+each page.
