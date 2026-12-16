@@ -23,6 +23,7 @@ export const enCore = {
   'app.files': 'Files',
   'app.calendar': 'Calendar',
   'app.contacts': 'Contacts',
+  'app.projects': 'Projects',
   'app.admin': 'Admin',
   'app.account': 'Account',
   'app.settings': 'Settings',

@@ -133,3 +133,14 @@ pub async fn create_sprint(
 
     Ok((StatusCode::CREATED, Json(convert(&sprint)?)))
 }
+
+pub async fn config(
+    Authenticated(account): Authenticated<Account>,
+    Params(reference): Params<String>,
+    cloud: Inject<Cloud>,
+) -> Result<Json<ProjectConfigView>> {
+    let me = account.user.id;
+    let id = resolve(&cloud, me, &reference).await?;
+
+    Ok(Json(convert(&cloud.projects.config(me, id).await?)?))
+}

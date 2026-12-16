@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import { InputSuggestions } from '@/ui/kit/InputSuggestions'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
-import { insertText, setStyle, STYLE_CHOICES, toggleList, toggle, type DocsEngine } from '@/features/office/docs/compact'
+import { insertText, setStyle, STYLE_CHOICES, toggleList, toggle, type DocsEngine } from '@/features/office'
 import { triggerKey, triggerOf } from './triggers'
 
 export type Pick = { id: string; label: string; text: string; href?: string }
@@ -16,9 +16,14 @@ export type Source = {
 
 type Command = { id: keyof Source['commandLabels']; run: (engine: DocsEngine) => void }
 
+function heading(engine: DocsEngine, index: number): void {
+  const choice = STYLE_CHOICES[index]
+  if (choice) engine.exec(setStyle(choice.style, engine.resolver))
+}
+
 const COMMANDS: readonly Command[] = [
-  { id: 'h1', run: (e) => e.exec(setStyle(STYLE_CHOICES[3]!.style, e.resolver)) },
-  { id: 'h2', run: (e) => e.exec(setStyle(STYLE_CHOICES[4]!.style, e.resolver)) },
+  { id: 'h1', run: (e) => heading(e, 3) },
+  { id: 'h2', run: (e) => heading(e, 4) },
   { id: 'bullets', run: (e) => e.exec(toggleList('bullet')) },
   { id: 'numbers', run: (e) => e.exec(toggleList('ordered')) },
   { id: 'checks', run: (e) => e.exec(toggleList('check')) },
@@ -37,16 +42,16 @@ function anchorOf(engine: DocsEngine, host: HTMLElement | null): { left: number;
 
 export function Suggestions({ engine, source, children }: { engine: DocsEngine; source: Source; children: ReactNode }) {
   const key = useSyncExternalStore(engine.subscribe, () => triggerKey(engine.getState()), () => '')
-  const [loaded, setLoaded] = useState<{ key: string; items: readonly Pick[] }>({ key: '', items: [] })
-  const [chosen, setChosen] = useState({ key: '', index: 0 })
-  const [host, setHost] = useState<HTMLElement | null>(null)
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
+  const [box, setBox] = useState<{ loaded: { key: string; items: readonly Pick[] }; chosen: { key: string; index: number } }>({ loaded: { key: '', items: [] }, chosen: { key: '', index: 0 } })
+  const { loaded, chosen } = box
+  const [els, setEls] = useState<{ host: HTMLElement | null; anchor: HTMLElement | null }>({ host: null, anchor: null })
+  const { host, anchor: anchorEl } = els
   const trigger = triggerOf(engine.getState())
   useLoadOnChange(key, () => {
     const current = triggerOf(engine.getState())
     if (!current || current.char === '/') return
     const load = current.char === '@' ? source.people : source.issues
-    void load(current.query).then((items) => setLoaded({ key, items }))
+    void load(current.query).then((items) => setBox((state) => ({ ...state, loaded: { key, items } })))
   })
   const commands: readonly Pick[] = COMMANDS.filter((c) => source.commandLabels[c.id].toLowerCase().includes((trigger?.query ?? '').toLowerCase())).map((c) => ({ id: c.id, label: source.commandLabels[c.id], text: '' }))
   const items: readonly Pick[] = !trigger ? [] : trigger.char === '/' ? commands : loaded.key === key ? loaded.items : []
@@ -77,13 +82,13 @@ export function Suggestions({ engine, source, children }: { engine: DocsEngine; 
   const position = anchorOf(engine, host)
   return (
     <Box
-      ref={setHost}
+      ref={(element: HTMLElement | null) => setEls((state) => ({ ...state, host: element }))}
       onKeyDownCapture={(event) => {
         if (items.length === 0) return
         const move = (delta: number) => {
           event.preventDefault()
           event.stopPropagation()
-          setChosen({ key, index: (active + delta + items.length) % items.length })
+          setBox({ ...box, chosen: { key, index: (active + delta + items.length) % items.length } })
         }
         if (event.key === 'ArrowDown') move(1)
         else if (event.key === 'ArrowUp') move(-1)
@@ -96,7 +101,7 @@ export function Suggestions({ engine, source, children }: { engine: DocsEngine; 
       sx={{ position: 'relative' }}
     >
       {children}
-      <Box ref={setAnchorEl} sx={{ position: 'absolute', left: position.left, top: position.top, width: 1, height: 1, pointerEvents: 'none' }} />
+      <Box ref={(element: HTMLElement | null) => setEls((state) => ({ ...state, anchor: element }))} sx={{ position: 'absolute', left: position.left, top: position.top, width: 1, height: 1, pointerEvents: 'none' }} />
       <InputSuggestions anchor={items.length > 0 ? anchorEl : null} label={source.list} id="rich-suggestions" active={active} onPick={pick} options={items.map((item) => ({ id: item.id, label: item.label }))} />
     </Box>
   )

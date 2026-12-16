@@ -2,8 +2,7 @@ import { useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import { undo, redo } from 'prosemirror-history'
 import { ToolbarButton } from '@/ui/kit'
-import { OfficeIcon, type OfficeIconName } from '@/features/office/icons/OfficeIcon'
-import { clearFormatting, setStyle, STYLE_CHOICES, toggle, toggleList, type DocsEngine } from '@/features/office/docs/compact'
+import { OfficeIcon, type OfficeIconName, clearFormatting, setStyle, STYLE_CHOICES, toggle, toggleList, type DocsEngine } from '@/features/office'
 
 export type FormatLabels = { toolbar: string; bold: string; italic: string; underline: string; strike: string; bullets: string; numbers: string; checks: string; heading: string; clear: string; undo: string; redo: string; link: string }
 

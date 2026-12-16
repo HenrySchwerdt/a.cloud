@@ -9,6 +9,7 @@ type PluralBase = { [K in ProjectsKey]: K extends `${infer Base}.other` ? Base :
 export type ProjectsTranslator = {
   (key: ProjectsKey, params?: Params): string
   plural: (base: PluralBase, count: number, params?: Params) => string
+  by: (key: string, params?: Params) => string
   locale: Locale
 }
 
@@ -25,7 +26,8 @@ export function projectsTranslator(locale: Locale): ProjectsTranslator {
     const category = new Intl.PluralRules(locale).select(count) === 'one' ? 'one' : 'other'
     return interpolate(plain(table, `${base}.${category}`), { n: count, ...params }, locale)
   }
-  return Object.assign(translate, { plural, locale })
+  const by = (key: string, params?: Params) => interpolate(plain(table, key), params, locale)
+  return Object.assign(translate, { plural, by, locale })
 }
 
 export function useProjectsT(): ProjectsTranslator {

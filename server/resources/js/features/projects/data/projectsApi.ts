@@ -35,6 +35,7 @@ const issue = (id: number) => `/projects/issue/${id}`
 
 export const projectsApi = {
   createProject: (body: CreateProjectRequest) => call<ProjectView>('post', '/projects', body),
+  config: (project: number) => call<ProjectConfigView>('get', `${base(project)}/config`),
   updateProject: (project: number, body: UpdateProjectRequest) => call<ProjectView>('put', base(project), body),
   star: (project: number, starred: boolean) => call<void>('put', `${base(project)}/star`, { starred }),
   setMember: (project: number, body: ProjectMemberRequest) => call<ProjectMemberView[]>('put', `${base(project)}/members`, body),

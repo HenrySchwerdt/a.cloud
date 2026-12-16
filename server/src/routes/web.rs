@@ -249,6 +249,7 @@ fn projects(route: &mut Router) {
     route.put("/projects/{project}/members", projects_write::set_member);
     route.delete("/projects/{project}/members/{member}", projects_write::remove_member);
     route.post("/projects/{project}/config", projects_write::configure);
+    route.get("/projects/{project}/config", projects_write::config);
     route.get("/projects/{project}/people", projects_write::people);
     route.post("/projects/{project}/issues", project_issues::store);
     route.post("/projects/{project}/sprints", projects_write::create_sprint);

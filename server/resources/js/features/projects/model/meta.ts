@@ -11,15 +11,16 @@ export const PRIORITIES: readonly PriorityMeta[] = [
   { value: 1, key: 'prj.priority.lowest', icon: 'keyboard_double_arrow_down', color: '#5f6368' },
 ]
 
+const MEDIUM: PriorityMeta = { value: 3, key: 'prj.priority.medium', icon: 'remove', color: '#f9ab00' }
+
 export function priorityMeta(value: number): PriorityMeta {
-  return PRIORITIES.find((p) => p.value === value) ?? PRIORITIES[2]!
+  return PRIORITIES.find((p) => p.value === value) ?? MEDIUM
 }
 
-export const CATEGORY_TONE = { todo: 'neutral', progress: 'primary', done: 'success' } as const
-export type Category = keyof typeof CATEGORY_TONE
+export const CATEGORIES = ['todo', 'progress', 'done'] as const
 
 export function categoryTone(category: string): 'neutral' | 'primary' | 'success' {
-  return CATEGORY_TONE[category as Category] ?? 'neutral'
+  return category === 'done' ? 'success' : category === 'progress' ? 'primary' : 'neutral'
 }
 
 export type Lookup = {

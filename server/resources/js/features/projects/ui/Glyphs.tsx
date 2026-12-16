@@ -4,11 +4,14 @@ import { Avatar } from '@/ui/Avatar'
 import { Tooltip } from '@/ui/kit'
 import type { IssueTypeView } from '@/types/api'
 import { useProjectsT } from '../messages'
+import { choose } from '../model/choose'
 import { priorityMeta } from '../model/meta'
 import { ProjectsIcon, type ProjectsIconName } from './icons'
 
+const TYPE_ICONS = ['bolt', 'bookmark', 'task_alt', 'bug_report', 'subdirectory_arrow_right', 'flag', 'rocket_launch', 'checklist'] as const
+
 function iconName(name: string): ProjectsIconName {
-  return name in { bolt: 1, bookmark: 1, task_alt: 1, bug_report: 1, subdirectory_arrow_right: 1, flag: 1, rocket_launch: 1, checklist: 1 } ? (name as ProjectsIconName) : 'task_alt'
+  return choose(TYPE_ICONS, name) ?? 'task_alt'
 }
 
 export function TypeIcon({ type, size = 18 }: { type: IssueTypeView | undefined; size?: number }) {

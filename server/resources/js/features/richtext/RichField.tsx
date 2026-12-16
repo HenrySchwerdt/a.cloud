@@ -4,7 +4,8 @@ import Typography from '@mui/material/Typography'
 import type { DocNode } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { useLocale } from '@/i18n'
-import { compactSurface, createCompactEngine, setLink, type DocsEngine } from '@/features/office/docs/compact'
+import { askText } from '@/ui/hooks/prompt'
+import { compactSurface, createCompactEngine, setLink, type DocsEngine } from '@/features/office'
 import { FormatBar, type FormatLabels } from './FormatBar'
 import { Suggestions, type Source } from './Suggestions'
 
@@ -35,7 +36,7 @@ function Surface({ engine }: { engine: DocsEngine }) {
 
 function Reading({ value, labels, onEdit, readOnly }: { value: DocNode | null; labels: RichLabels; onEdit: () => void; readOnly: boolean }) {
   const locale = useLocale()
-  const [engine] = useState(() => createCompactEngine(value, { readOnly: true, label: labels.field, lang: locale, onChange: () => undefined }))
+  const engine = createCompactEngine(value, { readOnly: true, label: labels.field, lang: locale, onChange: () => undefined })
   const empty = value === null || isBlank(value)
   if (empty) {
     return readOnly ? null : (
@@ -53,7 +54,7 @@ function Reading({ value, labels, onEdit, readOnly }: { value: DocNode | null; l
 
 function Editing({ value, labels, source, onDone, onSave, footer }: { value: DocNode | null; labels: RichLabels; source?: Source; onDone: () => void; onSave: RichFieldProps['onSave']; footer?: ReactNode }) {
   const locale = useLocale()
-  const [engine] = useState(() => createCompactEngine(value, { readOnly: false, label: labels.field, lang: locale, onChange: () => undefined }))
+  const engine = createCompactEngine(value, { readOnly: false, label: labels.field, lang: locale, onChange: () => undefined })
   const [busy, setBusy] = useState(false)
   const save = async () => {
     const doc = engine.model().doc
@@ -71,7 +72,7 @@ function Editing({ value, labels, source, onDone, onSave, footer }: { value: Doc
     </Box>
   )
   const link = () => {
-    const href = window.prompt(labels.linkPrompt, 'https://')
+    const href = askText(labels.linkPrompt, 'https://')
     if (href !== null) engine.exec(setLink(href.trim() === '' ? null : href.trim()))
   }
   return (
@@ -94,9 +95,9 @@ function Editing({ value, labels, source, onDone, onSave, footer }: { value: Doc
 }
 
 export function RichField({ value, version, labels, readOnly = false, editOnStart = false, source, onSave, resetOnSave = false, footer }: RichFieldProps) {
-  const [editing, setEditing] = useState(editOnStart && !readOnly)
-  const [round, setRound] = useState(0)
-  if (editing && !readOnly) {
+  const [state, setState] = useState<{ editing: boolean | null; round: number }>({ editing: null, round: 0 })
+  const { round } = state
+  if ((state.editing ?? editOnStart) && !readOnly) {
     return (
       <Editing
         key={`edit-${round}`}
@@ -106,11 +107,10 @@ export function RichField({ value, version, labels, readOnly = false, editOnStar
         footer={footer}
         onSave={onSave}
         onDone={() => {
-          setEditing(false)
-          setRound((n) => n + 1)
+          setState({ editing: false, round: round + 1 })
         }}
       />
     )
   }
-  return <Reading key={`read-${version}-${round}`} value={value} labels={labels} readOnly={readOnly} onEdit={() => setEditing(true)} />
+  return <Reading key={`read-${version}-${round}`} value={value} labels={labels} readOnly={readOnly} onEdit={() => setState({ ...state, editing: true })} />
 }

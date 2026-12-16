@@ -47,6 +47,24 @@ function ContactsFab() {
   )
 }
 
+const ProjectsCreateLazy = lazy(() => import('@/features/projects').then((module) => ({ default: module.CreateButton })))
+
+function ProjectsAction() {
+  return (
+    <Suspense fallback={null}>
+      <ProjectsCreateLazy variant="raised" />
+    </Suspense>
+  )
+}
+
+function ProjectsFab() {
+  return (
+    <Suspense fallback={null}>
+      <ProjectsCreateLazy variant="fab" />
+    </Suspense>
+  )
+}
+
 const AdminNav = lazy(() => import('@/features/admin').then((module) => ({ default: module.AdminNav })))
 const AccountNav = lazy(() => import('@/features/account').then((module) => ({ default: module.AccountNav })))
 
@@ -81,6 +99,7 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Action: FilesAction, Fab: FilesFab, Extras: UploadCard, bottomItems: filesBottom },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
   { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
+  { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, Action: ProjectsAction, Fab: ProjectsFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]

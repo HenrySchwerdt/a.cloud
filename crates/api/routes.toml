@@ -124,6 +124,7 @@ me = "Me | null"
 "PUT /projects/{project}/members" = { input = "ProjectMemberRequest", output = "ProjectMemberView[]", access = "session" }
 "DELETE /projects/{project}/members/{member}" = { output = "ProjectMemberView[]", access = "session" }
 "POST /projects/{project}/config" = { input = "ProjectConfigChange", output = "ProjectConfigView", access = "session" }
+"GET /projects/{project}/config" = { output = "ProjectConfigView", access = "session" }
 "GET /projects/{project}/people" = { output = "MentionPerson[]; ?q=", access = "session" }
 "POST /projects/{project}/issues" = { input = "CreateIssueRequest", output = "IssueCreated; 201", access = "session" }
 "POST /projects/{project}/sprints" = { input = "CreateSprintRequest", output = "SprintView", access = "session" }
