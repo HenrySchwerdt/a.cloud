@@ -48,6 +48,7 @@ dependencies = [
  "quick-xml",
  "rand 0.9.5",
  "rand_core 0.6.4",
+ "rcgen",
  "reqwest",
  "rlimit",
  "serde",
