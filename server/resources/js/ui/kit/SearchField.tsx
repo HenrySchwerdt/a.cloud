@@ -39,17 +39,17 @@ export function SearchField({ label, placeholder, clearLabel, value, defaultValu
         width: '100%',
         maxWidth,
         height: tokens.density.field,
-        pl: 1.5,
+        pl: 1,
         pr: 0.5,
         bgcolor: 'background.paper',
         border: '1px solid',
-        borderColor: 'outlineVariant',
-        borderRadius: squareBottom ? '8px 8px 0 0' : 2,
-        '&:hover': { borderColor: 'outline' },
-        '&:focus-within': { borderColor: 'primary.main', boxShadow: '0 0 0 1px var(--mui-palette-primary-main)' },
+        borderColor: 'outline',
+        borderRadius: squareBottom ? `${tokens.radius.field}px ${tokens.radius.field}px 0 0` : `${tokens.radius.field}px`,
+        transition: 'box-shadow 120ms cubic-bezier(0.2, 0, 0, 1)',
+        '&:focus-within': { borderColor: 'primary.main', boxShadow: '0 0 0 3px color-mix(in srgb, var(--mui-palette-primary-main) 28%, transparent)' },
       }}
     >
-      <Icon name="search" size={20} sx={{ color: 'text.secondary' }} />
+      <Icon name="search" size={tokens.icon.small} sx={{ color: 'text.secondary', flex: 'none' }} />
       <InputBase
         inputRef={inputRef}
         type="search"
@@ -63,7 +63,7 @@ export function SearchField({ label, placeholder, clearLabel, value, defaultValu
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         slotProps={{ input: { 'aria-label': label, enterKeyHint: 'search', ...inputProps, style: { padding: 0 } } }}
-        sx={{ fontSize: '0.875rem', '& input::placeholder': { color: 'text.secondary', opacity: 1 }, '& input::-webkit-search-cancel-button': { display: 'none' } }}
+        sx={{ fontSize: '0.8125rem', '& input::placeholder': { color: 'text.secondary', opacity: 1 }, '& input::-webkit-search-cancel-button': { display: 'none' } }}
       />
       {value && onClear && clearLabel ? <IconButton small icon="close" label={clearLabel} onClick={onClear} /> : null}
     </Box>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Avatar } from '@/ui/Avatar'
@@ -14,23 +15,32 @@ function iconName(name: string): IconName {
   return choose(TYPE_ICONS, name) ?? 'task_alt'
 }
 
-export function TypeIcon({ type, size = 18 }: { type: IssueTypeView | undefined; size?: number }) {
+export function TypeIcon({ type, size = 16 }: { type: IssueTypeView | undefined; size?: number }) {
   return (
     <Tooltip label={type?.name ?? ''}>
-      <Box component="span" sx={{ display: 'inline-flex', width: size + 2, height: size + 2, borderRadius: '4px', bgcolor: type?.color ?? '#1a73e8', color: '#fff', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
-        <Icon name={iconName(type?.icon ?? '')} size={size - 4} />
+      <Box component="span" aria-label={type?.name} role={type ? 'img' : undefined} sx={{ display: 'inline-flex', color: 'text.secondary', flex: 'none' }}>
+        <Icon name={iconName(type?.icon ?? '')} size={size} />
       </Box>
     </Tooltip>
   )
 }
 
-export function PriorityIcon({ value }: { value: number }) {
+export function Badge({ children, dot }: { children: ReactNode; dot?: boolean }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, height: 20, px: 0.75, borderRadius: 1, bgcolor: 'surfaceContainer', color: 'text.secondary', fontSize: 12, fontWeight: 500, lineHeight: '16px', whiteSpace: 'nowrap', flex: 'none' }}>
+      {dot ? <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'textSubtle' }} /> : null}
+      {children}
+    </Box>
+  )
+}
+
+export function PriorityIcon({ value, framed }: { value: number; framed?: boolean }) {
   const t = useProjectsT()
   const meta = priorityMeta(value)
   return (
     <Tooltip label={t(meta.key)}>
-      <Box component="span" sx={{ display: 'inline-flex', color: meta.color }}>
-        <Icon name={meta.icon} size={20} />
+      <Box component="span" aria-label={t(meta.key)} role="img" sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', color: value >= 5 ? 'warning.main' : 'text.secondary', ...(framed && { width: 20, height: 20, borderRadius: 1, bgcolor: 'surfaceContainer' }) }}>
+        <Icon name={meta.icon} size={16} />
       </Box>
     </Tooltip>
   )
@@ -41,12 +51,12 @@ export function Person({ name, id, size = 24, showName = false }: { name: string
   const label = name ?? t('prj.unassigned')
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-      {name ? <Avatar name={name} id={id ?? 0} size={size} /> : <Box sx={{ width: size, height: size, borderRadius: '50%', border: '1px dashed', borderColor: 'divider', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}><Icon name="person" size={size - 8} /></Box>}
-      {showName ? <Typography noWrap sx={{ fontSize: 14 }}>{label}</Typography> : null}
+      {name ? <Avatar name={name} id={id ?? 0} size={size} /> : <Box sx={{ width: size, height: size, borderRadius: '50%', border: '1px dashed', borderColor: 'divider', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}><Icon name="person" size={Math.max(size - 8, 12)} /></Box>}
+      {showName ? <Typography noWrap sx={{ fontSize: 13 }}>{label}</Typography> : null}
     </Box>
   )
 }
 
 export function IssueKey({ value, resolved }: { value: string; resolved?: boolean }) {
-  return <Typography component="span" sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', whiteSpace: 'nowrap', textDecoration: resolved ? 'line-through' : 'none' }}>{value}</Typography>
+  return <Typography component="span" sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', textDecoration: resolved ? 'line-through' : 'none' }}>{value}</Typography>
 }

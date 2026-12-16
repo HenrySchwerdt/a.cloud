@@ -21,7 +21,7 @@ function Comment({ comment }: { comment: IssueCommentView }) {
       <Avatar name={comment.authorName ?? '?'} id={me ?? 0} size={32} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{comment.authorName ?? t('prj.deletedUser')}</Typography>
+          <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{comment.authorName ?? t('prj.deletedUser')}</Typography>
           <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{format.dateTime(comment.createdAt)}{comment.editedAt ? ` · ${t('prj.comment.edited')}` : ''}</Typography>
           <Box sx={{ flex: 1 }} />
           {canEdit ? <IconButton small icon="delete" label={t('prj.delete')} onClick={() => void act(() => projectsApi.deleteComment(comment.id))} /> : null}
@@ -51,7 +51,7 @@ export function IssueComments({ issueId, comments, activity, mode }: Props) {
       {canEdit ? (
         <RichField value={null} version={comments.length} labels={richLabels(t, t('prj.comment.add'))} source={richSource(t, project.id)} resetOnSave onSave={async (body) => { if (body) await act(() => projectsApi.comment(issueId, { body })) }} />
       ) : null}
-      {comments.length === 0 ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('prj.comment.none')}</Typography> : [...comments].reverse().map((comment) => <Comment key={comment.id} comment={comment} />)}
+      {comments.length === 0 ? <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{t('prj.comment.none')}</Typography> : [...comments].reverse().map((comment) => <Comment key={comment.id} comment={comment} />)}
     </Box>
   )
 }

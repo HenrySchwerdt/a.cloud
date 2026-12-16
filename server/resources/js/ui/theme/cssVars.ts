@@ -1,5 +1,6 @@
 import { FONT } from './typography'
 import { tokens } from './tokens'
+import { SHADOW } from './elevation'
 
 const px = (value: number) => `${value}px`
 const palette = (path: string) => `var(--mui-palette-${path})`
@@ -11,7 +12,7 @@ const colors: Record<string, string> = {
   'c-surface-high': palette('surfaceContainerHigh'),
   'c-text': palette('text-primary'),
   'c-text-variant': palette('text-secondary'),
-  'c-text-subtle': palette('text-secondary'),
+  'c-text-subtle': palette('textSubtle'),
   'c-outline': palette('outline'),
   'c-outline-variant': palette('outlineVariant'),
   'c-divider': palette('divider'),
@@ -42,7 +43,7 @@ export const cssVars: Record<string, string> = {
   'text-base': '0.875rem',
   'text-md': '1rem',
   'text-lg': '1.125rem',
-  'text-xl': '1.375rem',
+  'text-xl': '1.25rem',
   'space-1': '4px',
   'space-2': '8px',
   'space-3': '12px',
@@ -50,15 +51,16 @@ export const cssVars: Record<string, string> = {
   'space-5': '24px',
   'space-6': '32px',
   'space-7': '48px',
-  'radius-sm': px(tokens.radius.control),
+  'radius-sm': px(tokens.radius.chip),
   'radius-md': px(tokens.radius.surface),
   'duration-fast': '100ms',
-  'duration-base': '180ms',
+  'duration-base': '150ms',
   'ease-standard': tokens.motion.easing,
   'topbar-height': px(tokens.layout.topbar),
   'sidebar-width': px(tokens.layout.sidebar),
   'row-height': px(tokens.density.row),
   'field-height': px(tokens.density.field),
+  'control-height': px(tokens.density.control),
   'panel-width': px(tokens.layout.panel),
   'bottom-nav-height': px(tokens.layout.bottomNav),
   'page-max': px(tokens.layout.pageMax),
@@ -70,10 +72,10 @@ export const cssVars: Record<string, string> = {
   'z-overlay': '1300',
   'z-menu': '1310',
   'z-snackbar': '1400',
-  'shadow-1': '0 1px 2px 0 rgb(0 0 0 / 0.12)',
-  'shadow-2': '0 2px 6px 0 rgb(0 0 0 / 0.14)',
-  'shadow-3': '0 4px 12px 0 rgb(0 0 0 / 0.16)',
-  'shadow-menu': '0 2px 6px 0 rgb(0 0 0 / 0.14)',
+  'shadow-1': SHADOW.card,
+  'shadow-2': SHADOW.menu,
+  'shadow-3': SHADOW.dialog,
+  'shadow-menu': SHADOW.menu,
   ...colors,
   ...Object.fromEntries(fileTypes.map((name) => [`c-type-${name}`, palette(`fileType-${name}`)])),
   'c-chart-1': palette('primary-main'),

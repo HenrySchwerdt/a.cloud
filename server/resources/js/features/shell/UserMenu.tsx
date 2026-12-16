@@ -16,12 +16,12 @@ export function UserMenu({ me }: { me: Me }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
-      <Pressable onClick={(event) => setAnchor(event.currentTarget)} aria-label={t('user.menu', { name: me.displayName })} sx={{ borderRadius: '50%', p: '4px', ml: 0.5 }}>
-        <Avatar name={me.displayName} id={me.id} size={32} />
+      <Pressable onClick={(event) => setAnchor(event.currentTarget)} aria-label={t('user.menu', { name: me.displayName })} sx={{ borderRadius: '50%', p: 0.5, ml: 0.5 }}>
+        <Avatar name={me.displayName} id={me.id} size={24} />
       </Pressable>
       <Surface open={anchor !== null} anchor={anchor} onClose={() => setAnchor(null)} placement="bottom-end" width={320} padding={16} rounded label={t('user.menu', { name: me.displayName })}>
         <Stack spacing={0.5} sx={{ alignItems: "center", pt: 1, pb: 2 }}>
-          <Avatar name={me.displayName} id={me.id} size={64} />
+          <Avatar name={me.displayName} id={me.id} size={48} />
           <Typography variant="subtitle1">{me.displayName}</Typography>
           <Typography variant="body2" color="text.secondary">
             {me.email ?? me.username}
@@ -32,7 +32,7 @@ export function UserMenu({ me }: { me: Me }) {
         </Button>
         <Divider sx={{ my: 1 }} />
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", px: 1, py: 0.5 }}>
-          <Icon name="language" size={20} />
+          <Icon name="language" size={16} />
           <LocaleSelect />
         </Stack>
         <Button block align="start" icon="logout" onClick={() => router.post('/logout')}>

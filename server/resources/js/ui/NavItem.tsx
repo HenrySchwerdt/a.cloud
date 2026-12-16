@@ -4,6 +4,7 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import { Icon, type IconName } from './Icon'
+import { tokens } from './theme/tokens'
 
 type DropBind = {
   onDragEnter: (event: DragEvent) => void
@@ -32,10 +33,10 @@ export function NavItem({ href, icon, label, active, filledWhenActive = false, d
       sx={drop?.isOver ? { outline: '2px solid var(--mui-palette-primary-main)' } : undefined}
       {...drop?.bind}
     >
-      <ListItemIcon sx={{ color: active ? 'primary.main' : 'text.secondary' }}>
-        <Icon name={icon} filled={active && filledWhenActive} size={20} />
+      <ListItemIcon sx={{ color: active ? 'text.primary' : 'text.secondary' }}>
+        <Icon name={icon} filled={active && filledWhenActive} size={tokens.icon.small} />
       </ListItemIcon>
-      <ListItemText sx={{ my: 0 }} primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', sx: { fontWeight: active ? 500 : 400 } } }} />
+      <ListItemText sx={{ my: 0 }} primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', noWrap: true, sx: { fontWeight: active ? 500 : 400 } } }} />
     </ListItemButton>
   )
 }

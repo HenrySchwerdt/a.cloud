@@ -14,6 +14,7 @@ declare module '@mui/material/styles' {
     errorContainer: { main: string; contrastText: string }
     inverse: { surface: string; onSurface: string; primary: string }
     fileType: FileTypeColors
+    textSubtle: string
   }
   interface PaletteOptions {
     surfaceContainerLowest?: string
@@ -28,6 +29,7 @@ declare module '@mui/material/styles' {
     errorContainer?: { main: string; contrastText: string }
     inverse?: { surface: string; onSurface: string; primary: string }
     fileType?: FileTypeColors
+    textSubtle?: string
   }
   interface Theme {
     sizes: { topbar: number; sidebar: number; rail: number; row: number; rowCompact: number }

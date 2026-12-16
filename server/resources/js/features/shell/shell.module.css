@@ -25,40 +25,50 @@
   flex: none;
   height: var(--topbar-height);
   box-shadow: none;
+  border-bottom: 1px solid var(--c-divider);
 }
 
 .toolbar {
-  height: var(--topbar-height);
-  min-height: var(--topbar-height);
+  height: calc(var(--topbar-height) - 1px);
+  min-height: calc(var(--topbar-height) - 1px);
   gap: var(--space-2);
-  padding: 0 var(--space-4) 0 var(--space-3);
+  padding: 0 var(--space-3) 0 var(--space-2);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  width: calc(var(--sidebar-width) - var(--space-4) - 48px);
-  height: 40px;
-  padding-left: var(--space-2);
+  width: calc(var(--sidebar-width) - var(--space-2) - var(--space-2) - var(--control-height));
+  height: var(--control-height);
+  padding: 0 var(--space-2);
   gap: var(--space-2);
+  border-radius: var(--radius-md);
   text-decoration: none;
   flex: none;
 }
 
+.brand:hover {
+  background: var(--mui-palette-action-hover);
+}
+
+.brand svg {
+  width: 18px;
+  height: 18px;
+}
+
 .brandName {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--c-text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home {
   flex: 1;
   min-height: 0;
-  margin: 0 var(--space-4) var(--space-4);
-  border: 1px solid var(--c-divider);
-  border-radius: var(--radius-md);
   background: var(--c-surface);
   overflow: hidden;
   outline: none;
@@ -68,7 +78,7 @@
   flex: 1;
   display: flex;
   min-width: 0;
-  max-width: 720px;
+  max-width: 560px;
 }
 
 .search:empty {
@@ -116,28 +126,32 @@
   position: relative;
   width: var(--sidebar-width);
   border: 0;
+  border-right: 1px solid var(--c-divider);
   background: var(--c-bg);
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   overflow-y: auto;
-  padding: var(--space-2) var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-2) var(--space-4);
 }
 
 .action {
-  padding: var(--space-1) 0 var(--space-2);
+  display: flex;
+  padding: 0 0 var(--space-1);
+}
+
+.action > * {
+  flex: 1;
+  justify-content: flex-start;
 }
 
 .content {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  margin: 0 var(--space-4) var(--space-4) 0;
-  border: 1px solid var(--c-divider);
-  border-radius: var(--radius-md);
   background: var(--c-surface);
   overflow: hidden;
   outline: none;
@@ -146,11 +160,6 @@
 @media (max-width: 1023px) {
   .brand {
     width: auto;
-    padding-left: var(--space-1);
-  }
-
-  .content {
-    margin: 0 var(--space-2) var(--space-2);
   }
 }
 
@@ -158,18 +167,6 @@
   .toolbar {
     padding: 0 var(--space-2);
     gap: var(--space-1);
-  }
-
-  .home {
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 0;
-  }
-
-  .content {
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 0;
   }
 }
 

@@ -13,8 +13,8 @@ import { Icon, type IconName } from '@/ui/Icon'
 
 function Heading({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', px: 2, mt: 2, mb: 0.5, minHeight: 28 }}>
-      <Typography component="h2" sx={{ flex: 1, fontSize: 12, fontWeight: 500, letterSpacing: '0.3px', color: 'text.secondary', textTransform: 'uppercase' }}>{title}</Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', pl: 1, pr: 0.5, mt: 2, mb: 0.5, minHeight: 28 }}>
+      <Typography component="h2" sx={{ flex: 1, fontSize: 12, fontWeight: 500, color: 'text.secondary' }}>{title}</Typography>
       {action}
     </Box>
   )
@@ -29,13 +29,13 @@ export function Nav({ projects, filters }: { projects: ProjectView[]; filters: I
   const { url } = usePage()
   const [creating, setCreating] = useState(false)
   const path = new URL(url, 'http://local').pathname
-  const icon = (name: IconName, active = false) => <Icon name={name} filled={active} size={20} />
+  const icon = (name: IconName, active = false) => <Icon name={name} filled={active} size={16} />
   const starred = projects.filter((project) => project.starred)
   const row = (project: ProjectView) => (
-    <NavRow key={project.id} icon={<ProjectAvatar name={project.name} color={project.color} size={20} />} label={project.name} href={projectHome(project)} active={path.startsWith(`/projects/${project.key}/`)} />
+    <NavRow key={project.id} icon={<ProjectAvatar name={project.name} color={project.color} size={16} />} label={project.name} href={projectHome(project)} active={path.startsWith(`/projects/${project.key}/`)} />
   )
   return (
-    <Box component="nav" aria-label={t('prj.nav.label')} sx={{ py: 1, overflowY: 'auto' }}>
+    <Box component="nav" aria-label={t('prj.nav.label')} sx={{ overflowY: 'auto', '& .MuiList-root': { display: 'grid', gap: '2px' } }}>
       <List disablePadding>
         <NavRow icon={icon('task_alt', path === '/projects')} label={t('prj.nav.work')} href="/projects" active={path === '/projects'} />
         <NavRow icon={icon('notifications', path === '/projects/notifications')} label={t('prj.nav.notifications')} href="/projects/notifications" active={path === '/projects/notifications'} />

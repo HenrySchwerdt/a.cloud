@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import Box from '@mui/material/Box'
 import type { IssueDetailView, IssueFilterView, ProjectConfigView, ProjectView } from '@/types/api'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
-import { useHotkeys } from '@/ui/hooks/useHotkeys'
+import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
 import { goTo } from '../model/nav'
 import { openCreate, useCreateRequest } from '../state/create'
 import { ScopeProvider } from '../state/context'
@@ -25,25 +25,17 @@ export function Frame({ projects, filters, project, config, issue, children }: P
   const navSlot = useSlot(NAV_SLOT)
   const request = useCreateRequest()
   const [commands, setCommands] = useState(false)
-  useHotkeys((event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    if (event.key === 'c') {
-      event.preventDefault()
-      openCreate({ project: project?.id ?? null })
-    } else if (event.key === '/') {
-      event.preventDefault()
-      goTo('/projects/search')
-    } else if (event.key === '.') {
-      event.preventDefault()
-      setCommands(true)
-    }
+  useKeyMap({
+    c: () => openCreate({ project: project?.id ?? null }),
+    '/': () => (focusFirst('#main [role="search"] input') ? undefined : goTo('/projects/search')),
+    '.': () => setCommands(true),
   })
   const scoped = project && config
   const body = (
-    <Box sx={{ display: 'flex', height: '100%', minHeight: 0 }}>
-      <Box sx={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>{children}</Box>
+    <Box sx={{ display: 'flex', height: '100%', minHeight: 0, position: 'relative' }}>
+      <Box className="scroll-thin" sx={{ flex: 1, minWidth: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>{children}</Box>
       {scoped && issue ? (
-        <Box component="aside" aria-label={issue.issue.key} sx={{ width: { xs: '100%', lg: 520 }, flex: 'none', borderLeft: 1, borderColor: 'divider', overflowY: 'auto', bgcolor: 'background.paper', position: { xs: 'absolute', lg: 'static' }, inset: 0, zIndex: 2 }}>
+        <Box component="aside" aria-label={issue.issue.key} className="scroll-thin" sx={{ width: { xs: '100%', lg: 480 }, flex: 'none', borderLeft: 1, borderColor: 'divider', overflowY: 'auto', bgcolor: 'background.paper', position: { xs: 'absolute', lg: 'static' }, inset: 0, zIndex: 2 }}>
           <IssuePanel key={issue.issue.id} detail={issue} panel />
         </Box>
       ) : null}

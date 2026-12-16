@@ -28,23 +28,25 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function Toolb
           sx={{
             height: tokens.density.control,
             minWidth: width ?? tokens.density.control,
-            px: text || menu ? 0.75 : 0,
-            gap: 0.25,
+            px: text || menu ? 1 : 0,
+            gap: 0.5,
             borderRadius: `${tokens.radius.control}px`,
-            fontSize: 14,
-            fontWeight: 400,
-            letterSpacing: '0.1px',
+            fontSize: 13,
+            fontWeight: 500,
+            letterSpacing: 0,
             lineHeight: '20px',
-            color: pressed ? 'secondaryContainer.contrastText' : 'text.secondary',
+            whiteSpace: 'nowrap',
+            color: pressed ? 'text.primary' : 'text.secondary',
             bgcolor: pressed ? 'secondaryContainer.main' : 'transparent',
             '&:hover': { bgcolor: pressed ? 'secondaryContainer.main' : 'action.hover' },
+            '&:hover, &[aria-expanded="true"]': { color: 'text.primary' },
             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
             '&.Mui-disabled': { opacity: 0.38 },
           }}
         >
-          {glyph(icon)}
+          {glyph(icon, tokens.icon.control)}
           {text ? <span>{text}</span> : null}
-          {menu ? <Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary', ml: text ? 0.25 : -0.25 }} /> : null}
+          {menu ? <Icon name="keyboard_arrow_down" size={tokens.icon.small} sx={{ color: 'text.secondary', ml: text ? 0.5 : 0 }} /> : null}
         </ButtonBase>
       </span>
     </Tooltip>

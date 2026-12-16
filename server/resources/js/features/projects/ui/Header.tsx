@@ -25,17 +25,14 @@ export function Header({ actions }: { actions?: React.ReactNode }) {
   ]
   const active = tabs.find((tab) => path.startsWith(`${base}/${tab.id}`))?.id ?? false
   return (
-    <Box sx={{ px: 3, pt: 2, borderBottom: 1, borderColor: 'divider', position: 'sticky', top: 0, bgcolor: 'background.default', zIndex: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <ProjectAvatar name={project.name} color={project.color} size={32} />
-        <Typography component="h1" noWrap variant="h6" sx={{ fontWeight: 400 }}>{project.name}</Typography>
-        <IconButton small icon="star" filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
-        <Box sx={{ flex: 1 }} />
-        {actions}
-      </Box>
-      <Tabs value={active} onChange={(_event, id: string) => goTo(`${base}/${id}`)} variant="scrollable" sx={{ minHeight: 44 }}>
-        {tabs.map((tab) => <Tab key={tab.id} value={tab.id} label={tab.label} sx={{ minHeight: 44 }} />)}
+    <Box component="header" sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 3, height: 48, flex: 'none', borderBottom: 1, borderColor: 'divider', position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 3 }}>
+      <ProjectAvatar name={project.name} color={project.color} size={20} />
+      <Typography component="h1" noWrap sx={{ fontSize: 14, fontWeight: 600, flex: 'none', maxWidth: 240 }}>{project.name}</Typography>
+      <IconButton small icon="star" filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
+      <Tabs value={active} onChange={(_event, id: string) => goTo(`${base}/${id}`)} variant="scrollable" scrollButtons={false} sx={{ ml: 2, flex: 1, minWidth: 0, minHeight: 48, alignSelf: 'stretch', '& .MuiTabs-flexContainer': { height: '100%' } }}>
+        {tabs.map((tab) => <Tab key={tab.id} value={tab.id} label={tab.label} sx={{ minHeight: 48 }} />)}
       </Tabs>
+      {actions}
     </Box>
   )
 }
