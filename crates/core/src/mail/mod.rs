@@ -41,7 +41,7 @@ pub use queue::{
     DSN_RETENTION_SECONDS, MAX_QUEUE_RECIPIENTS, NewQueued, QUEUE_LIFETIME_SECONDS, QueueItem,
     QueueRecipient, RecipientState,
 };
-pub use search::{Order, Query};
+pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};
 
 pub const NOTIFY_CHANNEL: &str = "mail";

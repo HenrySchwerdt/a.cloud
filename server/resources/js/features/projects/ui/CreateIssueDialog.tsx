@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import type { ProjectConfigView, ProjectView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
@@ -62,17 +61,17 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
           void submit()
         }}
       >
-        <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+        <div className="grid gap-4 pt-1">
           <Select field width={512} label={t('prj.field.project')} value={String(projectId)} options={writable.map((entry) => ({ value: String(entry.id), label: `${entry.name} (${entry.key})`, text: entry.name }))} onChange={(value) => setDraft({ ...draft, project: Number(value), type: undefined, loaded: null })} />
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+          <div className="grid grid-cols-2 gap-4">
             <Select field width={248} label={t('prj.field.type')} value={String(chosen?.id ?? '')} options={types.map((type) => ({ value: String(type.id), label: type.name, text: type.name }))} onChange={(value) => setDraft({ ...draft, type: Number(value) })} />
             <Select field width={248} label={t('prj.field.priority')} value={priority} options={PRIORITIES.map((p) => ({ value: String(p.value), label: t(p.key), text: t(p.key) }))} onChange={(value) => setDraft({ ...draft, priority: value })} />
-          </Box>
+          </div>
           <TextField label={t('prj.field.summary')} value={summary} autoFocus onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
-        </Box>
+        </div>
         <DialogActions>
-          <Button variant="text" onClick={closeCreate}>{t('prj.cancel')}</Button>
-          <Button variant="text" type="submit" disabled={busy || summary.trim() === '' || !chosen || !project}>{t('prj.create')}</Button>
+          <Button variant="quiet" onClick={closeCreate}>{t('prj.cancel')}</Button>
+          <Button variant="filled" type="submit" disabled={busy || summary.trim() === '' || !chosen || !project}>{t('prj.create')}</Button>
         </DialogActions>
       </form>
     </Dialog>

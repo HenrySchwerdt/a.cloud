@@ -27,8 +27,8 @@ function Session({ join, video, t, onLeft, onRetry }: Props & { onRetry: () => v
   const status = live.status === 'connecting' ? t('chat.call.connecting') : live.status === 'reconnecting' ? t('chat.call.reconnecting') : null
   const over = live.status === 'failed' || live.status === 'ended'
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-theme="dark" aria-label={t('chat.call.video')}>
-      <div className="flex min-h-0 flex-1 p-3">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground" data-theme="dark" aria-label={t('chat.call.video')}>
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
         <Stage tiles={live.tiles} t={meet} />
       </div>
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}

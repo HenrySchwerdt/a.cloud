@@ -15,6 +15,7 @@ mod home;
 mod iam;
 mod identity;
 mod mail;
+mod mail_web;
 mod notifications;
 mod office;
 mod projects;
@@ -99,6 +100,7 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_web::*;
 pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
 pub use office::*;
 pub use projects::*;
@@ -116,7 +118,7 @@ pub use sharing::{
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
 };
 pub use start::{
-    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeView, StartPageRequest, WaitingItem,
+    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
     export_start_types,
 };
 pub use teams::{

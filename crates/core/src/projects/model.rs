@@ -205,6 +205,7 @@ pub struct IssueRow {
     pub points: Option<f64>,
     pub parent_id: Option<i64>,
     pub parent_key: Option<String>,
+    pub parent_summary: Option<String>,
     pub sprint_id: Option<i64>,
     pub rank: String,
     pub labels: Vec<String>,

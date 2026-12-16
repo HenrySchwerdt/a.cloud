@@ -188,6 +188,7 @@ pub struct IssueRowView {
     #[ts(type = "number | null")]
     pub parent_id: Option<i64>,
     pub parent_key: Option<String>,
+    pub parent_summary: Option<String>,
     #[ts(type = "number | null")]
     pub sprint_id: Option<i64>,
     pub rank: String,

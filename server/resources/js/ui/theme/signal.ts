@@ -43,6 +43,7 @@ export const APP_SIGNALS: Record<string, Signal> = {
   contacts: 'orange',
   wiki: 'teal',
   projects: 'indigo',
+  mail: 'violet',
   admin: 'gray',
   account: 'gray',
 }
