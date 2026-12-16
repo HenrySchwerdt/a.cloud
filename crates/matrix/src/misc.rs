@@ -6,10 +6,6 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::{JsonBody, Session};
 use crate::state::Matrix;
 
-pub async fn pushers(_session: Session) -> Json<Value> {
-    Json(json!({ "pushers": [] }))
-}
-
 pub async fn third_party_protocols() -> Json<Value> {
     Json(json!({}))
 }

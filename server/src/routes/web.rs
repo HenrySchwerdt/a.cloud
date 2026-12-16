@@ -18,7 +18,7 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::{identity, meet, wiki};
+use crate::routes::{chat, identity, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
     identity::open(route);
     public(route);
     meet::routes(route);
+    chat::routes(route);
     route
         .middleware((Authenticate, bound_session))
         .group(|route| {

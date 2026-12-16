@@ -15,6 +15,7 @@ export type SuiteApp = {
   prefix: string
   adminOnly: boolean
   needsCalls?: boolean
+  hidden?: boolean
   Nav: ComponentType
   Search?: ComponentType
   Action?: ComponentType
@@ -109,7 +110,8 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
   { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Action: FilesAction, Fab: FilesFab, Extras: UploadCard, bottomItems: filesBottom },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
-  { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, Nav: NavSlot },
+  { id: 'chat', label: 'app.chat', home: '/chat', prefix: '/chat', adminOnly: false, Nav: NavSlot },
+  { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, hidden: true, Nav: NavSlot },
   { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
   { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Action: WikiCreateRaised, Fab: WikiCreateFab },
   { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, Action: ProjectsAction, Fab: ProjectsFab },
@@ -118,7 +120,7 @@ export const APPS: readonly SuiteApp[] = [
 ]
 
 export function visibleApps(isAdmin: boolean, calls = false): readonly SuiteApp[] {
-  return APPS.filter((app) => (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
+  return APPS.filter((app) => !app.hidden && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
 }
 
 export function appForPath(path: string): SuiteApp {
