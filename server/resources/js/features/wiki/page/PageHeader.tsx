@@ -3,6 +3,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { Crumbs } from '@/ui/Crumbs'
+import { download } from '@/ui/hooks/download'
 import { printPage } from '@/ui/hooks/saveText'
 import type { WikiNode, WikiPageView, WikiSpaceView } from '@/types/api'
 import { navigate, send, visit } from '../data/api'
@@ -11,7 +12,7 @@ import { MoveDialog } from '../dialogs/MoveDialog'
 import { RestrictionsDialog } from '../dialogs/RestrictionsDialog'
 import { TemplateDialog } from '../dialogs/TemplateDialog'
 import { canComment, canEdit } from '../model/context'
-import { ArchiveIcon, BellIcon, CopyIcon, EllipsisIcon, FileIcon, FolderInputIcon, HistoryIcon, HouseIcon, LockIcon, MessageSquareTextIcon, PencilIcon, PrinterIcon, StarIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, BellIcon, CopyIcon, EllipsisIcon, FileDownIcon, FileIcon, FolderInputIcon, HistoryIcon, HouseIcon, LockIcon, MessageSquareTextIcon, PencilIcon, PrinterIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; crumbs: readonly WikiNode[]; commentCount: number; panel: boolean; onPanel: () => void }
 
@@ -26,6 +27,8 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   const state = (value: string) => navigate('put', `/wiki/pages/${page.id}/state`, { state: value })
   const entries: MenuEntry[] = [
     { id: 'history', label: t('wiki.page.history'), icon: HistoryIcon, onSelect: () => visit(`/wiki/pages/${page.id}/history`) },
+    { id: 'pdf', label: t('wiki.export.pdf'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.pdf`) },
+    { id: 'docx', label: t('wiki.export.docx'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.docx`) },
     { id: 'print', label: t('wiki.page.print'), icon: PrinterIcon, onSelect: printPage },
     ...(editor
       ? ([

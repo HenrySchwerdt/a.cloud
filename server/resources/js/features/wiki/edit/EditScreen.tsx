@@ -1,6 +1,7 @@
 import { useReducer } from 'react'
 import { Head, router } from '@inertiajs/react'
 import { RichEditor } from '@/features/richtext'
+import { sendAttachment } from '@/http/attach'
 import { useFormat, useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
@@ -79,7 +80,7 @@ function Editing({ page, space, draft, tree }: Props) {
       </header>
       <div className="mx-auto max-w-180 px-4 pt-6 pb-16 md:px-6">
         <InlineInput label={t('wiki.page.title')} placeholder={t('wiki.page.title.placeholder')} value={title} variant="title" width="100%" autoFocus={!page.published} onChange={(event) => dispatch({ title: event.target.value, status: 'dirty', edits: state.edits + 1 })} />
-        <div className="mt-3">{rich ? <RichEditor rich={rich} editable /> : <p>{t('wiki.page.cannotOpen')}</p>}</div>
+        <div className="mt-3">{rich ? <RichEditor rich={rich} editable attach={async (file) => ({ ...(await sendAttachment(file, page.id)) })} /> : <p>{t('wiki.page.cannotOpen')}</p>}</div>
       </div>
       {state.publishing ? <PublishDialog first={!page.published} onPublish={publish} onClose={() => dispatch({ publishing: false })} /> : null}
     </div>

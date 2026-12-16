@@ -14,7 +14,7 @@ export function Toolbar({ engine, actions, onLink, compact }: Props) {
   const t = useT()
   const state = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
   const styleOptions = STYLE_CHOICES.filter((choice) => STYLE_IDS.includes(choice.style.id)).map((choice) => ({ value: choice.style.id, label: t(STYLE_LABEL[choice.style.id] ?? 'rt.style.Normal') }))
-  const insert: MenuEntry[] = SLASH_ITEMS.filter((item) => !item.id.startsWith('h')).map((item) => ({ id: item.id, label: t(item.label), icon: item.icon, description: t(item.hint), onSelect: () => item.run(engine, actions) }))
+  const insert: MenuEntry[] = SLASH_ITEMS.filter((item) => !item.id.startsWith('h') && (item.id !== 'attach' || actions.attach !== undefined)).map((item) => ({ id: item.id, label: t(item.label), icon: item.icon, description: t(item.hint), onSelect: () => item.run(engine, actions) }))
   const keep = (event: { preventDefault: () => void }) => event.preventDefault()
   return (
     <div role="toolbar" aria-label={t('rt.toolbar')} className="flex flex-wrap items-center gap-0.5">

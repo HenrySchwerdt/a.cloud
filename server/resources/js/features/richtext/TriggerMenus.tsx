@@ -19,7 +19,7 @@ export function TriggerMenus({ engine, store, actions, mentions }: Props) {
   const query = trigger?.query ?? ''
   const people = useAsyncResult(kind === 'mention' && mentions ? query : null, findPeople, [])
   const pages = useAsyncResult(kind === 'page' ? query : null, findPages, [])
-  const slash = SLASH_ITEMS.filter((item) => matches(item, t(item.label), query))
+  const slash = SLASH_ITEMS.filter((item) => (item.id !== 'attach' || actions.attach !== undefined) && matches(item, t(item.label), query))
   const items: readonly Suggestion[] =
     kind === 'slash' ? slash.map((item) => ({ id: item.id, label: t(item.label), description: t(item.hint), icon: item.icon, group: t(item.group) })) : kind === 'mention' ? people : kind === 'page' ? pages : NONE
   store.setCount(items.length)

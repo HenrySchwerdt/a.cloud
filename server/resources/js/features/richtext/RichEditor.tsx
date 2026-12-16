@@ -1,11 +1,14 @@
-import { useState, useSyncExternalStore } from 'react'
-import { LinkDialog, TableControls, setLink } from '@/features/office'
+import { useRef, useState, useSyncExternalStore } from 'react'
+import { LinkDialog, TableControls, insertImageBlock, setLink } from '@/features/office'
 import { cn } from '@/ui/shadcn/utils'
+import { FilePicker } from '@/ui/FilePicker'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { useT } from '@/i18n'
 import { FormatBar } from './FormatBar'
 import { StatusDialog } from './StatusDialog'
 import { Toolbar } from './Toolbar'
 import { TriggerMenus } from './TriggerMenus'
-import { insertStatus, typeText } from './blocks'
+import { insertPageLink, insertStatus, typeText } from './blocks'
 import type { RichEngine } from './engine'
 import type { SlashActions } from './slash'
 import styles from './richtext.module.css'
@@ -16,15 +19,35 @@ type Props = {
   compact?: boolean
   mentions?: boolean
   onComment?: (quote: string, blockId: string | null) => void
+  attach?: (file: File) => Promise<{ url: string; name: string; mime: string }>
 }
 
 type Dialog = 'link' | 'status' | null
 
-export function RichEditor({ rich, editable, compact = false, mentions = true, onComment }: Props) {
+export function RichEditor({ rich, editable, compact = false, mentions = true, onComment, attach }: Props) {
+  const t = useT()
+  const picker = useRef<HTMLInputElement>(null)
   const { engine, triggers } = rich
   const [dialog, setDialog] = useState<Dialog>(null)
   const state = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
-  const actions: SlashActions = { status: () => setDialog('status'), mention: () => void engine.exec(typeText('@')), page: () => void engine.exec(typeText('[[')) }
+  const actions: SlashActions = { status: () => setDialog('status'), mention: () => void engine.exec(typeText('@')), page: () => void engine.exec(typeText('[[')), attach: attach ? () => picker.current?.click() : undefined }
+  const upload = (files: FileList) => {
+    const file = files[0]
+    if (!file || !attach) return
+    attach(file).then(
+      async (saved) => {
+        if (!saved.mime.startsWith('image/')) {
+          const { from, to } = engine.getState().selection
+          engine.exec(insertPageLink(saved.url, saved.name, { from, to }))
+          return
+        }
+        const size = await createImageBitmap(file).then((bitmap) => ({ width: bitmap.width, height: bitmap.height }), () => ({ width: 480, height: 270 }))
+        const scale = Math.min(1, 480 / Math.max(1, size.width))
+        engine.exec(insertImageBlock(saved.url, Math.round(size.width * scale), Math.round(size.height * scale), saved.name))
+      },
+      () => notifyError(t('wiki.attach.failed')),
+    )
+  }
   const comment = () => {
     const view = engine.getView()
     if (!view || !onComment) return
@@ -45,6 +68,7 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
       </div>
       {editable ? <FormatBar engine={engine} onLink={() => setDialog('link')} onComment={onComment ? comment : undefined} /> : null}
       {!editable && onComment ? <FormatBar engine={engine} onLink={() => undefined} onComment={comment} /> : null}
+      {editable && attach ? <FilePicker ref={picker} onFiles={upload} /> : null}
       {editable ? <TriggerMenus engine={engine} store={triggers} actions={actions} mentions={mentions} /> : null}
       {dialog === 'link' ? (
         <LinkDialog

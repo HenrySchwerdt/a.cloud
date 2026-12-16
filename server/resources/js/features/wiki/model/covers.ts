@@ -17,6 +17,11 @@ const BACKGROUNDS: Record<Signal, string> = {
   pink: 'bg-signal-pink/25',
 }
 
+export function coverImage(name: string): string | null {
+  const match = /^attachment:(\d+)$/.exec(name)
+  return match ? `/wiki/attachments/${match[1]}` : null
+}
+
 export function coverClass(name: string): string | null {
   const signal = SIGNALS[name]
   return signal ? BACKGROUNDS[signal] : null

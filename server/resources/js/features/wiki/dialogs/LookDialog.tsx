@@ -1,9 +1,14 @@
+import { useRef } from 'react'
+import { sendAttachment } from '@/http/attach'
 import { useT, type MessageKey } from '@/i18n'
+import { FilePicker } from '@/ui/FilePicker'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { ImageIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { cn } from '@/ui/shadcn/utils'
 import { send } from '../data/api'
-import { COVERS, coverClass } from '../model/covers'
+import { COVERS, coverClass, coverImage } from '../model/covers'
 import { useDraft } from '../model/draft'
 import { EmojiField } from './EmojiField'
 
@@ -13,6 +18,7 @@ type Props = { pageId: number; emoji: string; cover: string; onClose: () => void
 
 export function LookDialog({ pageId, emoji: initialEmoji, cover: initialCover, onClose }: Props) {
   const t = useT()
+  const picker = useRef<HTMLInputElement>(null)
   const [{ emoji, cover }, edit] = useDraft({ emoji: initialEmoji, cover: initialCover })
   return (
     <Dialog
@@ -40,6 +46,10 @@ export function LookDialog({ pageId, emoji: initialEmoji, cover: initialCover, o
               <span className={cn('h-4 w-7 rounded-sm border border-border', coverClass(name))} />
             </Button>
           ))}
+          <FilePicker ref={picker} onFiles={(files) => { const file = files[0]; if (file) sendAttachment(file, pageId).then((saved) => edit({ cover: `attachment:${saved.id}` }), () => notifyError(t('wiki.attach.failed'))) }} />
+          <Button variant={coverImage(cover) ? 'tonal' : 'neutral'} compact icon={ImageIcon} onClick={() => picker.current?.click()}>
+            {t('wiki.cover.upload')}
+          </Button>
         </div>
       </div>
     </Dialog>
