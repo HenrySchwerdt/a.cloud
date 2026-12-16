@@ -9,6 +9,7 @@ use super::read::{
     BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, alert_minutes, duration_seconds, links,
     participant, participants, start_of,
 };
+use super::schedule::{full, plain};
 use super::time::{When, format_duration, local_of, parse_duration, parse_local};
 use crate::Result;
 
@@ -100,7 +101,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
         Prop::new(
             if is_owner { "ORGANIZER" } else { "ATTENDEE" },
             &[],
-            &format!("mailto:{}", person.email),
+            &full(&person.email),
         )
     });
     let changed = |keep: fn(&Participant) -> bool| {
@@ -148,12 +149,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
 }
 
 fn key_of_prop(prop: &Prop) -> String {
-    let value = prop.value.trim();
-    value
-        .get(..7)
-        .filter(|head| head.eq_ignore_ascii_case("mailto:"))
-        .map_or(value, |_| &value[7..])
-        .to_lowercase()
+    plain(&prop.value).to_lowercase()
 }
 
 fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Participant>) {

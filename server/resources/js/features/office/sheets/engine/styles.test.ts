@@ -6,7 +6,7 @@ import { posKey } from './addr'
 import { activeStyle, applyStyle, styleAt } from './formatOps'
 import { single } from './selection'
 import { SheetStore } from './SheetStore'
-import { mergeStyle, styleKey } from './styles'
+import { BLANK_STYLE, mergeStyle, styleKey } from './styles'
 
 function store(): SheetStore {
   const sheet: Sheet = { id: 's1', name: 's1', state: 'visible', rowIds: [], colIds: [], cells: { 'r1:c1': { v: 'a' }, 'r2:c1': { v: 'b' } }, rows: {}, cols: {}, merges: [], frozen: { rows: 0, cols: 0 }, showGrid: true, defaultRowHeight: 15, defaultColWidth: 8.43 }
@@ -45,5 +45,11 @@ describe('cell styles', () => {
     expect(activeStyle(target).font).toEqual({ bold: true })
     expect(fontOf(styleAt(target, 1, 0))).toMatch(/^bold /)
     expect(target.state.data.get('s1')?.cells.get(posKey(0, 0))?.s).toBe(target.cellAt(0, 0)?.s)
+  })
+
+  test('patches merge and null removes', () => {
+    const style = mergeStyle(mergeStyle(BLANK_STYLE, { font: { bold: true, size: 12 } }), { font: { bold: null }, fill: '#ffff00' })
+    expect(style.font).toEqual({ size: 12 })
+    expect(style.fill).toBe('#ffff00')
   })
 })

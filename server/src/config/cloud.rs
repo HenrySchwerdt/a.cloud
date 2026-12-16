@@ -14,6 +14,10 @@ pub struct CloudConfig {
     pub data_dir: PathBuf,
     #[env("OFFICE_BINARY")]
     pub office_binary: Option<PathBuf>,
+    #[env("EMBED_URL")]
+    pub embed_url: Option<String>,
+    #[env("EMBED_API_KEY")]
+    pub embed_api_key: Option<String>,
     #[env("PRODUCT_NAME", default = "a.cloud")]
     pub product_name: String,
     #[env("DB_MAX_CONNECTIONS", default = 32)]
@@ -86,6 +90,8 @@ mod tests {
             database_url: url.to_owned(),
             data_dir: PathBuf::from("/data"),
             office_binary: None,
+            embed_url: None,
+            embed_api_key: None,
             product_name: "a.cloud".to_owned(),
             db_max_connections: 8,
             sweep_interval: laravel::time::ExactDuration::from(std::time::Duration::from_secs(

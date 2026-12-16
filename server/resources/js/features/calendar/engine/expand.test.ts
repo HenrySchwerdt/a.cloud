@@ -6,7 +6,7 @@ import { expandEvent } from './expand'
 import type { Frequency, RecurrenceRule, Weekday } from './model'
 import { formatLocal, MS_DAY, parseLocal, zoneTable } from './time'
 
-const ctx = { displayZone: 'Europe/Berlin', myEmail: 'me@a.cloud' }
+const ctx = { displayZone: 'Europe/Berlin', myAddresses: ['me@a.cloud'] }
 const RANGE = (from: string, to: string) => [parseLocal(`${from}T00:00:00`), parseLocal(`${to}T00:00:00`)] as const
 
 function expand(event: ReturnType<typeof makeEvent>, from: string, to: string, zone = ctx.displayZone) {
@@ -143,7 +143,7 @@ describe('agreement with the reference library rrule-temporal (outside 02:00 gap
           const table = zoneTable(zone)
           const from = table.localToInstant(startLocal) - MS_DAY
           const to = from + 800 * MS_DAY
-          const mine = expandEvent(event, from, to, { displayZone: zone, myEmail: '' }).map((o) => o.startMs).sort((a, b) => a - b)
+          const mine = expandEvent(event, from, to, { displayZone: zone, myAddresses: [''] }).map((o) => o.startMs).sort((a, b) => a - b)
           const stamp = formatLocal(startLocal).replace(/[-:]/g, '')
           const reference = new RRuleTemporal({ rruleString: `DTSTART;TZID=${zone}:${stamp}\nRRULE:${toRfc(rule)}` })
           const theirs = reference

@@ -82,4 +82,5 @@ export const enApps = {
   'home.startHere': 'Make Today my start page',
   'home.startFiles': 'Make Files my start page',
   'home.next.tomorrowAt': 'Tomorrow at {time}: {title}',
+  'share.pickDate': 'Pick a date',
 } as const

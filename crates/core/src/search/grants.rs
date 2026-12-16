@@ -24,6 +24,11 @@ SELECT (5::bigint << 56) | s.collection_id FROM dav_shares s
 UNION ALL
 SELECT (8::bigint << 56) | $1
 UNION ALL
+SELECT (9::bigint << 56) | $1
+UNION ALL
+SELECT (10::bigint << 56) | search_room_key(m.room_id) FROM chat_memberships m
+ WHERE m.user_id = $1 AND m.membership = 'join'
+UNION ALL
 SELECT (6::bigint << 56)";
 
 impl Search {

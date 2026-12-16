@@ -135,7 +135,7 @@ impl Calendars {
         let mut people = current.fields.participants.clone();
         let own = people
             .iter_mut()
-            .find(|(email, _)| keys.contains(&format!("mailto:{email}")))
+            .find(|(address, _)| super::schedule::is_one_of(address, &keys))
             .map(|(_, person)| person)
             .ok_or_else(|| Error::invalid("participants", "you are not invited to this event"))?;
         if own.roles.contains(&super::model::ParticipantRole::Owner) {

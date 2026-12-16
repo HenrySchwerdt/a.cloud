@@ -4,7 +4,9 @@ import { compareOccurrences, type Occurrence } from './occurrence'
 import { startsBetween } from './recurrence'
 import { dayNumberOf, formatLocal, MS_DAY, parseDuration, parseLocal, zoneTable, type Duration } from './time'
 
-export type ExpandContext = { displayZone: string; myEmail: string }
+import { isMe } from './identity'
+
+export type ExpandContext = { displayZone: string; myAddresses: readonly string[] }
 
 type Resolved = { fields: EventFields; startLocal: number; duration: Duration }
 
@@ -39,7 +41,7 @@ function build(event: CalendarEvent, key: string | null, resolved: Resolved, ctx
     startDay = dayNumberOf(display.instantToLocal(startMs))
     endDay = Math.max(startDay + 1, dayNumberOf(display.instantToLocal(Math.max(startMs, endMs - 1))) + 1)
   }
-  const mine = Object.values(fields.participants).find((p) => p.email === ctx.myEmail)
+  const mine = Object.values(fields.participants).find((p) => isMe(ctx.myAddresses, p.email))
   return {
     id: key === null ? event.id : `${event.id}#${key}`,
     eventId: event.id,

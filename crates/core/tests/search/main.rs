@@ -3,11 +3,15 @@
 #[path = "../it/common.rs"]
 mod common;
 
+#[path = "../chat_it/common.rs"]
+mod chat_common;
 mod embeddings;
 mod kit;
 mod latency;
+mod mail_chat;
 mod operators;
 mod outbox;
 mod permissions;
 mod ranking;
 mod revocation;
+mod vectors;

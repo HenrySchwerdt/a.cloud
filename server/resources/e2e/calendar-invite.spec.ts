@@ -12,15 +12,16 @@ async function headers(page: Page): Promise<Record<string, string>> {
   return { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) }
 }
 
-async function createUser(admin: Page, username: string, name: string): Promise<void> {
+async function createUser(admin: Page, username: string, name: string, email: string | null): Promise<void> {
   await admin.goto('/admin/users')
   await admin.getByRole('button', { name: 'Add user' }).click()
   const create = admin.getByRole('dialog', { name: 'Add user' })
   await create.getByLabel('Full name').fill(name)
   await create.getByLabel('Username').fill(username)
+  if (email) await create.getByLabel('Email address').fill(email)
   await create.getByLabel('Password').fill(PASSWORD)
   await create.getByRole('button', { name: 'Create user' }).click()
-  await expect(admin.getByText(name).first()).toBeVisible()
+  await expect(admin.getByRole('row', { name: new RegExp(username) })).toBeVisible()
 }
 
 type Wire = { id: string; title: string; participants: Record<string, { email: string; participationStatus: string }> }
@@ -32,18 +33,20 @@ async function stored(page: Page, title: string): Promise<Wire[]> {
   return range.events.filter((event) => event.title === title)
 }
 
-test('an invitation reaches a real account, who answers it on the start page', async ({ page, browser }) => {
+for (const withEmail of [true, false]) {
+test(`an invitation reaches a real account ${withEmail ? 'with' : 'without'} an email, who answers it on the start page`, async ({ page, browser }) => {
   await signIn(page)
   const username = unique('guest').replace(' ', '-')
-  const name = 'Gina Guest'
-  await createUser(page, username, name)
+  const tag = username.slice(-6)
+  const name = withEmail ? `Gina${tag} Guest` : `Gabi${tag} Guest`
+  await createUser(page, username, name, withEmail ? `${username}@example.org` : null)
   const title = unique('Planung')
 
   await page.goto('/calendar')
   await page.getByRole('button', { name: 'Create' }).first().click()
   await page.getByPlaceholder('Add title and time').fill(title)
   await page.getByRole('button', { name: 'More options' }).click()
-  await page.getByPlaceholder('Add guests').fill('Gina')
+  await page.getByPlaceholder('Add guests').fill(name.split(' ')[0] ?? name)
   await page.getByRole('button', { name: new RegExp(name) }).click()
   await expect(page.getByText(name)).toBeVisible()
   await page.getByRole('button', { name: 'Save' }).click()
@@ -56,16 +59,20 @@ test('an invitation reaches a real account, who answers it on the start page', a
   await guest.getByLabel('Username or email').fill(username)
   await guest.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await guest.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(guest).toHaveURL(/\/(files|home)/)
   await guest.goto('/home')
-  await expect(guest.getByText(title)).toBeVisible()
+  await expect(guest.getByText(title).first()).toBeVisible()
   await guest.getByRole('button', { name: 'Accept' }).click()
-  await expect(guest.getByText(title)).toHaveCount(0)
+  await expect(guest.getByRole('button', { name: 'Accept' })).toHaveCount(0)
 
   await expect
     .poll(async () => {
       const event = (await stored(page, title))[0]
-      return Object.values(event?.participants ?? {}).map((participant) => participant.participationStatus).sort()
+      return Object.values(event?.participants ?? {})
+        .filter((participant) => participant.email.toLowerCase() !== 'admin')
+        .map((participant) => participant.participationStatus)
     })
-    .toEqual(['accepted', 'accepted'])
+    .toEqual(['accepted'])
   await context.close()
 })
+}

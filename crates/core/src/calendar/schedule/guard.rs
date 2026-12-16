@@ -1,4 +1,4 @@
-use super::address::{attendees, key_of, keys_of_user, organizer};
+use super::address::{attendees, is_one_of, key_of, keys_of_user, organizer};
 use crate::calendar::ics::Node;
 use crate::calendar::model::{EventFields, EventPatch};
 use crate::calendar::read::master;
@@ -36,7 +36,7 @@ pub fn attendee_guard(
         let mut others = fields.participants.clone();
         let mine: Vec<String> = others
             .keys()
-            .filter(|email| my_keys.contains(&format!("mailto:{email}")))
+            .filter(|email| is_one_of(email, &my_keys))
             .cloned()
             .collect();
         let own: Vec<(String, _)> = mine

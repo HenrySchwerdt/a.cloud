@@ -19,7 +19,7 @@ export function DecisionSteps({ decision, data, onRule }: Props) {
       {decision.steps.map((step, index) => {
         const rule = step.ruleId === null ? null : data.rules.find((candidate) => candidate.id === step.ruleId)
         return (
-          <li key={index} className="flex items-start gap-3 text-sm">
+          <li key={index} className="flex items-center gap-3 text-sm">
             <span className="grid size-5 shrink-0 place-items-center rounded-sm bg-muted text-xs font-medium">{index + 1}</span>
             <span className="min-w-0 flex-1">
               <span className="mr-2 inline-flex gap-1">

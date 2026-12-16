@@ -24,13 +24,13 @@ export function makeOccurrence(id: string, startMs: number, endMs: number, optio
   if (options.allDay) {
     const days = Math.max(1, Math.round((endMs - startMs) / MS_DAY))
     const event = makeEvent(id, { start: formatLocal(Math.floor(startMs / MS_DAY) * MS_DAY), showWithoutTime: true, duration: `P${days}D`, timeZone: null })
-    const found = expandEvent(event, startMs - 400 * MS_DAY, endMs + 400 * MS_DAY, { displayZone: zone, myEmail: '' })[0]
+    const found = expandEvent(event, startMs - 400 * MS_DAY, endMs + 400 * MS_DAY, { displayZone: zone, myAddresses: [] })[0]
     if (!found) throw new Error('all-day occurrence missing')
     return found
   }
   const seconds = Math.round((endMs - startMs) / 1000)
   const event = makeEvent(id, { start: formatLocal(startMs), timeZone: 'UTC', duration: `PT${seconds}S` })
-  const found = expandEvent(event, startMs - 1, endMs + 1, { displayZone: zone, myEmail: '' })[0]
+  const found = expandEvent(event, startMs - 1, endMs + 1, { displayZone: zone, myAddresses: [] })[0]
   if (!found) throw new Error('timed occurrence missing')
   return found
 }

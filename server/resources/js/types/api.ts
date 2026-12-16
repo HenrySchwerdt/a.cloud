@@ -514,9 +514,13 @@ export type Scope = "this" | "following" | "all";
 
 export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
 
+export type SearchBacklog = { pending: number, claimed: number, dead: number, };
+
 export type SearchChip = { operator: string, value: string, };
 
 export type SearchDateCount = { label: string, count: number, };
+
+export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmedBy: number | null, kinds: Array<SearchKind>, };
 
 export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
 
@@ -529,6 +533,8 @@ export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" |
 export type SearchKindCount = { kind: SearchKind, count: number, };
 
 export type SearchPersonCount = { id: number, name: string, count: number, };
+
+export type SearchSettings = { embeddings: SearchEmbeddingSettings, backlog: SearchBacklog, vectorsAvailable: boolean, embedderAvailable: boolean, };
 
 export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 
@@ -627,6 +633,8 @@ export type UpdateEventRequest = { scope: Scope, recurrenceId?: string, patch: E
 export type UpdateMailDomainRequest = { isEnabled: boolean, };
 
 export type UpdateProjectRequest = { name?: string, description?: string, color?: string, leadId?: number, archived?: boolean, };
+
+export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
 
 export type UpdateShareRequest = { role: Role, expiresAt: number | null, password: PasswordUpdate, };
 

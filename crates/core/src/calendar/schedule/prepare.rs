@@ -1,4 +1,4 @@
-use super::address::{attendees, email_of, is_client_scheduled, key_of, keys_of_user, organizer};
+use super::address::{attendees, is_client_scheduled, key_of, keys_of_user, organizer, plain};
 use super::{Delivery, Prepared};
 use crate::Result;
 use crate::calendar::ics::{self, Item, Node, Prop};
@@ -278,7 +278,7 @@ impl Calendars {
                 Some(_) => {}
                 None => {
                     statuses.push((key.clone(), false));
-                    outside.push(email_of(address).unwrap_or_else(|| address.clone()));
+                    outside.push(plain(address).to_lowercase());
                 }
             }
         }
@@ -360,7 +360,7 @@ impl Calendars {
             Some(_) => {}
             None => prepared
                 .not_notified
-                .push(email_of(&organizer_address).unwrap_or(organizer_address)),
+                .push(plain(&organizer_address).to_lowercase()),
         }
         Ok(prepared)
     }

@@ -42,6 +42,8 @@ pub struct Hit {
     pub author_name: Option<String>,
     pub modified_at: i64,
     pub score: f64,
+    pub parent_id: Option<i64>,
+    pub is_folder: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

@@ -59,22 +59,32 @@ impl Search {
     async fn run(&self, job: &Job) -> Result<()> {
         let (op, id) = (op_of(job.op), job.ref_id);
         let slow = job.lane == Lane::Slow as i16;
-        if let Some(found) = Kind::from_code(job.kind) {
-            if op == Op::Delete {
-                return self.drop_doc(found, id).await;
-            }
-            return match found {
-                Kind::File => self.run_file(op, slow, id).await,
-                Kind::Wiki if op == Op::Subtree => self.expand_wiki_page(id).await,
-                Kind::Wiki => self.index_wiki(id).await,
-                Kind::Issue => self.index_issue(id).await,
-                Kind::Event | Kind::Contact => self.index_object(id, found).await,
-                Kind::Mail | Kind::Chat | Kind::Person => Ok(()),
-            };
+        match Kind::from_code(job.kind) {
+            Some(found) if op == Op::Delete => self.drop_doc(found, id).await,
+            Some(found) => self.run_kind(found, op, slow, id).await,
+            None => self.run_internal(job.kind, id).await,
         }
-        match job.kind {
+    }
+
+    async fn run_kind(&self, found: Kind, op: Op, slow: bool, id: i64) -> Result<()> {
+        match found {
+            Kind::File => self.run_file(op, slow, id).await,
+            Kind::Wiki if op == Op::Subtree => self.expand_wiki_page(id).await,
+            Kind::Wiki => self.index_wiki(id).await,
+            Kind::Issue => self.index_issue(id).await,
+            Kind::Event | Kind::Contact => self.index_object(id, found).await,
+            Kind::Mail => self.index_mail(id).await,
+            Kind::Chat => self.index_chat(id).await,
+            Kind::Person => Ok(()),
+        }
+    }
+
+    async fn run_internal(&self, code: i16, id: i64) -> Result<()> {
+        match code {
             kind::WIKI_SPACE_JOB => self.expand_wiki_space(id).await,
             kind::PROJECT_JOB => self.expand_project(id).await,
+            kind::MAILBOX_JOB => self.expand_mailbox(id).await,
+            kind::ROOM_JOB => self.purge_room(id).await,
             _ => Ok(()),
         }
     }
