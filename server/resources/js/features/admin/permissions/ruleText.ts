@@ -1,11 +1,16 @@
 import type { MessageKey, Translator } from '@/i18n'
-import { APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
+import { ACTION_LABELS, APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
 
 type Pieces = Pick<Draft, 'effect' | 'app' | 'actions' | 'who' | 'scope' | 'condition' | 'role'>
 
 export function appLabel(t: Translator, app: string): string {
   const key: MessageKey | undefined = APP_LABELS[app]
   return key ? t(key) : app
+}
+
+export function actionLabel(t: Translator, id: string): string {
+  const key: MessageKey | undefined = ACTION_LABELS[id]
+  return key ? t(key) : id
 }
 
 export function whoText(t: Translator, data: Data, who: string): string {
