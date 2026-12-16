@@ -1,0 +1,53 @@
+import { STYLE_CHOICES, insertTable, setStyle, toggleList, type DocsEngine } from '@/features/office'
+import type { MessageKey } from '@/i18n'
+import type { IconName } from '@/ui/Icon'
+import { insertAtom, insertCodeBlock, insertExpand, insertPanel, removeRange } from './blocks'
+
+export type SlashItem = {
+  id: string
+  label: MessageKey
+  hint: MessageKey
+  icon: IconName
+  group: MessageKey
+  run: (engine: DocsEngine, actions: SlashActions) => void
+}
+
+export type SlashActions = { status: () => void; mention: () => void; page: () => void }
+
+function heading(id: string): (engine: DocsEngine) => void {
+  const choice = STYLE_CHOICES.find((entry) => entry.style.id === id)
+  return (engine) => {
+    if (choice) engine.exec(setStyle(choice.style, engine.resolver))
+  }
+}
+
+export const SLASH_ITEMS: readonly SlashItem[] = [
+  { id: 'h1', label: 'rt.slash.h1', hint: 'rt.slash.h1.hint', icon: 'title', group: 'rt.group.text', run: heading('Heading1') },
+  { id: 'h2', label: 'rt.slash.h2', hint: 'rt.slash.h2.hint', icon: 'title', group: 'rt.group.text', run: heading('Heading2') },
+  { id: 'h3', label: 'rt.slash.h3', hint: 'rt.slash.h3.hint', icon: 'title', group: 'rt.group.text', run: heading('Heading3') },
+  { id: 'bullets', label: 'rt.slash.bullets', hint: 'rt.slash.bullets.hint', icon: 'format_list_bulleted', group: 'rt.group.text', run: (engine) => void engine.exec(toggleList('bullet')) },
+  { id: 'numbers', label: 'rt.slash.numbers', hint: 'rt.slash.numbers.hint', icon: 'format_list_numbered', group: 'rt.group.text', run: (engine) => void engine.exec(toggleList('ordered')) },
+  { id: 'todo', label: 'rt.slash.todo', hint: 'rt.slash.todo.hint', icon: 'checklist', group: 'rt.group.text', run: (engine) => void engine.exec(toggleList('check')) },
+  { id: 'table', label: 'rt.slash.table', hint: 'rt.slash.table.hint', icon: 'table_chart', group: 'rt.group.blocks', run: (engine) => void engine.exec(insertTable(3, 3, 460)) },
+  { id: 'code', label: 'rt.slash.code', hint: 'rt.slash.code.hint', icon: 'code', group: 'rt.group.blocks', run: (engine) => void engine.exec(insertCodeBlock()) },
+  { id: 'info', label: 'rt.slash.info', hint: 'rt.slash.info.hint', icon: 'info', group: 'rt.group.panels', run: (engine) => void engine.exec(insertPanel('info')) },
+  { id: 'note', label: 'rt.slash.note', hint: 'rt.slash.note.hint', icon: 'edit_note', group: 'rt.group.panels', run: (engine) => void engine.exec(insertPanel('note')) },
+  { id: 'warning', label: 'rt.slash.warning', hint: 'rt.slash.warning.hint', icon: 'warning', group: 'rt.group.panels', run: (engine) => void engine.exec(insertPanel('warning')) },
+  { id: 'success', label: 'rt.slash.success', hint: 'rt.slash.success.hint', icon: 'check_circle', group: 'rt.group.panels', run: (engine) => void engine.exec(insertPanel('success')) },
+  { id: 'expand', label: 'rt.slash.expand', hint: 'rt.slash.expand.hint', icon: 'keyboard_arrow_down', group: 'rt.group.panels', run: (engine) => void engine.exec(insertExpand()) },
+  { id: 'toc', label: 'rt.slash.toc', hint: 'rt.slash.toc.hint', icon: 'toc', group: 'rt.group.macros', run: (engine) => void engine.exec(insertAtom('toc')) },
+  { id: 'children', label: 'rt.slash.children', hint: 'rt.slash.children.hint', icon: 'account_tree', group: 'rt.group.macros', run: (engine) => void engine.exec(insertAtom('childList')) },
+  { id: 'status', label: 'rt.slash.status', hint: 'rt.slash.status.hint', icon: 'label', group: 'rt.group.macros', run: (_engine, actions) => actions.status() },
+  { id: 'page', label: 'rt.slash.page', hint: 'rt.slash.page.hint', icon: 'link', group: 'rt.group.macros', run: (_engine, actions) => actions.page() },
+  { id: 'mention', label: 'rt.slash.mention', hint: 'rt.slash.mention.hint', icon: 'alternate_email', group: 'rt.group.macros', run: (_engine, actions) => actions.mention() },
+]
+
+export function matches(item: SlashItem, label: string, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  return needle.length === 0 || label.toLowerCase().includes(needle) || item.id.includes(needle)
+}
+
+export function runSlash(engine: DocsEngine, item: SlashItem, range: { from: number; to: number }, actions: SlashActions): void {
+  engine.exec(removeRange(range.from, range.to))
+  item.run(engine, actions)
+}

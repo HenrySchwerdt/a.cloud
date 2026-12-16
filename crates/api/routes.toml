@@ -34,6 +34,16 @@
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
 "GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
 
+"GET /wiki" = { page = "wiki/Home", props = "home: WikiHome", access = "session" }
+"GET /wiki/spaces" = { page = "wiki/Spaces", props = "spaces: WikiSpaceView[], archived: WikiSpaceView[], query: string; ?q=", access = "session" }
+"GET /wiki/spaces/{id}" = { redirect = "the home page of the space by its key, /wiki/pages/{home}", access = "session" }
+"GET /wiki/spaces/{id}/settings" = { page = "wiki/SpaceSettings", props = "space: WikiSpaceView, grants: WikiGrant[], templates: WikiTemplate[]", access = "session" }
+"GET /wiki/spaces/{id}/trash" = { page = "wiki/Trash", props = "space: WikiSpaceView, trashed: WikiTrashEntry[], archived: WikiTrashEntry[], tree: WikiNode[]", access = "session" }
+"GET /wiki/pages/{id}" = { page = "wiki/Page", props = "page: WikiPageView, space: WikiSpaceView, tree: WikiNode[], crumbs: WikiNode[], comments: WikiComment[]", access = "session" }
+"GET /wiki/pages/{id}/edit" = { page = "wiki/Edit", props = "page: WikiPageView, space: WikiSpaceView, draft: WikiDraftView, tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
+"GET /wiki/pages/{id}/history" = { page = "wiki/History", props = "page: WikiPageView, space: WikiSpaceView, versions: WikiVersionView[], tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
+"GET /wiki/search" = { page = "wiki/Search", props = "query: string, hits: WikiPageHit[], spaces: WikiSpaceView[], label: string, space: number | null, days: number | null; ?q=&space=&label=&author=&days=", access = "session" }
+
 [shared_props]
 product = "string"
 calls = "boolean"
@@ -103,6 +113,32 @@ me = "Me | null"
 "PUT /meet/{code}/requests/{id}" = { input = "AdmissionDecision", access = "session" }
 "PUT /meet/{code}/chat" = { input = "ChatSetting", access = "session" }
 
+"POST /wiki/personal" = { input = "WikiLocaleRequest", access = "session" }
+"POST /wiki/spaces" = { input = "WikiSpaceRequest", access = "session" }
+"PUT /wiki/spaces/{id}" = { input = "WikiSpaceRequest", access = "session" }
+"POST /wiki/spaces/{id}/archive" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
+"PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
+"POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
+"DELETE /wiki/spaces/{id}/templates/{template}" = { access = "session" }
+"DELETE /wiki/pages/{id}" = { access = "session" }
+"DELETE /wiki/pages/{id}/draft" = { access = "session" }
+"PUT /wiki/pages/{id}/look" = { input = "WikiLookRequest", access = "session" }
+"POST /wiki/pages/{id}/move" = { input = "WikiMoveRequest", access = "session" }
+"POST /wiki/pages/{id}/copy" = { input = "WikiCopyRequest", access = "session" }
+"PUT /wiki/pages/{id}/state" = { input = "WikiStateRequest", access = "session" }
+"PUT /wiki/pages/{id}/labels" = { input = "WikiLabelsRequest", access = "session" }
+"PUT /wiki/pages/{id}/watch" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/reactions" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/restrictions" = { input = "WikiRestrictionsRequest", access = "session" }
+"POST /wiki/pages/{id}/versions/{number}/restore" = { access = "session" }
+"POST /wiki/pages/{id}/template" = { input = "WikiTemplateRequest", access = "session" }
+"POST /wiki/pages/{id}/comments" = { input = "WikiCommentRequest", access = "session" }
+"PUT /wiki/comments/{id}" = { input = "WikiCommentUpdate", access = "session" }
+"DELETE /wiki/comments/{id}" = { access = "session" }
+
 [http]
 "POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }
 "POST /login/passkey/options" = { input = "PasskeyLoginRequest", output = "PasskeyRequestOptions", access = "guest" }
@@ -145,7 +181,7 @@ me = "Me | null"
 "DELETE /calendar/shares/{id}" = { output = "204; the person who has the access may remove it, too", access = "session" }
 "POST /calendar/calendars/{calendar}/events/{uid}/rsvp" = { input = "RsvpRequest", output = "EventChanges; the answer is written to the organiser's event, notNotified names addresses that got no message", access = "session" }
 "GET /calendar/search" = { output = "CalendarSearchAnswer; ?q=&limit= (at most 50); title, place, description and participants of own and shared events, masked and private events never found, one hit per event with the occurrence nearest to now, nearest first", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
-"GET /search" = { output = "SearchAnswer; ?q=&limit= (per part, at most 10); files, people and events in parallel, a part that is slow or fails is empty and named in late", access = "session", caller = "web start page (home), to be merged" }
+"GET /search" = { output = "SearchAnswer; ?q=&limit= (per part, at most 10); files, people, events and wiki pages in parallel, a part that is slow or fails is empty and named in late", access = "session", caller = "web start page (home), to be merged" }
 "GET /calendar/freebusy" = { output = "FreeBusyAnswer; ?people=1,2&from=&to= in milliseconds, only what the sharing role of each person allows", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
 "GET /contacts/books/{book}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
 "POST /contacts/books/{book}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
@@ -168,6 +204,14 @@ me = "Me | null"
 "POST /auth/sso/{slug}/backchannel-logout" = { input = "form logout_token", output = "{}; 400 {error}", access = "public", caller = "identity provider" }
 "POST /meet/rooms" = { input = "CreateMeetingRequest", output = "RoomView", access = "session" }
 "POST /meet/{code}/token" = { output = "CallToken; 403 until a guest is admitted, 404 when calls are off or the code is unknown", access = "public" }
+
+"GET /wiki/spaces/{id}/tree" = { output = "WikiNode[]; ?parent= the children of one page, none for the top level, only pages the person may see", access = "session" }
+"GET /wiki/spaces/{id}/templates" = { output = "WikiTemplate[]; ?lang= de or en for the built-in ones", access = "session" }
+"PUT /wiki/pages/{id}/draft" = { input = "WikiDraftRequest", output = "WikiSaved", access = "session" }
+"POST /wiki/pages/{id}/publish" = { input = "WikiPublishRequest", output = "WikiPublished; 412 when expectedVersion is stale", access = "session" }
+"GET /wiki/pages/{id}/versions/{number}" = { output = "WikiVersionContent", access = "session" }
+"GET /wiki/pages/{id}/restrictions" = { output = "WikiRestriction[]; editors only", access = "session" }
+"GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
 
 [streams]
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }

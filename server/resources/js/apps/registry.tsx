@@ -3,6 +3,7 @@ import type { Translator, MessageKey } from '@/i18n'
 import type { BottomItem } from '@/features/shell'
 import { FilesNav, NewMenu, SearchBox } from '@/features/files'
 import { UploadCard } from '@/features/upload'
+import { WikiCreate, WikiSearch } from '@/features/wiki'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
 
@@ -48,6 +49,14 @@ function ContactsFab() {
   )
 }
 
+function WikiCreateRaised() {
+  return <WikiCreate variant="raised" />
+}
+
+function WikiCreateFab() {
+  return <WikiCreate variant="fab" />
+}
+
 const AdminNav = lazy(() => import('@/features/admin').then((module) => ({ default: module.AdminNav })))
 const AccountNav = lazy(() => import('@/features/account').then((module) => ({ default: module.AccountNav })))
 
@@ -83,6 +92,7 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
   { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, Nav: NavSlot },
   { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
+  { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Action: WikiCreateRaised, Fab: WikiCreateFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]

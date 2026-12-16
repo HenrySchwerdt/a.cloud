@@ -43,6 +43,8 @@ export type EngineOptions = {
   label: string
   lang: string
   onChange: () => void
+  paginate?: boolean
+  plugins?: Plugin[]
 }
 
 export class DocsEngine {
@@ -75,7 +77,9 @@ export class DocsEngine {
   }
 
   private plugins(): Plugin[] {
-    return [history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, paintFormat, listMarkers, findPlugin, paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) }), tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
+    const paged = this.options.paginate === false ? [] : [paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) })]
+    const own = this.options.plugins ?? []
+    return [...own, history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, paintFormat, listMarkers, findPlugin, ...paged, tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
   }
 
   get resolver(): StyleResolver {
@@ -111,13 +115,9 @@ export class DocsEngine {
     this.listeners.forEach((listener) => listener())
   }
 
-  getView(): EditorView | null {
-    return this.view
-  }
+  getView = (): EditorView | null => this.view
 
-  getState(): EditorState {
-    return this.state
-  }
+  getState = (): EditorState => this.state
 
   attach = (element: HTMLElement | null): (() => void) | undefined => {
     if (!element) return undefined

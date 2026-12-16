@@ -17,7 +17,7 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::{identity, meet};
+use crate::routes::{identity, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -39,6 +39,7 @@ pub fn routes(route: &mut Router) {
             account(route);
             calendar(route);
             contacts(route);
+            wiki::routes(route);
         });
     route
         .prefix("/admin")

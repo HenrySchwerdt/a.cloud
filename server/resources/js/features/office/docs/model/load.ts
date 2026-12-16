@@ -1,4 +1,4 @@
-import { Node as PmNode, type Schema } from 'prosemirror-model'
+import { Node as PmNode, type NodeSpec, type Schema } from 'prosemirror-model'
 import { liftUnknown } from './kept'
 import { createSchema } from '../schema'
 import type { MediaUrl } from '../schema/nodes'
@@ -24,11 +24,11 @@ function sanePage(page: PageSetup | undefined): PageSetup {
   return page
 }
 
-export function loadDocument(model: DocumentModel, media: MediaUrl): LoadResult {
+export function loadDocument(model: DocumentModel, media: MediaUrl, extensions: Record<string, NodeSpec> = {}): LoadResult {
   const styles = mergeStyles(model.styles)
   const defaults = model.defaults?.fontFamily ? model.defaults : FALLBACK_DEFAULTS
   const resolver = new StyleResolver(styles, defaults)
-  const schema = createSchema(media)
+  const schema = createSchema(media, extensions)
   try {
     const doc = PmNode.fromJSON(schema, liftUnknown(schema, model.doc))
     doc.check()
