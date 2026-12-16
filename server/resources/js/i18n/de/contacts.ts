@@ -198,4 +198,10 @@ export const deContacts: Record<keyof typeof enContacts, string> = {
   'con.share.role.manage.hint': 'Darf auch die Freigabe ändern',
   'con.share.starHint': 'Sterne sehen alle, die dieses Adressbuch sehen dürfen.',
   'con.truncated': 'Es werden nur die ersten {n} Kontakte angezeigt. Suche oder nutze ein Label, um die anderen zu finden.',
+  'con.field.address': 'Adresse',
+  'con.field.custom': 'Eigenes Feld',
+  'con.pager': '{from}–{to} von {total}',
+  'con.pager.previous': 'Vorherige Seite',
+  'con.pager.next': 'Nächste Seite',
+  'con.share.addGroup': 'Gruppe hinzufügen',
 }

@@ -196,4 +196,10 @@ export const enContacts = {
   'con.share.role.manage.hint': 'Can also change sharing',
   'con.share.starHint': 'Stars are shared with everyone who can see this address book.',
   'con.truncated': 'Only the first {n} contacts are shown. Search or use a label to find the others.',
+  'con.field.address': 'Address',
+  'con.field.custom': 'Custom field',
+  'con.pager': '{from}–{to} of {total}',
+  'con.pager.previous': 'Previous page',
+  'con.pager.next': 'Next page',
+  'con.share.addGroup': 'Add group',
 } as const

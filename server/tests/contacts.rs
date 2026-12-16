@@ -200,13 +200,12 @@ async fn duplicates_are_only_suggested_and_merging_is_undoable(app: Application)
     create(&app, &session, person("Eva Berg", "eva@example.org")).await;
     create(&app, &session, person("E. Berg", "EVA@example.org")).await;
     create(&app, &session, person("Karl Klein", "karl@example.org")).await;
-    let found = app
-        .get("/contacts/books/contacts/duplicates")
+    app.get("/contacts?mode=merge")
         .with_cookies_from(&session)
-        .await;
-    found.assert_ok();
-    assert_eq!(found.json().as_array().expect("groups").len(), 1);
-    assert_eq!(found.json()[0]["reason"], "email");
+        .await
+        .assert_inertia()
+        .has_count("duplicates", 1)
+        .equals("duplicates.0.group.reason", "email");
     assert_eq!(total(&app, &session).await, 3, "suggesting changes nothing");
 }
 
@@ -217,14 +216,20 @@ async fn merging_duplicates_is_one_undoable_change(app: Application) {
     let first = create(&app, &session, person("Eva Berg", "eva@example.org")).await;
     let second = create(&app, &session, person("E. Berg", "EVA@example.org")).await;
     create(&app, &session, person("Karl Klein", "karl@example.org")).await;
-    let found = app
-        .get("/contacts/books/contacts/duplicates")
+    let seen = std::sync::Mutex::new(Value::Null);
+    app.get("/contacts?mode=merge")
         .with_cookies_from(&session)
-        .await;
+        .await
+        .assert_inertia()
+        .satisfies("duplicates.0.group.suggestion", |suggestion: Value| {
+            *seen.lock().expect("lock") = suggestion;
+            true
+        });
+    let suggestion = seen.into_inner().expect("suggestion");
     let merge = app
         .post("/contacts/books/contacts/merge")
         .with_cookies_from(&session)
-        .json(json!({ "keep": first["uid"], "absorb": [second["uid"]], "fields": found.json()[0]["suggestion"] }))
+        .json(json!({ "keep": first["uid"], "absorb": [second["uid"]], "fields": suggestion }))
         .await;
     merge.assert_ok();
     assert_eq!(

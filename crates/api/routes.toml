@@ -223,7 +223,6 @@ me = "Me | null"
 "PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session" }
 "DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session" }
 "POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
-"GET /contacts/books/{book}/duplicates" = { output = "DuplicateGroup[]; a suggestion only, nothing is changed", access = "session" }
 "POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
 "POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
 "GET /files/folders/{id}/entries" = { output = "FileList; ?sort&dir&kind&people&modified&after&limit", access = "session" }

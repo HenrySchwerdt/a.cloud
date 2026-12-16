@@ -1,10 +1,8 @@
 import { Suspense, lazy, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Box from '@mui/material/Box'
-import type { AddressBookView } from '@/types/api'
+import type { AddressBookView, BookDuplicates, ContactCounts, ContactList, ContactView } from '@/types/api'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
-import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { contactsApi } from './data/contactsApi'
 import { viewOf } from './model/route'
 import { useContactActions } from './state/actions'
@@ -18,10 +16,18 @@ const EditScreen = lazy(() => import('./ui/EditScreen').then((module) => ({ defa
 const MergeScreen = lazy(() => import('./ui/MergeScreen').then((module) => ({ default: module.MergeScreen })))
 const ImportScreen = lazy(() => import('./ui/ImportScreen').then((module) => ({ default: module.ImportScreen })))
 
-function Screen() {
-  const { view, defaultBook } = useContacts()
+export type ContactsProps = {
+  books: AddressBookView[]
+  counts: ContactCounts
+  list: ContactList | null
+  contact: ContactView | null
+  duplicates: BookDuplicates[]
+  url: string
+}
+
+function Screen({ list, contact, duplicates }: Pick<ContactsProps, 'list' | 'contact' | 'duplicates'>) {
+  const { view, defaultBook, go } = useContacts()
   const actions = useContactActions()
-  const { go } = useContacts()
   useHotkeys((event) => {
     const mod = event.metaKey || event.ctrlKey
     if (mod && event.key.toLowerCase() === 'z') {
@@ -34,42 +40,32 @@ function Screen() {
   })
   switch (view.kind) {
     case 'list':
-      return <ListScreen view={view} />
+      return list ? <ListScreen list={list} view={view} /> : null
     case 'detail':
-      return <DetailScreen key={`${view.book}/${view.uid}`} book={view.book} uid={view.uid} />
+      return <DetailScreen contact={contact} />
     case 'edit':
-      return <EditScreen key={`${view.book}/${view.uid}`} book={view.book} uid={view.uid} />
+      return <EditScreen key={`${view.book}/${view.uid}`} book={view.book} contact={contact} />
     case 'new':
-      return <EditScreen key="new" book={view.book ?? defaultBook} uid={null} />
+      return <EditScreen key="new" book={view.book ?? defaultBook} contact={null} />
     case 'merge':
-      return <MergeScreen book={view.book} />
+      return <MergeScreen groups={duplicates} />
     case 'import':
       return <ImportScreen book={view.book} />
   }
 }
 
-function Frame() {
+export function ContactsApp({ books, counts, list, contact, duplicates, url }: ContactsProps) {
+  const [session] = useState(() => new ContactsSession({ undo: contactsApi.undo }))
   const navSlot = useSlot(NAV_SLOT)
   return (
-    <>
+    <ContactsProvider session={session} books={books} counts={counts}>
       {navSlot ? createPortal(<Sidebar />, navSlot) : null}
-      <Box sx={{ height: '100%', overflowY: 'auto', minHeight: 0 }}>
+      <div data-view={viewOf(url).kind} className="h-full min-h-0 overflow-y-auto">
         <Suspense fallback={null}>
-          <Screen />
+          <Screen list={list} contact={contact} duplicates={duplicates} />
         </Suspense>
-      </Box>
-    </>
-  )
-}
-
-export function ContactsApp({ books, url }: { books: AddressBookView[]; url: string }) {
-  const [session] = useState(() => new ContactsSession({ list: contactsApi.list, undo: contactsApi.undo }))
-  useLoadOnChange('meta', () => void session.loadMeta())
-  return (
-    <ContactsProvider session={session} books={books}>
-      <Box data-view={viewOf(url).kind} sx={{ height: '100%', minHeight: 0 }}>
-        <Frame />
-      </Box>
+      </div>
     </ContactsProvider>
   )
 }
+

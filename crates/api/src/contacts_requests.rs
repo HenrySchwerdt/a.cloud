@@ -60,6 +60,7 @@ pub struct ContactCounts {
 pub struct BookDuplicates {
     pub book: String,
     pub group: DuplicateGroup,
+    pub members: Vec<ContactView>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
