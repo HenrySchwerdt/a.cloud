@@ -69,6 +69,7 @@ pub mod public_files;
 pub mod public_shares;
 pub mod recent_files;
 pub mod rtc_focus;
+pub mod search_full;
 pub mod search_results;
 pub mod second_factors;
 pub mod security;

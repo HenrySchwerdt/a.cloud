@@ -12,9 +12,9 @@ use crate::http::handlers::{
     home, login_flows, office_copies, office_creations, office_editors, office_media,
     office_models, office_patches, office_saves, profile, project_issues, project_pages,
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
-    team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
-    version_restores,
+    search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
+    starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
+    users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -78,6 +78,7 @@ fn browsing(route: &mut Router) {
     route.get("/", home::landing);
     route.get("/home", home::show);
     route.get("/search", global_search::index);
+    route.get("/search/full", search_full::index);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);

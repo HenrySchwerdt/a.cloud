@@ -468,7 +468,25 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+
+export type SearchChip = { operator: string, value: string, };
+
+export type SearchDateCount = { label: string, count: number, };
+
+export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
+
+export type SearchGroup = { kind: SearchKind, hits: Array<SearchHit>, total: number, approximate: boolean, };
+
+export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, };
+
+export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person";
+
+export type SearchKindCount = { kind: SearchKind, count: number, };
+
+export type SearchPersonCount = { id: number, name: string, count: number, };
+
+export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 
 export type SecurityOverview = { hasPassword: boolean, twoFactorPolicy: string, mustEnroll: boolean, totpEnabled: boolean, recoveryRemaining: number, passkeys: Array<PasskeyView>, notices: Array<NoticeView>, identities: Array<IdentityView>, linkable: Array<SsoButton>, };
 

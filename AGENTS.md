@@ -4,17 +4,18 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 
 | Path | Owns | May depend on |
 | --- | --- | --- |
-| `crates/core` | Domain, PostgreSQL, blobs. No HTTP. | nothing of ours |
+| `crates/core` | Domain, PostgreSQL, blobs, the search index and its outbox worker. No HTTP. | nothing of ours |
 | `crates/api` | JSON types and `routes.toml`, the contract between server and web | nothing of ours |
 | `crates/dav` | WebDAV under `/remote.php` | `core` |
 | `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | `sandbox` |
 | `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox` |
 | `crates/sandbox` | Landlock confinement, resource limits and running a child process with a timeout and an output cap, shared by `render` and `office`. No HTTP, no database. | nothing of ours |
+| `crates/extract` | Plain text from PDF, DOCX, XLSX and PPTX for the search index: the extractor binary that runs on untrusted files in a sandboxed child process and the code that runs it. No HTTP, no database. | `sandbox` |
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
 | `crates/mail` | The mail protocols: receiving SMTP, submission, IMAP, delivery to other servers. Speaks to hostile input, so limits everywhere. No HTTP, no SQL. | `core` |
 | `crates/mail/fuzz` | cargo-fuzz targets for the SMTP and IMAP parsing paths, run on nightly and outside the workspace | `mail` |
 | `crates/matrix` | Matrix client-server API under `/_matrix` for chat, on Ruma types | `core` |
-| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `mail`, `matrix`, `mcp`, `office`, `render` |
+| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `extract`, `mail`, `matrix`, `mcp`, `office`, `render` |
 | `server/resources` | Its frontend: Inertia pages in React, built with Vite | generated types from `api` |
 | `xtask` | `cargo xtask verify`: every rule below as a check | nothing of ours |
 | `deploy` | Docker, Traefik | |

@@ -410,3 +410,20 @@ All recommendations taken:
 ## 14. What was not done
 
 Tantivy, Meilisearch and Typesense were not installed or measured; their rows in 3 are knowledge. No cross-encoder was tested. Embedding quality (NDCG) was not measured, only throughput and a six-document sanity check; vector recall figures use synthetic vectors. The 50M figures are linear extrapolation. The wiki, project, mail and chat specifics in 4.3 follow the briefs and docs, not code that does not exist yet. Throughput and latency numbers come from a four-core machine shared with other builds and are pessimistic and noisy.
+
+## 15. Built so far (backend, 2026-12-16)
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Tables, configurations, outbox, triggers | `crates/core/migrations/0510_search_index.sql`, `0754_search_triggers.sql` | Text search configurations `search_german`, `search_english` and `search_simple` with `unaccent`; tables `search_doc`, `search_chunk`, `search_outbox`, `search_extract_cache`, `search_embedding_cache`. The triggers for files, calendar objects and contacts are in 0510. The triggers for wiki and projects must come after the tables of 0700 and 0750, so they are in 0754: the range 0500 to 0519 cannot hold them, and 0500 and 0501 are the mail migrations. |
+| Vector tables | `0511_search_vectors.sql` | `search_chunk_vec` with `halfvec(384)` and HNSW only when pgvector 0.8 or later is available; otherwise skipped with a notice and the vector lane stays off. |
+| Outbox | `crates/core/src/search/outbox.rs` | `search_touch` runs inside the domain transaction through triggers, so DAV, web and any later writer are covered; `search::touch` is the same call for domains that write without these tables (mail, chat). Coalescing per `(kind, ref_id, lane)`, claim with `FOR UPDATE SKIP LOCKED`, backoff, dead letters after 10 tries, stale claims released after 5 minutes. |
+| Indexers | `index_files.rs`, `index_wiki.rs`, `index_issues.rs`, `index_dav.rs` | Re-read the domain state when they run (idempotent). Files index the name at once and the content in the slow lane, once per blob hash. |
+| Query path | `query.rs`, `lanes.rs`, `fuse.rs`, `answer.rs`, `operators.rs` | Locator pre-filter, lanes titles, words, meaning and people in parallel with timeouts, RRF with k = 60, verification per type, snippets after verification. |
+| Verification | `verify.rs` | Per type one SQL on the domain's own functions: `share_bits`, `node_is_reachable`, `wiki_page_role`, `project_role` and the calendar sharing roles. |
+| Extraction | `crates/extract` | Sandboxed child `acloud-extract` for PDF, DOCX, XLSX and PPTX; plain text, code and data files are read in core. |
+| Embeddings | `embed.rs` | `Embedder` trait, settings with an audited confirmation for remote endpoints, mail and chat excluded, cache by `(model, sha256)`. No ONNX service is built yet. |
+| Worker | `server/src/console/search_work.rs` | The command `search:work` and a two-second tick in `serve`. |
+| API | `crates/api/routes.toml` | `GET /search` (instant groups) and `GET /search/full` (facets, snippets, cursor). |
+
+Not done: the `embed` container with granite and ONNX, an HTTP client for OpenAI-compatible endpoints, the admin page and its routes, the indexers for mail and chat (their kinds and the `touch` call exist), the reranker, "Fragen", the web interface. The vector lane is written and compiles but could not be run in the build environment because pgvector 0.8 was not installable there.

@@ -1,6 +1,7 @@
 mod accounts;
 mod avatars;
 mod cloud;
+pub mod extract;
 pub mod office;
 pub mod thumbnails;
 
