@@ -8,6 +8,21 @@ const BYPASS_EXTRACTORS: &[&str] = &["Bytes", "Json", "Form", "Query"];
 
 pub const EXTRACTOR_ALLOWLIST: &[(&str, &str, &str)] = &[
     (
+        "server/src/http/handlers/project_issues.rs",
+        "Bytes",
+        "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",
+    ),
+    (
+        "server/src/http/handlers/project_work.rs",
+        "Bytes",
+        "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",
+    ),
+    (
+        "server/src/http/handlers/projects_write.rs",
+        "Bytes",
+        "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",
+    ),
+    (
         "server/src/http/handlers/calendars.rs",
         "Bytes",
         "The calendar bodies are read with serde from the raw body, because Valid<T> and Request::json first run TrimStrings and ConvertEmptyStringsToNull over every field (laravel-rust-http-0.3.0/src/validation/request.rs:43 value.transform(), src/http/middleware/input.rs:148-152 turns an empty string into null), so an event could never clear its description or location. ConvertEmptyStringsToNull::except (input.rs:131-136) names exact paths, and participants and links are maps with dynamic keys, so their paths cannot be listed. FromInput also needs laravel derives on every nested type, but crates/api must not depend on the framework. The CSRF, session and rate-limit middleware still run; validation lives in acloud-core and the tests assert the 422 codes.",
