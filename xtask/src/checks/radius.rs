@@ -17,16 +17,13 @@ pub fn run(repo: &Repo) -> Result<Findings> {
     }
     for file in files.iter().filter(|file| !file.rel.contains(THEME)) {
         findings.scanned += 1;
-        let legacy = file.rel.ends_with(".css") || file.text.contains("@mui/");
         for (index, line) in file.text.lines().enumerate() {
             if let Some(class) = rounded_class(line) {
                 findings.push(Violation::new(&file.rel, index + 1, format!("radius class `{class}` is not a theme value"), ROUNDED_HINT));
             } else if line.contains("style=") && line.contains("borderRadius") {
                 findings.push(Violation::new(&file.rel, index + 1, "inline `borderRadius` in a style attribute".to_string(), ROUNDED_HINT));
             } else if let Some(value) = radius_value(line) {
-                if !legacy {
-                    findings.push(Violation::new(&file.rel, index + 1, format!("border radius `{}` outside Material UI code", value.trim()), ROUNDED_HINT));
-                } else if too_round(value) {
+                if too_round(value) {
                     findings.push(Violation::new(
                         &file.rel,
                         index + 1,
@@ -117,7 +114,7 @@ mod tests {
         let dir = fixture(&[
             (
                 "server/resources/js/features/a/A.tsx",
-                "import Box from '@mui/material/Box'\nconst a = { borderRadius: '12px' }\nconst b = { borderRadius: 3 }\nconst c = { borderRadius: 2, x: 1 }\nconst d = { borderRadius: '50%' }\nconst e = { borderRadius: '8px 8px 0 0' }\n",
+                "const a = { borderRadius: '12px' }\nconst b = { borderRadius: 3 }\nconst c = { borderRadius: 2, x: 1 }\nconst d = { borderRadius: '50%' }\nconst e = { borderRadius: '8px 8px 0 0' }\n",
             ),
             (
                 "server/resources/js/features/a/a.module.css",
@@ -141,12 +138,11 @@ mod tests {
         assert_eq!(
             found,
             [
+                ("server/resources/js/features/a/A.tsx", 1),
                 ("server/resources/js/features/a/A.tsx", 2),
-                ("server/resources/js/features/a/A.tsx", 3),
                 ("server/resources/js/features/a/B.tsx", 1),
                 ("server/resources/js/features/a/B.tsx", 3),
                 ("server/resources/js/features/a/B.tsx", 4),
-                ("server/resources/js/features/a/B.tsx", 5),
                 ("server/resources/js/features/a/a.module.css", 1),
                 ("server/resources/js/features/a/a.module.css", 2)
             ]

@@ -5,7 +5,7 @@ import { cn } from './utils'
 export function ScrollArea({ className, children, ...props }: ComponentProps<typeof ScrollAreaPrimitive.Root>) {
   return (
     <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative overflow-hidden', className)} {...props}>
-      <ScrollAreaPrimitive.Viewport data-slot="scroll-area-viewport" className="size-full rounded-[inherit] outline-none">
+      <ScrollAreaPrimitive.Viewport data-slot="scroll-area-viewport" className="size-full outline-none">
         {children}
       </ScrollAreaPrimitive.Viewport>
       <ScrollBar />
