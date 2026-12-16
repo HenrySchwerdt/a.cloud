@@ -8,6 +8,7 @@ mod dates;
 mod errors;
 mod fetch;
 mod fetch_render;
+pub mod fuzz;
 mod idle;
 mod lex;
 mod limits;
