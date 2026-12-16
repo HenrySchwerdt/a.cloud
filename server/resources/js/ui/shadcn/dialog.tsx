@@ -16,7 +16,7 @@ export function DialogClose(props: ComponentProps<typeof DialogPrimitive.Close>)
 }
 
 export function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return <DialogPrimitive.Overlay data-slot="dialog-overlay" className={cn('fixed inset-0 z-50 bg-foreground/25 data-[state=open]:animate-in data-[state=closed]:animate-out', className)} {...props} />
+  return <DialogPrimitive.Overlay data-slot="dialog-overlay" className={cn('fixed inset-0 z-1300 bg-foreground/25 data-[state=open]:animate-in data-[state=closed]:animate-out', className)} {...props} />
 }
 
 export function DialogContent({ className, children, closeLabel, ...props }: ComponentProps<typeof DialogPrimitive.Content> & { closeLabel?: string }) {
@@ -25,7 +25,7 @@ export function DialogContent({ className, children, closeLabel, ...props }: Com
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className={cn('fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border border-border bg-background p-5 text-foreground shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out sm:max-w-lg', className)}
+        className={cn('fixed top-1/2 left-1/2 z-1300 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border border-border bg-background p-5 text-foreground shadow-lg outline-none data-[state=open]:animate-in data-[state=closed]:animate-out sm:max-w-lg', className)}
         {...props}
       >
         {children}

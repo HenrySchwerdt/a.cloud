@@ -39,12 +39,17 @@ const domGlobals = ['document', 'window', 'localStorage', 'sessionStorage', 'nav
   (name) => ({ name, message: DOM_MESSAGE }),
 )
 const RAW_COMPONENTS = {
-  button: 'Button, IconButton, ListItemButton or ButtonBase from @mui/material',
-  input: 'TextField, InputBase, Checkbox, Switch or Radio from @mui/material',
-  select: 'Select, NativeSelect or TextField with select from @mui/material',
-  textarea: 'TextField with multiline from @mui/material',
-  dialog: 'Dialog from @mui/material',
+  button: 'Button, IconButton, ToolbarButton or Tip from @/ui',
+  input: 'TextField, Checkbox, Switch, SearchField or InlineInput from @/ui',
+  select: 'Select from @/ui/kit or SelectField from @/ui/Fields',
+  textarea: 'InlineInput with multiline from @/ui/kit',
+  dialog: 'Dialog from @/ui/Dialog',
 }
+const ARBITRARY = String.raw`/(^|[\s:'"\x60])(?!(aria|data|group|peer|has|not|in|supports)-)[a-z0-9]+(-[a-z0-9]+)*-[\[(][^\])]*[\])]/`
+const arbitrarySelectors = ['Literal', 'TemplateElement'].map((node) => ({
+  selector: node === 'Literal' ? `Literal[value=${ARBITRARY}]` : `TemplateElement[value.raw=${ARBITRARY}]`,
+  message: 'No arbitrary Tailwind values in features. Use the theme tokens (h-control, h-row, w-sidebar, text-sm, rounded-md, bg-muted, text-signal-*); add a token to resources/css/tokens.css or a component to @/ui when something is missing.',
+}))
 const rawSelectors = Object.entries(RAW_COMPONENTS).map(([name, use]) => ({
   selector: `JSXOpeningElement[name.name='${name}']`,
   message: `Do not write a raw <${name}>. Use ${use}.`,
@@ -64,9 +69,11 @@ const moduleSelectors = [
 
 const MUI_BANNED = ['Button', 'IconButton', 'ButtonBase', 'Menu', 'MenuItem', 'Popover', 'Dialog', 'Tooltip', 'Select', 'TextField', 'InputBase', 'ToggleButton', 'ToggleButtonGroup', 'Chip', 'Switch']
 const UI_MESSAGE = 'Use the component system in @/ui (Button, IconButton, Menu, Dialog, Fields and @/ui/kit). Direct Material UI controls are only allowed in resources/js/ui.'
+const PRIMITIVE_MESSAGE = 'Radix, cmdk and sonner are wrapped once in @/ui/shadcn and @/ui. Import those components instead.'
 const UI_BANS = [
   ...MUI_BANNED.map((name) => ({ name: `@mui/material/${name}`, message: UI_MESSAGE })),
   { name: '@mui/material', importNames: MUI_BANNED, message: UI_MESSAGE },
+  ...['radix-ui', 'cmdk', 'sonner', 'class-variance-authority'].map((name) => ({ name, message: PRIMITIVE_MESSAGE })),
 ]
 
 function patterns(extra) {
@@ -171,7 +178,7 @@ export default tseslint.config(
   },
   {
     files: ['resources/js/features/**/*.tsx', 'resources/js/pages/**/*.tsx', 'resources/js/layouts/**/*.tsx', 'resources/js/apps/**/*.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...appSyntax, ...rawSelectors] },
+    rules: { 'no-restricted-syntax': ['error', ...appSyntax, ...rawSelectors, ...arbitrarySelectors] },
   },
   {
     files: ['resources/js/features/**', 'resources/js/pages/**', 'resources/js/layouts/**', 'resources/js/apps/**'],

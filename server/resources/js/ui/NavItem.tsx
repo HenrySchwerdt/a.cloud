@@ -1,9 +1,7 @@
-import { router } from '@inertiajs/react'
-import type { DragEvent } from 'react'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
+import { Link, router } from '@inertiajs/react'
+import { isValidElement, type DragEvent, type ReactElement, type ReactNode } from 'react'
 import { Icon, type LucideIcon } from './Icon'
+import { cn } from './shadcn/utils'
 
 type DropBind = {
   onDragEnter: (event: DragEvent) => void
@@ -14,27 +12,34 @@ type DropBind = {
 
 type Props = {
   href: string
-  icon: LucideIcon
+  icon: LucideIcon | ReactElement
   label: string
   active: boolean
+  filledWhenActive?: boolean
   drop?: { isOver: boolean; bind: DropBind }
   prefetch?: boolean
+  count?: number | null
+  trailing?: ReactNode
 }
 
-export function NavItem({ href, icon, label, active, drop, prefetch = true }: Props) {
+export const navItemClass =
+  'flex h-dense w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground no-underline outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground'
+
+export function NavItem({ href, icon, label, active, filledWhenActive = false, drop, prefetch = true, count, trailing }: Props) {
   return (
-    <ListItemButton
-      href={href}
-      onPointerEnter={() => (prefetch ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
-      selected={active}
-      aria-current={active ? 'page' : undefined}
-      sx={drop?.isOver ? { outline: '2px solid var(--mui-palette-primary-main)' } : undefined}
-      {...drop?.bind}
-    >
-      <ListItemIcon sx={{ color: active ? 'primary.main' : 'text.secondary' }}>
-        <Icon icon={icon} size={20} />
-      </ListItemIcon>
-      <ListItemText sx={{ my: 0 }} primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', sx: { fontWeight: active ? 500 : 400 } } }} />
-    </ListItemButton>
+    <div data-slot="nav-item" className="group/nav relative">
+      <Link
+        href={href}
+        onPointerEnter={() => (prefetch ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
+        aria-current={active ? 'page' : undefined}
+        className={cn(navItemClass, drop?.isOver && 'ring-2 ring-primary', trailing ? 'pr-8' : undefined)}
+        {...drop?.bind}
+      >
+        {isValidElement(icon) ? icon : <Icon icon={icon} filled={active && filledWhenActive} size={16} />}
+        <span className="flex-1 truncate">{label}</span>
+        {count ? <span className="text-xs text-subtle tabular-nums">{count}</span> : null}
+      </Link>
+      {trailing ? <div className="absolute top-1/2 right-0.5 -translate-y-1/2 md:opacity-0 md:group-hover/nav:opacity-100 md:group-focus-within/nav:opacity-100">{trailing}</div> : null}
+    </div>
   )
 }

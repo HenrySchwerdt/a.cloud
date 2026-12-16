@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueDetailView, IssuePatchRequest, MentionPerson } from '@/types/api'
-import { DateField, InlineInput, MultiSelectField, Select } from '@/ui/kit'
+import { DateField, Dot, InlineInput, MultiSelectField, Properties, Property, Select } from '@/ui/kit'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useLocale } from '@/i18n'
 import { projectsApi } from '../data/projectsApi'
@@ -10,19 +8,14 @@ import { act, attempt } from '../model/act'
 import { minutesText, parseMinutes } from '../model/format'
 import { PRIORITIES, statusSignal } from '../model/meta'
 import { useScope } from '../state/context'
-import { Person, PriorityIcon, StatusDot } from './Glyphs'
+import { Person, PriorityIcon } from './Glyphs'
 
 type Props = { detail: IssueDetailView }
 
 const EMPTY = '\u2014'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', alignItems: 'center', columnGap: 1, minHeight: 32 }}>
-      <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{label}</Typography>
-      <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center' }}>{children}</Box>
-    </Box>
-  )
+  return <Property label={label}>{children}</Property>
 }
 
 function Commit({ label, value, disabled, onCommit }: { label: string; value: string; disabled: boolean; onCommit: (text: string) => void }) {
@@ -45,8 +38,8 @@ export function IssueFields({ detail }: Props) {
     <Row label={label}><Commit label={label} value={minutesText(value)} disabled={!editable} onCommit={(text) => { const parsed = parseMinutes(text); if (parsed !== undefined) patch({ [field]: parsed }) }} /></Row>
   )
   return (
-    <Box sx={{ display: 'grid', alignContent: 'start', '& .MuiInputBase-root': { fontSize: 13 } }}>
-      <Row label={t('prj.field.status')}><Select property label={t('prj.field.status')} value={String(issue.statusId)} options={statuses.map((status) => ({ value: String(status.id), label: status.name, text: status.name, icon: <StatusDot signal={statusSignal(status, config.statuses)} /> }))} onChange={(value) => void act(() => projectsApi.move(issue.id, { statusId: Number(value) }))} /></Row>
+    <Properties>
+      <Row label={t('prj.field.status')}><Select property label={t('prj.field.status')} value={String(issue.statusId)} options={statuses.map((status) => ({ value: String(status.id), label: status.name, text: status.name, icon: <Dot signal={statusSignal(status, config.statuses)} /> }))} onChange={(value) => void act(() => projectsApi.move(issue.id, { statusId: Number(value) }))} /></Row>
       <Row label={t('prj.field.assignee')}><Select property label={t('prj.field.assignee')} value={assignee} options={peopleOptions.some((o) => o.value === assignee) ? peopleOptions : [...peopleOptions, { value: assignee, label: issue.assigneeName ?? '', text: issue.assigneeName ?? '', icon: <Person name={issue.assigneeName} id={issue.assigneeId} size={20} /> }]} onChange={(value) => patch({ assigneeId: value === 'none' ? null : Number(value) })} /></Row>
       <Row label={t('prj.field.priority')}><Select property label={t('prj.field.priority')} value={String(issue.priority)} options={PRIORITIES.map((p) => ({ value: String(p.value), label: t(p.key), text: t(p.key), icon: <PriorityIcon value={p.value} /> }))} onChange={(value) => patch({ priority: Number(value) })} /></Row>
       <Row label={t('prj.field.labels')}><Commit label={t('prj.field.labels')} value={issue.labels.join(' ')} disabled={!editable} onCommit={(text) => patch({ labels: text.split(/\s+/).filter(Boolean) })} /></Row>
@@ -69,7 +62,7 @@ export function IssueFields({ detail }: Props) {
           </Row>
         )
       })}
-      <Row label={t('prj.field.reporter')}><Box sx={{ px: 1, display: 'flex' }}>{detail.reporterName ? <Person name={detail.reporterName} id={null} size={20} showName /> : <Typography sx={{ fontSize: 13 }}>{t('prj.deletedUser')}</Typography>}</Box></Row>
-    </Box>
+      <Row label={t('prj.field.reporter')}><span className="flex px-2">{detail.reporterName ? <Person name={detail.reporterName} id={null} size={20} showName /> : <span className="text-sm">{t('prj.deletedUser')}</span>}</span></Row>
+    </Properties>
   )
 }

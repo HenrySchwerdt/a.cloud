@@ -1,16 +1,24 @@
-import Chip from '@mui/material/Chip'
+import { XIcon } from 'lucide-react'
+import { cn } from '../shadcn/utils'
 
 type Props = { label: string; selected?: boolean; onClick?: () => void; onDelete?: () => void }
 
 export function TagChip({ label, selected, onClick, onDelete }: Props) {
+  const tone = selected ? 'bg-selected text-selected-foreground' : 'bg-muted text-foreground'
   return (
-    <Chip
-      size="small"
-      label={label}
-      clickable={onClick !== undefined}
-      onClick={onClick}
-      onDelete={onDelete}
-      sx={selected ? { bgcolor: 'primaryContainer.main', color: 'primaryContainer.contrastText', '&.MuiChip-clickable:hover': { bgcolor: 'primaryContainer.main' } } : undefined}
-    />
+    <span data-slot="tag-chip" className={cn('inline-flex h-5.5 shrink-0 items-center gap-0.5 rounded-sm text-xs font-medium', tone)}>
+      {onClick ? (
+        <button type="button" onClick={onClick} className="h-full cursor-pointer rounded-sm px-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+          {label}
+        </button>
+      ) : (
+        <span className="px-1.5">{label}</span>
+      )}
+      {onDelete ? (
+        <button type="button" aria-label={label} onClick={onDelete} className="-ml-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40">
+          <XIcon className="size-3" />
+        </button>
+      ) : null}
+    </span>
   )
 }

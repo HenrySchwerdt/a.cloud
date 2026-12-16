@@ -1,6 +1,5 @@
-import type { ChangeEventHandler, FocusEventHandler, InputHTMLAttributes, KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react'
-import InputBase from '@mui/material/InputBase'
-import type { Theme } from '@mui/material/styles'
+import type { ChangeEventHandler, FocusEvent, FocusEventHandler, InputHTMLAttributes, KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react'
+import { cn } from '../shadcn/utils'
 import { tokens } from '../theme/tokens'
 
 type Props = {
@@ -29,55 +28,36 @@ type Props = {
   inputProps?: InputHTMLAttributes<HTMLInputElement> & Record<`data-${string}`, string | undefined>
 }
 
-export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', pill, align = 'left', width, height = tokens.density.control, fitContent, inputProps }: Props) {
-  const title = variant === 'title'
-  const outlined = variant === 'outlined'
-  const plain = variant === 'plain'
-  const ring = (theme: Theme) => `0 0 0 3px color-mix(in srgb, ${theme.vars?.palette.primary.main ?? theme.palette.primary.main} 28%, transparent)`
+const VARIANTS = {
+  outlined: 'border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
+  filled: 'border-transparent bg-muted focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/25',
+  plain: 'border-transparent hover:bg-accent focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/25 focus-within:hover:bg-background',
+  title: 'border-transparent px-0 text-xl font-semibold tracking-tight',
+}
+
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }
+
+export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', align = 'left', width, height = tokens.density.control, fitContent, inputProps }: Props) {
   const size = fitContent && value !== undefined ? `${Math.max(value.length, placeholder?.length ?? 1) + 1}ch` : undefined
+  const focus = (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (selectOnFocus) event.target.select()
+    onFocus?.(event)
+  }
+  const shared = { value, defaultValue, onChange, onKeyDown, onBlur, onClick, onFocus: focus, placeholder, readOnly, disabled, autoFocus, 'aria-label': label }
+  const field = 'min-w-0 flex-1 bg-transparent text-inherit outline-none placeholder:text-subtle disabled:cursor-not-allowed'
   return (
-    <InputBase
-      value={value}
-      defaultValue={defaultValue}
-      onChange={onChange}
-      onKeyDown={onKeyDown}
-      onBlur={onBlur}
-      onClick={onClick}
-      onFocus={(event) => {
-        if (selectOnFocus) event.target.select()
-        onFocus?.(event)
-      }}
-      placeholder={placeholder}
-      multiline={multiline}
-      readOnly={readOnly}
-      disabled={disabled}
-      autoFocus={autoFocus}
-      startAdornment={startIcon}
-      endAdornment={endAdornment}
-      inputProps={{ 'aria-label': label, ...inputProps }}
-      sx={{
-        width: size ?? width,
-        minHeight: height,
-        px: 1,
-        gap: 0.75,
-        fontSize: title ? 20 : 14,
-        fontWeight: title ? 600 : 400,
-        letterSpacing: title ? '-0.2px' : 0,
-        bgcolor: variant === 'filled' ? 'surfaceContainer' : undefined,
-        color: 'text.primary',
-        borderRadius: `${pill ? tokens.radius.control : tokens.radius.field}px`,
-        border: '1px solid',
-        borderColor: outlined ? 'outline' : 'transparent',
-        transition: 'background-color 120ms, box-shadow 120ms',
-        ...(title && { px: 0, border: 0 }),
-        ...(multiline && { alignItems: 'flex-start', py: 0.75 }),
-        '&:hover': plain && !readOnly && !disabled ? { bgcolor: 'action.hover' } : {},
-        '&.Mui-focused': title ? {} : { borderColor: 'primary.main', bgcolor: 'background.paper', boxShadow: ring },
-        '& input': { p: title ? '0 2px' : 0, textAlign: align, height: '100%' },
-        '& textarea': { p: 0, textAlign: align },
-        '& input::placeholder, & textarea::placeholder': { color: 'text.secondary', opacity: 1 },
-        '&.Mui-disabled': { opacity: 0.38 },
-      }}
-    />
+    <div
+      data-slot="inline-input"
+      className={cn('flex items-center gap-1.5 border px-2 text-base text-foreground transition-[background-color,box-shadow] duration-100 has-disabled:opacity-40', 'rounded-md', VARIANTS[variant], (readOnly || disabled) && 'hover:bg-transparent', multiline && 'items-start py-1.5')}
+      style={{ width: size ?? width, minHeight: height }}
+    >
+      {startIcon}
+      {multiline ? (
+        <textarea {...shared} rows={1} className={cn(field, 'field-sizing-content resize-none', ALIGN[align])} />
+      ) : (
+        <input {...shared} {...inputProps} className={cn(field, 'h-full self-stretch', ALIGN[align])} />
+      )}
+      {endAdornment}
+    </div>
   )
 }

@@ -1,17 +1,11 @@
 import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Typography from '@mui/material/Typography'
 import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
-import { tokens } from './theme/tokens'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import InputAdornment from '@mui/material/InputAdornment'
-import MuiCheckbox from '@mui/material/Checkbox'
-import MuiSwitch from '@mui/material/Switch'
-import MuiTextField from '@mui/material/TextField'
-import { ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
+import { inputClass } from './shadcn/input'
+import { Switch as SwitchBase } from './shadcn/switch'
+import { cn } from './shadcn/utils'
+import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 
 type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
 
@@ -26,38 +20,44 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'placeholder' 
 
 export const FieldLabels = createContext({ show: 'Show password', hide: 'Hide password' })
 
-export function TextField({ label, error, helper, trailing, filled, className, id, type: wanted, name, value, defaultValue, onChange, autoComplete, autoFocus, disabled, required, readOnly, ...rest }: TextFieldProps) {
+const labelClass = 'text-xs font-medium text-muted-foreground'
+
+export function TextField({ label, error, helper, trailing, filled, className, id, type: wanted, ...rest }: TextFieldProps) {
   const generated = useId()
+  const inputId = id ?? generated
+  const note = `${inputId}-note`
   const [shown, setShown] = useState(false)
   const reveal = use(FieldLabels)
   const type = wanted === 'password' && shown ? 'text' : wanted
   const eye = wanted === 'password' ? <IconButton small icon={shown ? EyeOffIcon : EyeIcon} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
+  const message = error ?? helper
   return (
-    <MuiTextField
-      id={id ?? generated}
-      className={className}
-      label={filled ? undefined : label}
-      hiddenLabel={filled}
-      type={type}
-      name={name}
-      value={value}
-      defaultValue={defaultValue}
-      onChange={onChange}
-      autoComplete={autoComplete}
-      autoFocus={autoFocus}
-      disabled={disabled}
-      error={Boolean(error)}
-      helperText={error ?? helper}
-      fullWidth
-      variant={filled ? 'filled' : 'outlined'}
-      sx={filled ? { '& .MuiFilledInput-root': { borderRadius: 2, bgcolor: 'surfaceContainer', '&:hover, &.Mui-focused': { bgcolor: 'surfaceContainer' }, '&:before, &:after': { display: 'none' } }, '& .MuiFilledInput-input': { py: '9px', px: 1.5 } } : undefined}
-      slotProps={{
-        htmlInput: { readOnly, required, ...(filled ? { 'aria-label': label } : {}), ...rest },
-        formHelperText: { role: error ? 'alert' : undefined },
-        inputLabel: type === 'date' ? { shrink: true } : undefined,
-        input: trailing || eye ? { endAdornment: <InputAdornment position="end">{trailing}{eye}</InputAdornment> } : undefined,
-      }}
-    />
+    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
+      <label htmlFor={inputId} className={filled ? 'sr-only' : labelClass}>
+        {label}
+      </label>
+      <div className={cn(inputClass, 'items-center gap-1 px-0 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25', error && 'border-destructive')}>
+        <input
+          id={inputId}
+          type={type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? note : undefined}
+          className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-subtle"
+          {...rest}
+        />
+        {trailing || eye ? (
+          <span className="flex shrink-0 items-center gap-1 pr-1 text-muted-foreground">
+            {trailing}
+            {eye}
+          </span>
+        ) : null}
+      </div>
+      {message ? (
+        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+          {message}
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -90,21 +90,16 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
   const current = value === undefined ? own : String(value)
   const shown = choices.find((choice) => choice.value === current)
   return (
-    <Box sx={{ position: 'relative' }}>
+    <div data-slot="field" className="flex w-full flex-col gap-1 [&>[data-slot=menu-trigger]]:w-full">
+      <span className={labelClass}>{label}</span>
       {name ? <input type="hidden" name={name} value={current} /> : null}
       <Menu
         restoreFocus={false}
         trigger={
-          <ButtonBase
-            disabled={disabled}
-            aria-label={label}
-            aria-haspopup="listbox"
-            sx={{ position: 'relative', width: '100%', height: tokens.density.field, px: 1.5, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'outline', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 14, color: 'text.primary', '&:hover': { borderColor: 'text.primary' }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -1 } }}
-          >
-            <Typography component="span" variant="caption" color="text.secondary" sx={{ position: 'absolute', top: -8, left: 8, px: 0.5, bgcolor: 'background.paper', lineHeight: '16px' }}>{label}</Typography>
-            <Typography component="span" variant="body1" noWrap sx={{ minWidth: 0 }}>{shown?.label ?? '\u00a0'}</Typography>
-            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronDownIcon} size={20} /></Box>
-          </ButtonBase>
+          <button type="button" disabled={disabled} aria-label={label} aria-haspopup="listbox" className={cn(inputClass, 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
+            <span className="min-w-0 truncate">{shown?.label ?? ' '}</span>
+            <Icon icon={ChevronDownIcon} size={16} className="text-muted-foreground" />
+          </button>
         }
         entries={choices.map((choice) => ({
           id: choice.value,
@@ -117,7 +112,7 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
           },
         }))}
       />
-    </Box>
+    </div>
   )
 }
 
@@ -129,17 +124,27 @@ type SwitchProps = {
 }
 
 export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
-  return <MuiSwitch checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} slotProps={{ input: { 'aria-label': label } }} />
+  return <SwitchBase checked={checked} disabled={disabled} onCheckedChange={onChange} aria-label={label} />
 }
 
 type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }
 
 export function Checkbox({ label, className, checked, defaultChecked, onChange, disabled, name }: CheckboxProps) {
   return (
-    <FormControlLabel
-      className={className}
-      label={label}
-      control={<MuiCheckbox checked={checked} defaultChecked={defaultChecked} onChange={onChange} disabled={disabled} name={name} />}
-    />
+    <label data-slot="checkbox-field" className={cn('inline-flex min-h-control cursor-pointer items-center gap-2 text-base has-disabled:cursor-default has-disabled:opacity-50', className)}>
+      <span className="relative inline-flex size-4 shrink-0">
+        <input
+          type="checkbox"
+          name={name}
+          checked={checked}
+          defaultChecked={defaultChecked}
+          onChange={onChange}
+          disabled={disabled}
+          className="peer size-4 cursor-pointer appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+        />
+        <CheckIcon className="pointer-events-none absolute inset-0.5 size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} />
+      </span>
+      {label}
+    </label>
   )
 }

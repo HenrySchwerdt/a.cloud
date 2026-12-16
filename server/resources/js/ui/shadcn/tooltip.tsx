@@ -7,7 +7,11 @@ export function TooltipProvider({ delayDuration = 500, ...props }: ComponentProp
 }
 
 export function Tooltip(props: ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  return (
+    <TooltipProvider>
+      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+    </TooltipProvider>
+  )
 }
 
 export function TooltipTrigger(props: ComponentProps<typeof TooltipPrimitive.Trigger>) {
@@ -20,7 +24,7 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
-        className={cn('z-50 flex w-fit max-w-xs items-center gap-2 rounded-sm bg-foreground px-2 py-1 text-xs font-medium text-background data-[state=delayed-open]:animate-in', className)}
+        className={cn('z-1500 flex w-fit max-w-xs items-center gap-2 rounded-sm bg-foreground px-2 py-1 text-xs font-medium text-background data-[state=delayed-open]:animate-in', className)}
         {...props}
       >
         {children}

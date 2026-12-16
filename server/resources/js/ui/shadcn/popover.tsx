@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import { cn } from './utils'
 
-export const surfaceClass = 'z-50 rounded-lg border border-border bg-popover text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out'
+export const surfaceClass = 'z-1400 rounded-lg border border-border bg-popover text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out'
 
 export function Popover(props: ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />

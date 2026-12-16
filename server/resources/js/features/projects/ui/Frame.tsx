@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import Box from '@mui/material/Box'
 import type { IssueDetailView, IssueFilterView, ProjectConfigView, ProjectView } from '@/types/api'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
@@ -32,14 +31,14 @@ export function Frame({ projects, filters, project, config, issue, children }: P
   })
   const scoped = project && config
   const body = (
-    <Box sx={{ display: 'flex', height: '100%', minHeight: 0, position: 'relative' }}>
-      <Box className="scroll-thin" sx={{ flex: 1, minWidth: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>{children}</Box>
+    <div className="relative flex h-full min-h-0">
+      <div className="scroll-thin flex min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
       {scoped && issue ? (
-        <Box component="aside" aria-label={issue.issue.key} className="scroll-thin" sx={{ width: { xs: '100%', lg: 480 }, flex: 'none', borderLeft: 1, borderColor: 'divider', overflowY: 'auto', bgcolor: 'background.paper', position: { xs: 'absolute', lg: 'static' }, inset: 0, zIndex: 2 }}>
+        <aside aria-label={issue.issue.key} className="scroll-thin absolute inset-0 z-20 w-full shrink-0 overflow-y-auto border-l border-border bg-background lg:static lg:w-panel">
           <IssuePanel key={issue.issue.id} detail={issue} panel />
-        </Box>
+        </aside>
       ) : null}
-    </Box>
+    </div>
   )
   return (
     <>

@@ -1,9 +1,9 @@
-import Box from '@mui/material/Box'
+import { cn } from '@/ui/shadcn/utils'
 
 export function ProjectAvatar({ name, color, size = 24 }: { name: string; color: string; size?: number }) {
   return (
-    <Box aria-hidden="true" sx={{ width: size, height: size, borderRadius: size > 20 ? '6px' : '4px', bgcolor: color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.round(size * 0.5), fontWeight: 600, flex: 'none' }}>
+    <span aria-hidden="true" className={cn('inline-flex shrink-0 items-center justify-center font-semibold text-white', size > 20 ? 'rounded-md' : 'rounded-sm')} style={{ width: size, height: size, backgroundColor: color, fontSize: Math.round(size * 0.55) }}>
       {name.slice(0, 1).toUpperCase()}
-    </Box>
+    </span>
   )
 }

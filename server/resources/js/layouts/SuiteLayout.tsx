@@ -3,9 +3,9 @@ import { Head, usePage } from '@inertiajs/react'
 import { APPS, appForPath, visibleApps } from '@/apps/registry'
 import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
-import { APP_SIGNALS, signalPath } from '@/ui/theme/signal'
+import { cn } from '@/ui/shadcn/utils'
+import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
 
 export default function SuiteLayout({ children }: { children: ReactNode }) {
   const t = useT()
@@ -18,33 +18,33 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
     href: entry.home,
     label: t(entry.label),
     icon: (
-      <Box component="span" sx={{ display: 'inline-flex', '& .MuiSvgIcon-root': { color: signalPath(APP_SIGNALS[entry.id] ?? 'indigo') } }}>
+      <span className={cn('inline-flex *:text-inherit', SIGNAL_TEXT[APP_SIGNALS[entry.id] ?? 'indigo'])}>
         <AppIcon app={entry.id} />
-      </Box>
+      </span>
     ),
   })
   const { Nav, Search, Action, Fab, Extras } = app
   return (
     <>
-    <Head>
-      <link head-key="favicon" rel="icon" type="image/svg+xml" href={markUrl()} />
-    </Head>
-    <Shell
-      app={describe(app)}
-      apps={visibleApps(isAdmin, props.calls).map(describe)}
-      nav={
-        <Suspense fallback={null}>
-          <Nav />
-        </Suspense>
-      }
-      action={Action ? <Action /> : undefined}
-      search={Search && path !== '/files/home' ? <Search /> : undefined}
-      fab={Fab ? <Fab /> : undefined}
-      bottomItems={app.bottomItems?.(path, t)}
-    >
-      {children}
-      {Extras ? <Extras /> : null}
-    </Shell>
+      <Head>
+        <link head-key="favicon" rel="icon" type="image/svg+xml" href={markUrl()} />
+      </Head>
+      <Shell
+        app={describe(app)}
+        apps={visibleApps(isAdmin, props.calls).map(describe)}
+        nav={
+          <Suspense fallback={null}>
+            <Nav />
+          </Suspense>
+        }
+        action={Action ? <Action /> : undefined}
+        search={Search && path !== '/files/home' ? <Search /> : undefined}
+        fab={Fab ? <Fab /> : undefined}
+        bottomItems={app.bottomItems?.(path, t)}
+      >
+        {children}
+        {Extras ? <Extras /> : null}
+      </Shell>
     </>
   )
 }

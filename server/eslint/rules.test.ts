@@ -165,7 +165,7 @@ describe('raw form elements', () => {
     ['button', 'Button'],
     ['input', 'TextField'],
     ['select', 'Select'],
-    ['textarea', 'TextField'],
+    ['textarea', 'InlineInput'],
     ['dialog', 'Dialog'],
   ])('<%s> is banned in features and the message names %s', async (tag, component) => {
     const messages = await lint(`export function A() {\n  return <${tag} />\n}\n`, feature)
@@ -175,6 +175,23 @@ describe('raw form elements', () => {
 
   test('ui adapters may use them', async () => {
     expect(await lint('export function A() {\n  return <button type="button" />\n}\n', 'resources/js/ui/Sample.tsx')).toEqual([])
+  })
+})
+
+describe('tailwind in features', () => {
+  test.each(['h-[13px]', 'bg-[#5e6ad2]', 'hover:rounded-[12px]', 'w-(--sidebar)'])('the arbitrary value %s is banned', async (name) => {
+    const messages = await lint(`export function A() {\n  return <span className="flex ${name}" />\n}\n`, feature)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('No arbitrary Tailwind values')
+  })
+
+  test('theme tokens and state variants pass', async () => {
+    expect(await lint('export function A() {\n  return <span className="h-control aria-[current=page]:bg-accent data-[state=open]:bg-accent text-signal-amber" />\n}\n', feature)).toEqual([])
+  })
+
+  test('Radix is only reached through ui', async () => {
+    const messages = await lint("import { Dialog } from 'radix-ui'\nexport const A = Dialog\n", feature)
+    expect(messages.join(' ')).toContain('@/ui/shadcn')
   })
 })
 

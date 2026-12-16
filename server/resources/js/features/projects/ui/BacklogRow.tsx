@@ -1,18 +1,16 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueRowView } from '@/types/api'
 import type { useCardDrag } from '@/ui/hooks/cardDrag'
-import { StatusChip } from '@/ui/kit'
+import { StatusChip, Tag } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { statusSignal } from '../model/meta'
 import { useScope } from '../state/context'
-import { Icon } from '@/ui/Icon'
-import { Badge, IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
+import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
 
 export function Row({ issue, selected, drag }: { issue: IssueRowView; selected: boolean; drag: ReturnType<typeof useCardDrag<IssueRowView>> }) {
   const { lookup, open, canEdit, config } = useScope()
   const status = lookup.status(issue.statusId)
   return (
-    <Box
+    <div
       data-issue={issue.key}
       role="button"
       tabIndex={0}
@@ -20,18 +18,24 @@ export function Row({ issue, selected, drag }: { issue: IssueRowView; selected: 
       onDragStart={drag.start(issue)}
       onDragEnd={drag.end}
       onClick={() => open(issue.key)}
-      onKeyDown={(event) => { if (event.key === 'Enter') open(issue.key) }}
+      onKeyDown={(event) => (event.key === 'Enter' ? open(issue.key) : undefined)}
       aria-current={selected ? 'true' : undefined}
-      sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 1.5, pr: 1.5, height: 36, borderTop: 1, borderColor: 'divider', cursor: 'pointer', outline: 'none', bgcolor: selected ? 'primaryContainer.main' : 'transparent', opacity: drag.dragged?.id === issue.id ? 0.4 : 1, '&:hover': { bgcolor: selected ? undefined : 'action.hover' }, '&:focus-visible': { bgcolor: selected ? 'primaryContainer.main' : 'action.hover', boxShadow: 'inset 2px 0 0 var(--mui-palette-primary-main)' } }}
+      className={cn(
+        'flex h-row cursor-pointer items-center gap-2 border-t border-border px-3 outline-none focus-visible:bg-accent',
+        selected ? 'bg-selected' : 'hover:bg-sidebar',
+        drag.dragged?.id === issue.id && 'opacity-40',
+      )}
     >
       <PriorityIcon value={issue.priority} />
-      <Box sx={{ width: 64, flex: 'none' }}><IssueKey value={issue.key} /></Box>
-      <TypeIcon type={lookup.type(issue.typeId)} size={16} />
-      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 13, color: issue.resolved ? 'text.secondary' : 'text.primary', textDecoration: issue.resolved ? 'line-through' : 'none' }}>{issue.summary}</Typography>
-      {issue.parentKey ? <StatusChip label={issue.parentKey} icon={<Icon name="bolt" size={14} />} /> : null}
+      <span className="w-16 shrink-0">
+        <IssueKey value={issue.key} />
+      </span>
+      <TypeIcon type={lookup.type(issue.typeId)} size={14} />
+      <span className={cn('min-w-0 flex-1 truncate text-sm', issue.resolved ? 'text-muted-foreground line-through' : 'text-foreground')}>{issue.summary}</span>
+      {issue.parentKey ? <Tag strong>{issue.parentKey}</Tag> : null}
       {status ? <StatusChip label={status.name} signal={statusSignal(status, config.statuses)} /> : null}
-      <Box sx={{ width: 28, display: 'flex', justifyContent: 'flex-end', flex: 'none' }}>{issue.points !== null ? <Badge>{issue.points}</Badge> : null}</Box>
+      <span className="flex w-7 shrink-0 justify-end">{issue.points !== null ? <Tag>{issue.points}</Tag> : null}</span>
       <Person name={issue.assigneeName} id={issue.assigneeId} size={20} />
-    </Box>
+    </div>
   )
 }

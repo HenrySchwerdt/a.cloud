@@ -1,11 +1,23 @@
 import type { KeyboardEventHandler, ReactNode } from 'react'
-import Dialog from '@mui/material/Dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
+import { keepLegacyPopups } from './shadcn/legacy'
 
 export function FullscreenDialog({ label, onClose, onKeyDown, children }: { label: string; onClose: () => void; onKeyDown?: KeyboardEventHandler; children: ReactNode }) {
   return (
-    <Dialog fullScreen open onClose={onClose} aria-label={label} onKeyDown={onKeyDown}
-      slotProps={{ paper: { sx: { backgroundColor: 'scrim', color: 'common.white', backgroundImage: 'none' } } }}>
-      {children}
-    </Dialog>
+    <DialogPrimitive.Root open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          data-slot="fullscreen-dialog"
+          aria-label={label}
+          aria-describedby={undefined}
+          onKeyDown={onKeyDown}
+          onInteractOutside={keepLegacyPopups}
+          className="fixed inset-0 z-1300 flex flex-col overflow-y-auto bg-black text-white outline-none"
+        >
+          <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   )
 }

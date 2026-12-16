@@ -1,33 +1,25 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { tokens } from './theme/tokens'
+import { cn } from './shadcn/utils'
 
 type Width = 'narrow' | 'default' | 'full'
 
 type Props = { title?: string; lead?: string; actions?: ReactNode; width?: Width; children: ReactNode }
 
-const widths: Record<Width, number | string> = { narrow: 720, default: tokens.layout.pageMax, full: '100%' }
+const WIDTHS: Record<Width, string> = { narrow: 'max-w-180', default: 'max-w-300', full: 'max-w-none' }
 
 export function Page({ title, lead, actions, width = 'default', children }: Props) {
   return (
-    <Box className="scroll-thin" sx={{ height: '100%', overflowY: 'auto', px: { xs: 2, md: `${tokens.layout.pagePad}px` }, py: { xs: 2, md: 3 } }}>
-      <Box sx={{ maxWidth: widths[width], width: '100%' }}>
+    <div data-slot="page" className="scroll-thin h-full overflow-y-auto px-4 py-4 text-foreground md:px-6 md:py-6">
+      <div className={cn('w-full', WIDTHS[width])}>
         {title ? (
-          <Box component="header" sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: tokens.density.toolbar, mb: lead ? 0.5 : 2, flexWrap: 'wrap' }}>
-            <Typography variant="h4" component="h1" sx={{ flex: 1, minWidth: 240 }}>
-              {title}
-            </Typography>
+          <header className={cn('flex min-h-toolbar flex-wrap items-center gap-2', lead ? 'mb-0.5' : 'mb-4')}>
+            <h1 className="min-w-60 flex-1 text-xl font-semibold tracking-tight">{title}</h1>
             {actions}
-          </Box>
+          </header>
         ) : null}
-        {lead ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {lead}
-          </Typography>
-        ) : null}
+        {lead ? <p className="mb-4 text-sm text-muted-foreground">{lead}</p> : null}
         {children}
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }

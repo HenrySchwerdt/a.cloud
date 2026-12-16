@@ -1,11 +1,11 @@
 import type { DragEvent } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueRowView } from '@/types/api'
+import { Tag } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
+import { labelSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
-import { Icon } from '@/ui/Icon'
-import { ClockIcon } from 'lucide-react'
+import { CalendarIcon } from 'lucide-react'
 
 type Props = {
   issue: IssueRowView
@@ -18,49 +18,41 @@ type Props = {
 export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }: Props) {
   const { lookup, open, canEdit } = useScope()
   return (
-    <Box
+    <div
       role="button"
       tabIndex={0}
       draggable={canEdit}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={() => open(issue.key)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') open(issue.key)
-      }}
+      onKeyDown={(event) => (event.key === 'Enter' ? open(issue.key) : undefined)}
       data-issue={issue.key}
-      sx={{
-        p: 1.5,
-        borderRadius: 2,
-        bgcolor: 'background.paper',
-        border: 1,
-        borderColor: selected ? 'primary.main' : 'divider',
-        boxShadow: selected ? 2 : 'none',
-        opacity: dragging ? 0.4 : 1,
-        cursor: 'pointer',
-        display: 'grid',
-        gap: 1,
-        '&:hover': { boxShadow: 1 },
-        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
-      }}
+      aria-current={selected ? 'true' : undefined}
+      className={cn(
+        'grid cursor-pointer gap-2 rounded-md border bg-card px-3 py-2.5 shadow-xs outline-none transition duration-100 hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25',
+        selected ? 'border-ring' : 'border-border',
+        dragging && 'opacity-40',
+      )}
     >
-      <Typography sx={{ fontSize: 14, lineHeight: 1.35, textDecoration: issue.resolved ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>{issue.summary}</Typography>
-      {issue.labels.length > 0 ? (
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          {issue.labels.slice(0, 3).map((label) => (
-            <Typography key={label} component="span" sx={{ fontSize: 11, px: 0.75, borderRadius: 1, bgcolor: 'action.selected' }}>{label}</Typography>
-          ))}
-        </Box>
-      ) : null}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TypeIcon type={lookup.type(issue.typeId)} size={16} />
-        <IssueKey value={issue.key} resolved={issue.resolved} />
-        {issue.dueDate ? <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, color: 'text.secondary' }}><Icon icon={ClockIcon} size={14} /><Typography sx={{ fontSize: 11 }}>{issue.dueDate.slice(5)}</Typography></Box> : null}
-        <Box sx={{ flex: 1 }} />
-        {issue.points !== null ? <Typography component="span" sx={{ fontSize: 11, px: 0.75, borderRadius: 2, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
-        <PriorityIcon value={issue.priority} />
-        <Person name={issue.assigneeName} id={issue.assigneeId} size={22} />
-      </Box>
-    </Box>
+      <div className="flex min-h-5 items-center gap-2">
+        <TypeIcon type={lookup.type(issue.typeId)} size={14} />
+        <IssueKey value={issue.key} />
+        <span className="ml-auto">
+          <Person name={issue.assigneeName} id={issue.assigneeId} size={20} />
+        </span>
+      </div>
+      <p className={cn('text-sm font-medium wrap-anywhere', issue.resolved ? 'text-muted-foreground line-through' : 'text-card-foreground')}>{issue.summary}</p>
+      <div className="flex min-h-5 flex-wrap items-center gap-1">
+        <PriorityIcon value={issue.priority} framed />
+        {issue.points !== null ? <Tag>{issue.points}</Tag> : null}
+        {issue.dueDate ? <Tag icon={<CalendarIcon />}>{issue.dueDate.slice(5)}</Tag> : null}
+        {issue.parentKey ? <Tag strong>{issue.parentKey}</Tag> : null}
+        {issue.labels.slice(0, 3).map((label) => (
+          <Tag key={label} signal={labelSignal(label)}>
+            {label}
+          </Tag>
+        ))}
+      </div>
+    </div>
   )
 }
