@@ -112,6 +112,7 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, Nav: NavSlot },
   { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
   { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Action: WikiCreateRaised, Fab: WikiCreateFab },
+  { id: 'mail', label: 'app.mail', home: '/mail', prefix: '/mail', adminOnly: false, Nav: NavSlot },
   { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, Action: ProjectsAction, Fab: ProjectsFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },

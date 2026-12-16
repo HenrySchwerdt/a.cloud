@@ -1,21 +1,20 @@
-use acloud_api::{MailDestination, MailFlag, MailFlagRequest, MailMoveRequest, MailRef};
+use acloud_api::{MailDestination, MailRef};
 use acloud_core::mail::{FlagOp, Flags, Query as MailQuery, Role};
 use acloud_core::{Cloud, Error};
 use acloud_mail::web;
-use axum::body::{Body, Bytes};
+use axum::body::Body;
 use axum::http::{HeaderValue, header};
 use axum::response::Response;
 use laravel::prelude::*;
 
-use crate::http::{Failure, Result};
+use crate::http::Result;
 use crate::support::Account;
-use crate::support::calendar_views::parse_body;
 use crate::support::content::disposition;
 use crate::support::mail_views::{self, load};
 
 const MAX_BATCH: usize = 500;
 const FRAME_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; \
-     frame-ancestors 'self'; sandbox allow-popups allow-popups-to-escape-sandbox";
+     frame-ancestors 'self'; sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 const IMAGES_LOCAL: &str = "img-src 'self' data:";
 const IMAGES_REMOTE: &str = "img-src 'self' data: https: http:";
 const ACTIVE_TYPES: [&str; 6] = [
@@ -26,6 +25,41 @@ const ACTIVE_TYPES: [&str; 6] = [
     "application/xml",
     "text/javascript",
 ];
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct FlagInput {
+    mailbox_id: i64,
+    #[validate(max_items(500))]
+    uids: Vec<i64>,
+    thread_id: Option<i64>,
+    #[validate(required, one_of("seen", "flagged"))]
+    flag: String,
+    value: bool,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveInput {
+    mailbox_id: i64,
+    #[validate(max_items(500))]
+    uids: Vec<i64>,
+    thread_id: Option<i64>,
+    #[validate(required, one_of("inbox", "archive", "junk", "trash", "delete"))]
+    to: String,
+}
+
+fn destination(text: &str) -> MailDestination {
+    match text {
+        "inbox" => MailDestination::Inbox,
+        "archive" => MailDestination::Archive,
+        "junk" => MailDestination::Junk,
+        "trash" => MailDestination::Trash,
+        _ => MailDestination::Delete,
+    }
+}
 
 async fn targets(
     cloud: &Cloud,
@@ -46,28 +80,20 @@ async fn targets(
     Ok(found.iter().map(|message| message.uid).collect())
 }
 
-fn limited(uids: &[i64]) -> Result<()> {
-    if uids.len() > MAX_BATCH {
-        return Err(Failure::invalid("uids", "too_many"));
-    }
-    Ok(())
-}
-
 pub async fn flags(
     Authenticated(account): Authenticated<Account>,
     cloud: Inject<Cloud>,
-    body: Bytes,
+    Valid(input): Valid<FlagInput>,
 ) -> Result<StatusCode> {
-    let input: MailFlagRequest = parse_body(&body)?;
-    limited(&input.uids)?;
     let me = account.user.id;
     let uids = targets(&cloud, me, input.mailbox_id, &input.uids, input.thread_id).await?;
-    let flags = match input.flag {
-        MailFlag::Seen => Flags::seen(),
-        MailFlag::Flagged => Flags {
+    let flags = if input.flag == "seen" {
+        Flags::seen()
+    } else {
+        Flags {
             flagged: true,
             ..Flags::default()
-        },
+        }
     };
     let op = if input.value {
         FlagOp::Add(flags)
@@ -95,17 +121,15 @@ fn role_of(destination: MailDestination) -> Option<Role> {
 pub async fn relocate(
     Authenticated(account): Authenticated<Account>,
     cloud: Inject<Cloud>,
-    body: Bytes,
+    Valid(input): Valid<MoveInput>,
 ) -> Result<StatusCode> {
-    let input: MailMoveRequest = parse_body(&body)?;
-    limited(&input.uids)?;
     let me = account.user.id;
     let source = cloud.mail.mailbox(me, input.mailbox_id).await?;
     let uids = targets(&cloud, me, source.id, &input.uids, input.thread_id).await?;
     if uids.is_empty() {
         return Ok(StatusCode::NO_CONTENT);
     }
-    let role = role_of(input.to);
+    let role = role_of(destination(&input.to));
     let in_trash_or_drafts = matches!(source.role(), Some(Role::Trash | Role::Drafts));
     let discards = role.is_none() || (role == Some(Role::Trash) && in_trash_or_drafts);
     if discards {

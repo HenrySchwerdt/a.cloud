@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box'
 import { Icon, type LucideIcon } from '@/ui/Icon'
-import { CalendarDaysIcon, FileTextIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
+import { CalendarDaysIcon, FileTextIcon, MailIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
 
-const appIcons = { files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, admin: ShieldIcon, account: UserCogIcon } as const satisfies Record<string, LucideIcon>
+const appIcons = { files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, mail: MailIcon, admin: ShieldIcon, account: UserCogIcon } as const satisfies Record<string, LucideIcon>
 
 export type AppId = keyof typeof appIcons | 'home'
 
