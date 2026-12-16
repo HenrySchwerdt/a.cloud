@@ -28,6 +28,34 @@ Used: validation (`Valid<T>` inputs), rate limiting (`Throttle` on draft and com
 
 Not used: events, listeners and notifications (notices are written by core into `identity.notices`, the in-app channel all suites share); queues (no slow work until exports exist); authorization policies (core owns the role SQL); pagination (search is capped at 50 hits, the tree loads lazily).
 
-## Planned
+## Attachments, export and Today
 
-Export to PDF and DOCX, the Home "Heute" card, uploaded attachments and covers, notification rendering for `wiki_*` kinds, editor keyboard shortcuts for save and publish.
+Attachments are stored in the existing blob storage and are bound to a page. Reading, downloading and deleting follow the page role, so a restricted page hides its attachments from everyone else. A cover can be an attachment (`attachment:{id}`). Export to DOCX goes through `crates/office`. Export to PDF and the Today card use the endpoints listed in `docs/feature-map.toml` under `wiki.export` and `wiki.home_today`.
+
+## Interface
+
+The wiki runs in the suite shell. `WikiLayout` portals the navigation into the shell sidebar, list screens use `ui/Page`, the search field is `SearchField`, the active tree row is neutral grey, and the editor styles (lists, tables, panels, status labels) use the theme tokens with signals only for panel kind, status colour and comment anchors.
+
+## Confluence parity gaps
+
+Present: spaces with roles, page tree with drag and drop, templates, labels, restrictions, versions with diff and restore, inline and page comments, mentions, page links with backlinks, search with filters, favourites, watching, reactions, trash and archive, copy and move, export.
+
+Missing, roughly by importance:
+
+| Gap | Note |
+| --- | --- |
+| Real-time co-editing | Drafts are per person; Confluence merges live edits |
+| Macros beyond panels, expand, code, TOC and child list | No Jira issue list, include page, page properties report, roadmap, gallery |
+| Blueprints with variables | Built-in templates are static documents |
+| Page tree bulk operations | No bulk move, restrict or label |
+| Space permissions at anonymous or public-link level | Only users and groups |
+| Version comparison between any two versions | Only a version against its predecessor |
+| Draft sharing and review workflows | No approvals or reviewers |
+| Analytics | Only a reader count per page |
+| Import | No Word, HTML or Confluence import |
+| Whole-space export | Pages export one by one |
+| Attachment versions and previews | Attachments have one version and no inline preview of Office files |
+| Comment reactions and suggestions | Comments are plain text |
+| Notification rendering for `wiki_*` kinds | Notices are written but not rendered richly |
+| Page layouts with columns and sections | Single column documents |
+| Whiteboards and databases | Not planned |
