@@ -38,32 +38,37 @@ fn valid_color(color: &str) -> bool {
     color.len() == 7 && color.starts_with('#') && color[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
+fn validated(input: &NewProject) -> Result<(String, String, String)> {
+    let key = input.key.trim().to_uppercase();
+    let valid_key = key.len() >= 2
+        && key.len() <= 10
+        && key.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+        && key
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+    if !valid_key {
+        return Err(Error::invalid(
+            "key",
+            "use 2 to 10 letters or digits, starting with a letter",
+        ));
+    }
+    let name = input.name.trim().to_owned();
+    if name.is_empty() || name.chars().count() > 80 {
+        return Err(Error::invalid("name", "use 1 to 80 characters"));
+    }
+    if !matches!(input.kind.as_str(), "scrum" | "kanban") {
+        return Err(Error::invalid("kind", "use scrum or kanban"));
+    }
+    let color = input.color.clone().unwrap_or_else(|| "#1a73e8".to_owned());
+    if !valid_color(&color) {
+        return Err(Error::invalid("color", "use #rrggbb"));
+    }
+    Ok((key, name, color))
+}
+
 impl Projects {
     pub async fn create(&self, user: i64, input: &NewProject) -> Result<Project> {
-        let key = input.key.trim().to_uppercase();
-        let valid_key = key.len() >= 2
-            && key.len() <= 10
-            && key.chars().next().is_some_and(|c| c.is_ascii_uppercase())
-            && key
-                .chars()
-                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
-        if !valid_key {
-            return Err(Error::invalid(
-                "key",
-                "use 2 to 10 letters or digits, starting with a letter",
-            ));
-        }
-        let name = input.name.trim();
-        if name.is_empty() || name.chars().count() > 80 {
-            return Err(Error::invalid("name", "use 1 to 80 characters"));
-        }
-        if !matches!(input.kind.as_str(), "scrum" | "kanban") {
-            return Err(Error::invalid("kind", "use scrum or kanban"));
-        }
-        let color = input.color.clone().unwrap_or_else(|| "#1a73e8".to_owned());
-        if !valid_color(&color) {
-            return Err(Error::invalid("color", "use #rrggbb"));
-        }
+        let (key, name, color) = validated(input)?;
         let lead = input.lead_id.unwrap_or(user);
         let mut tx = self.db.begin().await?;
         let id: i64 = sqlx::query_scalar(
@@ -71,7 +76,7 @@ impl Projects {
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
         )
         .bind(&key)
-        .bind(name)
+        .bind(&name)
         .bind(input.description.clone().unwrap_or_default())
         .bind(lead)
         .bind(&color)
