@@ -101,18 +101,6 @@ async fn logout_all_and_account_disable_end_every_session(db: PgPool) {
     let h = Harness::new(db).await;
     let id = h.member("alice").await;
     h.member("bob").await;
-    h.cloud
-        .users
-        .create(acloud_core::users::NewUser {
-            username: "root".to_owned(),
-            display_name: "root".to_owned(),
-            email: None,
-            password: PASSWORD.to_owned(),
-            is_admin: true,
-            quota_bytes: None,
-        })
-        .await
-        .unwrap();
     let a = h.login("alice").await;
     let b = h.login("alice").await;
     let bob = h.login("bob").await;
@@ -156,4 +144,28 @@ async fn devices_can_be_listed_and_renamed(db: PgPool) {
     assert_eq!(shown.body["display_name"], "Phone");
     let missing = h.call("GET", "/_matrix/client/v3/account/whoami", None, None).await;
     assert_eq!(missing.body["errcode"], "M_MISSING_TOKEN");
+}
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn profile_shows_and_changes_only_your_own_display_name(db: PgPool) {
+    let h = Harness::new(db).await;
+    h.member("alice").await;
+    h.member("bob").await;
+    let alice = h.login("alice").await;
+    let seen = h.call("GET", "/_matrix/client/v3/profile/@bob:chat.example", Some(&alice), None).await;
+    assert_eq!(seen.body["displayname"], "bob", "{} {}", seen.status, seen.body);
+    let own = h
+        .call("PUT", "/_matrix/client/v3/profile/@alice:chat.example/displayname", Some(&alice), Some(json!({ "displayname": "Alice A" })))
+        .await;
+    assert_eq!(own.status, StatusCode::OK);
+    let other = h
+        .call("PUT", "/_matrix/client/v3/profile/@bob:chat.example/displayname", Some(&alice), Some(json!({ "displayname": "x" })))
+        .await;
+    assert_eq!(other.status, StatusCode::FORBIDDEN);
+    let again = h.call("GET", "/_matrix/client/v3/profile/@alice:chat.example/displayname", Some(&alice), None).await;
+    assert_eq!(again.body["displayname"], "Alice A");
+    let unknown = h.call("GET", "/_matrix/client/v3/profile/@ghost:chat.example", Some(&alice), None).await;
+    assert_eq!(unknown.status, StatusCode::NOT_FOUND);
+    let presence = h.call("GET", "/_matrix/client/v3/presence/@bob:chat.example/status", Some(&alice), None).await;
+    assert_eq!(presence.body["presence"], "offline");
 }

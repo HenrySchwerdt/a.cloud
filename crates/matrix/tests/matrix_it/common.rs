@@ -40,12 +40,29 @@ impl Harness {
         let dir = tempfile::tempdir().unwrap();
         let cloud = Cloud::with_pool(db.clone(), dir.path()).unwrap();
         let app = acloud_matrix::router(cloud.clone(), config(livekit));
-        Self {
+        let harness = Self {
             app,
             cloud,
             db,
             _dir: dir,
-        }
+        };
+        harness.admin().await;
+        harness
+    }
+
+    async fn admin(&self) {
+        self.cloud
+            .users
+            .create(NewUser {
+                username: "root".to_owned(),
+                display_name: "root".to_owned(),
+                email: None,
+                password: PASSWORD.to_owned(),
+                is_admin: true,
+                quota_bytes: None,
+            })
+            .await
+            .unwrap();
     }
 
     pub async fn member(&self, name: &str) -> i64 {

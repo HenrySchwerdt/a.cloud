@@ -4,10 +4,10 @@ use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{devices, discovery, login};
+use crate::{devices, discovery, login, profile};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -19,6 +19,16 @@ fn client() -> Router<Matrix> {
         .route("/logout", post(login::logout))
         .route("/logout/all", post(login::logout_all))
         .route("/account/whoami", get(login::whoami))
+        .route("/profile/{user_id}", get(profile::show))
+        .route(
+            "/profile/{user_id}/displayname",
+            get(profile::displayname).put(profile::set_displayname),
+        )
+        .route("/profile/{user_id}/avatar_url", get(profile::avatar_url))
+        .route(
+            "/presence/{user_id}/status",
+            get(profile::presence).put(profile::set_presence),
+        )
         .route("/devices", get(devices::list))
         .route("/delete_devices", post(devices::remove_many))
         .route(

@@ -7,6 +7,7 @@ mod extract;
 mod ids;
 mod limits;
 mod login;
+mod profile;
 mod routes;
 mod state;
 mod uia;
