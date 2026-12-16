@@ -1047,3 +1047,168 @@ tests = []
 [feature.ui]
 route = "/wiki"
 control = "Page editor"
+
+[[feature]]
+id = "mail.smtp.framing"
+area = "mail"
+title = "SMTP receives data only up to exactly CRLF.CRLF, refuses bare line feeds and carriage returns after reading to the real end, removes dot stuffing once, and answers pipelined commands in order"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::sm_10_to_14_smuggling_variants_are_refused_once_and_run_no_command", "crates/mail/tests/smtp/smtp_framing.rs::sm_15_smuggling_variants_split_at_every_offset_are_refused_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_15_the_real_terminator_split_at_every_offset_is_accepted_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_16_a_leading_space_before_the_dot_is_data_and_a_carriage_return_run_is_refused", "crates/mail/tests/smtp/smtp_framing.rs::sm_17_dot_stuffing_is_removed_exactly_once", "crates/mail/tests/smtp/smtp_framing.rs::sm_18_pipelined_commands_are_answered_in_order_in_one_write"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.chunking"
+area = "mail"
+title = "BDAT chunks are joined, limited by the running sum, checked for bare line feeds across chunks and cut at the data timeout"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::sm_40_a_bdat_chunk_over_the_size_limit_is_refused_without_reading_it", "crates/mail/tests/smtp/smtp_framing.rs::sm_41_chunks_adding_up_past_the_limit_are_refused_and_dropped", "crates/mail/tests/smtp/smtp_framing.rs::sm_42_bdat_state_errors_and_a_command_between_chunks_reset_the_transaction", "crates/mail/tests/smtp/smtp_framing.rs::sm_43_a_bdat_chunk_with_the_data_terminator_is_data_and_chunks_join", "crates/mail/tests/smtp/smtp_framing.rs::sm_43_a_bare_line_feed_inside_bdat_is_refused", "crates/mail/tests/smtp/smtp_framing.rs::sm_44_a_bdat_size_of_twenty_digits_is_a_syntax_error", "crates/mail/tests/smtp/smtp_framing.rs::sm_45_a_client_that_stalls_inside_a_bdat_chunk_is_disconnected"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.durability"
+area = "mail"
+title = "An accepted message is stored in the database before the 250 reaches the sender"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_framing.rs::delivery_is_durable_before_the_250_reaches_the_client"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.relay"
+area = "mail"
+title = "Port 25 never relays, submission only for the signed-in owner of the sender address, and routing tricks, case and trailing dots are handled by one normalisation"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_relay.rs::sm_50_the_relay_matrix_gives_the_exact_reply_and_queues_nothing", "crates/mail/tests/smtp/smtp_relay.rs::sm_50_authentication_is_not_offered_or_accepted_on_port_25", "crates/mail/tests/smtp/smtp_relay.rs::sm_51_routing_tricks_never_relay", "crates/mail/tests/smtp/smtp_relay.rs::sm_52_and_sm_09d_case_and_trailing_dot_match_once_and_local_parts_keep_working"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.enumeration"
+area = "mail"
+title = "VRFY and EXPN are off, a disabled account answers like a missing one, and failed recipients are counted per session and end it"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_relay.rs::sm_55_vrfy_and_expn_are_refused_for_everybody", "crates/mail/tests/smtp/smtp_relay.rs::sm_57_a_disabled_account_answers_like_a_missing_one", "crates/mail/tests/smtp/smtp_relay.rs::sm_06_and_sm_56_failed_recipients_are_counted_per_session_and_end_it"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.tls"
+area = "mail"
+title = "STARTTLS and implicit TLS: no plaintext injection, no state across the handshake, no credentials before TLS, a missing certificate never opens a plaintext listener, shutdown ends sessions with 421"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.authentication"
+area = "mail"
+title = "SMTP AUTH PLAIN and LOGIN accept app tokens only, never the account password, fail slowly and audited, end at three failures, and stop at the next command when the token is revoked"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_auth.rs::au_10_only_app_tokens_work_and_the_account_password_never_does", "crates/mail/tests/smtp/smtp_auth.rs::sm_09_the_three_login_dialogues_outlook_uses_all_work", "crates/mail/tests/smtp/smtp_auth.rs::au_12_malformed_sasl_input_is_refused_without_a_login", "crates/mail/tests/smtp/smtp_auth.rs::au_13_three_failures_end_the_session_and_each_waits_without_blocking_others", "crates/mail/tests/smtp/smtp_auth.rs::au_03_a_revoked_app_token_ends_the_session_at_the_next_command", "crates/mail/tests/smtp/smtp_auth.rs::au_05_failures_from_one_address_do_not_lock_the_account_for_another", "crates/mail/tests/smtp/smtp_auth.rs::au_31_no_secret_reaches_the_audit_trail_and_logins_are_audited"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.sender-identity"
+area = "mail"
+title = "Submission accepts only envelope and header From and Sender addresses owned by the account, completes Date and Message-ID, drops client trace headers and Bcc, and limits messages per hour"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_auth.rs::sb_10_the_envelope_sender_must_belong_to_the_account", "crates/mail/tests/smtp/smtp_auth.rs::sb_14_a_burst_of_messages_is_cut_by_the_hourly_limit", "crates/mail/tests/smtp/smtp_submission.rs::sb_11_every_from_and_sender_address_must_be_owned", "crates/mail/tests/smtp/smtp_submission.rs::sb_12_and_sb_13_headers_are_completed_client_trace_headers_dropped_and_bcc_removed", "crates/mail/tests/smtp/smtp_submission.rs::sb_10_an_unauthenticated_session_never_reaches_the_queue"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.inbound-authentication"
+area = "mail"
+title = "Received mail is checked with SPF, DKIM, DMARC and ARC, forged trace headers are removed, DMARC reject and quarantine are honoured, unclear From headers are refused, and a signature over only a prefix of the body does not count"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_data.rs::sm_54_forged_authentication_headers_are_removed_and_ours_are_written_last", "crates/mail/tests/smtp/smtp_data.rs::sm_53_forged_mail_from_our_own_domain_gets_our_dmarc_policy", "crates/mail/tests/smtp/smtp_data.rs::dm_03_quarantine_policy_delivers_to_junk", "crates/mail/tests/smtp/smtp_data.rs::dm_01_an_aligned_spf_pass_is_delivered_and_recorded", "crates/mail/tests/smtp/smtp_data.rs::dm_02_and_sm_05_from_headers_without_one_clear_author_domain_are_rejected", "crates/mail/tests/smtp/smtp_data.rs::pa_01_a_malformed_from_never_produces_dmarc_pass_for_a_foreign_domain", "crates/mail/tests/smtp/smtp_data.rs::dk_03_a_signature_that_covers_only_a_prefix_of_the_body_does_not_count"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.smtp.limits"
+area = "mail"
+title = "Message size, recipients, messages per session, line length, hops and mailbox quota are limited inside the session without accept-then-bounce"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_data.rs::sm_01_limits_cut_recipients_size_line_length_and_messages", "crates/mail/tests/smtp/smtp_data.rs::sm_01_commands_before_ehlo_are_refused_and_the_greeting_phase_times_out", "crates/mail/tests/smtp/smtp_data.rs::qu_11_a_mail_loop_with_too_many_received_headers_is_refused", "crates/mail/tests/smtp/smtp_data.rs::qu_10_a_full_mailbox_is_refused_inside_the_session_and_nothing_is_queued"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.submission.delivery"
+area = "mail"
+title = "Submitted mail goes straight to local recipients and into the outbound queue for remote ones, signed with the domain key, with a notice to the sender when a local mailbox is full"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_submission.rs::local_recipients_are_delivered_directly_and_remote_ones_are_queued_once", "crates/mail/tests/smtp/smtp_submission.rs::dk_07_remote_mail_is_signed_with_the_domain_key_and_verifies", "crates/mail/tests/smtp/smtp_submission.rs::dk_07_a_broken_key_sends_the_mail_unsigned_and_writes_an_audit_event", "crates/mail/tests/smtp/smtp_submission.rs::a_full_local_mailbox_is_reported_to_the_sender_instead_of_being_lost"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.outbound.worker"
+area = "mail"
+title = "The outbound worker delivers queued mail to the mail exchangers with opportunistic TLS, never to private addresses, sends CRLF only, defers temporary failures, and returns a headers-only notice for permanent ones, never to the null sender"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::submitted_mail_for_another_server_is_delivered_with_opportunistic_tls", "crates/mail/tests/smtp/smtp_outbound.rs::qu_02_addresses_in_private_ranges_are_never_connected_to", "crates/mail/tests/smtp/smtp_outbound.rs::qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sender", "crates/mail/tests/smtp/smtp_outbound.rs::qu_10_a_message_with_the_null_sender_never_produces_a_notice", "crates/mail/tests/smtp/smtp_outbound.rs::sm_19_stored_bare_line_feeds_are_sent_as_crlf_only", "crates/mail/tests/smtp/smtp_outbound.rs::a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued"]
+[feature.ui]
+route = "/account/apps"
+control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "mail.serve.command"
+area = "mail"
+title = "The mail:serve command runs the mail server as its own process with health check and clean shutdown, and refuses to start without a usable certificate"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_serve.rs::sm_26_the_mail_command_exits_with_an_error_instead_of_serving_without_a_certificate", "server/tests/mail_serve.rs::the_mail_command_serves_smtp_answers_its_health_check_and_stops_cleanly_on_sigterm", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.setup.dkim-dns"
+area = "mail"
+title = "Administration of mail domains, DKIM key generation and the DNS records to publish with a live check"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.mta-sts-dane"
+area = "mail"
+title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"

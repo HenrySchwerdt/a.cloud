@@ -80,6 +80,35 @@ impl Tokens {
         outcome
     }
 
+    pub async fn authenticate_app_token(
+        &self,
+        login: &str,
+        secret: &str,
+        client: &str,
+    ) -> Result<Arc<User>> {
+        let place = format!("addr|{}", address_key(client));
+        let sprayed = self.spray.reserve(&place).await?;
+        let reservation = self.attempts.reserve_login(client, login).await?;
+        let user = self
+            .user_for_token(login, secret, client)
+            .await?
+            .ok_or(Error::Unauthorized)?;
+        self.attempts.refund(&reservation).await?;
+        self.spray.release(&sprayed).await?;
+        Ok(Arc::new(user))
+    }
+
+    pub async fn app_token_is_valid(&self, user_id: i64, secret: &str) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM app_tokens t JOIN users u ON u.id = t.user_id
+             WHERE t.user_id = $1 AND t.token_hash = $2 AND NOT u.is_disabled)",
+        )
+        .bind(user_id)
+        .bind(digest(secret).as_slice())
+        .fetch_one(&self.db)
+        .await?)
+    }
+
     async fn verify(
         &self,
         login: &str,

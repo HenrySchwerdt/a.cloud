@@ -1,0 +1,34 @@
+use std::time::Duration;
+
+use crate::dns::Dns;
+
+#[derive(Clone)]
+pub struct DeliveryConfig {
+    pub hostname: String,
+    pub dns: Dns,
+    pub smtp_port: u16,
+    pub connect_timeout: Duration,
+    pub command_timeout: Duration,
+    pub data_timeout: Duration,
+    pub allow_local_addresses: bool,
+    pub batch: i64,
+    pub max_mx_hosts: usize,
+    pub poll_interval: Duration,
+}
+
+impl DeliveryConfig {
+    pub fn new(hostname: &str, dns: Dns) -> Self {
+        Self {
+            hostname: hostname.to_ascii_lowercase(),
+            dns,
+            smtp_port: 25,
+            connect_timeout: Duration::from_secs(120),
+            command_timeout: Duration::from_secs(120),
+            data_timeout: Duration::from_secs(600),
+            allow_local_addresses: false,
+            batch: 50,
+            max_mx_hosts: 5,
+            poll_interval: Duration::from_secs(5),
+        }
+    }
+}
