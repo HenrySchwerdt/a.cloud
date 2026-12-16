@@ -41,7 +41,7 @@ function LinkSettings({ share, list }: { share: ShareView; list: ShareList }) {
       <DateField
         locale={locale}
         label={t('share.expires')}
-        openLabel={t('share.expires')}
+        openLabel={t('share.pickDate')}
         value={dateInputValue(share.expiresAt) || null}
         min={dateInputValue(toApiTime(new Date()))}
         onChange={(iso) => save({ expiresAt: iso === null ? null : expiryFromInput(iso) })}

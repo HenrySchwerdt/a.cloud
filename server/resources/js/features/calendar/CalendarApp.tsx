@@ -29,6 +29,7 @@ export function CalendarApp({ calendars }: { calendars: CalendarView[] }) {
       store={store}
       displayZone={zone}
       myEmail={me?.email ?? me?.username ?? ''}
+      myAddresses={[me?.email, me?.username].filter((address): address is string => typeof address === 'string' && address !== '')}
       people={[]}
       busy={new Map()}
       slots={{}}

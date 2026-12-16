@@ -84,4 +84,5 @@ export const deApps: Record<keyof typeof enApps, string> = {
   'home.startHere': 'Heute als Startseite festlegen',
   'home.startFiles': 'Dateien als Startseite festlegen',
   'home.next.tomorrowAt': 'Morgen um {time}: {title}',
+  'share.pickDate': 'Datum wählen',
 }

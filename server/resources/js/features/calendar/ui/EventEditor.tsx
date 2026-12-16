@@ -43,7 +43,7 @@ function alertLabel(minutes: number, t: ReturnType<typeof useEnv>['t']): string 
 }
 
 export function EventEditor({ draft, calendars, editing, repeatLocked, onChange, onSave, onClose }: Props) {
-  const { t, locale, displayZone, myEmail } = useEnv()
+  const { t, locale, displayZone, myAddresses } = useEnv()
   const set = (patch: Partial<EditorDraft>) => onChange({ ...draft, ...patch })
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const calendar = writable.find((item) => item.id === draft.calendarId)
@@ -158,7 +158,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
         </Properties>
         <section aria-label={t('cal.guests')} className="flex flex-col gap-2">
           <h3 className="text-xs font-medium text-muted-foreground">{t('cal.guests')}</h3>
-          <PersonPicker chosen={draft.guests} onChange={(guests) => set({ guests })} useMatches={useTargetPeople} exclude={[myEmail]} label={t('cal.guests.add')} placeholder={t('cal.guests.add')} removeLabel={(name) => t('cal.guests.remove', { name })} />
+          <PersonPicker chosen={draft.guests} onChange={(guests) => set({ guests })} useMatches={useTargetPeople} exclude={myAddresses} label={t('cal.guests.add')} placeholder={t('cal.guests.add')} removeLabel={(name) => t('cal.guests.remove', { name })} />
         </section>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{t('cal.cancel')}</Button>
