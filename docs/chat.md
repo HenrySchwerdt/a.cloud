@@ -113,3 +113,9 @@ Done and tested since (branch `claude/matrix-api`, crate `crates/matrix`, mounte
 - Account lifecycle: a disabled or deleted account loses its tokens at once (token lookup joins the user); the scheduled `chat-upkeep` tick (every minute on the scheduler host) posts its leave events and prunes notifications and device list changes.
 
 Known limits: the sliding sync connection state (sticky lists and subscriptions, rooms already sent) lives in memory of one replica; a request on another replica gets `M_UNKNOWN_POS` and the client starts a new connection. Typing is in memory per replica (no cross-replica fan-out yet). Signatures uploaded for cross-signing are stored, not verified by the server. No media, push gateway, search, `relations`, `threads`, room aliases or public directory. Pushers and push rules are stubs. Chat is not switched off by an administrator setting yet.
+
+## 10. Ported from Tuwunel
+
+Checked 2026-12-16: Tuwunel commit `a5cef0cbd84a516c4cc4275891abbadfd352ee6b`, `LICENSE` is Apache-2.0 (copyright 2023 June and contributors), `Cargo.toml` says `license = "Apache-2.0"`. Not every file carries a header, so each file taken must be checked before it is copied.
+
+Nothing has been copied yet. `crates/matrix` so far was written against the spec, with Tuwunel read for behaviour only. Its handlers (`src/api/client/*`, sync in `src/api/client/sync/v3.rs` and `v5.rs`) call its RocksDB service layer, so porting means rewriting each handler against `cloud.chat`; the next candidates are `relations`, `threads`, push rule evaluation and client quirks in `sync/v5.rs`. A `NOTICE` file is created together with the first ported file.
