@@ -1753,6 +1753,7 @@ tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_
 route = "/files"
 control = "New button in the header lists folder and upload entries first"
 
+[[feature]]
 id = "search.mail-chat"
 area = "search"
 title = "Mail and unencrypted chat are searchable by their owners and members only: mail outside Drafts, Spam and Trash without quotes and signatures, chat only inside the spans in which the person was joined, edits applied, redactions removed, and a room that becomes encrypted purged from the index"
