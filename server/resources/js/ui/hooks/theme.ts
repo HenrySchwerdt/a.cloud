@@ -23,7 +23,9 @@ export function resolvedTheme(): ResolvedTheme {
 }
 
 function apply(): void {
-  document.documentElement.dataset.theme = resolvedTheme()
+  const resolved = resolvedTheme()
+  document.documentElement.dataset.theme = resolved
+  document.documentElement.classList.toggle('dark', resolved === 'dark')
   listeners.forEach((listener) => listener())
 }
 

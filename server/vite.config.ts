@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
+import tailwindcss from '@tailwindcss/vite'
 import inertia from '@inertiajs/vite'
 import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +13,7 @@ export default defineConfig({
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
+        tailwindcss(),
         react(),
         babel({ presets: [reactCompilerPreset()] }),
         compress(),
