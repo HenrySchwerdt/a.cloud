@@ -11,8 +11,20 @@ pub async fn home(cloud: Inject<Cloud>) -> Result<Page> {
         users: totals.users,
         files: totals.files,
         stored_bytes: totals.stored_bytes,
+        admins: totals.admins,
+        groups: totals.groups,
+        team_folders: totals.team_folders,
+        sessions: totals.sessions,
+        mail_domains: totals.mail_domains,
+        providers: totals.providers,
+        events_today: totals.events_today,
+        failures_today: totals.failures_today,
         version: env!("CARGO_PKG_VERSION").to_owned(),
     };
 
     Ok(inertia::render("admin/Home", props! { stats }))
+}
+
+pub async fn permissions() -> Page {
+    inertia::render("admin/Permissions", ())
 }

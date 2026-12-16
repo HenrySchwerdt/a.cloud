@@ -1,3 +1,5 @@
+import { enAccount } from './en/account'
+import { enAdmin } from './en/admin'
 import { enApps } from './en/apps'
 import { enCore } from './en/core'
 import { enFiles } from './en/files'
@@ -6,6 +8,8 @@ import { enOffice } from './en/office'
 import { enRichtext } from './en/richtext'
 import { enWiki } from './en/wiki'
 import { enSheets } from './en/sheets'
+import { deAccount } from './de/account'
+import { deAdmin } from './de/admin'
 import { deApps } from './de/apps'
 import { deCore } from './de/core'
 import { deFiles } from './de/files'
@@ -15,9 +19,9 @@ import { deRichtext } from './de/richtext'
 import { deWiki } from './de/wiki'
 import { deSheets } from './de/sheets'
 
-export const en = { ...enCore, ...enFiles, ...enApps, ...enIdentity, ...enOffice, ...enSheets, ...enRichtext, ...enWiki }
+export const en = { ...enCore, ...enFiles, ...enApps, ...enIdentity, ...enOffice, ...enSheets, ...enRichtext, ...enWiki, ...enAdmin, ...enAccount }
 export type MessageKey = keyof typeof en
-export const de: Record<MessageKey, string> = { ...deCore, ...deFiles, ...deApps, ...deIdentity, ...deOffice, ...deSheets, ...deRichtext, ...deWiki }
+export const de: Record<MessageKey, string> = { ...deCore, ...deFiles, ...deApps, ...deIdentity, ...deOffice, ...deSheets, ...deRichtext, ...deWiki, ...deAdmin, ...deAccount }
 
 export type PluralKey = {
   [K in MessageKey]: K extends `${infer Base}.other` ? (`${Base}.one` extends MessageKey ? Base : never) : never

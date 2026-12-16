@@ -35,9 +35,9 @@ control = "Account menu, Sign out"
 id = "account.profile"
 area = "account"
 title = "See your profile and usage"
-status = "planned"
+status = "done"
 endpoints = ["GET /account"]
-tests = []
+tests = ["server/resources/js/features/account/profile.test.tsx::the profile shows the name, the account and the storage in use"]
 [feature.ui]
 route = "/account"
 control = "Profile page"
@@ -243,10 +243,10 @@ control = "Public share page, Unlock form"
 [[feature]]
 id = "admin.dashboard"
 area = "admin"
-title = "See system statistics"
-status = "planned"
-endpoints = ["GET /admin"]
-tests = []
+title = "See system statistics: people, groups, storage, sessions, mail domains, providers and the audit events of the last day, with shortcuts to every administration page"
+status = "done"
+endpoints = ["GET /admin", "GET /admin/permissions"]
+tests = ["server/tests/accounts.rs::administration_needs_an_administrator"]
 [feature.ui]
 route = "/admin"
 control = "Admin home"
@@ -1205,10 +1205,10 @@ control = "Mail domains and DNS records"
 [[feature]]
 id = "mail.setup.domains"
 area = "mail"
-title = "Administrators add, switch and remove mail domains, generate a DKIM key kept sealed, get the DNS records to publish and check what is published (the interface follows)"
+title = "Administrators add, switch and remove mail domains, generate a DKIM key kept sealed, get the DNS records to publish and check what is published on the Mail page of the administration"
 status = "done"
-endpoints = ["GET /admin/mail/domains", "POST /admin/mail/domains", "PUT /admin/mail/domains/{id}", "DELETE /admin/mail/domains/{id}", "POST /admin/mail/domains/{id}/dkim", "DELETE /admin/mail/domains/{id}/dkim", "GET /admin/mail/domains/{id}/records", "GET /admin/mail/domains/{id}/check"]
-tests = ["server/tests/mail_domains.rs::only_administrators_reach_the_mail_domain_routes", "server/tests/mail_domains.rs::a_new_domain_is_lowercased_enabled_and_has_no_key", "server/tests/mail_domains.rs::duplicate_and_malformed_domain_names_are_refused_as_field_errors", "server/tests/mail_domains.rs::a_domain_is_switched_off_listed_and_removed", "server/tests/mail_domains.rs::a_generated_dkim_key_adds_its_record_and_the_same_records_come_back_later", "server/tests/mail_domains.rs::the_private_key_is_stored_sealed_and_can_be_removed", "crates/mail/tests/smtp/smtp_setup.rs::the_records_to_publish_name_the_server_the_key_and_the_policy", "crates/mail/tests/smtp/smtp_setup.rs::a_generated_key_signs_mail_that_its_published_record_verifies", "crates/mail/tests/smtp/smtp_setup.rs::the_live_check_reports_what_is_published_and_what_is_missing", "crates/mail/tests/smtp/smtp_setup.rs::the_public_key_can_be_derived_again_from_the_stored_private_key"]
+endpoints = ["GET /admin/mail", "POST /admin/mail/domains", "PUT /admin/mail/domains/{id}", "DELETE /admin/mail/domains/{id}", "POST /admin/mail/domains/{id}/dkim", "DELETE /admin/mail/domains/{id}/dkim", "GET /admin/mail/domains/{id}/records", "GET /admin/mail/domains/{id}/check"]
+tests = ["server/tests/mail_domains.rs::only_administrators_reach_the_mail_domain_routes", "server/tests/mail_domains.rs::a_new_domain_is_lowercased_enabled_and_has_no_key", "server/tests/mail_domains.rs::duplicate_and_malformed_domain_names_are_refused_as_field_errors", "server/tests/mail_domains.rs::a_domain_is_switched_off_listed_and_removed", "server/resources/js/features/admin/mail/MailView.test.tsx::the mail page lists domains, adds one, shows the records with copy buttons and runs the check", "server/tests/mail_domains.rs::a_generated_dkim_key_adds_its_record_and_the_same_records_come_back_later", "server/tests/mail_domains.rs::the_private_key_is_stored_sealed_and_can_be_removed", "crates/mail/tests/smtp/smtp_setup.rs::the_records_to_publish_name_the_server_the_key_and_the_policy", "crates/mail/tests/smtp/smtp_setup.rs::a_generated_key_signs_mail_that_its_published_record_verifies", "crates/mail/tests/smtp/smtp_setup.rs::the_live_check_reports_what_is_published_and_what_is_missing", "crates/mail/tests/smtp/smtp_setup.rs::the_public_key_can_be_derived_again_from_the_stored_private_key"]
 [feature.ui]
 route = "/admin"
 control = "Mail domains and DNS records"
