@@ -59,6 +59,26 @@ default link component). Links rendered by `ui/Button.tsx` and `IconLink` with `
 document loads: about 50 requests and 17 KiB per click, for example the onboarding buttons on /home and
 the user menu.
 
+### Network after the first round
+
+Same method, measured on the merged network round (cold load, KiB on the wire, requests):
+
+| Page | Before | After | Change | Requests |
+| --- | ---: | ---: | ---: | --- |
+| /home | 627 | 352 | -44 % | 56 -> 24 |
+| /files | 584 | 393 | -33 % | 47 -> 26 |
+| /calendar | 708 | 438 | -38 % | 55 -> 23 |
+| /contacts | 614 | 390 | -37 % | 50 -> 25 |
+| /meet | 638 | 343 | -46 % | 52 -> 17 |
+| /wiki | 576 | 350 | -39 % | 44 -> 20 |
+| /projects | 640 | 412 | -36 % | 45 -> 25 |
+| /account | 614 | 382 | -38 % | 48 -> 26 |
+| /admin | 592 | 371 | -37 % | 45 -> 23 |
+
+A cached reload is 2.6 to 5.9 KiB instead of 7.6 to 11.3, because HTML is compressed. Switching apps now
+loads the next app's code on demand, so some switches cost more than before (for example /home to /files
+55 KiB); that code no longer rides along on every cold load.
+
 ### Performance
 
 Filled in from a release build of this commit: `cargo xtask bench` for WebDAV and the response time of
