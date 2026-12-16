@@ -1,4 +1,5 @@
 import { iamProps } from './iam.ts'
+import { searchProps } from './search.ts'
 import { folderView, rootOf, roleOf, toEntry, ancestors, visibleTo } from './entries.ts'
 import { calendarPage } from './calendar.ts'
 import { homeOf as suiteHome } from './home.ts'
@@ -150,6 +151,8 @@ function resolveAccountAdmin(store: Store, user: User, path: string, query: URLS
     }
     case '/admin/permissions':
       return { component: 'admin/Permissions', props: iamProps(store) }
+    case '/admin/search':
+      return { component: 'admin/Search', props: searchProps() }
     case '/admin/mail':
       return { component: 'admin/Mail', props: { domains: MAIL_DOMAINS } }
     case '/admin/team-folders':
