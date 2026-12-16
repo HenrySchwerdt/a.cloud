@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use acloud_sandbox::{Budget, Job, UNCONFINED_NOTICE};
 
+use crate::engine::split_saved;
 use crate::error::{OfficeError, Result};
 use crate::model::OfficeKind;
 
@@ -57,15 +58,20 @@ pub async fn open_in_child(program: &Path, kind: OfficeKind, input: &Path) -> Re
     .await
 }
 
+pub struct Saved {
+    pub file: Vec<u8>,
+    pub opened: Option<Vec<u8>>,
+}
+
 pub async fn save_in_child(
     program: &Path,
     kind: OfficeKind,
     original: &Path,
     model_json: &[u8],
-) -> Result<Vec<u8>> {
+) -> Result<Saved> {
     let mut prefix = (model_json.len() as u64).to_be_bytes().to_vec();
     prefix.extend_from_slice(model_json);
-    run(
+    let output = run(
         program,
         Job {
             arguments: kind_args("save", kind),
@@ -73,7 +79,12 @@ pub async fn save_in_child(
             input: Some(original),
         },
     )
-    .await
+    .await?;
+    let (file, opened) = split_saved(&output)?;
+    Ok(Saved {
+        file: file.to_vec(),
+        opened: opened.map(<[u8]>::to_vec),
+    })
 }
 
 pub async fn blank_in_child(program: &Path, kind: OfficeKind) -> Result<Vec<u8>> {

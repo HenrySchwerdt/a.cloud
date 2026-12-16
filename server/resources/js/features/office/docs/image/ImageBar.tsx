@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import type { DocsEngine } from '../engine/DocsEngine'
 import { setAlign } from '../commands/paragraph'
@@ -23,11 +22,11 @@ export function ImageBar({ engine, layout, dispatch }: Props) {
   ]
   return (
     <RovingContext value={{ active: null, first: 'left' }}>
-      <Box role="toolbar" aria-label={t('office.image.title')} sx={{ position: 'absolute', left: layout.left, top: layout.top - 52, display: 'flex', alignItems: 'center', p: 0.5, borderRadius: 2, bgcolor: 'background.paper', boxShadow: 3, zIndex: 5 }}>
+      <div role="toolbar" aria-label={t('office.image.title')} className="absolute z-5 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md" style={{ left: layout.left, top: layout.top - 52 }}>
         {items.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}
-      </Box>
+      </div>
     </RovingContext>
   )
 }

@@ -3,7 +3,7 @@ export type Computed = readonly [row: number, col: number, kind: 'n' | 's' | 'b'
 export type Window = { top: number; bottom: number; left: number; right: number }
 
 export type ToWorker =
-  | { t: 'load'; sheets: readonly { name: string; cells: readonly Input[] }[] }
+  | { t: 'load'; locale: 'de' | 'en'; sheets: readonly { name: string; cells: readonly Input[] }[] }
   | { t: 'set'; sheet: number; cells: readonly Input[]; clear: readonly (readonly [number, number])[] }
   | { t: 'reset'; sheet: number; cells: readonly Input[] }
   | { t: 'window'; sheet: number; window: Window }

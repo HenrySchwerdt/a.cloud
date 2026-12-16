@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
 import { useT, type MessageKey } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
@@ -39,9 +38,9 @@ export function StylePicker({ engine, commands, width }: Props) {
       return {
         id: style.id,
         label: (
-          <Box component="span" sx={{ fontFamily: fontStack(look.run.fontFamily ?? engine.resolver.defaults.fontFamily), fontSize: size, fontWeight: look.run.bold ? 700 : 400, fontStyle: look.run.italic ? 'italic' : 'normal', color: look.run.color ?? 'text.primary', whiteSpace: 'nowrap', lineHeight: 1.3 }}>
+          <span className="leading-snug whitespace-nowrap" style={{ fontFamily: fontStack(look.run.fontFamily ?? engine.resolver.defaults.fontFamily), fontSize: size, fontWeight: look.run.bold ? 700 : 400, fontStyle: look.run.italic ? 'italic' : 'normal', color: look.run.color }}>
             {nameOf(style.id)}
-          </Box>
+          </span>
         ),
         text: nameOf(style.id),
         checked: style.id === toolbar.style.id,

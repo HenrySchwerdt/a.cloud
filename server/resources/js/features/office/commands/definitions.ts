@@ -120,28 +120,3 @@ export const SHEETS_COMMANDS: readonly CommandDef[] = [
   { id: 'gridlines', label: 'office.cmd.gridlines' },
   { id: 'formulaBar', label: 'office.cmd.formulaBar' },
 ]
-
-export const SLIDES_COMMANDS: readonly CommandDef[] = [
-  { id: 'slideNew', label: 'office.cmd.slideNew', icon: 'add', shortcut: { key: 'm', ...m } },
-  { id: 'slideDuplicate', label: 'office.cmd.slideDuplicate', shortcut: { key: 'd', ...m } },
-  { id: 'slideDelete', label: 'office.cmd.slideDelete' },
-  { id: 'slideUp', label: 'office.cmd.slideUp' },
-  { id: 'slideDown', label: 'office.cmd.slideDown' },
-  { id: 'slideBackground', label: 'office.cmd.slideBackground' },
-  { id: 'slideLayout', label: 'office.cmd.slideLayout' },
-  { id: 'slideTheme', label: 'office.cmd.slideTheme' },
-  { id: 'slideTransition', label: 'office.cmd.slideTransition' },
-  { id: 'present', label: 'office.cmd.present', icon: 'present_to_all', shortcut: { key: 'Enter', mod: true } },
-  { id: 'select', label: 'office.cmd.select', icon: 'arrow_selector_tool' },
-  { id: 'textbox', label: 'office.cmd.textbox', icon: 'text_fields' },
-  { id: 'shape', label: 'office.cmd.shape', icon: 'shapes' },
-  { id: 'line', label: 'office.cmd.line', icon: 'diagonal_line' },
-  { id: 'bringFront', label: 'office.cmd.bringFront' },
-  { id: 'bringForward', label: 'office.cmd.bringForward' },
-  { id: 'sendBackward', label: 'office.cmd.sendBackward' },
-  { id: 'sendBack', label: 'office.cmd.sendBack' },
-  { id: 'rotateRight', label: 'office.cmd.rotateRight', icon: 'rotate_right' },
-  { id: 'notes', label: 'office.cmd.notes' },
-  { id: 'filmstrip', label: 'office.cmd.filmstrip' },
-  { id: 'table', label: 'office.cmd.table', icon: 'table_chart' },
-]

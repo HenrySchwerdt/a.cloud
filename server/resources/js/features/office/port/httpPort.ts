@@ -1,6 +1,7 @@
 import { HttpFailure, call } from '@/http/client'
 import type { OfficePort, SaveOutcome } from './types'
 import type { SavedOfficeWire } from '../pageProps'
+import { encodeBody } from './encodeBody'
 
 function outcomeOf(cause: unknown): SaveOutcome {
   if (!(cause instanceof HttpFailure)) return { kind: 'failed' }
@@ -18,7 +19,8 @@ export function createHttpPort<Model, Change>(fileId: number, body: (change: Cha
     loadModel: () => call<Model>('get', `/office/${fileId}/model`),
     save: async ({ revision, change, isCheckpoint }) => {
       try {
-        const saved = await call<SavedOfficeWire>(patch ? 'patch' : 'put', `/office/${fileId}`, { revision, isCheckpoint, ...(patch ? { patch: body(change) } : { model: body(change) }) })
+        const encoded = await encodeBody({ revision, isCheckpoint, ...(patch ? { patch: body(change) } : { model: body(change) }) })
+        const saved = await call<SavedOfficeWire>(patch ? 'patch' : 'put', `/office/${fileId}`, encoded.data, undefined, encoded.headers)
         return { kind: 'saved', revision: saved.revision }
       } catch (cause) {
         return outcomeOf(cause)

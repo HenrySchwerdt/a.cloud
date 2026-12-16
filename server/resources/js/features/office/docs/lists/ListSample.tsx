@@ -1,17 +1,14 @@
-import Box from '@mui/material/Box'
 import { sampleMarker, type ListPreset } from './presets'
 
 export function ListSample({ preset }: { preset: ListPreset }) {
   return (
-    <Box aria-hidden sx={{ display: 'grid', gap: '3px', width: 56, fontSize: 9, lineHeight: '11px', color: 'text.primary' }}>
+    <div aria-hidden className="grid w-14 gap-1 text-xs text-foreground">
       {[0, 1, 2].map((index) => (
-        <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Box component="span" sx={{ width: 14, textAlign: 'right', fontSize: 9, flex: 'none' }}>
-            {sampleMarker(preset, index)}
-          </Box>
-          <Box component="span" sx={{ height: 3, flex: 1, borderRadius: 2, bgcolor: 'outlineVariant' }} />
-        </Box>
+        <div key={index} className="flex items-center gap-1">
+          <span className="w-4 flex-none text-right text-xs">{sampleMarker(preset, index)}</span>
+          <span className="h-0.5 flex-1 rounded-sm bg-input" />
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }

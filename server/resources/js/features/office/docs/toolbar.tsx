@@ -7,6 +7,7 @@ import type { DocsEngine } from './engine/DocsEngine'
 import type { ToolbarState } from './engine/toolbarState'
 import { AlignPicker } from './AlignPicker'
 import { FontPicker } from './FontPicker'
+import { FontSizeStepper } from './FontSizeStepper'
 import { ListPicker } from './ListPicker'
 import { StylePicker } from './StylePicker'
 import { clampZoom, type UiAction, type UiState } from './uiState'
@@ -22,7 +23,7 @@ export function docsToolbar(ctx: ToolContext, engine: DocsEngine, state: Toolbar
     divider('d2'),
     { kind: 'custom', id: 'font', width: 108, render: () => <FontPicker engine={engine} width={108} /> },
     divider('d3'),
-    { kind: 'stepper', id: 'size', label: t('office.cmd.fontSize'), value: state.fontSize, min: 1, max: 400, onChange: (size) => void engine.exec(setTextStyle({ fontSize: size })) },
+    { kind: 'custom', id: 'size', width: 116, render: () => <FontSizeStepper value={state.fontSize} min={1} max={400} onChange={(size) => void engine.exec(setTextStyle({ fontSize: size }))} /> },
     divider('d4'),
     ...buttons(ctx, 'bold', 'italic', 'underline'),
     { kind: 'color', id: 'textColor', icon: 'format_color_text', label: t('office.cmd.textColor'), value: state.color, resetLabel: t('office.color.reset'), onPick: (color) => void engine.exec(setTextStyle({ color })) },

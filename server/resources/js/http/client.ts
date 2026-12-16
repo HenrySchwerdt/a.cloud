@@ -33,13 +33,13 @@ function safeParse(text: string): Partial<ApiError> {
   }
 }
 
-export async function call<TResponse>(method: Method, url: string, body?: unknown, signal?: AbortSignal): Promise<TResponse> {
+export async function call<TResponse>(method: Method, url: string, body?: unknown, signal?: AbortSignal, headers?: Record<string, string>): Promise<TResponse> {
   try {
     const response = await http.getClient().request({
       method,
       url,
       data: body,
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...headers },
       signal,
     })
     if (response.status === 204 || response.data === '') return JSON.parse('null')

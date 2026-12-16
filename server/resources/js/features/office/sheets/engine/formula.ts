@@ -10,17 +10,20 @@ const DE_TO_EN = new Map(FUNCTION_PAIRS.map(([en, de]) => [de, en]))
 const SHEET = String.raw`(?:'(?:[^']|'')+'|[A-Za-z_][A-Za-z_0-9.]*)!`
 const CELLREF = String.raw`\$?[A-Za-z]{1,3}\$?\d+`
 const REF_SOURCE = String.raw`(?:${SHEET})?(?:${CELLREF}(?::${CELLREF})?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}(?![A-Za-z0-9_(])|\$?\d+:\$?\d+(?![\d.]))(?![A-Za-z0-9_(])`
-const PATTERNS: readonly [TokenKind, RegExp][] = [
+const patterns = (number: RegExp): readonly [TokenKind, RegExp][] => [
   ['space', /\s+/y],
   ['string', /"(?:[^"]|"")*"?/y],
   ['ref', new RegExp(REF_SOURCE, 'y')],
-  ['number', /(?:\d+(?:[.,]\d+)?|\.\d+)(?:[eE][+-]?\d+)?/y],
+  ['number', number],
   ['func', /[A-Za-z_][A-Za-z_0-9.]*(?=\s*\()/y],
   ['name', /[A-Za-z_À-ɏ][A-Za-z_0-9.À-ɏ]*/y],
   ['op', /<>|<=|>=|[\s\S]/y],
 ]
+const LOCAL_PATTERNS = patterns(/(?:\d+(?:[.,]\d+)?|\.\d+)(?:[eE][+-]?\d+)?/y)
+const CANONICAL_PATTERNS = patterns(/(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/y)
 
-export function tokenize(text: string): Token[] {
+export function tokenize(text: string, canonical = false): Token[] {
+  const PATTERNS = canonical ? CANONICAL_PATTERNS : LOCAL_PATTERNS
   const tokens: Token[] = []
   let at = 0
   while (at < text.length) {
@@ -59,7 +62,7 @@ function localBoolean(name: string): string {
 
 export function toDisplay(canonical: string, locale: Locale): string {
   if (locale === 'en') return canonical
-  return tokenize(canonical).map((token) => {
+  return tokenize(canonical, true).map((token) => {
     if (token.kind === 'func') return EN_TO_DE.get(token.text.toUpperCase()) ?? token.text
     if (token.kind === 'name') return token.text.toUpperCase() === 'TRUE' ? 'WAHR' : token.text.toUpperCase() === 'FALSE' ? 'FALSCH' : token.text
     if (token.kind === 'number') return token.text.replace('.', ',')
