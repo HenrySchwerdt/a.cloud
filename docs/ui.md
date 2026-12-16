@@ -74,7 +74,7 @@ The signal helpers in `ui/theme/signal` are `signalOf`, `LABEL_SIGNALS`, `AVATAR
 These are replaced during the migration and then MUI, Emotion and the MUI theme are removed:
 
 - EmptyState, FileNodePicker, FileTypeIcon, ProgressBar, Skeleton, Snackbar (moving to sonner)
-- In `kit`: ChoiceGroup, ColorPicker, Combobox, CommandPicker, DisclosureSection, FloatingBar, Gallery, GridPicker, InputSuggestions, ListAction, MultiSelectField, Pressable, RadioChoices, SearchInput, SegmentedIcons, SplitButton, Stepper, SuggestList, TileButton
+- In `kit`: ChoiceGroup, ColorPicker, Combobox, DisclosureSection, FloatingBar, GridPicker, ListAction, MultiSelectField, Pressable (about 25 `sx` call sites in wiki, calendar, contacts, meet, home, projects), RadioChoices, SearchInput, SplitButton, Stepper, SuggestList, TileButton
 
 ## Migrating a feature
 

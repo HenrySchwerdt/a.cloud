@@ -119,6 +119,7 @@ export const deOffice: Record<keyof typeof enOffice, string> = {
   'office.image.tooLarge': 'Dieses Bild ist größer als {size} und kann nicht eingefügt werden.',
   'office.image.type': 'Es können nur PNG-, JPEG-, GIF- und WebP-Bilder eingefügt werden.',
   'office.font.missing': '{name} (nicht installiert, mit ähnlicher Schrift angezeigt)',
+  'office.presentation.unavailable': 'Präsentationen können hier nicht bearbeitet werden.',
   'office.docs.cannotOpen': 'Dieses Dokument kann nicht geöffnet werden, ohne Inhalt zu verlieren. Öffne eine Kopie, um es zu lesen.',
   'office.docs.openCopy': 'Kopie öffnen',
   'office.find.find': 'Suchen',

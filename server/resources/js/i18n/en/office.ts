@@ -118,6 +118,7 @@ export const enOffice = {
   'office.image.tooLarge': 'This image is larger than {size} and cannot be inserted.',
   'office.image.type': 'Only PNG, JPEG, GIF and WebP images can be inserted.',
   'office.font.missing': '{name} (not installed, shown with a similar font)',
+  'office.presentation.unavailable': 'Presentation editing is unavailable.',
   'office.docs.cannotOpen': 'This document cannot be opened without losing content. Open a copy to read it.',
   'office.docs.openCopy': 'Open a copy',
   'office.find.find': 'Find',

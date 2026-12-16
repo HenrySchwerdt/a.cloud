@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react'
 import { Suspense, useReducer } from 'react'
 import { call } from '@/http/client'
+import { useT } from '@/i18n'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { isApplePlatform } from '@/ui/hooks/platform'
 import { ShareDialog } from '@/features/share'
@@ -87,10 +88,11 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
 
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const { props } = usePage()
+  const t = useT()
   const [panel, setPanel] = useReducer((_: Panel, next: Panel) => next, null)
   const me = props.me
   const current = sessionFor(editor, me?.id ?? 0, me?.displayName ?? '', setPanel)
-  if (!current) return <p className="p-8 text-base text-muted-foreground">Presentation editing is unavailable.</p>
+  if (!current) return <p className="p-8 text-base text-muted-foreground">{t('office.presentation.unavailable')}</p>
   return (
     <>
       {current.kind === 'docs'
