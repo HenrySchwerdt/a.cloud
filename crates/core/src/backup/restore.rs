@@ -14,7 +14,8 @@ const CHUNK: usize = 1 << 20;
 const REPLACED_AT_RESTORE: [&str; 3] = ["settings", "dead_blobs", "migrations"];
 
 const EDGES: &str = "SELECT c.conrelid::regclass::text, c.confrelid::regclass::text FROM pg_constraint c \
-     WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND c.conrelid <> c.confrelid";
+     WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND c.conrelid <> c.confrelid \
+     AND NOT c.condeferrable";
 
 const IDENTITIES: &str = "SELECT c.relname::text, a.attname::text FROM pg_attribute a \
      JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
@@ -147,6 +148,9 @@ async fn load_all(conn: &mut PgConnection, dir: &Path, manifest: &Manifest) -> R
     sqlx::query("SET LOCAL statement_timeout = 0")
         .execute(&mut *tx)
         .await?;
+    sqlx::query("SET CONSTRAINTS ALL DEFERRED")
+        .execute(&mut *tx)
+        .await?;
     let names: Vec<String> = manifest
         .tables
         .iter()
@@ -157,7 +161,7 @@ async fn load_all(conn: &mut PgConnection, dir: &Path, manifest: &Manifest) -> R
     if order.len() != names.len() {
         return Err(Error::invalid(
             "backup",
-            "the tables depend on each other in a cycle",
+            "the tables depend on each other in a cycle; make one foreign key of the cycle DEFERRABLE",
         ));
     }
     for name in &names {
@@ -177,6 +181,9 @@ async fn load_all(conn: &mut PgConnection, dir: &Path, manifest: &Manifest) -> R
         load_table(&mut tx, dir, name).await?;
     }
     reset_sequences(&mut tx).await?;
+    sqlx::query("SET CONSTRAINTS ALL IMMEDIATE")
+        .execute(&mut *tx)
+        .await?;
     let rows = verify_counts(&mut tx, manifest).await?;
     for name in &names {
         sqlx::query(&format!("ALTER TABLE \"{name}\" ENABLE TRIGGER USER"))
