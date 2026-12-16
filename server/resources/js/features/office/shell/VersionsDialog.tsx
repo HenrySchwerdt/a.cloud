@@ -1,7 +1,5 @@
 import { Suspense } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useFormat, useT, tNow } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -16,17 +14,15 @@ function Versions({ fileId, canRestore, onRestored }: Props) {
   const t = useT()
   const format = useFormat()
   const versions = useResource(versionsCache, String(fileId), loaders.versions(fileId))
-  if (versions.length === 0) return <Typography color="text.secondary">{t('details.versions.none')}</Typography>
+  if (versions.length === 0) return <p className="text-base text-muted-foreground">{t('details.versions.none')}</p>
   return (
-    <Box sx={{ display: 'grid', gap: 0.5 }}>
+    <div className="grid">
       {versions.map((version, index) => (
-        <Box key={version.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
-          <Box>
-            <Typography>{format.dateTime(version.modifiedAt)}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {index === 0 ? t('details.versions.current') : format.bytes(version.size)}
-            </Typography>
-          </Box>
+        <div key={version.id} className="flex min-h-row items-center justify-between border-b border-border last:border-b-0">
+          <div>
+            <p className="text-base">{format.dateTime(version.modifiedAt)}</p>
+            <p className="text-sm text-muted-foreground">{index === 0 ? t('details.versions.current') : format.bytes(version.size)}</p>
+          </div>
           {index > 0 && canRestore ? (
             <Button
               compact
@@ -43,9 +39,9 @@ function Versions({ fileId, canRestore, onRestored }: Props) {
               {t('details.versions.restore')}
             </Button>
           ) : null}
-        </Box>
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }
 

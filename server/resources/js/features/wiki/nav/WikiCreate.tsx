@@ -11,7 +11,7 @@ export function WikiCreate() {
   const { space, page } = useWikiFrame()
   const [open, setOpen] = useState(false)
   const inSpace = space !== null && canEdit(space.role) && !space.archived
-  useContributeNewEntries('wiki', [{ id: inSpace ? 'wiki-page' : 'wiki-space', label: inSpace ? t('wiki.page.new') : t('wiki.space.new'), icon: FilePlusIcon, onSelect: () => setOpen(true) }])
+  useContributeNewEntries('wiki', inSpace ? [{ id: 'wiki-page', label: t('wiki.page.new'), icon: FilePlusIcon, onSelect: () => setOpen(true) }] : [])
   return (
     <>
       {open && inSpace ? <NewPageDialog space={space} parent={page?.id ?? null} onClose={() => setOpen(false)} /> : null}

@@ -2,11 +2,11 @@ import { router, usePage } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Avatar } from '@/ui/Avatar'
-import { Select } from '@/ui/kit'
-import { ProgressBar } from '@/ui/ProgressBar'
-import { AccountPage, Card } from './AccountPage'
+import { Card } from '@/ui/Card'
+import { Meter } from '@/ui/Meter'
+import { Select, StatusChip, Properties, Property } from '@/ui/kit'
+import { AccountPage } from './AccountPage'
 import { ThemeChoice } from './ThemeChoice'
-import styles from './account.module.css'
 
 export function ProfileView() {
   const t = useT()
@@ -14,51 +14,52 @@ export function ProfileView() {
   const me = usePage().props.me
   if (!me) return null
   const { used, quota, trashed } = me.usage
+  const startPage = me.startPage === 'files' ? 'files' : 'home'
   return (
     <AccountPage title={t('account.profile.title')} lead={t('account.profile.lead')}>
-      <Card title={t('account.profile.basic')}>
-        <div className={styles.identity}>
-          <Avatar name={me.displayName} id={me.id} size={72} />
-          <div>
-            <p className={styles.name}>{me.displayName}</p>
-            <p className={styles.muted}>{me.email ?? t('account.profile.noEmail')}</p>
+      <Card title={t('account.profile.basic')} description={t('account.profile.basicBody')}>
+        <div className="flex items-center gap-3">
+          <Avatar name={me.displayName} id={me.id} size={48} />
+          <div className="min-w-0">
+            <p className="truncate text-md font-semibold">{me.displayName}</p>
+            <p className="truncate text-sm text-muted-foreground">{me.email ?? t('account.profile.noEmail')}</p>
           </div>
         </div>
-        <dl className={styles.facts}>
-          <dt>{t('account.profile.username')}</dt>
-          <dd>{me.username}</dd>
-          <dt>{t('account.profile.role')}</dt>
-          <dd>{me.isAdmin ? t('account.profile.admin') : t('account.profile.member')}</dd>
-        </dl>
+        <Properties label={t('account.profile.basic')}>
+          <Property label={t('account.profile.username')}>{me.username}</Property>
+          <Property label={t('account.profile.role')}>
+            <StatusChip label={me.isAdmin ? t('account.profile.admin') : t('account.profile.member')} tone={me.isAdmin ? 'primary' : 'neutral'} />
+          </Property>
+        </Properties>
       </Card>
-      <Card title={t('account.profile.storage')}>
-        {quota ? <ProgressBar value={used / quota} tone="meter" label={t('account.profile.storage')} /> : null}
-        <p className={styles.muted}>
+      <Card title={t('account.profile.storage')} description={t('account.profile.storageBody')}>
+        {quota ? <Meter value={used / quota} label={t('account.profile.storage')} /> : null}
+        <p className="text-sm text-muted-foreground">
           {quota ? t('nav.storageUsedOf', { used: format.bytes(used), quota: format.bytes(quota) }) : t('nav.storageUsed', { used: format.bytes(used) })}
           {trashed > 0 ? ` · ${t('account.profile.inTrash', { size: format.bytes(trashed) })}` : ''}
         </p>
       </Card>
-      <Card title={t('account.appearance.title')}>
-        <div className={styles.setting}>
-          <span>{t('account.appearance.theme')}</span>
-          <ThemeChoice />
-        </div>
-        <div className={styles.setting}>
-          <span>{t('account.startPage')}</span>
-          <Select
-            label={t('account.startPage')}
-            value={me.startPage === 'files' ? 'files' : 'home'}
-            onChange={(page) => router.put('/account/start-page', { page }, { preserveScroll: true })}
-            options={[
-              { value: 'home', label: t('home.title'), text: t('home.title') },
-              { value: 'files', label: t('app.files'), text: t('app.files') },
-            ]}
-          />
-        </div>
-        <div className={styles.setting}>
-          <span>{t('common.language')}</span>
-          <LocaleSelect />
-        </div>
+      <Card title={t('account.appearance.title')} description={t('account.appearance.body')}>
+        <Properties label={t('account.appearance.title')}>
+          <Property label={t('account.appearance.theme')}>
+            <ThemeChoice />
+          </Property>
+          <Property label={t('account.startPage')}>
+            <Select
+              field
+              label={t('account.startPage')}
+              value={startPage}
+              onChange={(page) => router.put('/account/start-page', { page }, { preserveScroll: true })}
+              options={[
+                { value: 'home', label: t('home.title'), text: t('home.title') },
+                { value: 'files', label: t('app.files'), text: t('app.files') },
+              ]}
+            />
+          </Property>
+          <Property label={t('common.language')}>
+            <LocaleSelect />
+          </Property>
+        </Properties>
       </Card>
     </AccountPage>
   )

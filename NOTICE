@@ -13,6 +13,8 @@ Copyright (c) 2021 Mechiel Lukkien. Only the cases (commands and expected verdic
 were taken, rewritten against our own test client; no mox source file is part of this
 repository. Source files and commit: see the section "Ported from mox" in docs/mail.md.
 
+crates/office/fonts: Liberation Sans Regular and Bold, version 2.1.5 (https://github.com/liberationfonts/liberation-fonts), SIL Open Font License 1.1, Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation, digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine. The files are embedded unchanged in the binary and written into PDF exports as subsets. The licence text is crates/office/fonts/OFL.txt.
+
 The full text of the Apache License, Version 2.0, as shipped with Tuwunel, follows.
 
 

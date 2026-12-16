@@ -35,9 +35,9 @@ control = "Account menu, Sign out"
 id = "account.profile"
 area = "account"
 title = "See your profile and usage"
-status = "planned"
+status = "done"
 endpoints = ["GET /account"]
-tests = []
+tests = ["server/resources/js/features/account/profile.test.tsx::the profile shows the name, the account and the storage in use"]
 [feature.ui]
 route = "/account"
 control = "Profile page"
@@ -243,10 +243,10 @@ control = "Public share page, Unlock form"
 [[feature]]
 id = "admin.dashboard"
 area = "admin"
-title = "See system statistics"
-status = "planned"
-endpoints = ["GET /admin"]
-tests = []
+title = "See system statistics: people, groups, storage, sessions, mail domains, providers and the audit events of the last day, with shortcuts to every administration page"
+status = "done"
+endpoints = ["GET /admin", "GET /admin/permissions"]
+tests = ["server/tests/accounts.rs::administration_needs_an_administrator"]
 [feature.ui]
 route = "/admin"
 control = "Admin home"
@@ -602,8 +602,8 @@ id = "contacts.web"
 area = "contacts"
 title = "Find, edit, label, merge, import and export contacts in the web, with undo"
 status = "done"
-endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "GET /contacts/books/{book}/duplicates", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
-tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: only visible rows exist and the end is reachable", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/index.test.ts::loads only the pages near the window of a long list", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out"]
+endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
+tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out", "server/tests/contacts_page.rs::the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_props", "server/resources/js/features/contacts/model/route.test.ts::round trips every view through its address"]
 [feature.ui]
 route = "/contacts"
 control = "Contact list, detail and edit pages, label sidebar, merge suggestions, import and export"
@@ -767,7 +767,7 @@ id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
 status = "done"
-endpoints = ["GET /files/folders/{id}/entries", "POST /files/select"]
+endpoints = ["GET /files/folders/{id}", "POST /files/select"]
 tests = ["server/tests/paging.rs::a_folder_page_carries_totals_and_a_cursor_for_the_rest", "crates/core/tests/it/paging.rs::the_first_page_of_a_folder_with_eight_thousand_entries_beats_loading_everything", "crates/core/tests/it/paging.rs::walking_the_cursor_visits_every_entry_once_even_while_files_arrive"]
 [feature.ui]
 route = "/files"
@@ -1018,35 +1018,35 @@ control = "Slash menu in the page editor"
 [[feature]]
 id = "wiki.export"
 area = "wiki"
-title = "Export a page as PDF or DOCX file"
-status = "planned"
-endpoints = []
-tests = []
+title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter, PDF with embedded Unicode font subsets and the images of the page"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/export.docx", "GET /wiki/pages/{id}/export.pdf"]
+tests = ["server/tests/wiki_files.rs::pages_export_as_pdf_and_docx_for_readers_only", "crates/office/tests/wiki_export.rs::plain_documents_hold_only_blocks_the_docx_writer_knows", "crates/office/tests/wiki_export.rs::the_pdf_is_a_well_formed_file_with_the_text_in_it", "crates/office/tests/wiki_export.rs::long_documents_break_into_pages_and_stay_capped", "crates/office/tests/wiki_export.rs::text_outside_latin_one_survives_instead_of_turning_into_question_marks", "crates/office/tests/wiki_export.rs::listed_images_are_embedded_and_unknown_ones_become_a_placeholder", "server/tests/wiki_files.rs::pdf_exports_keep_unicode_text_and_embed_only_images_of_the_same_page"]
 [feature.ui]
-route = "/wiki"
-control = "Page menu, Print or save as PDF"
+route = "/wiki/pages/{id}"
+control = "Page menu, Export as PDF or Word"
 
 [[feature]]
 id = "wiki.home_today"
 area = "wiki"
-title = "Wiki pages in the Today page"
-status = "planned"
-endpoints = []
-tests = []
+title = "Wiki pages in the Today page: the pages edited last that the person may see"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["crates/core/tests/wiki/home.rs::the_start_page_names_recent_pages_but_never_restricted_ones_to_others", "server/tests/wiki_files.rs::the_start_page_lists_recent_wiki_pages_the_person_may_see"]
 [feature.ui]
-route = "/wiki"
-control = "Today page"
+route = "/home"
+control = "Today page, Wiki card"
 
 [[feature]]
 id = "wiki.attachments"
 area = "wiki"
-title = "Images and files on pages and uploaded cover images"
-status = "planned"
-endpoints = []
-tests = []
+title = "Images and files on pages and uploaded cover images, stored in the blob store and readable only with the rights on the page"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/attachments", "POST /wiki/pages/{id}/attachments", "GET /wiki/attachments/{id}", "DELETE /wiki/attachments/{id}", "PUT /wiki/pages/{id}/look"]
+tests = ["crates/core/tests/wiki/attachments.rs::editors_attach_files_and_readers_list_and_read_them", "crates/core/tests/wiki/attachments.rs::an_image_that_is_not_one_is_never_served_inline_and_oversized_files_are_refused", "crates/core/tests/wiki/attachments.rs::strangers_and_restricted_pages_hide_attachments_and_covers_need_an_attached_image", "crates/core/tests/wiki/attachments.rs::deleting_clears_the_cover_and_purging_a_page_releases_the_blob", "crates/core/tests/wiki/attachments.rs::copying_a_page_copies_its_attachments_and_points_cover_and_body_at_the_copies", "server/tests/wiki_files.rs::attachments_upload_serve_safely_and_stay_behind_the_page_rights", "server/tests/wiki_files.rs::viewers_read_attachments_but_cannot_add_or_remove_them"]
 [feature.ui]
-route = "/wiki"
-control = "Page editor"
+route = "/wiki/pages/{id}/edit"
+control = "Insert image or file in the page editor"
 
 [[feature]]
 id = "mail.smtp.framing"
@@ -1205,10 +1205,10 @@ control = "Mail domains and DNS records"
 [[feature]]
 id = "mail.setup.domains"
 area = "mail"
-title = "Administrators add, switch and remove mail domains, generate a DKIM key kept sealed, get the DNS records to publish and check what is published (the interface follows)"
+title = "Administrators add, switch and remove mail domains, generate a DKIM key kept sealed, get the DNS records to publish and check what is published on the Mail page of the administration"
 status = "done"
-endpoints = ["GET /admin/mail/domains", "POST /admin/mail/domains", "PUT /admin/mail/domains/{id}", "DELETE /admin/mail/domains/{id}", "POST /admin/mail/domains/{id}/dkim", "DELETE /admin/mail/domains/{id}/dkim", "GET /admin/mail/domains/{id}/records", "GET /admin/mail/domains/{id}/check"]
-tests = ["server/tests/mail_domains.rs::only_administrators_reach_the_mail_domain_routes", "server/tests/mail_domains.rs::a_new_domain_is_lowercased_enabled_and_has_no_key", "server/tests/mail_domains.rs::duplicate_and_malformed_domain_names_are_refused_as_field_errors", "server/tests/mail_domains.rs::a_domain_is_switched_off_listed_and_removed", "server/tests/mail_domains.rs::a_generated_dkim_key_adds_its_record_and_the_same_records_come_back_later", "server/tests/mail_domains.rs::the_private_key_is_stored_sealed_and_can_be_removed", "crates/mail/tests/smtp/smtp_setup.rs::the_records_to_publish_name_the_server_the_key_and_the_policy", "crates/mail/tests/smtp/smtp_setup.rs::a_generated_key_signs_mail_that_its_published_record_verifies", "crates/mail/tests/smtp/smtp_setup.rs::the_live_check_reports_what_is_published_and_what_is_missing", "crates/mail/tests/smtp/smtp_setup.rs::the_public_key_can_be_derived_again_from_the_stored_private_key"]
+endpoints = ["GET /admin/mail", "POST /admin/mail/domains", "PUT /admin/mail/domains/{id}", "DELETE /admin/mail/domains/{id}", "POST /admin/mail/domains/{id}/dkim", "DELETE /admin/mail/domains/{id}/dkim", "GET /admin/mail/domains/{id}/records", "GET /admin/mail/domains/{id}/check"]
+tests = ["server/tests/mail_domains.rs::only_administrators_reach_the_mail_domain_routes", "server/tests/mail_domains.rs::a_new_domain_is_lowercased_enabled_and_has_no_key", "server/tests/mail_domains.rs::duplicate_and_malformed_domain_names_are_refused_as_field_errors", "server/tests/mail_domains.rs::a_domain_is_switched_off_listed_and_removed", "server/resources/js/features/admin/mail/MailView.test.tsx::the mail page lists domains, adds one, shows the records with copy buttons and runs the check", "server/tests/mail_domains.rs::a_generated_dkim_key_adds_its_record_and_the_same_records_come_back_later", "server/tests/mail_domains.rs::the_private_key_is_stored_sealed_and_can_be_removed", "crates/mail/tests/smtp/smtp_setup.rs::the_records_to_publish_name_the_server_the_key_and_the_policy", "crates/mail/tests/smtp/smtp_setup.rs::a_generated_key_signs_mail_that_its_published_record_verifies", "crates/mail/tests/smtp/smtp_setup.rs::the_live_check_reports_what_is_published_and_what_is_missing", "crates/mail/tests/smtp/smtp_setup.rs::the_public_key_can_be_derived_again_from_the_stored_private_key"]
 [feature.ui]
 route = "/admin"
 control = "Mail domains and DNS records"
@@ -1636,22 +1636,22 @@ id = "iam.rules"
 area = "admin"
 title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
 status = "done"
-endpoints = ["GET /admin/iam/rules", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
-tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+endpoints = ["GET /admin/permissions", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
+tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http", "server/resources/js/features/admin/permissions/PermissionsView.test.tsx::the permissions page explains roles, lists the rules, and answers can-do and who-can"]
 [feature.ui]
-route = "/admin"
-control = "IAM rules (dashboard page not built yet; data from /admin/iam/rules)"
+route = "/admin/permissions"
+control = "Rules list and rule editor"
 
 [[feature]]
 id = "iam.roles"
 area = "admin"
 title = "The built-in roles of every app and the actions in them, in one catalogue"
 status = "done"
-endpoints = ["GET /admin/iam/catalogue"]
+endpoints = ["GET /admin/permissions"]
 tests = ["server/tests/iam.rs::only_administrators_reach_the_iam_dashboard_data", "crates/core/tests/iam/migration.rs::project_roles_map_onto_the_same_outcomes_as_before", "crates/core/tests/iam/migration.rs::wiki_roles_map_onto_the_same_outcomes_as_before"]
 [feature.ui]
-route = "/admin"
-control = "IAM roles catalogue (dashboard page not built yet; data from /admin/iam/catalogue)"
+route = "/admin/permissions"
+control = "Roles and actions explained"
 
 [[feature]]
 id = "iam.no-escalation"
@@ -1661,8 +1661,8 @@ status = "done"
 endpoints = []
 tests = ["crates/core/tests/iam/escalation.rs::only_site_administrators_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_grant_the_power_to_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_reveal_what_a_grant_or_restriction_hides", "crates/core/tests/iam/escalation.rs::an_allow_rule_widens_only_what_the_person_can_already_see"]
 [feature.ui]
-route = "/admin"
-control = "IAM rules (dashboard page not built yet)"
+route = "/admin/permissions"
+control = "Rule editor refuses actions a rule may not grant"
 
 [[feature]]
 id = "iam.explainer"
@@ -1672,8 +1672,8 @@ status = "done"
 endpoints = ["POST /admin/iam/check", "POST /admin/iam/who-can", "GET /admin/iam/users/{id}/access"]
 tests = ["crates/core/tests/iam/explainer.rs::the_explanation_matches_what_each_operation_really_does", "crates/core/tests/iam/explainer.rs::who_can_lists_exactly_the_people_the_real_checks_let_through", "crates/core/tests/iam/explainer.rs::what_can_shows_roles_and_the_actions_a_rule_took_away", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
 [feature.ui]
-route = "/admin"
-control = "Access explainer (dashboard page not built yet; data from /admin/iam/check, who-can and users/{id}/access)"
+route = "/admin/permissions"
+control = "Can this person do this? and Who can access this?"
 
 [[feature]]
 id = "iam.audit"

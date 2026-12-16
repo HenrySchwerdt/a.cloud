@@ -81,8 +81,31 @@ loads the next app's code on demand, so some switches cost more than before (for
 
 ### Performance
 
-Filled in from a release build of this commit: `cargo xtask bench` for WebDAV and the response time of
-each page.
+Release build (thin LTO, 16 codegen units) of this tree on a shared 4-core machine that was loaded by other
+builds the whole time, so single runs vary by 30 % or more. The "after" column is the mean of the
+alternating A/B runs of the unchanged binary against the changed one (6 bench runs each, same database
+layout, same data directory type).
+
+| Measure | Baseline (98d59ba) | After |
+| --- | ---: | ---: |
+| `cargo xtask bench` upload, 512 MB | 842 MB/s | 1273 MB/s |
+| `cargo xtask bench` download, 512 MB | 2730 MB/s | 3735 MB/s |
+| `/files` median response | 8.2 / 6.5 ms | 8.0 / 7.2 ms |
+| `/home` median response | 5.4 / 7.2 ms | 4.8 / 5.4 ms |
+| `/files/folders/{id}` with 2000 entries | 11.2 / 12.9 ms | 9.8 / 10.0 ms |
+| same, `limit=2000` | 14.5 / 16.0 ms | 14.2 / 13.8 ms |
+| server RSS after the bench (peak) | 127 to 157 MB | 109 to 119 MB |
+| 600 stalled downloads, server RSS | not measured | 195 MB over idle |
+| 600 stalled uploads, server RSS | not measured | 35 MB over idle |
+| `server/tests/stall.rs`, 1200 stalled transfers | 1061 to 1623 MB (fails, cap 900) | passes 3 of 3 |
+
+Holding the budget permit while hyper holds the bytes alone left 650 MB (downloads) and 410 MB (uploads)
+over idle, because mimalloc backs allocations made on many blocking threads and 512 KiB buffers with
+transparent huge pages. Allocating read buffers on the async workers and not pre-allocating upload
+buffers before the first full chunk removed that.
+
+Fat LTO with one codegen unit gave the same bench numbers within noise (upload 1240, download 3200 MB/s)
+and doubled the build time, so the release profile stays at thin LTO.
 
 ## Decisions
 

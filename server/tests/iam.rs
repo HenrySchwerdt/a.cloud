@@ -10,14 +10,22 @@ async fn only_administrators_reach_the_iam_dashboard_data(app: Application) {
     let admin = support::member(&app, "root", true).await;
     let member = support::member(&app, "mia", false).await;
 
-    for path in ["/admin/iam/catalogue", "/admin/iam/rules"] {
-        app.get(path).acting_as(&member).await.assert_forbidden();
-        app.get(path).acting_as(&admin).await.assert_ok();
-    }
-    app.get("/admin/iam/catalogue")
+    app.get("/admin/permissions")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+    app.get("/admin/permissions")
         .acting_as(&admin)
         .await
-        .assert_json(json!({"apps": [{"app": "site"}, {"app": "wiki"}, {"app": "projects"}]}));
+        .assert_ok()
+        .assert_inertia()
+        .component("admin/Permissions")
+        .has_count("catalogue.apps", 3)
+        .has_count("rules", 1)
+        .equals("rules.0.builtIn", true)
+        .has("resources.0.label")
+        .has("people.0.username")
+        .has("groups");
 }
 
 #[laravel::test(app = support::app)]
@@ -25,11 +33,6 @@ async fn rules_are_created_checked_explained_and_deleted_over_http(app: Applicat
     let admin = support::member(&app, "root", true).await;
     let member = support::member(&app, "mia", false).await;
     let cloud = app.resolve::<Cloud>().await;
-
-    let listed = app.get("/admin/iam/rules").acting_as(&admin).await;
-    listed.assert_ok().assert_json(
-        json!([{"name": "Only space admins may restrict pages", "builtIn": true, "enabled": true}]),
-    );
 
     let created = app
         .post("/admin/iam/rules")

@@ -87,5 +87,21 @@ pub struct SystemStats {
     pub files: i64,
     #[ts(type = "number")]
     pub stored_bytes: i64,
+    #[ts(type = "number")]
+    pub admins: i64,
+    #[ts(type = "number")]
+    pub groups: i64,
+    #[ts(type = "number")]
+    pub team_folders: i64,
+    #[ts(type = "number")]
+    pub sessions: i64,
+    #[ts(type = "number")]
+    pub mail_domains: i64,
+    #[ts(type = "number")]
+    pub providers: i64,
+    #[ts(type = "number")]
+    pub events_today: i64,
+    #[ts(type = "number")]
+    pub failures_today: i64,
     pub version: String,
 }

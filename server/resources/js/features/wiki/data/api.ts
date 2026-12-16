@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import type { FormDataConvertible } from '@inertiajs/core'
 import { call } from '@/http/client'
-import type { WikiPageHit, WikiDraftRequest, WikiNode, WikiPublishRequest, WikiPublished, WikiRestriction, WikiSaved, WikiTemplate, WikiVersionContent } from '@/types/api'
+import type { WikiAttachment, WikiPageHit, WikiDraftRequest, WikiNode, WikiPublishRequest, WikiPublished, WikiRestriction, WikiSaved, WikiTemplate, WikiVersionContent } from '@/types/api'
 
 export const wikiApi = {
   children: (spaceId: number, parent: number | null) => call<WikiNode[]>('get', parent === null ? `/wiki/spaces/${spaceId}/tree` : `/wiki/spaces/${spaceId}/tree?parent=${parent}`),
@@ -10,6 +10,7 @@ export const wikiApi = {
   publish: (id: number, body: WikiPublishRequest) => call<WikiPublished>('post', `/wiki/pages/${id}/publish`, body),
   version: (id: number, number: number) => call<WikiVersionContent>('get', `/wiki/pages/${id}/versions/${number}`),
   find: (query: string) => call<WikiPageHit[]>('get', `/wiki/find?q=${encodeURIComponent(query)}`),
+  attachments: (id: number) => call<WikiAttachment[]>('get', `/wiki/pages/${id}/attachments`),
   restrictions: (id: number) => call<WikiRestriction[]>('get', `/wiki/pages/${id}/restrictions`),
 }
 

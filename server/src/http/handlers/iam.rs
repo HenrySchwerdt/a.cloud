@@ -1,7 +1,9 @@
 use acloud_api::{
-    IamAccessCheckView, IamCatalogueView, IamRuleView, IamWhatCanView, IamWhoCanEntry,
+    GroupView, IamAccessCheckView, IamResourceOption, IamRuleView, IamWhatCanView, IamWhoCanEntry,
+    Person,
 };
 use acloud_core::Cloud;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
@@ -87,17 +89,33 @@ fn reference(input: ResourceInput) -> acloud_api::IamResourceRef {
     }
 }
 
-pub async fn catalogue() -> Json<IamCatalogueView> {
-    Json(views::catalogue())
-}
-
-pub async fn rules(
+pub async fn page(
     Authenticated(account): Authenticated<Account>,
     cloud: Inject<Cloud>,
-) -> Result<Json<Vec<IamRuleView>>> {
-    let rules = cloud.iam.list_rules(account.user.id).await?;
+) -> Result<Page> {
+    let catalogue = views::catalogue();
+    let rules: Vec<IamRuleView> = cloud
+        .iam
+        .list_rules(account.user.id)
+        .await?
+        .iter()
+        .map(views::rule)
+        .collect();
+    let choices = cloud.iam.choices(account.user.id).await?;
+    let resources: Vec<IamResourceOption> = choices.resources.iter().map(views::option).collect();
+    let people: Vec<Person> = choices.people.iter().map(views::person).collect();
+    let groups: Vec<GroupView> = cloud
+        .groups
+        .list()
+        .await?
+        .iter()
+        .map(crate::support::views::group)
+        .collect();
 
-    Ok(Json(rules.iter().map(views::rule).collect()))
+    Ok(inertia::render(
+        "admin/Permissions",
+        props! { catalogue, rules, resources, people, groups },
+    ))
 }
 
 pub async fn store(

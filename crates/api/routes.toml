@@ -3,10 +3,10 @@
 "GET /login" = { page = "auth/Login", props = "login: LoginOptions", access = "guest" }
 "GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
 "GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
-"GET /home" = { page = "home/Home", props = "home: HomeView; ?tz=", access = "session" }
+"GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see); ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
-"GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView", access = "session" }
+"GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after", access = "session" }
 "GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
 "GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
@@ -24,7 +24,7 @@
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
-"GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[]", access = "session" }
+"GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/directory" = { page = "projects/Directory", props = "projects: ProjectView[], query: string, archived: boolean, filters: IssueFilterView[]; ?q=&archived=", access = "session" }
 "GET /projects/search" = { page = "projects/Search", props = "result: IssuePage, query: string, projects: ProjectView[], filters: IssueFilterView[], issue: IssueDetailView | null, error: string | null; ?q=&offset=&issue=", access = "session" }
@@ -40,6 +40,8 @@
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
 "GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[]; ?q=&offset=", access = "admin" }
 "GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[]", access = "admin" }
+"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[]", access = "admin" }
+"GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
@@ -162,14 +164,13 @@ me = "Me | null"
 "POST /account/security/confirm/passkey" = { input = "PasskeyAssertion", output = "204", access = "session" }
 "POST /account/security/passkeys/options" = { output = "PasskeyCreationOptions", access = "session" }
 "POST /account/agents" = { input = "CreateAgentTokenRequest", output = "CreatedAgentToken", access = "session" }
-"GET /admin/mail/domains" = { output = "MailDomainView[]", access = "admin", caller = "the mail administration page, which follows" }
-"POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin", caller = "the mail administration page, which follows" }
-"PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin", caller = "the mail administration page, which follows" }
-"DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin", caller = "the mail administration page, which follows" }
-"POST /admin/mail/domains/{id}/dkim" = { output = "MailDomainSetup", access = "admin", caller = "the mail administration page, which follows" }
-"DELETE /admin/mail/domains/{id}/dkim" = { output = "204", access = "admin", caller = "the mail administration page, which follows" }
-"GET /admin/mail/domains/{id}/records" = { output = "MailDomainSetup", access = "admin", caller = "the mail administration page, which follows" }
-"GET /admin/mail/domains/{id}/check" = { output = "MailDnsCheckView[]", access = "admin", caller = "the mail administration page, which follows" }
+"POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin" }
+"PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin" }
+"DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin" }
+"POST /admin/mail/domains/{id}/dkim" = { output = "MailDomainSetup", access = "admin" }
+"DELETE /admin/mail/domains/{id}/dkim" = { output = "204", access = "admin" }
+"GET /admin/mail/domains/{id}/records" = { output = "MailDomainSetup", access = "admin" }
+"GET /admin/mail/domains/{id}/check" = { output = "MailDnsCheckView[]", access = "admin" }
 "POST /account/apps" = { input = "CreateAppTokenRequest", output = "CreatedAppToken", access = "session" }
 "POST /projects" = { input = "CreateProjectRequest", output = "ProjectView", access = "session" }
 "PUT /projects/{project}" = { input = "UpdateProjectRequest", output = "ProjectView", access = "session" }
@@ -224,10 +225,8 @@ me = "Me | null"
 "PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session" }
 "DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session" }
 "POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
-"GET /contacts/books/{book}/duplicates" = { output = "DuplicateGroup[]; a suggestion only, nothing is changed", access = "session" }
 "POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
 "POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
-"GET /files/folders/{id}/entries" = { output = "FileList; ?sort&dir&kind&people&modified&after&limit", access = "session" }
 "POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
 "GET /calendar/calendars/{calendar}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
 "POST /calendar/calendars/{calendar}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
@@ -253,14 +252,12 @@ me = "Me | null"
 "POST /files/{id}/shares" = { input = "CreateShareRequest", output = "ShareView", access = "session" }
 "PUT /shares/{id}" = { input = "UpdateShareRequest", output = "ShareView", access = "session" }
 "DELETE /shares/{id}" = { output = "204", access = "session" }
-"GET /admin/iam/catalogue" = { output = "IamCatalogueView; the built-in roles per app and every action", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"GET /admin/iam/rules" = { output = "IamRuleView[]", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"POST /admin/iam/rules" = { input = "IamRuleRequest", output = "IamRuleView", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"PUT /admin/iam/rules/{id}" = { input = "IamRuleRequest", output = "IamRuleView; built-in rules only change enabled", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"DELETE /admin/iam/rules/{id}" = { access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"POST /admin/iam/check" = { input = "IamAccessCheckRequest", output = "IamAccessCheckView; the same decision the app takes, with every step", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"POST /admin/iam/who-can" = { input = "IamWhoCanRequest", output = "IamWhoCanEntry[]; everyone the action is allowed for, at most 1000 accounts", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
-"GET /admin/iam/users/{id}/access" = { output = "IamWhatCanView; the roles a person holds and what each allows or denies", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"POST /admin/iam/rules" = { input = "IamRuleRequest", output = "IamRuleView", access = "admin" }
+"PUT /admin/iam/rules/{id}" = { input = "IamRuleRequest", output = "IamRuleView; built-in rules only change enabled", access = "admin" }
+"DELETE /admin/iam/rules/{id}" = { access = "admin" }
+"POST /admin/iam/check" = { input = "IamAccessCheckRequest", output = "IamAccessCheckView; the same decision the app takes, with every step", access = "admin" }
+"POST /admin/iam/who-can" = { input = "IamWhoCanRequest", output = "IamWhoCanEntry[]; everyone the action is allowed for, at most 1000 accounts", access = "admin" }
+"GET /admin/iam/users/{id}/access" = { output = "IamWhatCanView; the roles a person holds and what each allows or denies", access = "admin" }
 "GET /admin/users/{id}/deletion" = { output = "DeletionPlanView", access = "admin" }
 "GET /share-targets" = { output = "ShareTargets; ?q=", access = "session" }
 
@@ -275,9 +272,15 @@ me = "Me | null"
 "POST /wiki/pages/{id}/publish" = { input = "WikiPublishRequest", output = "WikiPublished; 412 when expectedVersion is stale", access = "session" }
 "GET /wiki/pages/{id}/versions/{number}" = { output = "WikiVersionContent", access = "session" }
 "GET /wiki/pages/{id}/restrictions" = { output = "WikiRestriction[]; editors only", access = "session" }
+"GET /wiki/pages/{id}/attachments" = { output = "WikiAttachment[]; readers of the page", access = "session" }
+"DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
 
 [streams]
+"POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
+"GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
+"GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }
+"GET /wiki/pages/{id}/export.pdf" = { output = "a portable document as a download with text, headings, lists and tables; readers of the page", access = "session" }
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }
 "GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session" }

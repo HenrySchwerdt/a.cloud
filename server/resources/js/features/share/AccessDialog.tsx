@@ -1,19 +1,12 @@
-import { Suspense, useReducer } from 'react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemAvatar from '@mui/material/ListItemAvatar'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
-import { useResource } from '@/http/resource'
-import { loaders, targetsCache } from '@/http/resources'
+import { useReducer } from 'react'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { ListAction, Select } from '@/ui/kit'
+import { RowButton, Select } from '@/ui/kit'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { notifyError } from '@/ui/hooks/snackbar'
+import { useShareTargets } from './useShareTargets'
 
 export type Grantee = { kind: 'user' | 'group'; id: number }
 export type AccessEntry<R extends string> = { id: number; role: R; grantee: Grantee; name: string; subtitle?: string }
@@ -39,29 +32,32 @@ function keyOf(grantee: Grantee): string {
   return `${grantee.kind}${grantee.id}`
 }
 
-function Matches({ query, existing, noMatches, onPick }: { query: string; existing: ReadonlySet<string>; noMatches: string; onPick: (grantee: Grantee) => void }) {
-  const targets = useResource(targetsCache, query, loaders.targets(query))
+function Matches({ query, existing, noMatches, loading, onPick }: { query: string; existing: ReadonlySet<string>; noMatches: string; loading: string; onPick: (grantee: Grantee) => void }) {
+  const targets = useShareTargets(query)
   const people = targets.people.filter((person) => !existing.has(`user${person.id}`))
   const groups = targets.groups.filter((group) => !existing.has(`group${group.id}`))
-  if (people.length + groups.length === 0) return <Typography color="text.secondary" sx={{ py: 1.5 }}>{noMatches}</Typography>
+  if (people.length + groups.length === 0) return <p className="py-3 text-sm text-muted-foreground">{noMatches || loading}</p>
   return (
-    <List dense sx={{ maxHeight: 200, overflow: 'auto' }}>
+    <ul className="scroll-thin max-h-52 overflow-y-auto">
       {people.map((person) => (
-        <ListItem key={`u${person.id}`} disablePadding>
-          <ListAction variant="rounded" onClick={() => onPick({ kind: 'user', id: person.id })}>
-            <ListItemAvatar><Avatar name={person.displayName} id={person.id} size={32} /></ListItemAvatar>
-            <ListItemText primary={person.displayName} secondary={person.username} />
-          </ListAction>
-        </ListItem>
+        <li key={`u${person.id}`}>
+          <RowButton className="h-12 gap-3 px-2" onClick={() => onPick({ kind: 'user', id: person.id })}>
+            <Avatar name={person.displayName} id={person.id} size={32} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">{person.displayName}</span>
+              <span className="block truncate text-xs text-muted-foreground">{person.username}</span>
+            </span>
+          </RowButton>
+        </li>
       ))}
       {groups.map((group) => (
-        <ListItem key={`g${group.id}`} disablePadding>
-          <ListAction variant="rounded" onClick={() => onPick({ kind: 'group', id: group.id })}>
-            <ListItemText primary={group.name} />
-          </ListAction>
-        </ListItem>
+        <li key={`g${group.id}`}>
+          <RowButton className="h-10 px-2" onClick={() => onPick({ kind: 'group', id: group.id })}>
+            <span className="truncate text-sm">{group.name}</span>
+          </RowButton>
+        </li>
       ))}
-    </List>
+    </ul>
   )
 }
 
@@ -75,23 +71,27 @@ export function AccessDialog<R extends string>(props: AccessDialogProps<R>) {
   const searching = state.query.trim() !== ''
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : props.onClose())} title={props.title} width={520} actions={<Button variant="filled" onClick={props.onClose}>{labels.done}</Button>}>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 1 }}>
-        <TextField filled label={labels.add} value={state.query} autoComplete="off" onChange={(event) => patch({ query: event.target.value })} />
-        {searching ? <Box sx={{ pt: 1 }}><Select label={labels.role} value={state.role} options={options} onChange={(role) => patch({ role })} /></Box> : null}
-      </Box>
+      <div className="mt-1 flex items-end gap-2">
+        <TextField label={labels.add} value={state.query} autoComplete="off" onChange={(event) => patch({ query: event.target.value })} />
+        {searching ? <Select label={labels.role} value={state.role} options={options} onChange={(role) => patch({ role })} field /> : null}
+      </div>
       {searching ? (
-        <Suspense fallback={<Typography color="text.secondary" sx={{ py: 1.5 }}>{labels.loading}</Typography>}>
-          <Matches
-            query={state.query.trim()}
-            existing={existing}
-            noMatches={labels.noMatches}
-            onPick={(grantee) => void props.add(grantee, state.role).then((entry) => patch({ entries: [...state.entries, entry], query: '' }), fail)}
-          />
-        </Suspense>
+        <Matches
+          query={state.query.trim()}
+          existing={existing}
+          noMatches={labels.noMatches}
+          loading={labels.loading}
+          onPick={(grantee) => void props.add(grantee, state.role).then((entry) => patch({ entries: [...state.entries, entry], query: '' }), fail)}
+        />
       ) : null}
-      <List sx={{ mt: 1 }}>
+      <ul className="mt-2">
         {state.entries.map((entry) => (
-          <ListItem key={entry.id} disableGutters secondaryAction={
+          <li key={entry.id} className="flex h-12 items-center gap-3">
+            <Avatar name={entry.name} id={entry.grantee.id} size={32} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{entry.name}</p>
+              {entry.subtitle ? <p className="truncate text-xs text-muted-foreground">{entry.subtitle}</p> : null}
+            </div>
             <Select<string>
               label={labels.role}
               value={entry.role}
@@ -104,12 +104,9 @@ export function AccessDialog<R extends string>(props: AccessDialogProps<R>) {
                 }
               }}
             />
-          }>
-            <ListItemAvatar><Avatar name={entry.name} id={entry.grantee.id} size={36} /></ListItemAvatar>
-            <ListItemText primary={entry.name} secondary={entry.subtitle} />
-          </ListItem>
+          </li>
         ))}
-      </List>
+      </ul>
     </Dialog>
   )
 }

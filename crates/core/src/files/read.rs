@@ -106,6 +106,16 @@ pub(crate) async fn crumbs(
     node_id: i64,
 ) -> Result<Vec<Crumb>> {
     let entry = find(conn, user_id, node_id).await?;
+
+    crumbs_of(conn, user_id, &entry).await
+}
+
+pub(crate) async fn crumbs_of(
+    conn: &mut PgConnection,
+    user_id: i64,
+    entry: &Entry,
+) -> Result<Vec<Crumb>> {
+    let node_id = entry.node.id;
     let rows: Vec<CrumbRow> = sqlx::query_as(sql::ANCESTORS.as_str())
         .bind(user_id)
         .bind(unix_now())
@@ -309,6 +319,10 @@ impl Files {
 
     pub async fn crumbs(&self, user_id: i64, node_id: i64) -> Result<Vec<Crumb>> {
         crumbs(&mut *self.db.acquire().await?, user_id, node_id).await
+    }
+
+    pub async fn crumbs_of(&self, user_id: i64, entry: &Entry) -> Result<Vec<Crumb>> {
+        crumbs_of(&mut *self.db.acquire().await?, user_id, entry).await
     }
 
     pub async fn recent(&self, user_id: i64, limit: i64) -> Result<Vec<Entry>> {

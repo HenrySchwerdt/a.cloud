@@ -10,6 +10,6 @@ export function CreateButton() {
   const { props } = usePage<{ books?: AddressBookView[] }>()
   const writable = props.books?.filter((entry) => entry.rights.mayWrite) ?? []
   const book = (writable.find((entry) => entry.isDefault) ?? writable[0])?.id ?? null
-  useContributeNewEntries('contacts', writable.length === 0 ? [] : [{ id: 'contact', label: t('shell.new.contact'), icon: UserPlusIcon, onSelect: () => router.push({ url: hrefOf({ kind: 'new', book }), preserveState: true }) }])
+  useContributeNewEntries('contacts', writable.length === 0 ? [] : [{ id: 'contact', label: t('shell.new.contact'), icon: UserPlusIcon, onSelect: () => router.visit(hrefOf({ kind: 'new', book }), { preserveState: true }) }])
   return null
 }

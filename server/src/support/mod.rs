@@ -5,6 +5,7 @@ pub mod call_tokens;
 pub mod contact_views;
 pub mod content;
 pub mod dates;
+pub mod entry_scroll;
 pub mod folder_view;
 pub mod home_views;
 pub mod iam_views;
@@ -29,6 +30,7 @@ pub mod search_views;
 pub mod share_views;
 pub mod thumbnails;
 pub mod views;
+pub mod wiki_files;
 pub mod wiki_views;
 
 pub use account::Account;

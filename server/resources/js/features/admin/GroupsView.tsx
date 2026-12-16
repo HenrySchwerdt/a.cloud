@@ -1,61 +1,55 @@
 import { useState } from 'react'
-import { Form, router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
-import Typography from '@mui/material/Typography'
+import { Form, Link, router } from '@inertiajs/react'
 import type { GroupView } from '@/types/api'
 import { useT } from '@/i18n'
+import { serverError } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { EmptyState } from '@/ui/EmptyState'
+import { EmptyNote } from '@/ui/EmptyNote'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
-import { AdminPage } from './AdminPage'
-import { serverError } from '@/i18n/serverErrors'
-import { FolderSymlinkIcon, Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
+import { Page } from '@/ui/Page'
+import { Toolbar } from '@/ui/Toolbar'
+import { SignalIcon } from '@/ui/kit'
+import { Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
 export function GroupsView({ groups }: { groups: GroupView[] }) {
   const t = useT()
   const [creating, setCreating] = useState(false)
   const [removing, setRemoving] = useState<GroupView | null>(null)
+  const add = (
+    <Button variant="filled" icon={UserPlusIcon} onClick={() => setCreating(true)}>
+      {t('admin.groups.add')}
+    </Button>
+  )
   return (
-    <AdminPage
-      title={t('admin.groups.title')}
-      lead={t('admin.groups.lead')}
-      actions={
-        <Button variant="filled" icon={UserPlusIcon} onClick={() => setCreating(true)}>
-          {t('admin.groups.add')}
-        </Button>
-      }
-    >
+    <Page title={t('admin.groups.title')} lead={t('admin.groups.lead')}>
+      <Toolbar label={t('admin.groups.title')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.groups.count', { n: groups.length })}</span>
+      </Toolbar>
       {groups.length === 0 ? (
-        <EmptyState icon={FolderSymlinkIcon} title={t('admin.groups.empty.title')} body={t('admin.groups.empty.body')} />
+        <EmptyNote title={t('admin.groups.empty.title')} action={add}>
+          {t('admin.groups.empty.body')}
+        </EmptyNote>
       ) : (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
+        <ul aria-label={t('admin.groups.title')} className="overflow-hidden rounded-md border border-border">
           {groups.map((group) => (
-            <Card key={group.id} sx={{ display: 'flex', alignItems: 'center' }}>
-              <CardActionArea href={`/admin/groups/${group.id}`} sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, p: 2 }}>
-                <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
-                  <Icon icon={UsersRoundIcon} size={24} />
-                </Box>
-                <Box>
-                  <Typography variant="subtitle1">{group.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {t.plural('share.members', group.memberCount)}
-                  </Typography>
-                </Box>
-              </CardActionArea>
-              <Box sx={{ pr: 1 }}>
-                <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
-              </Box>
-            </Card>
+            <li key={group.id} className="flex items-center border-b border-border pr-1 last:border-0 hover:bg-sidebar">
+              <Link href={`/admin/groups/${group.id}`} className="flex min-h-row min-w-0 flex-1 items-center gap-3 px-3">
+                <SignalIcon signal="indigo">
+                  <Icon icon={UsersRoundIcon} size={16} />
+                </SignalIcon>
+                <span className="min-w-0 flex-1 truncate text-base">{group.name}</span>
+                <span className="text-sm text-muted-foreground">{t.plural('share.members', group.memberCount)}</span>
+              </Link>
+              <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
+            </li>
           ))}
-        </Box>
+        </ul>
       )}
       {creating ? (
-        <Dialog open onOpenChange={(open) => (open ? undefined : setCreating(false))} title={t('admin.groups.add')}>
-          <Form action="/admin/groups" method="post" style={{ display: 'contents' }} options={{ preserveScroll: true, preserveState: true }} onSuccess={() => setCreating(false)}>
+        <Dialog open onOpenChange={(open) => (open ? undefined : setCreating(false))} title={t('admin.groups.add')} description={t('admin.groups.createBody')}>
+          <Form action="/admin/groups" method="post" className="grid gap-3" options={{ preserveScroll: true, preserveState: true }} onSuccess={() => setCreating(false)}>
             {({ errors, processing }) => (
               <>
                 <TextField name="name" label={t('admin.groups.name')} error={serverError(t, errors.name)} autoFocus required />
@@ -86,6 +80,6 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
           }
         />
       ) : null}
-    </AdminPage>
+    </Page>
   )
 }

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import { cn } from '../shadcn/utils'
 
-export function Properties({ children, label }: { children: ReactNode; label?: string }) {
+export function Properties({ children, label, top }: { children: ReactNode; label?: string; top?: boolean }) {
   return (
-    <dl aria-label={label} data-slot="properties" className="grid grid-cols-[minmax(6rem,8rem)_1fr] items-center gap-x-2">
+    <dl aria-label={label} data-slot="properties" className={cn('grid grid-cols-[minmax(6rem,8rem)_1fr] gap-x-2', top ? 'items-start' : 'items-center')}>
       {children}
     </dl>
   )

@@ -1,7 +1,5 @@
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import type { CalendarMessageKey } from '../messages'
 
@@ -23,18 +21,17 @@ const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useEnv()
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')}
-      actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, auto) 1fr', gap: 1.25, columnGap: 3 }}>
-          {ROWS.map(([keys, label], index) => (
-            <Box key={`${keys}${index}`} sx={{ display: 'contents' }}>
-              <Typography component="kbd" sx={{ fontFamily: 'inherit', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>
-                {keys}
-              </Typography>
-              <Typography variant="body1">{t(label)}</Typography>
-            </Box>
-          ))}
-        </Box>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')} actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
+      <dl>
+        {ROWS.map(([keys, label], index) => (
+          <div key={`${keys}${index}`} className="flex min-h-row items-center gap-6 border-b border-border last:border-0">
+            <dt className="w-44 flex-none text-sm font-medium whitespace-nowrap">
+              <kbd className="font-sans">{keys}</kbd>
+            </dt>
+            <dd className="m-0 text-sm text-muted-foreground">{t(label)}</dd>
+          </div>
+        ))}
+      </dl>
     </Dialog>
   )
 }

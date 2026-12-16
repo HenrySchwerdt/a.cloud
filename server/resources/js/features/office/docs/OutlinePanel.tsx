@@ -1,10 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { TextSelection } from 'prosemirror-state'
 import { useT } from '@/i18n'
-import { Button } from '@/ui/Button'
-import { ToolbarButton } from '@/ui/kit'
+import { RowButton, ToolbarButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import type { DocsEngine } from './engine/DocsEngine'
 
@@ -21,26 +19,22 @@ export function OutlinePanel({ engine, onClose }: Props) {
     view.focus()
   }
   return (
-    <Box component="nav" aria-label={t('office.outline.title')} sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 260, zIndex: 3, bgcolor: 'background.paper', borderRight: '1px solid', borderColor: 'outlineVariant', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, height: 48 }}>
-        <Typography variant="subtitle1">{t('office.outline.title')}</Typography>
-        <ToolbarButton icon={<OfficeIcon name="close" size={20} />} label={t('office.outline.close')} onClick={onClose} />
-      </Box>
-      <Box sx={{ flex: 1, overflow: 'auto', px: 1, pb: 2 }}>
+    <nav aria-label={t('office.outline.title')} className="absolute inset-y-0 left-0 z-3 flex w-72 flex-col border-r border-border bg-background">
+      <div className="flex h-toolbar items-center justify-between px-4">
+        <h2 className="text-md font-semibold">{t('office.outline.title')}</h2>
+        <ToolbarButton icon={<OfficeIcon name="close" size={18} />} label={t('office.outline.close')} onClick={onClose} />
+      </div>
+      <div className="flex-1 overflow-auto px-2 pb-4">
         {entries.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>
-            {t('office.outline.empty')}
-          </Typography>
+          <p className="px-2 text-sm text-muted-foreground">{t('office.outline.empty')}</p>
         ) : (
           entries.map((entry) => (
-            <Button key={entry.pos} variant="text" compact block onClick={() => go(entry.pos)}>
-              <Box component="span" sx={{ display: 'block', width: '100%', textAlign: 'left', pl: `${(entry.level - 1) * 14}px`, fontSize: entry.level === 1 ? 14 : 13, fontWeight: entry.level === 1 ? 500 : 400, color: entry.level === 1 ? 'text.primary' : 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {entry.text}
-              </Box>
-            </Button>
+            <RowButton key={entry.pos} onClick={() => go(entry.pos)} style={{ paddingLeft: (entry.level - 1) * 12 + 8 }}>
+              <span className={cn('block truncate', entry.level === 1 ? 'text-base font-medium' : 'text-sm text-muted-foreground')}>{entry.text}</span>
+            </RowButton>
           ))
         )}
-      </Box>
-    </Box>
+      </div>
+    </nav>
   )
 }

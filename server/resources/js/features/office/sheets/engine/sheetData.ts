@@ -1,6 +1,7 @@
 import type { Cell, ColInfo, RowInfo, Sheet } from '@/types/api'
 import { keyCol, keyRow, posKey } from './addr'
 import { Axis } from './axis'
+import { CellMap } from './CellMap'
 
 const DEFAULT_ID = /^([rc])(\d+)$/
 
@@ -56,7 +57,7 @@ function baseColWidth(chars: number): number {
 export function loadSheet(sheet: Sheet): SheetData {
   const rowMap = indexMap(sheet.rowIds)
   const colMap = indexMap(sheet.colIds)
-  const cells = new Map<number, Cell>()
+  const loaded = new Map<number, Cell>()
   let maxRow = 0
   let maxCol = 0
   for (const [key, cell] of Object.entries(sheet.cells)) {
@@ -64,7 +65,7 @@ export function loadSheet(sheet: Sheet): SheetData {
     const row = indexOf(rowMap, sheet.rowIds, key.slice(0, split), 'r')
     const col = indexOf(colMap, sheet.colIds, key.slice(split + 1), 'c')
     if (row === null || col === null) continue
-    cells.set(posKey(row, col), cell)
+    loaded.set(posKey(row, col), cell)
     maxRow = Math.max(maxRow, row + 1)
     maxCol = Math.max(maxCol, col + 1)
   }
@@ -87,7 +88,7 @@ export function loadSheet(sheet: Sheet): SheetData {
   })
   return {
     id: sheet.id,
-    cells,
+    cells: CellMap.from(loaded),
     rowIds: sheet.rowIds,
     colIds: sheet.colIds,
     rowInfo: sheet.rows,
@@ -113,19 +114,19 @@ export function wireKey(data: SheetData, row: number, col: number): string {
   return `${idAt(data.rowIds, row, 'r')}:${idAt(data.colIds, col, 'c')}`
 }
 
+function asCellMap(cells: ReadonlyMap<number, Cell>): CellMap<Cell> {
+  return cells instanceof CellMap ? cells : CellMap.from(cells)
+}
+
 export function setCells(data: SheetData, changes: ReadonlyMap<number, Cell | null>): SheetData {
-  const cells = new Map(data.cells)
   let rowCount = data.rowCount
   let colCount = data.colCount
   for (const [key, cell] of changes) {
-    if (cell === null) cells.delete(key)
-    else {
-      cells.set(key, cell)
-      rowCount = Math.max(rowCount, keyRow(key) + 2)
-      colCount = Math.max(colCount, keyCol(key) + 2)
-    }
+    if (cell === null) continue
+    rowCount = Math.max(rowCount, keyRow(key) + 2)
+    colCount = Math.max(colCount, keyCol(key) + 2)
   }
-  return { ...data, cells, rowCount, colCount }
+  return { ...data, cells: asCellMap(data.cells).with(changes), rowCount, colCount }
 }
 
 export function usedBounds(data: SheetData): { rows: number; cols: number } {

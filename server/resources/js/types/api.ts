@@ -40,6 +40,8 @@ export type BoardColumnView = { id: number, name: string, position: number, wipL
 
 export type BoardView = { columns: Array<BoardColumnView>, issues: Array<IssueRowView>, sprint: SprintView | null, };
 
+export type BookDuplicates = { book: string, group: DuplicateGroup, members: Array<ContactView>, };
+
 export type BorderSide = { style: string, color?: string, };
 
 export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, delete: boolean, };
@@ -109,6 +111,8 @@ export type ConnectedAppView = { id: number, name: string, createdAt: number, la
 export type ContactChange = { id: string, after: ContactView | null, };
 
 export type ContactChanges = { changeId: string, changes: Array<ContactChange>, };
+
+export type ContactCounts = { total: number, labels: Array<LabelCount>, };
 
 export type ContactFields = { fullName: string, prefix: string, givenName: string, middleName: string, familyName: string, suffix: string, nickname: string, organization: string, jobTitle: string, emails: Array<LabeledValue>, phones: Array<LabeledValue>, addresses: Array<Address>, urls: Array<LabeledValue>, birthday: string | null, notes: string, labels: Array<string>, dates: Array<LabeledValue>, custom: Array<LabeledValue>, isFavorite: boolean, };
 
@@ -192,6 +196,8 @@ export type DuplicateGroup = { ids: Array<string>, reason: string, suggestion: C
 
 export type EnrolledUser = { id: number, username: string, };
 
+export type EntryPage = { data: Array<FileEntry>, };
+
 export type EventChange = { id: string, after: CalendarEventView | null, };
 
 export type EventChanges = { changeId: string, changes: Array<EventChange>, notNotified: Array<string>, };
@@ -246,7 +252,7 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
-export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, notes: Array<AdminNote> | null, startPage: string, };
+export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, wiki: Array<WikiRecent> | null, notes: Array<AdminNote> | null, startPage: string, };
 
 export type IamAccessCheckRequest = { userId: number, action: string, resource: IamResourceRef, };
 
@@ -263,6 +269,8 @@ export type IamDecisionView = { allowed: boolean, hidden: boolean, role: string 
 export type IamHoldingView = { resource: IamResourceRef, label: string, role: string, allowed: Array<string>, denied: Array<string>, };
 
 export type IamPrincipalView = { kind: string, id: number, };
+
+export type IamResourceOption = { kind: string, id: number, label: string, };
 
 export type IamResourceRef = { kind: string, id: number, };
 
@@ -588,7 +596,7 @@ export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: numbe
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
 
-export type SystemStats = { users: number, files: number, storedBytes: number, version: string, };
+export type SystemStats = { users: number, files: number, storedBytes: number, admins: number, groups: number, teamFolders: number, sessions: number, mailDomains: number, providers: number, eventsToday: number, failuresToday: number, version: string, };
 
 export type TableCell = { text: TextBody, colspan: number, rowspan: number, merged: boolean, fill: Fill | null, };
 
@@ -639,6 +647,8 @@ export type WaitingItem = { "kind": "invitation", id: string, eventId: string, c
 export type WatchRequest = { watching: boolean, };
 
 export type Weekday = "mo" | "tu" | "we" | "th" | "fr" | "sa" | "su";
+
+export type WikiAttachment = { id: number, pageId: number, name: string, mime: string, size: number, url: string, };
 
 export type WikiComment = { id: number, parentId: number | null, author: WikiPerson | null, body: string, anchor: JsonValue | null, resolvedAt: number | null, resolvedBy: string | null, createdAt: number, editedAt: number | null, };
 

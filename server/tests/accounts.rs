@@ -131,7 +131,19 @@ async fn administration_needs_an_administrator(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("admin/Home")
-        .has("stats.users");
+        .has("stats.users")
+        .has("stats.groups")
+        .has("stats.eventsToday");
+    app.get("/admin/permissions")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("admin/Permissions");
+    app.get("/admin/permissions")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
 }
 
 #[laravel::test(app = support::app)]

@@ -10,7 +10,7 @@ export function TableSample({ template, rows = 4, cols = 4, width = 56 }: Props)
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
       {Array.from({ length: rows }, (_, r) =>
         Array.from({ length: cols }, (_, c) => (
-          <rect key={`${r}-${c}`} x={c * cell + 0.5} y={r * row + 0.5} width={cell - 1} height={row - 1} fill={backgroundFor(template, r) ?? '#ffffff'} stroke="#747775" strokeWidth="1" />
+          <rect key={`${r}-${c}`} x={c * cell + 0.5} y={r * row + 0.5} width={cell - 1} height={row - 1} fill={backgroundFor(template, r) ?? undefined} strokeWidth="1" className={backgroundFor(template, r) ? 'stroke-input' : 'fill-white stroke-input'} />
         )),
       )}
     </svg>

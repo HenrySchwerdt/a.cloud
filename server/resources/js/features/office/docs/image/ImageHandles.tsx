@@ -1,5 +1,4 @@
 import { useState, type PointerEvent } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import type { DocsEngine } from '../engine/DocsEngine'
 import { PX_PER_PT } from '../schema/units'
@@ -52,7 +51,7 @@ export function ImageHandles({ engine, layout, zoom }: Props) {
   return (
     <>
       {SIDES.map((side) => (
-        <Box
+        <div
           key={`${side.x}${side.y}`}
           role="separator"
           aria-label={t('office.image.resize')}
@@ -64,19 +63,8 @@ export function ImageHandles({ engine, layout, zoom }: Props) {
           onPointerMove={onMove}
           onPointerUp={onEnd}
           onPointerCancel={() => setDrag(null)}
-          sx={{
-            position: 'absolute',
-            left: layout.left + ((side.x + 1) / 2) * layout.width - HANDLE / 2,
-            top: layout.top + ((side.y + 1) / 2) * layout.height - HANDLE / 2,
-            width: HANDLE,
-            height: HANDLE,
-            bgcolor: '#ffffff',
-            border: '2px solid #0b57d0',
-            borderRadius: 1,
-            cursor: side.cursor,
-            touchAction: 'none',
-            zIndex: 4,
-          }}
+          className="absolute z-4 box-border size-2.5 touch-none rounded-sm border-2 border-primary bg-white"
+          style={{ left: layout.left + ((side.x + 1) / 2) * layout.width - HANDLE / 2, top: layout.top + ((side.y + 1) / 2) * layout.height - HANDLE / 2, cursor: side.cursor }}
         />
       ))}
     </>

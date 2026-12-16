@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -51,6 +52,7 @@ pub struct Tokens {
     spray: Attempts,
     flows: Attempts,
     inflight: Arc<Mutex<Flights>>,
+    revoked: Arc<AtomicU64>,
 }
 
 impl Tokens {
@@ -63,7 +65,14 @@ impl Tokens {
             users,
             verified: Arc::default(),
             inflight: Arc::default(),
+            revoked: Arc::default(),
         }
+    }
+
+    pub fn revocations(&self) -> u64 {
+        self.revoked
+            .load(Ordering::Acquire)
+            .wrapping_add(self.users.generation())
     }
 
     pub async fn authenticate(&self, login: &str, secret: &str, client: &str) -> Result<Arc<User>> {
@@ -180,6 +189,7 @@ impl Tokens {
     }
 
     pub fn forget_all(&self) {
+        self.revoked.fetch_add(1, Ordering::AcqRel);
         self.verified
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

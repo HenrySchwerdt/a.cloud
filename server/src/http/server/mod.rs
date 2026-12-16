@@ -100,7 +100,7 @@ const CONNECTION_WINDOW: u32 = 16 * 1024 * 1024;
 const FRAME_BYTES: u32 = 1024 * 1024;
 const SEND_BUFFER: usize = 1024 * 1024;
 const MAX_STREAMS: u32 = 64;
-const HTTP1_BUFFER: usize = 1024 * 1024;
+const HTTP1_BUFFER: usize = 256 * 1024;
 
 fn connection_builder(header_timeout: std::time::Duration) -> Builder<TokioExecutor> {
     let mut builder = Builder::new(TokioExecutor::new());

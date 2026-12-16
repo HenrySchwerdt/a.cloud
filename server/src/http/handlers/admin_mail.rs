@@ -7,6 +7,7 @@ use acloud_core::{Cloud, Error};
 use acloud_mail::Dns;
 use acloud_mail::setup::{self, DnsRecord, State};
 use laravel::config::Section;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::config::MailConfig;
@@ -79,10 +80,10 @@ fn setup_view(domain: &Domain, hostname: &str) -> MailDomainSetup {
     }
 }
 
-pub async fn index(cloud: Inject<Cloud>) -> Result<Json<Vec<MailDomainView>>> {
-    let domains = cloud.mail.domains().await?;
+pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
+    let domains: Vec<MailDomainView> = cloud.mail.domains().await?.iter().map(view).collect();
 
-    Ok(Json(domains.iter().map(view).collect()))
+    Ok(inertia::render("admin/Mail", props! { domains }))
 }
 
 pub async fn store(cloud: Inject<Cloud>, Valid(input): Valid<NewDomain>) -> Result<Response> {

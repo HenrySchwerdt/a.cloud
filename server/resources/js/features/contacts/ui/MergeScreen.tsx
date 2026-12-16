@@ -1,16 +1,14 @@
-import { Suspense, use, useReducer } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { Button, IconButton } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
-import { Skeleton } from '@/ui/Skeleton'
-import { loadDuplicates, loadView, type BookGroup } from '../data/viewCache'
+import { useReducer } from 'react'
+import type { BookDuplicates, ContactFields, ContactView } from '@/types/api'
+import { Button } from '@/ui/Button'
+import { EmptyHint } from '@/ui/EmptyHint'
+import { cn } from '@/ui/shadcn/utils'
 import { displayName, fieldsOfView } from '../model/draft'
 import { useContactActions } from '../state/actions'
-import { useContacts, useSessionState } from '../state/context'
+import { useContacts } from '../state/context'
 import { ContactAvatar } from './ContactAvatar'
-import type { ContactView, ContactFields } from '@/types/api'
-import { ArrowLeftIcon, CheckIcon, UsersIcon } from 'lucide-react'
+import { ScreenHeader, useBackToList } from './ScreenHeader'
+import { CheckIcon, UsersIcon } from 'lucide-react'
 
 const MAX_ABSORB = 20
 
@@ -21,76 +19,63 @@ function uidOf(id: string): string {
 function Column({ fields, view, title }: { fields: ContactFields; view: ContactView | null; title?: string }) {
   const name = displayName(fields)
   return (
-    <Box sx={{ flex: 1, minWidth: 0, p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: title ? 'primary.main' : 'divider', color: 'text.primary' }}>
-      {title ? <Typography sx={{ fontSize: 12, fontWeight: 500, mb: 1 }}>{title}</Typography> : null}
-      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mb: 1 }}>
-        <ContactAvatar name={name} size={36} photo={view?.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} />
-        <Typography noWrap sx={{ fontWeight: 500, fontSize: 14 }}>{name}</Typography>
-      </Box>
+    <div className={cn('min-w-0 flex-1 rounded-md border p-3', title ? 'border-primary' : 'border-border')}>
+      {title ? <p className="mb-2 text-xs font-medium text-primary">{title}</p> : null}
+      <div className="mb-2 flex items-center gap-2">
+        <ContactAvatar name={name} size={24} photo={view?.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} />
+        <span className="truncate text-sm font-medium">{name}</span>
+      </div>
       {[fields.organization, ...fields.emails.map((entry) => entry.value), ...fields.phones.map((entry) => entry.value)].filter(Boolean).map((line) => (
-        <Typography key={line} noWrap sx={{ fontSize: 13 }}>{line}</Typography>
+        <p key={line} className="truncate text-sm text-muted-foreground">{line}</p>
       ))}
-    </Box>
+    </div>
   )
 }
 
-function GroupCard({ entry, revision, onSkip }: { entry: BookGroup; revision: number; onSkip: () => void }) {
+function GroupCard({ entry, onSkip }: { entry: BookDuplicates; onSkip: () => void }) {
   const { t } = useContacts()
   const actions = useContactActions()
-  const uids = entry.group.ids.map(uidOf)
-  const views = use(Promise.all(uids.map((uid) => loadView(entry.book, uid, revision))))
-  const known = views.flatMap((view) => (view ? [view] : []))
-  const [keep, ...rest] = uids
+  const [keep, ...rest] = entry.group.ids.map(uidOf)
+  const reason = entry.group.reason === 'email' || entry.group.reason === 'phone' ? entry.group.reason : 'name'
   const merge = async () => {
-    if (!keep) return
-    await actions.merge(entry.book, keep, rest.slice(0, MAX_ABSORB), entry.group.suggestion)
+    if (keep) await actions.merge(entry.book, keep, rest.slice(0, MAX_ABSORB), entry.group.suggestion)
   }
   return (
-    <Box component="section" aria-label={t('con.merge.group')} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, bgcolor: 'background.paper' }}>
-      <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1.5 }}>{t(`con.merge.reason.${entry.group.reason === 'email' || entry.group.reason === 'phone' ? entry.group.reason : 'name'}`)}</Typography>
-      <Box sx={{ display: 'flex', gap: 1.5, flexDirection: { xs: 'column', md: 'row' }, alignItems: 'stretch' }}>
-        {known.map((view) => <Column key={view.uid} fields={fieldsOfView(view)} view={view} />)}
-        <Column fields={entry.group.suggestion} view={known[0] ?? null} title={t('con.merge.result')} />
-      </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>
-        <Button variant="text" onClick={onSkip}>{t('con.merge.skip')}</Button>
-        <Button variant="filled" icon={CheckIcon} onClick={() => void merge()}>{t('con.merge.do')}</Button>
-      </Box>
-    </Box>
+    <section aria-label={t('con.merge.group')} className="rounded-lg border border-border bg-background">
+      <header className="flex h-toolbar items-center gap-3 border-b border-border bg-sidebar px-3">
+        <h2 className="text-sm font-semibold">{t('con.merge.group')}</h2>
+        <span className="truncate text-sm text-subtle">{t(`con.merge.reason.${reason}`)}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="outlined" compact onClick={onSkip}>{t('con.merge.skip')}</Button>
+          <Button variant="filled" compact icon={CheckIcon} onClick={() => void merge()}>{t('con.merge.do')}</Button>
+        </div>
+      </header>
+      <div className="flex flex-col gap-3 p-3 md:flex-row">
+        {entry.members.map((view) => <Column key={view.uid} fields={fieldsOfView(view)} view={view} />)}
+        <Column fields={entry.group.suggestion} view={entry.members[0] ?? null} title={t('con.merge.result')} />
+      </div>
+    </section>
   )
 }
 
-function Groups({ books, revision }: { books: readonly string[]; revision: number }) {
+export function MergeScreen({ groups }: { groups: BookDuplicates[] }) {
   const { t } = useContacts()
-  const groups = use(loadDuplicates(books, revision))
+  const back = useBackToList()
   const [skipped, skip] = useReducer((set: ReadonlySet<string>, key: string) => new Set([...set, key]), new Set<string>())
-  const shown = groups.filter((entry) => !skipped.has(entry.group.ids.join('|')))
-  if (shown.length === 0) return <EmptyState icon={UsersIcon} title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
+  const keyOf = (entry: BookDuplicates) => entry.group.ids.join('|')
+  const shown = groups.filter((entry) => !skipped.has(keyOf(entry)))
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography sx={{ color: 'text.secondary', fontSize: 14 }} aria-live="polite">{t.plural('con.merge.count', shown.length)}</Typography>
-      {shown.map((entry) => (
-        <Suspense key={entry.group.ids.join('|')} fallback={<Skeleton height={140} radius={16} />}>
-          <GroupCard entry={entry} revision={revision} onSkip={() => skip(entry.group.ids.join('|'))} />
-        </Suspense>
-      ))}
-    </Box>
-  )
-}
-
-export function MergeScreen({ book }: { book: string | null }) {
-  const { t, go, books } = useContacts()
-  const { revision } = useSessionState()
-  const ids = book ? [book] : books.map((entry) => entry.id)
-  return (
-    <Box sx={{ maxWidth: 960, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 6 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
-        <IconButton icon={ArrowLeftIcon} label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
-        <Typography component="h1" variant="h4">{t('con.nav.merge')}</Typography>
-      </Box>
-      <Suspense fallback={<Skeleton height={200} radius={16} />}>
-        <Groups books={ids} revision={revision} />
-      </Suspense>
-    </Box>
+    <div className="flex min-h-full flex-col">
+      <ScreenHeader title={t('con.nav.merge')} back={back}>
+        {shown.length > 0 ? <span className="text-sm text-muted-foreground" aria-live="polite">{t.plural('con.merge.count', shown.length)}</span> : null}
+      </ScreenHeader>
+      {shown.length === 0 ? (
+        <EmptyHint icon={UsersIcon} title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
+      ) : (
+        <div className="flex max-w-240 flex-col gap-4 px-6 py-6">
+          {shown.map((entry) => <GroupCard key={keyOf(entry)} entry={entry} onSkip={() => skip(keyOf(entry))} />)}
+        </div>
+      )}
+    </div>
   )
 }

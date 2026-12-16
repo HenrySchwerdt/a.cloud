@@ -1,5 +1,4 @@
 import { useState, useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Gallery, Surface, ToolbarButton } from '@/ui/kit'
@@ -21,11 +20,11 @@ export function ListPicker({ engine, commands, kind }: Props) {
   const presets = kind === 'bullets' ? BULLET_PRESETS : NUMBER_PRESETS
   const active = toolbar.list === (kind === 'bullets' ? 'bullet' : 'ordered')
   return (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center' }}>
+    <div className="inline-flex items-center">
       <ToolbarButton {...roving} icon={<OfficeIcon name={command.icon ?? 'format_list_bulleted'} size={20} />} label={t(command.label)} pressed={active} onClick={command.run} />
       <ToolbarButton icon={<OfficeIcon name="arrow_drop_down" size={20} />} label={t('office.list.formats')} width={20} tabIndex={-1} onClick={(event) => setAnchor(event.currentTarget)} />
       <Surface open={anchor !== null} anchor={anchor} onClose={() => setAnchor(null)} label={t('office.list.formats')} restoreFocus={false}>
-        <Box sx={{ display: 'grid', gap: 1 }}>
+        <div className="grid gap-2">
           <Gallery
             columns={3}
             items={presets.map((preset) => ({ id: preset.id, label: preset.text.replace('%1', '1'), preview: <ListSample preset={preset} /> }))}
@@ -47,8 +46,8 @@ export function ListPicker({ engine, commands, kind }: Props) {
               {t('office.list.restart')}
             </Button>
           ) : null}
-        </Box>
+        </div>
       </Surface>
-    </Box>
+    </div>
   )
 }
