@@ -1,0 +1,66 @@
+import type { SearchAnswer } from '@/types/api'
+import { usePage } from '@inertiajs/react'
+import { useT } from '@/i18n'
+import { Button } from '@/ui/Button'
+import { Page } from '@/ui/Page'
+import { moveFocus } from '@/ui/hooks/useHotkeys'
+import { Facets } from './Facets'
+import { HitRow } from './HitRow'
+import { QueryField } from './QueryField'
+import { cursorOf, kindsOf, resultsHref } from './route'
+
+export function ResultsPage({ query, answer }: { query: string; answer: SearchAnswer }) {
+  const t = useT()
+  const { url } = usePage()
+  const kinds = kindsOf(url)
+  const cursor = cursorOf(url)
+  const hits = answer.groups.flatMap((group) => group.hits)
+  const total = answer.groups.reduce((sum, group) => sum + group.total, 0)
+  return (
+    <Page title={t('search.page.title')} lead={query === '' ? undefined : t('search.page.count', { count: total, ms: answer.tookMs })} actions={<QueryField key={query} query={query} kinds={kinds} />}>
+      {answer.parsed.length > 0 ? (
+        <ul aria-label={t('search.page.parsed')} className="mb-3 flex flex-wrap gap-1">
+          {answer.parsed.map((chip) => (
+            <li key={`${chip.operator}:${chip.value}`} className="rounded-sm border border-border px-1.5 text-xs text-muted-foreground">
+              {chip.operator}: {chip.value}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex flex-col gap-6 md:flex-row">
+        <Facets facets={answer.facets} kinds={kinds} hrefFor={(next) => resultsHref(query, next)} />
+        <section aria-label={t('search.page.results')} className="min-w-0 flex-1">
+          {hits.length === 0 ? (
+            <p className="px-3 py-6 text-sm text-muted-foreground">{t('search.page.none', { q: query })}</p>
+          ) : (
+            <ul
+              className="divide-y divide-border border-y border-border"
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+                event.preventDefault()
+                moveFocus('[data-hit]', event.key === 'ArrowDown' ? 1 : -1)
+              }}
+            >
+              {hits.map((hit) => (
+                <HitRow key={`${hit.kind}:${hit.id}`} hit={hit} />
+              ))}
+            </ul>
+          )}
+          <div className="mt-3 flex items-center gap-2">
+            {cursor !== null ? (
+              <Button variant="outlined" compact href={resultsHref(query, kinds)}>
+                {t('search.page.first')}
+              </Button>
+            ) : null}
+            {answer.nextCursor !== null ? (
+              <Button variant="outlined" compact href={resultsHref(query, kinds, answer.nextCursor)}>
+                {t('common.next')}
+              </Button>
+            ) : null}
+            {answer.semantic ? <span className="text-xs text-muted-foreground">{t('search.page.semantic')}</span> : null}
+          </div>
+        </section>
+      </div>
+    </Page>
+  )
+}

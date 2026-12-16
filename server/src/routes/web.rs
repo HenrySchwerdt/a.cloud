@@ -10,15 +10,15 @@ use crate::http::handlers::{
     file_selections, file_shares, file_stars, file_suggestions, file_thumbnails, file_trash,
     file_versions, files, files_home, folder_children, folders, global_search, group_members,
     groups, home, iam, login_flows, office_copies, office_creations, office_editors, office_media,
-    office_models, office_patches, office_saves, profile, project_issues, project_pages,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
-    starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
-    users, version_restores,
+    office_models, office_patches, office_saves, profile, project_dashboard, project_issues,
+    project_pages, project_rules, project_transfer, project_work, projects_pages, projects_write,
+    public_files, public_shares, recent_files, search_full, search_results, security, sessions,
+    setup, share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
+    trashed_files, user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::{identity, meet, wiki};
+use crate::routes::{chat, identity, mail, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
     identity::open(route);
     public(route);
     meet::routes(route);
+    chat::routes(route);
     route
         .middleware((Authenticate, bound_session))
         .group(|route| {
@@ -41,7 +42,9 @@ pub fn routes(route: &mut Router) {
             calendar(route);
             contacts(route);
             wiki::routes(route);
+            mail::routes(route);
             projects(route);
+            project_extras(route);
         });
     route
         .prefix("/admin")
@@ -79,6 +82,7 @@ fn browsing(route: &mut Router) {
     route.get("/home", home::show);
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
+    route.get("/search/results", search_full::results);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);
@@ -214,6 +218,21 @@ fn contacts(route: &mut Router) {
             Timeout::none(),
         ));
     route.get("/contacts/books/{book}/export", contact_transfers::export);
+}
+
+fn project_extras(route: &mut Router) {
+    route.get("/projects/export", project_transfer::export);
+    route.get("/projects/dashboard", project_dashboard::show);
+    route.post("/projects/dashboard/gadgets", project_dashboard::store);
+    route.delete(
+        "/projects/dashboard/gadgets/{id}",
+        project_dashboard::destroy,
+    );
+    route.post("/projects/{project}/import", project_transfer::import);
+    route.get("/projects/{project}/rules", project_rules::index);
+    route.post("/projects/{project}/rules", project_rules::store);
+    route.delete("/projects/rule/{id}", project_rules::destroy);
+    route.get("/projects/{project}/candidates", projects_write::candidates);
 }
 
 fn projects(route: &mut Router) {

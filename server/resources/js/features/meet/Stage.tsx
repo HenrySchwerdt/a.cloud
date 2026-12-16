@@ -1,9 +1,8 @@
-import type { CSSProperties } from 'react'
 import type { LiveTile } from '@/ui/hooks/liveSnapshot'
 import { VideoTrack } from '@/ui/MediaTrack'
-import { Tile } from './Tile'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { LABEL, Tile } from './Tile'
 import type { MeetTranslator } from './messages'
-import styles from './call.module.css'
 
 export function columnsFor(count: number): number {
   if (count <= 2) return Math.max(count, 1)
@@ -13,26 +12,27 @@ export function columnsFor(count: number): number {
 }
 
 export function Stage({ tiles, t }: { tiles: LiveTile[]; t: MeetTranslator }) {
+  const phone = useIsPhone()
   const presenter = tiles.find((tile) => tile.screen !== null)
   if (presenter?.screen) {
     const name = presenter.isLocal ? t('meet.you') : presenter.name
     return (
-      <div className={styles.presentation}>
-        <div className={styles.presented}>
+      <div className="flex min-w-0 flex-1 gap-3 max-md:flex-col">
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-md bg-sidebar">
           <VideoTrack track={presenter.screen} contain label={t('meet.presenting', { name })} />
-          <span className={styles.label}>{t('meet.presenting', { name })}</span>
+          <span className={LABEL}>{t('meet.presenting', { name })}</span>
         </div>
-        <div className={styles.strip}>
+        <div className="flex w-56 flex-col gap-3 overflow-y-auto max-md:w-auto max-md:flex-row">
           {tiles.map((tile) => (
-            <Tile key={tile.identity} tile={tile} className={styles.stripTile} />
+            <Tile key={tile.identity} tile={tile} className="aspect-video flex-none max-md:w-40" />
           ))}
         </div>
       </div>
     )
   }
-  const style: CSSProperties & Record<'--columns', number> = { '--columns': columnsFor(tiles.length) }
+  const columns = Math.min(columnsFor(tiles.length), phone ? 2 : 4)
   return (
-    <div className={styles.grid} style={style}>
+    <div className="grid min-w-0 flex-1 auto-rows-fr gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {tiles.map((tile) => (
         <Tile key={tile.identity} tile={tile} />
       ))}

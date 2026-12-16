@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import type { SprintView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
@@ -44,23 +43,23 @@ export function SprintDialog({ kind, sprint, others, onClose }: Props) {
   const valid = kind === 'complete' || (start !== null && end !== null && end >= start && name.trim() !== '')
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())} title={kind === 'start' ? t('prj.sprint.startTitle', { name: sprint.name }) : t('prj.sprint.completeTitle', { name: sprint.name })} width={460}>
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <div className="grid gap-4 pt-1">
         {kind === 'start' ? (
           <>
             <TextField label={t('prj.sprint.name')} value={name} onChange={(event) => patch({ name: event.target.value })} />
             <TextField label={t('prj.sprint.goal')} value={goal} onChange={(event) => patch({ goal: event.target.value })} />
-            <Box sx={{ display: 'flex', gap: 2 }}>
+            <div className="grid grid-cols-2 gap-4">
               <DateField locale={locale} label={t('prj.sprint.starts')} value={start} onChange={(value) => patch({ start: value })} openLabel={t('prj.pickDate')} />
               <DateField locale={locale} label={t('prj.sprint.ends')} value={end} onChange={(value) => patch({ end: value })} openLabel={t('prj.pickDate')} min={start ?? undefined} />
-            </Box>
+            </div>
           </>
         ) : (
           <Select field label={t('prj.sprint.moveOpen')} value={target} options={[{ value: 'backlog', label: t('prj.backlog.title'), text: t('prj.backlog.title') }, ...others.map((other) => ({ value: String(other.id), label: other.name, text: other.name }))]} onChange={(value) => patch({ target: value })} />
         )}
-      </Box>
+      </div>
       <DialogActions>
-        <Button variant="text" onClick={onClose}>{t('prj.cancel')}</Button>
-        <Button variant="text" disabled={!valid} onClick={() => void submit()}>{kind === 'start' ? t('prj.sprint.start') : t('prj.sprint.complete')}</Button>
+        <Button variant="quiet" onClick={onClose}>{t('prj.cancel')}</Button>
+        <Button variant="filled" disabled={!valid} onClick={() => void submit()}>{kind === 'start' ? t('prj.sprint.start') : t('prj.sprint.complete')}</Button>
       </DialogActions>
     </Dialog>
   )

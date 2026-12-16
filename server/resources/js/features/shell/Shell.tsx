@@ -11,6 +11,7 @@ import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { BarEnd, SkipLink, TopBar } from './Header'
 import { BarActions } from './BarActions'
+import { CreateMenu } from './CreateMenu'
 import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
 import { MenuIcon, SettingsIcon } from 'lucide-react'
@@ -19,14 +20,14 @@ type Props = {
   app: SwitcherApp
   apps: readonly SwitcherApp[]
   nav: ReactNode
-  action?: ReactNode
+  contribute?: ReactNode
   search?: ReactNode
   bottomItems?: readonly BottomItem[]
-  fab?: ReactNode
+  fab?: boolean
   children: ReactNode
 }
 
-export function Shell({ app, apps, nav, action, search, bottomItems, fab, children }: Props) {
+export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, children }: Props) {
   const t = useT()
   const { url, props } = usePage()
   const wide = !useIsTablet()
@@ -38,7 +39,6 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
   const me = props.me
   const sidebar = (
     <>
-      {action ? <div className="flex pb-1 *:flex-1 *:justify-start">{action}</div> : null}
       {nav}
     </>
   )
@@ -77,7 +77,12 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
       </div>
       {phone && bottomItems ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}
       {me ? <Overlays /> : null}
-      {phone && fab ? <div className="fixed right-4 bottom-22 z-1050">{fab}</div> : null}
+      {contribute}
+      {phone && fab ? (
+        <div className="fixed right-4 bottom-22 z-1050">
+          <CreateMenu variant="fab" />
+        </div>
+      ) : null}
     </div>
   )
 }

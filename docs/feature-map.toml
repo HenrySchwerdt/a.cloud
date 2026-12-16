@@ -864,13 +864,13 @@ control = "Chat button in the bottom bar"
 [[feature]]
 id = "meet.chat-persist"
 area = "calls"
-title = "A meeting started from a chat space keeps its messages in the Matrix room of that space"
-status = "planned"
-endpoints = []
-tests = []
+title = "A call starts from a chat room and its messages stay in the room: the chat beside the call is the room's own timeline"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/call", "DELETE /chat/rooms/{room}/call"]
+tests = ["server/tests/chat_calls.rs::a_call_starts_from_a_room_and_is_announced_to_its_members", "server/tests/chat_web.rs::members_create_a_room_and_see_each_others_messages_in_the_props"]
 [feature.ui]
-route = "/meet/{code}"
-control = "Chat panel"
+route = "/chat/{room}"
+control = "Call buttons in the room header, chat panel beside the call"
 
 [[feature]]
 id = "wiki.spaces"
@@ -1448,9 +1448,9 @@ control = "Notification list"
 id = "projects.dashboards"
 area = "projects"
 title = "Dashboards with gadgets in the navigation of Projects"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["GET /projects/dashboard", "POST /projects/dashboard/gadgets", "DELETE /projects/dashboard/gadgets/{id}"]
+tests = ["server/tests/projects_surfaces.rs::a_dashboard_shows_gadgets_over_the_issues_the_user_can_see"]
 [feature.ui]
 route = "/projects"
 control = "Dashboards"
@@ -1459,9 +1459,9 @@ control = "Dashboards"
 id = "projects.home"
 area = "projects"
 title = "Assigned issues and recently viewed issues on the start page Today"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/projects_surfaces.rs::today_lists_the_open_issues_assigned_to_the_user"]
 [feature.ui]
 route = "/projects"
 control = "Your work"
@@ -1470,9 +1470,9 @@ control = "Your work"
 id = "projects.global-search"
 area = "projects"
 title = "Issues in the global search of the start page"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["GET /search"]
+tests = ["server/tests/projects_surfaces.rs::global_search_finds_issues_only_in_projects_the_user_can_see"]
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
@@ -1481,9 +1481,9 @@ control = "Query field"
 id = "projects.group-members"
 area = "projects"
 title = "Add whole groups as project members from the settings"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["GET /projects/{project}/candidates", "PUT /projects/{project}/members"]
+tests = ["server/tests/projects_surfaces.rs::a_whole_group_joins_a_project_and_its_members_gain_access"]
 [feature.ui]
 route = "/projects/{project}/settings"
 control = "People"
@@ -1492,9 +1492,9 @@ control = "People"
 id = "projects.automation"
 area = "projects"
 title = "Rules that act on issue events and a queue for slow bulk work"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["GET /projects/{project}/rules", "POST /projects/{project}/rules", "DELETE /projects/rule/{id}"]
+tests = ["server/tests/projects_surfaces.rs::rules_act_on_created_and_moved_issues_and_only_administrators_manage_them"]
 [feature.ui]
 route = "/projects/{project}/settings"
 control = "Workflow transitions"
@@ -1503,9 +1503,9 @@ control = "Workflow transitions"
 id = "projects.import"
 area = "projects"
 title = "Import issues from CSV and export search results"
-status = "planned"
-endpoints = []
-tests = []
+status = "done"
+endpoints = ["POST /projects/{project}/import", "GET /projects/export"]
+tests = ["server/tests/projects_surfaces.rs::issues_import_from_csv_and_export_without_formula_injection"]
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
@@ -1544,6 +1544,182 @@ route = "/account"
 control = "Chat in Element"
 
 [[feature]]
+id = "chat.web-app"
+area = "chat"
+title = "The Chat app: room list on the left, timeline in the middle, thread or details panel on the right, listed in the app launcher"
+status = "done"
+endpoints = ["GET /chat", "GET /chat/{room}"]
+tests = ["server/tests/chat_web.rs::members_create_a_room_and_see_each_others_messages_in_the_props", "server/resources/js/features/chat/model/rooms.test.ts::rooms are sorted into invitations, direct messages and rooms", "server/resources/js/features/chat/model/rooms.test.ts::the search filters by name regardless of case"]
+[feature.ui]
+route = "/chat"
+control = "Chat in the app launcher"
+
+[[feature]]
+id = "chat.web-rooms"
+area = "chat"
+title = "Start direct messages (reused when one exists) and named rooms with people from the installation, accept invitations, invite people later and leave a room"
+status = "done"
+endpoints = ["POST /chat/rooms", "POST /chat/rooms/{room}/members", "POST /chat/rooms/{room}/join", "POST /chat/rooms/{room}/leave"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person", "server/tests/chat_web.rs::invitations_wait_in_the_list_until_accepted", "server/tests/chat_web.rs::people_who_left_stop_reading_new_messages", "server/tests/chat_extras.rs::empty_messages_and_oversized_names_are_refused", "server/resources/js/features/chat/model/rooms.test.ts::a direct chat takes one person, a room takes many", "server/resources/js/features/chat/model/state.test.ts::a direct chat needs exactly one person, a room needs a name"]
+[feature.ui]
+route = "/chat"
+control = "New chat dialog and the invitation rows"
+
+[[feature]]
+id = "chat.web-access"
+area = "chat"
+title = "A person outside a room never reads its events, members, media or call, and cannot write, read-mark, type or invite in it"
+status = "done"
+endpoints = ["GET /chat/{room}", "POST /chat/rooms/{room}/messages", "POST /chat/rooms/{room}/read", "PUT /chat/rooms/{room}/typing", "POST /chat/rooms/{room}/members", "POST /chat/uploads"]
+tests = ["server/tests/chat_web.rs::a_non_member_never_reads_a_room", "server/tests/chat_extras.rs::uploads_are_shared_with_the_room_and_nobody_else", "server/tests/matrix_media.rs::uploads_need_a_token_and_are_read_by_their_uploader", "server/tests/matrix_media.rs::media_posted_in_a_room_is_read_by_its_members_and_nobody_else"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Every room page"
+
+[[feature]]
+id = "chat.web-messages"
+area = "chat"
+title = "Write messages with Enter, new lines with Shift+Enter, reply to a message, edit and delete your own messages"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages", "PUT /chat/rooms/{room}/messages/{event}", "DELETE /chat/rooms/{room}/messages/{event}"]
+tests = ["server/tests/chat_web.rs::edits_and_replies_show_the_current_text_of_the_message", "server/tests/chat_web.rs::only_the_author_may_delete_and_deleted_messages_lose_their_text", "server/resources/js/features/chat/model/composer.test.ts::Enter sends and Shift+Enter keeps the newline", "server/resources/js/features/chat/Composer.test.tsx::replying shows who you answer and editing starts with the old text", "server/resources/js/features/chat/Message.test.tsx::own messages offer edit and delete, other people messages do not", "server/resources/js/features/chat/Message.test.tsx::edited messages are marked, deleted ones are replaced by a notice"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Composer and the message toolbar"
+
+[[feature]]
+id = "chat.web-reactions"
+area = "chat"
+title = "React to a message with an emoji; the same emoji again takes the reaction back"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages/{event}/reactions"]
+tests = ["server/tests/chat_web.rs::the_same_reaction_twice_takes_it_back", "server/resources/js/features/chat/model/reactions.test.ts::toggling adds your own reaction and counts it", "server/resources/js/features/chat/model/reactions.test.ts::toggling your own reaction removes it and drops the chip at zero", "server/resources/js/features/chat/Message.test.tsx::reactions show as pressed toggles with counts and a reply count opens the thread"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Reaction chips and the emoji picker"
+
+[[feature]]
+id = "chat.web-threads"
+area = "chat"
+title = "Answer in a thread; thread replies stay out of the main timeline, the root shows the reply count and the right panel shows the thread"
+status = "done"
+endpoints = ["GET /chat/{room}", "POST /chat/rooms/{room}/messages"]
+tests = ["server/tests/chat_web.rs::threads_collect_their_replies_outside_the_main_timeline", "server/resources/js/features/chat/model/state.test.ts::switching a room panel toggles between details and closed"]
+[feature.ui]
+route = "/chat/{room}?thread={id}"
+control = "Thread button on a message, thread panel"
+
+[[feature]]
+id = "chat.web-read"
+area = "chat"
+title = "Unread counts per room, a divider above the first unread message, read markers, and who has seen your last message"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/read"]
+tests = ["server/tests/chat_web.rs::reading_clears_the_unread_count_and_shows_who_has_seen_a_message", "server/resources/js/features/chat/model/group.test.ts::the first unread message gets a divider and starts a group"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Unread badges, new-messages divider, seen by line"
+
+[[feature]]
+id = "chat.web-typing"
+area = "chat"
+title = "See who is typing in the room, sent as throttled typing notices while you type"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}/typing"]
+tests = ["server/tests/chat_web.rs::typing_shows_for_the_others_only", "server/resources/js/features/chat/model/composer.test.ts::typing pings are throttled to one per interval"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Typing line above the composer"
+
+[[feature]]
+id = "chat.web-mentions"
+area = "chat"
+title = "Mention room members with @ and an autocomplete list; mentioned people get a highlighted notification"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person", "server/resources/js/features/chat/model/mentions.test.ts::an @ at the start or after a space opens a mention with the typed query", "server/resources/js/features/chat/model/mentions.test.ts::picking a member replaces the query with the name and moves the caret behind it", "server/resources/js/features/chat/Message.test.tsx::mentions of you are highlighted and links stay safe"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Mention list in the composer"
+
+[[feature]]
+id = "chat.web-attachments"
+area = "chat"
+title = "Attach files and images to a message with the button, paste or drop, stored as Matrix media; active content is served as an attachment in a sandbox"
+status = "done"
+endpoints = ["POST /chat/uploads", "GET /chat/media/{id}"]
+tests = ["server/tests/chat_extras.rs::uploads_are_shared_with_the_room_and_nobody_else", "server/tests/chat_extras.rs::active_content_is_served_as_an_attachment"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach button and image messages"
+
+[[feature]]
+id = "chat.web-live"
+area = "chat"
+title = "The page updates live over a server-sent event stream that wakes when something in the member's rooms changes"
+status = "done"
+endpoints = ["GET /chat/events"]
+tests = ["server/tests/chat_extras.rs::live_updates_wake_a_watching_member_and_change_the_digest"]
+[feature.ui]
+route = "/chat/{room}"
+control = "No control: new messages appear by themselves"
+
+[[feature]]
+id = "chat.web-notifications"
+area = "chat"
+title = "A bell lists the member's latest notifications with room, sender and a highlight mark"
+status = "done"
+endpoints = ["GET /chat"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person"]
+[feature.ui]
+route = "/chat"
+control = "Bell in the room list header"
+
+[[feature]]
+id = "chat.web-encrypted"
+area = "chat"
+title = "Encrypted rooms show a lock notice and no composer in the web app, they stay readable in Matrix apps"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/resources/js/features/chat/Message.test.tsx::encrypted messages show a lock instead of text", "server/resources/js/features/chat/Composer.test.tsx::a room you cannot write in disables the field and says why"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Lock notice in the timeline"
+
+[[feature]]
+id = "chat.web-calls"
+area = "chat"
+title = "Audio and video call buttons in every room start a call in the room's LiveKit room; running calls show as joinable; calls are absent while LiveKit is off"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/call", "DELETE /chat/rooms/{room}/call"]
+tests = ["server/tests/chat_calls.rs::a_call_starts_from_a_room_and_is_announced_to_its_members", "server/tests/chat_calls.rs::only_members_get_a_call_token", "server/tests/chat_calls.rs::with_calls_off_rooms_offer_no_call_and_the_token_route_is_not_found"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Call buttons in the room header"
+
+[[feature]]
+id = "chat.matrix-media"
+area = "chat"
+title = "Upload and download media through the Matrix API: only members of a room that posted it, or its uploader, read it; quota, size limit and type safety"
+status = "done"
+endpoints = []
+tests = ["server/tests/matrix_media.rs::uploads_need_a_token_and_are_read_by_their_uploader", "server/tests/matrix_media.rs::media_posted_in_a_room_is_read_by_its_members_and_nobody_else", "server/tests/chat_extras.rs::active_content_is_served_as_an_attachment"]
+[feature.ui]
+route = "/account"
+control = "Image and file messages in Element"
+
+[[feature]]
+id = "chat.matrix-push"
+area = "chat"
+title = "Register and remove pushers (https, event_id_only only), list them and read notifications through the Matrix API"
+status = "done"
+endpoints = []
+tests = ["server/tests/matrix_media.rs::pushers_are_registered_listed_and_removed", "server/tests/matrix_media.rs::pushers_must_use_https_and_the_id_only_format", "server/tests/matrix_media.rs::notifications_are_listed_for_the_recipient_only"]
+[feature.ui]
+route = "/chat"
+control = "Bell in the room list header"
+
+[[feature]]
 id = "search.index"
 area = "search"
 title = "A transactional outbox written in the same transaction as every file, wiki, issue, event and contact change keeps one permission-aware search index current: coalesced jobs, workers that claim with SKIP LOCKED, retries with backoff, dead letters, and recovery of claims of killed workers"
@@ -1552,7 +1728,7 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/outbox.rs::a_domain_write_and_its_outbox_row_commit_or_roll_back_together", "crates/core/tests/search/outbox.rs::a_burst_of_edits_is_one_job", "crates/core/tests/search/outbox.rs::the_index_matches_the_domain_after_creates_renames_moves_and_deletes", "crates/core/tests/search/outbox.rs::two_workers_never_claim_the_same_job", "crates/core/tests/search/outbox.rs::a_killed_worker_loses_nothing", "crates/core/tests/search/outbox.rs::failing_jobs_back_off_and_end_up_dead_after_ten_tries"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.content"
@@ -1563,7 +1739,7 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/outbox.rs::file_content_is_extracted_once_per_blob_and_replaced_on_change", "crates/extract/tests/extract.rs::docx_text_comes_out_paragraph_by_paragraph", "crates/extract/tests/extract.rs::xlsx_gives_sheet_names_and_cell_strings", "crates/extract/tests/extract.rs::pptx_gives_slides_in_order_and_speaker_notes", "crates/extract/tests/extract.rs::pdf_text_is_extracted", "crates/extract/tests/extract.rs::damaged_and_hostile_files_fail_cleanly"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.permissions"
@@ -1574,7 +1750,7 @@ endpoints = ["GET /search"]
 tests = ["server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing", "crates/core/tests/search/permissions.rs::a_stranger_never_sees_a_hit_title_snippet_or_count", "crates/core/tests/search/permissions.rs::the_owner_finds_every_kind", "crates/core/tests/search/permissions.rs::a_shared_folder_shows_its_files_and_nothing_else", "crates/core/tests/search/permissions.rs::shared_calendars_show_public_events_only", "crates/core/tests/search/permissions.rs::project_members_see_issues_and_others_do_not", "crates/core/tests/search/permissions.rs::a_stale_index_with_a_stranger_added_to_a_space_still_hides_restricted_pages", "crates/core/tests/search/revocation.rs::an_unshared_folder_disappears_in_the_next_request_without_a_worker", "crates/core/tests/search/revocation.rs::a_trashed_file_is_hidden_before_the_index_catches_up", "crates/core/tests/search/revocation.rs::a_removed_group_member_and_a_removed_project_member_lose_access_at_once", "crates/core/tests/search/revocation.rs::a_deleted_account_leaves_no_documents_behind"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.ranking"
@@ -1585,7 +1761,7 @@ endpoints = ["GET /search/full"]
 tests = ["server/tests/search.rs::the_full_search_returns_groups_snippets_facets_and_chips", "crates/core/tests/search/ranking.rs::german_words_match_by_stem_and_titles_rank_first", "crates/core/tests/search/ranking.rs::english_words_match_by_stem", "crates/core/tests/search/ranking.rs::accents_are_ignored_in_both_directions", "crates/core/tests/search/ranking.rs::instant_mode_finds_prefixes_substrings_and_typos_from_titles", "crates/core/tests/search/ranking.rs::instant_mode_never_reads_bodies", "crates/core/tests/search/ranking.rs::snippets_mark_the_matched_words", "crates/core/tests/search/ranking.rs::phrases_and_negations_narrow_the_result", "crates/core/tests/search/ranking.rs::paging_returns_every_hit_exactly_once"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.operators"
@@ -1596,7 +1772,7 @@ endpoints = ["GET /search"]
 tests = ["crates/core/tests/search/operators.rs::recognised_operators_become_chips_and_leave_the_text", "crates/core/tests/search/operators.rs::unknown_operators_and_bad_values_stay_plain_text", "crates/core/tests/search/operators.rs::german_and_english_date_words_give_the_same_range", "crates/core/tests/search/operators.rs::operators_only_narrow_never_widen", "crates/core/tests/search/operators.rs::von_and_typ_select_by_author_and_kind", "crates/core/tests/search/operators.rs::filter_only_queries_browse_by_recency"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.instant-latency"
@@ -1607,7 +1783,7 @@ endpoints = ["GET /search"]
 tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
 
 [[feature]]
 id = "search.embeddings"
@@ -1740,4 +1916,136 @@ endpoints = ["GET /search/full"]
 tests = ["crates/core/tests/search/mail_chat.rs::mail_is_found_by_its_owner_only_and_drafts_trash_and_quotes_are_not_indexed", "crates/core/tests/search/mail_chat.rs::a_deleted_mail_is_hidden_at_once_and_unindexed_later", "crates/core/tests/search/mail_chat.rs::chat_follows_joined_history_visibility_and_leaving_hides_it", "crates/core/tests/search/mail_chat.rs::an_encrypted_room_is_purged_and_never_indexed_again", "crates/core/tests/search/mail_chat.rs::edits_replace_the_text_and_redactions_remove_it"]
 [feature.ui]
 route = "/home"
-control = "Search box of the suite header, to be built"
+control = "Command palette and the full search page"
+
+[[feature]]
+id = "search.full-page"
+area = "search"
+title = "Full search page with type facets, snippets with marks and paging, reached from the palette"
+status = "done"
+endpoints = ["GET /search/results", "GET /search/full"]
+tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between"]
+[feature.ui]
+route = "/search/results"
+control = "Show all results in the command palette"
+
+[[feature]]
+id = "shell.new-contributions"
+area = "shell"
+title = "Apps add their own entries to the global New menu (files, wiki, contacts); no per-app New buttons"
+status = "done"
+endpoints = []
+tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
+[feature.ui]
+route = "/files"
+control = "New button in the header lists folder and upload entries first"
+
+[[feature]]
+id = "mail.web.folders"
+area = "mail"
+title = "Read mail in three panes: mailboxes with unread counts, conversations in a mailbox and the open conversation"
+status = "done"
+endpoints = ["GET /mail", "GET /mail/folders/{id}"]
+tests = ["server/tests/mail_web/reading.rs::the_page_lists_mailboxes_threads_and_the_open_conversation", "crates/core/tests/mail/mail_web.rs::threads_collapse_to_one_row_with_counts_of_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Mailbox list, conversation list and reading pane"
+
+[[feature]]
+id = "mail.web.search"
+area = "mail"
+title = "Search all mail by subject, sender, recipient and preview"
+status = "done"
+endpoints = ["GET /mail/search"]
+tests = ["server/tests/mail_web/reading.rs::search_finds_messages_in_every_mailbox_by_subject_sender_and_preview"]
+[feature.ui]
+route = "/mail/search"
+control = "Search field above the conversation list"
+
+[[feature]]
+id = "mail.web.flags"
+area = "mail"
+title = "Mark read or unread and star conversations and messages"
+status = "done"
+endpoints = ["POST /mail/messages/flags"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Star, read and unread controls"
+
+[[feature]]
+id = "mail.web.move"
+area = "mail"
+title = "Archive, move to inbox or junk, trash and delete for good"
+status = "done"
+endpoints = ["POST /mail/messages/move"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Archive, trash and junk buttons"
+
+[[feature]]
+id = "mail.web.html"
+area = "mail"
+title = "Show HTML mail in a sandboxed frame with a content security policy and remote images blocked until the reader allows them"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/body"]
+tests = ["crates/mail/tests/web/main.rs::remote_content_is_found_in_images_and_styles", "server/tests/mail_web/reading.rs::html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader"]
+[feature.ui]
+route = "/mail"
+control = "Show images bar above an HTML message"
+
+[[feature]]
+id = "mail.web.attachments"
+area = "mail"
+title = "Download attachments with the declared content type and preview pictures"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/attachments/{index}"]
+tests = ["server/tests/mail_web/reading.rs::attachments_are_downloads_with_the_declared_content_type"]
+[feature.ui]
+route = "/mail"
+control = "Attachment buttons below a message"
+
+[[feature]]
+id = "mail.web.compose"
+area = "mail"
+title = "Write, reply, reply to all and forward with attachments and send through our own delivery"
+status = "done"
+endpoints = ["POST /mail/send"]
+tests = ["crates/mail/tests/web/main.rs::a_built_message_reads_back_and_keeps_bcc_out_of_the_delivered_copy", "crates/mail/tests/web/main.rs::recipients_must_be_plain_addresses", "server/tests/mail_web/writing.rs::sending_delivers_locally_queues_remote_mail_and_keeps_a_copy_with_bcc", "server/tests/mail_web/writing.rs::a_person_cannot_send_as_another_address", "server/resources/js/features/mail/model/compose.test.ts::a reply goes to the sender only and keeps the thread reference", "server/resources/js/features/mail/model/compose.test.ts::reply all drops the own address and keeps the others", "server/resources/js/features/mail/model/compose.test.ts::a forward carries the attachments of the original"]
+[feature.ui]
+route = "/mail"
+control = "Compose window at the lower right"
+
+[[feature]]
+id = "mail.web.drafts"
+area = "mail"
+title = "Save drafts, reopen them and replace them when saved again or sent"
+status = "done"
+endpoints = ["POST /mail/drafts"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving"]
+[feature.ui]
+route = "/mail"
+control = "Drafts mailbox and the save on close of the compose window"
+
+[[feature]]
+id = "mail.web.isolation"
+area = "mail"
+title = "A person never reads, changes, searches or answers the mail of another person"
+status = "done"
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/body", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
+[feature.ui]
+route = "/mail"
+control = "Every mailbox, message and attachment of the signed-in person only"
+
+[[feature]]
+id = "mail.web.keys"
+area = "mail"
+title = "Move, archive, reply, compose and search with j, k, e, r, c and /"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step through the rows and stop at the ends", "server/resources/e2e/mail.spec.ts::the keyboard moves through the list, archives, replies, composes and searches"]
+[feature.ui]
+route = "/mail"
+control = "Keyboard shortcuts in the mail app"

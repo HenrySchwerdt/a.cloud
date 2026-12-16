@@ -8,7 +8,6 @@ import { Call } from './Call'
 import { GuestGate } from './GuestGate'
 import { PreJoin } from './PreJoin'
 import { useMeetT } from './messages'
-import styles from './meet.module.css'
 
 type Stage = 'prejoin' | 'call' | 'left'
 
@@ -23,7 +22,7 @@ export function MeetRoom({ room, access }: { room: RoomView; access: MeetAccess 
   if (stage === 'left') {
     return (
       <AuthLayout title={t('meet.ended.title')}>
-        <div className={styles.gate}>
+        <div className="flex w-full flex-col gap-3">
           <Button variant="filled" onClick={() => setStage('prejoin')}>
             {t('meet.ended.rejoin')}
           </Button>

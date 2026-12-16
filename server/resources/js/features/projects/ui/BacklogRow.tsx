@@ -32,7 +32,7 @@ export function Row({ issue, selected, drag }: { issue: IssueRowView; selected: 
       </span>
       <TypeIcon type={lookup.type(issue.typeId)} size={14} />
       <span className={cn('min-w-0 flex-1 truncate text-sm', issue.resolved ? 'text-muted-foreground line-through' : 'text-foreground')}>{issue.summary}</span>
-      {issue.parentKey ? <Tag strong>{issue.parentKey}</Tag> : null}
+      {issue.parentKey ? <Tag strong><span className="max-w-32 truncate">{issue.parentSummary ?? issue.parentKey}</span></Tag> : null}
       {status ? <StatusChip label={status.name} signal={statusSignal(status, config.statuses)} /> : null}
       <span className="flex w-7 shrink-0 justify-end">{issue.points !== null ? <Tag>{issue.points}</Tag> : null}</span>
       <Person name={issue.assigneeName} id={issue.assigneeId} size={20} />

@@ -11,7 +11,7 @@ use crate::{Error, Result};
 
 pub(crate) const ROW_SELECT: &str = "SELECT i.id, p.key || '-' || i.number AS key, i.project_id, p.key AS project_key, i.number, i.summary,
     i.type_id, i.status_id, i.priority, i.assignee_id, a.display_name AS assignee_name, i.reporter_id,
-    i.start_date, i.due_date, i.points, i.parent_id, p.key || '-' || par.number AS parent_key, i.sprint_id, i.rank, i.labels,
+    i.start_date, i.due_date, i.points, i.parent_id, p.key || '-' || par.number AS parent_key, par.summary AS parent_summary, i.sprint_id, i.rank, i.labels,
     i.resolved_at IS NOT NULL AS resolved, i.created_at, i.updated_at
     FROM issues i JOIN projects p ON p.id = i.project_id
     LEFT JOIN users a ON a.id = i.assignee_id LEFT JOIN issues par ON par.id = i.parent_id";

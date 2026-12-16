@@ -7,6 +7,7 @@ use axum::body::Bytes;
 use laravel::prelude::*;
 
 use crate::http::Result;
+use crate::jobs::RunRules;
 use crate::support::Account;
 use crate::support::calendar_views::{convert, parse_body};
 use crate::support::project_views::{Ability, guard_issue, guard_project, resolve};
@@ -27,6 +28,12 @@ pub async fn store(
         .projects
         .create_issue(me, project, &convert(&input)?)
         .await?;
+    RunRules {
+        issue: created.issue.id,
+        event: "created".to_owned(),
+    }
+    .dispatch()
+    .await?;
 
     Ok((
         StatusCode::CREATED,
@@ -65,6 +72,19 @@ pub async fn move_issue(
         .projects
         .move_issue(account.user.id, id, &convert(&input)?)
         .await?;
+    if input.status_id.is_some() {
+        RunRules {
+            issue: id,
+            event: "moved".to_owned(),
+        }
+        .dispatch()
+        .await?;
+    }
+    let detail = cloud
+        .projects
+        .issue(account.user.id, id)
+        .await
+        .unwrap_or(detail);
 
     Ok(Json(convert(&detail)?))
 }
