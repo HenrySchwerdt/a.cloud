@@ -6,6 +6,7 @@ mod hygiene;
 mod limits;
 mod mailboxes;
 mod messages;
+mod protocol_cases;
 mod session;
 mod session_limits;
 mod session_revocation;

@@ -121,3 +121,13 @@ Looks and works like Gmail, in the one component system of `server/resources/js/
 - `cargo xtask verify` must pass before every commit. Tests need a PostgreSQL in `DATABASE_URL`.
 - Work on a branch of its own. Others work on office documents, chat and sign-in at the same time: stay out of `crates/office`, `crates/matrix` and `identity/oauth`.
 - Never test against real mailboxes or strangers' servers; use generated mail and containers on the own machine.
+
+## Ported from mox
+
+Owner decision, docs/mail-security.md 13.5: code may be ported from permissive sources only. For the IMAP server the protocol cases of mox (MIT) were used as a model for tests. Nothing was copied as code: the cases were rewritten against our own test client (`crates/mail/tests/imap/support.rs`, `client.rs`).
+
+| Our file | Source in mox | Commit |
+| --- | --- | --- |
+| `crates/mail/tests/imap/protocol_cases.rs` | `imapserver/create_test.go`, `delete_test.go`, `rename_test.go`, `append_test.go`, `status_test.go`, `store_test.go`, `expunge_test.go`, `unselect_test.go`, `selectexamine_test.go`, `subscribe_test.go` | v0.0.17, `1c9587665b321199312e11b6a47a0480a9e2750f` |
+
+What the comparison changed in our server: `CREATE name/` creates `name`, `LIST` patterns match `INBOX` case-insensitively, empty `STATUS ()`, `FETCH ()` and bare `STORE n FLAGS` are `BAD`, MULTIAPPEND (all messages or none). Known differences left as they are: mailbox names with `*` or `%` are refused (mox allows them), `SUBSCRIBE` of a mailbox that does not exist is `NO` (core stores subscriptions on mailboxes), `RENAME a a/b` is refused, sequence numbers beyond the mailbox are answered with `OK` and no data, `UTF8=ACCEPT` is not supported.

@@ -244,7 +244,15 @@ impl Conn {
 
     fn literal_allowance(&self, tokens: &[Tok], authenticated: bool, budget: &Budget) -> usize {
         if is_message_literal(tokens) {
-            self.limits.message_bytes
+            let used: usize = tokens
+                .iter()
+                .skip(3)
+                .map(|tok| match tok {
+                    Tok::Literal(bytes) => bytes.len(),
+                    _ => 0,
+                })
+                .sum();
+            self.limits.message_bytes.saturating_sub(used)
         } else if !authenticated {
             self.limits.unauthenticated_literal_bytes
         } else {

@@ -6,6 +6,17 @@ use super::errors::core_reply;
 use super::mailboxes::wire_name;
 use super::response::{Reply, string};
 
+fn inbox_pattern(mut pattern: Vec<char>) -> Vec<char> {
+    let head: String = pattern.iter().take(5).collect();
+    let boundary = pattern.get(5).is_none_or(|c| matches!(c, '/' | '*' | '%'));
+    if head.eq_ignore_ascii_case("INBOX") && boundary {
+        for (slot, letter) in pattern.iter_mut().zip("INBOX".chars()) {
+            *slot = letter;
+        }
+    }
+    pattern
+}
+
 pub fn matches(pattern: &[char], name: &[char]) -> bool {
     match pattern.split_first() {
         None => name.is_empty(),
@@ -65,11 +76,12 @@ impl Connection {
             .patterns
             .iter()
             .map(|pattern| {
-                reference
+                let joined: Vec<char> = reference
                     .iter()
                     .chain(pattern.chars().collect::<Vec<_>>().iter())
                     .copied()
-                    .collect()
+                    .collect();
+                inbox_pattern(joined)
             })
             .collect();
         let mut selected: Vec<&Mailbox> = all

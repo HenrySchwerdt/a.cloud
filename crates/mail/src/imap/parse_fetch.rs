@@ -210,6 +210,9 @@ pub fn parse_fetch(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
     } else {
         items.extend(item(args.atom()?, max_names)?);
     }
+    if items.is_empty() {
+        return bad("fetch items are expected");
+    }
     let mut changed_since = None;
     let mut vanished = false;
     if args.eat_open() {
@@ -266,6 +269,9 @@ pub fn parse_store(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
     };
     let parenthesised = matches!(args.peek(), Some(Tok::Open));
     let flags = args.flags(parenthesised)?;
+    if !parenthesised && flags.is_empty() {
+        return bad("flags are expected");
+    }
     args.finish()?;
     Ok(Command::Store {
         uid,

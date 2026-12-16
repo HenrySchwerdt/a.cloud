@@ -29,6 +29,7 @@ impl Connection {
     }
 
     pub async fn cmd_create(&mut self, name: &str) -> Handled {
+        let name = name.strip_suffix('/').unwrap_or(name);
         if name.eq_ignore_ascii_case("INBOX") {
             return Ok(Reply::no_code("ALREADYEXISTS", "INBOX already exists"));
         }
