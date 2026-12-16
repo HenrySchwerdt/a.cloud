@@ -135,9 +135,7 @@ async fn set_root_quota(server: &mut Running, quota: Option<i64>) {
 async fn root_id(server: &mut Running) -> i64 {
     let (status, html) = server.send(Request::get("/files")).await;
     assert_eq!(status, 200);
-    page_props(&html)["folder"]["id"]
-        .as_i64()
-        .expect("root id")
+    page_props(&html)["folder"]["id"].as_i64().expect("root id")
 }
 
 async fn upload(server: &mut Running, parent: i64, name: &str, bytes: Vec<u8>) -> i64 {
