@@ -39,7 +39,7 @@ export function InputSuggestions({ anchor, label, options, active, onPick, id }:
             tabIndex={-1}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onPick(index)}
-            className={cn('flex min-h-control w-full cursor-pointer items-center rounded-sm px-2 text-sm hover:bg-accent', index === active && 'bg-accent')}
+            className={cn('flex min-h-control w-full cursor-pointer items-center rounded-sm px-2 py-1 text-sm hover:bg-accent', index === active && 'bg-accent')}
           >
             {option.label}
           </div>
