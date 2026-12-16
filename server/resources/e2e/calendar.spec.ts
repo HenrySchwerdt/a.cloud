@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ADMIN, signIn, unique } from './helpers'
+import { signIn, unique } from './helpers'
 
 test.skip(process.env.E2E_REAL !== '1', 'needs the real server')
 test.use({ locale: 'en-US', timezoneId: 'Europe/Berlin' })
@@ -55,8 +55,8 @@ async function openCalendar(page: Page): Promise<void> {
   await expect(page.locator('[role=gridcell][data-day]').first()).toBeVisible()
 }
 
-async function dragEvent(page: Page, title: string, dayOffset: number, hours: number): Promise<void> {
-  const block = page.locator('[data-occ]', { hasText: title }).first()
+async function dragEvent(page: Page, title: string, dayOffset: number, hours: number, index = 0): Promise<void> {
+  const block = page.locator('[data-occ]', { hasText: title }).nth(index)
   const box = await block.boundingBox()
   if (!box) throw new Error('event not visible')
   const x = box.x + box.width / 2
@@ -82,22 +82,21 @@ test('create by dragging, then reload keeps it and a second browser sees it', as
   await page.mouse.down()
   await page.mouse.move(x, box.y + 16 * HOUR_HEIGHT, { steps: 8 })
   await page.mouse.up()
-  await page.keyboard.type(title)
-  await page.keyboard.press('Enter')
+  const quick = page.getByPlaceholder('Add title and time')
+  await expect(quick).toBeFocused()
+  await quick.fill(title)
+  await quick.press('Enter')
   await expect(page.locator('[data-occ]', { hasText: title })).toBeVisible()
   await expect.poll(async () => (await stored(page, title)).length).toBe(1)
   await page.reload()
   await expect(page.locator('[data-occ]', { hasText: title })).toBeVisible()
-  await seenBySecondBrowser(browser, title)
+  await seenBySecondBrowser(browser, new URL(page.url()).origin, title)
 })
 
-async function seenBySecondBrowser(browser: Browser, title: string): Promise<void> {
-  const context = await browser.newContext({ locale: 'en-US', timezoneId: 'Europe/Berlin' })
+async function seenBySecondBrowser(browser: Browser, baseURL: string, title: string): Promise<void> {
+  const context = await browser.newContext({ baseURL, locale: 'en-US', timezoneId: 'Europe/Berlin' })
   const other = await context.newPage()
-  await other.goto('/login')
-  await other.getByLabel('Username or email').fill(ADMIN.login)
-  await other.getByLabel('Password', { exact: true }).fill(ADMIN.password)
-  await other.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await other.goto('/files')
   await expect(other).toHaveURL(/\/files/)
   await openCalendar(other)
   await expect(other.locator('[data-occ]', { hasText: title })).toBeVisible()
@@ -128,7 +127,7 @@ test('editing a series: this event, this and following, all events', async ({ pa
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await expect.poll(async () => Object.keys((await stored(page, title))[0]?.recurrenceOverrides ?? {}).length).toBe(1)
 
-  await dragEvent(page, title, 0, 1)
+  await dragEvent(page, title, 0, 1, 2)
   await page.getByRole('radio', { name: 'This and following events' }).check()
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await expect.poll(async () => (await stored(page, title)).length).toBe(2)
@@ -148,12 +147,9 @@ test('an undo is refused when somebody else changed the event meanwhile', async 
   await openCalendar(page)
   await dragEvent(page, title, 1, 1)
   await expect.poll(async () => (await stored(page, title))[0]?.sequence).toBeGreaterThan(0)
-  const context = await browser.newContext({ locale: 'en-US', timezoneId: 'Europe/Berlin' })
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, locale: 'en-US', timezoneId: 'Europe/Berlin' })
   const other = await context.newPage()
-  await other.goto('/login')
-  await other.getByLabel('Username or email').fill(ADMIN.login)
-  await other.getByLabel('Password', { exact: true }).fill(ADMIN.password)
-  await other.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await other.goto('/files')
   await expect(other).toHaveURL(/\/files/)
   const current = (await stored(other, title))[0]
   if (!current) throw new Error('missing')

@@ -58,6 +58,7 @@ export function calendarApi(mock: CalendarMock, method: string, path: string, qu
     const event: Event = { ...DEFAULTS, ...fields, id, uid: `${id}@a.cloud`, calendarId: String(body.calendarId), recurrenceRules: list(body.recurrenceRules), excludedRecurrenceRules: [], recurrenceOverrides: {}, sequence: 0, updated: new Date().toISOString(), start: String(fields.start) }
     return { status: 201, body: { ...event, ...record(mock, [{ id, before: null, after: event }]) } }
   }
+  if (/^\/calendar\/events\/[^/]+\/rsvp$/.test(path) && method === 'POST') return { status: 200, body: null }
   const one = path.match(/^\/calendar\/calendars\/([^/]+)\/events\/([^/]+)$/)
   if (one) {
     const uid = decodeURIComponent(one[2] ?? '')

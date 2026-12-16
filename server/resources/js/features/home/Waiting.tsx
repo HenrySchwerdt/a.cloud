@@ -1,3 +1,6 @@
+import { router } from '@inertiajs/react'
+import { call } from '@/http/client'
+import { notifyError } from '@/ui/hooks/snackbar'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useLocale, useT, type Translator } from '@/i18n'
@@ -13,7 +16,7 @@ type Line = { icon: IconName; title: string; detail: string; action: string; hre
 function lineOf(item: WaitingItem, t: Translator, locale: 'de' | 'en', bytes: (n: number) => string): Line {
   switch (item.kind) {
     case 'invitation':
-      return { icon: 'schedule', title: t('home.waiting.invitation', { title: item.title }), detail: `${t('home.waiting.from', { name: item.organizer })} · ${shortDay(item.startMs, locale)}, ${clock(item.startMs, locale)}`, action: t('home.waiting.answer'), href: '/calendar' }
+      return { icon: 'calendar_month', title: t('home.waiting.invitation', { title: item.title }), detail: `${t('home.waiting.from', { name: item.organizer })} · ${shortDay(item.startMs, locale)}, ${clock(item.startMs, locale)}`, action: t('home.waiting.answer'), href: '/calendar' }
     case 'shared':
       return { icon: 'group', title: t('home.waiting.shared', { name: item.name }), detail: t('home.waiting.from', { name: item.by }), action: t('home.waiting.open'), href: item.isDir ? `/files/folders/${item.fileId}` : `/files/shared` }
     case 'notice':
@@ -27,16 +30,17 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
   const t = useT()
   const locale = useLocale()
   const format = useFormat()
+  const answer = (eventId: string, status: 'accepted' | 'declined') => call<null>('post', `/calendar/events/${encodeURIComponent(eventId)}/rsvp`, { status }).then(() => router.reload({ only: ['home'] }), () => notifyError(t('error.generic')))
   return (
     <Box component="section" aria-labelledby="home-waiting">
-      <Typography id="home-waiting" variant="body2" component="h2" sx={{ fontWeight: 500, color: 'text.secondary', mb: 1.5 }}>
+      <Typography id="home-waiting" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
         {t('home.waiting.title')}
       </Typography>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {items.map((item) => {
           const line = lineOf(item, t, locale, format.bytes)
           return (
-            <Box component="li" key={item.id} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', columnGap: 2, py: 1.25, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
+            <Box component="li" key={item.id} sx={{ display: 'grid', gridTemplateColumns: item.kind === 'invitation' ? '1fr' : '1fr auto', rowGap: 1, alignItems: 'center', columnGap: 2, py: 1, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
               <Box sx={{ minWidth: 0, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
                 <Icon name={line.icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
                 <Box sx={{ minWidth: 0 }}>
@@ -50,9 +54,20 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
                   ) : null}
                 </Box>
               </Box>
-              <Button variant="text" href={line.href}>
-                {line.action}
-              </Button>
+              {item.kind === 'invitation' ? (
+                <Box sx={{ display: 'flex', gap: 0.5, pl: 4.25 }}>
+                  <Button variant="tonal" onClick={() => void answer(item.eventId, 'accepted')}>
+                    {t('home.waiting.accept')}
+                  </Button>
+                  <Button variant="text" onClick={() => void answer(item.eventId, 'declined')}>
+                    {t('home.waiting.decline')}
+                  </Button>
+                </Box>
+              ) : (
+                <Button variant="text" href={line.href}>
+                  {line.action}
+                </Button>
+              )}
             </Box>
           )
         })}

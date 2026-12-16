@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, usePage } from '@inertiajs/react'
+import { usePage } from '@inertiajs/react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
@@ -10,9 +10,9 @@ import Tooltip from '@mui/material/Tooltip'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
-import { Logo } from '@/ui/Logo'
 import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
+import { Brand } from './Brand'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { UserMenu } from './UserMenu'
@@ -52,11 +52,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
       <AppBar position="relative" className={styles.topbar}>
         <Toolbar disableGutters className={styles.toolbar}>
           {wide ? null : <IconButton icon="menu" label={t('app.menu')} onClick={() => setOpenAt(drawerOpen ? null : url)} aria-expanded={drawerOpen} tipAlign="start" />}
-          {phone ? null : (
-            <Link href="/files" className={styles.brand} aria-label={t('app.home', { product: props.product })}>
-              <Logo product={props.product} suffix={app.label} />
-            </Link>
-          )}
+          {phone ? null : <Brand icon={app.icon} name={app.label} href={app.href} />}
           <div className={styles.search}>{search}</div>
           <div className={styles.end}>
             {me && !phone ? (

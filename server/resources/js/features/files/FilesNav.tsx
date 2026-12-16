@@ -33,7 +33,6 @@ export function FilesNav() {
   const isMine = path === '/files' || path.startsWith('/files/folders')
   return (
     <List component="nav" aria-label={t('nav.files')} disablePadding className={styles.nav}>
-      <NavItem href="/files/home" icon="home" label={t('nav.home')} active={path === '/files/home'} />
       <NavItem href="/files" icon="hard_drive" label={t('nav.myFiles')} active={isMine} drop={rootDrop} />
       <NavItem href="/files/shared" icon="group" label={t('nav.shared')} active={path === '/files/shared'} />
       <NavItem href="/files/recent" icon="schedule" label={t('nav.recent')} active={path === '/files/recent'} />

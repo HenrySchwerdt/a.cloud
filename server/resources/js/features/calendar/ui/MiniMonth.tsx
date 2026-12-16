@@ -46,9 +46,8 @@ export function MiniMonth({ anchorDay, today, rangeFrom, rangeTo, counts, onPick
                   aria-current={isToday ? 'date' : undefined}
                   sx={{
                     position: 'relative',
-                    height: 30,
-                    width: '100%',
-                    maxWidth: 30,
+                    height: 28,
+                    width: 28,
                     mx: 'auto',
                     borderRadius: '50%',
                     fontSize: 12,

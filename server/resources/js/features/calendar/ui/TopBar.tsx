@@ -11,8 +11,7 @@ import Select from '@mui/material/Select'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { useColorScheme } from '@mui/material/styles'
-import { LOCALES, setLocale } from '@/i18n'
+import { Icon } from '@/ui/Icon'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
@@ -36,11 +35,9 @@ type Props = {
 }
 
 export function TopBar(props: Props) {
-  const { t, locale } = useEnv()
+  const { t } = useEnv()
   const phone = useIsPhone()
-  const { mode, setMode } = useColorScheme()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const dark = mode === 'dark'
   return (
     <AppBar position="relative" color="transparent" elevation={0} sx={{ flex: 'none', bgcolor: 'background.default', color: 'text.primary' }}>
       <Toolbar disableGutters sx={{ height: 64, minHeight: 64, px: { xs: 0.5, md: 1 }, gap: { xs: 0, md: 0.5 } }}>
@@ -104,32 +101,10 @@ export function TopBar(props: Props) {
         </Select>
         <Tooltip title={t('cal.settings')}>
           <IconButton onClick={(event) => setAnchor(event.currentTarget)} aria-label={t('cal.settings')} sx={{ ml: 0.5 }}>
-            <CalendarIcon name="settings" />
+            <Icon name="more_vert" />
           </IconButton>
         </Tooltip>
         <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
-          <MenuItem
-            onClick={() => {
-              setMode(dark ? 'light' : 'dark')
-              setAnchor(null)
-            }}
-          >
-            <ListItemIcon>
-              <CalendarIcon name={dark ? 'light_mode' : 'dark_mode'} />
-            </ListItemIcon>
-            <ListItemText>{dark ? t('cal.theme.light') : t('cal.theme.dark')}</ListItemText>
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setLocale(LOCALES.find((candidate) => candidate !== locale) ?? 'en')
-              setAnchor(null)
-            }}
-          >
-            <ListItemIcon>
-              <CalendarIcon name="language" />
-            </ListItemIcon>
-            <ListItemText>{locale === 'de' ? 'English' : 'Deutsch'}</ListItemText>
-          </MenuItem>
           <MenuItem
             onClick={() => {
               props.onShortcuts()

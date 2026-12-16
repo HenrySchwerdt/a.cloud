@@ -1,3 +1,4 @@
+mod assets;
 mod cleanup;
 pub(crate) mod http;
 mod raw;
@@ -31,6 +32,7 @@ type StepFn = fn(&mut Context) -> Result<()>;
 const STEPS: &[(&str, StepFn)] = &[
     ("client handshake status.php", steps::status),
     ("open login page", steps::open_login),
+    ("favicon and assets answer", assets::answer),
     ("setup first admin", steps::setup),
     ("log in", steps::login),
     ("create folder", steps::create_folder),

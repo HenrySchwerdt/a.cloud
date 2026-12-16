@@ -3,6 +3,7 @@ import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Snackbar from '@mui/material/Snackbar'
 import { useEnv } from '../state/env'
+import { calendarLabel } from '../ui/calendarNames'
 import { draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor, rulesFor } from '../state/editorDraft'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { Person } from '../engine/model'
@@ -78,7 +79,7 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
       <EventPopover
         occurrence={popover}
         anchor={view.popover}
-        calendarName={calendar ? calendar.name : ''}
+        calendarName={calendar ? calendarLabel(calendar, t) : ''}
         calendarColor={calendar?.color ?? '#039be5'}
         canEdit={popover ? model.editableCalendars.has(popover.calendarId) : false}
         onClose={() => dispatch({ type: 'popover', value: null })}

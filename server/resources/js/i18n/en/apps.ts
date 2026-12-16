@@ -261,4 +261,7 @@ export const enApps = {
   'home.start.upload': 'Upload files',
   'home.start.phone': 'Connect your phone',
   'home.start.event': 'Create an event',
+  'home.showAll': 'Show all',
+  'home.waiting.accept': 'Accept',
+  'home.waiting.decline': 'Decline',
 } as const

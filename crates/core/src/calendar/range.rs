@@ -9,9 +9,13 @@ use super::scope::is_recurring;
 use super::time::{format_local, local_of};
 use crate::Result;
 
+pub const PER_EVENT_OCCURRENCES: usize = 1_000;
+pub const EXPANSION_LIMIT: usize = 20_000;
+
 pub struct Found {
     pub occurrences: Vec<Occurrence>,
     pub is_truncated: bool,
+    pub expanded: usize,
 }
 
 pub fn occurrences(
@@ -26,6 +30,7 @@ pub fn occurrences(
         return Ok(Found {
             occurrences: Vec::new(),
             is_truncated: false,
+            expanded: 0,
         });
     };
     let expanded = calendar.expand_dates(Tz::UTC, limit);
@@ -66,8 +71,11 @@ pub fn occurrences(
             end_ms: end * 1000,
         });
     }
+    let is_cut = found.len() > PER_EVENT_OCCURRENCES;
+    found.truncate(PER_EVENT_OCCURRENCES);
     Ok(Found {
         occurrences: found,
-        is_truncated: expanded.events.len() >= limit,
+        is_truncated: is_cut || expanded.events.len() >= limit,
+        expanded: expanded.events.len(),
     })
 }

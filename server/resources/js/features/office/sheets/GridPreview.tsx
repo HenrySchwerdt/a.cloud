@@ -23,11 +23,11 @@ export function GridPreview({ zoom }: Props) {
       sx={{ flex: 1, minHeight: 0, overflow: 'auto', position: 'relative', bgcolor: 'background.paper', fontSize: 12 * zoom }}
     >
       <Box sx={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', height: HEADER_HEIGHT, width: ROW_HEADER_WIDTH + COLUMNS * column }}>
-        <Box sx={{ position: 'sticky', left: 0, width: ROW_HEADER_WIDTH, flex: 'none', bgcolor: 'surfaceContainer', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant' }} />
+        <Box sx={{ position: 'sticky', left: 0, width: ROW_HEADER_WIDTH, flex: 'none', bgcolor: 'surfaceContainerLow', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant' }} />
         {Array.from({ length: COLUMNS }, (_, index) => (
           <Box
             key={letter(index)}
-            sx={{ width: column, flex: 'none', display: 'grid', placeItems: 'center', color: index === 0 ? 'primary.main' : 'text.secondary', fontWeight: index === 0 ? 500 : 400, bgcolor: index === 0 ? 'primaryContainer.main' : 'surfaceContainer', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant' }}
+            sx={{ width: column, flex: 'none', display: 'grid', placeItems: 'center', color: index === 0 ? 'primary.main' : 'text.secondary', fontWeight: index === 0 ? 500 : 400, bgcolor: index === 0 ? 'primaryContainer.main' : 'surfaceContainerLow', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant' }}
           >
             {letter(index)}
           </Box>
@@ -38,7 +38,7 @@ export function GridPreview({ zoom }: Props) {
           {Array.from({ length: ROWS }, (_, index) => (
             <Box
               key={index}
-              sx={{ height: row, display: 'grid', placeItems: 'center', color: index === 0 ? 'primary.main' : 'text.secondary', fontWeight: index === 0 ? 500 : 400, bgcolor: index === 0 ? 'primaryContainer.main' : 'surfaceContainer', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant', boxSizing: 'border-box' }}
+              sx={{ height: row, display: 'grid', placeItems: 'center', color: index === 0 ? 'primary.main' : 'text.secondary', fontWeight: index === 0 ? 500 : 400, bgcolor: index === 0 ? 'primaryContainer.main' : 'surfaceContainerLow', borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'outlineVariant', boxSizing: 'border-box' }}
             >
               {index + 1}
             </Box>

@@ -9,9 +9,9 @@ export function AppsRow({ isAdmin }: { isAdmin: boolean }) {
   const t = useT()
   return (
     <Box component="nav" aria-label={t('home.apps')} sx={{ display: 'flex', gap: { xs: 1, md: 2 }, flexWrap: 'wrap' }}>
-      {visibleApps(isAdmin).map((app) => (
-        <ButtonBase key={app.id} href={app.home} sx={{ flexDirection: 'column', gap: 0.75, width: 88, py: 1.25, borderRadius: 3 }}>
-          <AppIcon app={app.id} size={40} />
+      {visibleApps(isAdmin).filter((app) => app.id !== 'home').map((app) => (
+        <ButtonBase key={app.id} href={app.home} sx={{ flexDirection: 'column', alignItems: 'flex-start', gap: 0.75, minWidth: 72, pr: 3, py: 0.75, borderRadius: 3 }}>
+          <AppIcon app={app.id} size={36} />
           <Typography variant="body2">{t(app.label)}</Typography>
         </ButtonBase>
       ))}

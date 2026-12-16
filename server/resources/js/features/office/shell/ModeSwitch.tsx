@@ -26,6 +26,7 @@ export function ModeSwitch({ mode, onChange }: Props) {
   return (
     <>
       <Button
+        data-roving="mode"
         aria-label={t('office.mode')}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}

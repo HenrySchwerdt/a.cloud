@@ -60,7 +60,8 @@ async fn the_page_needs_a_real_sign_in_and_lists_the_calendars(app: Application)
         .assert_inertia()
         .component("calendar/Calendar")
         .equals("calendars.0.id", "personal")
-        .equals("calendars.0.rights.mayAdmin", true);
+        .equals("calendars.0.rights.mayAdmin", true)
+        .equals("calendars.0.isDefault", true);
 }
 
 #[laravel::test(app = support::app)]

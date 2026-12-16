@@ -6,6 +6,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Popover from '@mui/material/Popover'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { calendarLabel } from './calendarNames'
 import { useEnv } from '../state/env'
 import type { CalendarInfo, RecurrenceRule } from '../engine/model'
 import type { QuickParse } from '../nlp/parse'
@@ -100,7 +101,7 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
               {writable.map((calendar) => (
                 <MenuItem key={calendar.id} value={calendar.id}>
                   <Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, borderRadius: '3px', bgcolor: calendar.color, mr: 1.5 }} />
-                  {calendar.name}
+                  {calendarLabel(calendar, t)}
                 </MenuItem>
               ))}
             </TextField>

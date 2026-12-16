@@ -10,6 +10,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { calendarLabel } from './calendarNames'
 import { useEnv } from '../state/env'
 import type { EditorDraft, RepeatChoice } from '../state/editorDraft'
 import type { CalendarInfo, Person } from '../engine/model'
@@ -75,7 +76,7 @@ export function EditorDialog({ draft, calendars, people, editing, repeatLocked, 
               {writable.map((calendar) => (
                 <MenuItem key={calendar.id} value={calendar.id}>
                   <Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, borderRadius: '3px', bgcolor: calendar.color, mr: 1.5 }} />
-                  {calendar.name}
+                  {calendarLabel(calendar, t)}
                 </MenuItem>
               ))}
             </TextField>

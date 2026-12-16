@@ -1,0 +1,119 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::{Config, ExportError, TS};
+
+use crate::contacts::{
+    Address, ContactFields, ContactPatch, ContactSummary, ContactView, DuplicateGroup, LabelCount,
+    LabeledValue,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct AddressBookView {
+    pub id: String,
+    pub name: String,
+    pub is_default: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct AddressBookName {
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ContactList {
+    pub contacts: Vec<ContactSummary>,
+    pub labels: Vec<LabelCount>,
+    #[ts(type = "number")]
+    pub total: i64,
+    pub is_truncated: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts", optional_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateContactRequest {
+    pub fields: ContactFields,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateContactRequest {
+    pub patch: ContactPatch,
+    pub expected_etag: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct RelabelRequest {
+    pub uids: Vec<String>,
+    pub add: Vec<String>,
+    pub remove: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MergeRequest {
+    pub keep: String,
+    pub absorb: Vec<String>,
+    pub fields: ContactFields,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ContactChange {
+    pub id: String,
+    pub after: Option<ContactView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ContactChanges {
+    pub change_id: String,
+    pub changes: Vec<ContactChange>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    #[ts(type = "number")]
+    pub created: i64,
+    #[ts(type = "number")]
+    pub skipped: i64,
+    pub failed: Vec<String>,
+    pub change_id: Option<String>,
+}
+
+pub fn export_contact_types(config: &Config) -> Result<(), ExportError> {
+    LabeledValue::export_all(config)?;
+    Address::export_all(config)?;
+    ContactFields::export_all(config)?;
+    ContactPatch::export_all(config)?;
+    ContactView::export_all(config)?;
+    ContactSummary::export_all(config)?;
+    LabelCount::export_all(config)?;
+    DuplicateGroup::export_all(config)?;
+    AddressBookView::export_all(config)?;
+    AddressBookName::export_all(config)?;
+    ContactList::export_all(config)?;
+    CreateContactRequest::export_all(config)?;
+    UpdateContactRequest::export_all(config)?;
+    RelabelRequest::export_all(config)?;
+    MergeRequest::export_all(config)?;
+    ContactChange::export_all(config)?;
+    ContactChanges::export_all(config)?;
+    ImportResult::export_all(config)?;
+    Ok(())
+}

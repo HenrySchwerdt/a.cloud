@@ -40,6 +40,7 @@ pub fn run(repo: &Repo) -> Result<Findings> {
     check_handlers(repo, &routes, &mut findings)?;
     check_composition(&composition, &mut findings);
     check_axum_outside(repo, &mut findings)?;
+    super::laravel_extractors::check(repo, &mut findings)?;
     Ok(findings)
 }
 

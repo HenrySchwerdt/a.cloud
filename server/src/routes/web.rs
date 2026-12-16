@@ -3,13 +3,14 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, admin, admin_audit, admin_second_factors, admin_sso, agent_tokens,
-    app_tokens, calendar_events, calendar_page, calendars, file_content, file_copies,
-    file_relocations, file_restores, file_shares, file_stars, file_suggestions, file_thumbnails,
-    file_trash, file_versions, files, files_home, folder_children, folders, group_members, groups,
-    login_flows, profile, public_files, public_shares, recent_files, search_results, security,
-    sessions, setup, share_targets, shared_files, shares, starred_files, team_folder_groups,
-    team_folders, trashed_files, user_deletions, user_passwords, users, version_restores,
+    account_passwords, address_books, admin, admin_audit, admin_second_factors, admin_sso,
+    agent_tokens, app_tokens, calendar_events, calendar_page, calendars, contact_transfers,
+    contacts, contacts_page, file_content, file_copies, file_relocations, file_restores,
+    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
+    files_home, folder_children, folders, group_members, groups, login_flows, profile,
+    public_files, public_shares, recent_files, search_results, security, sessions, setup,
+    share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
+    trashed_files, user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -33,6 +34,7 @@ pub fn routes(route: &mut Router) {
             sharing(route);
             account(route);
             calendar(route);
+            contacts(route);
         });
     route
         .prefix("/admin")
@@ -139,6 +141,31 @@ fn calendar(route: &mut Router) {
         "/calendar/calendars/{calendar}/events/{uid}",
         calendar_events::destroy,
     );
+}
+
+fn contacts(route: &mut Router) {
+    route.get("/contacts", contacts_page::index);
+    route.get("/contacts/books", address_books::index);
+    route.post("/contacts/books", address_books::store);
+    route.put("/contacts/books/{book}", address_books::update);
+    route.delete("/contacts/books/{book}", address_books::destroy);
+    route.get("/contacts/cards", contacts::index);
+    route.post("/contacts/books/{book}/cards", contacts::store);
+    route.get("/contacts/books/{book}/cards/{uid}", contacts::show);
+    route.put("/contacts/books/{book}/cards/{uid}", contacts::update);
+    route.delete("/contacts/books/{book}/cards/{uid}", contacts::destroy);
+    route.get("/contacts/books/{book}/cards/{uid}/photo", contacts::photo);
+    route.post("/contacts/books/{book}/labels", contacts::relabel);
+    route.get("/contacts/books/{book}/duplicates", contacts::duplicates);
+    route.post("/contacts/books/{book}/merge", contacts::merge);
+    route.post("/contacts/changes/{id}/undo", contacts::undo);
+    route
+        .post("/contacts/books/{book}/import", contact_transfers::import)
+        .middleware((
+            LimitBody::bytes(contact_transfers::MAX_IMPORT_BYTES),
+            Timeout::none(),
+        ));
+    route.get("/contacts/books/{book}/export", contact_transfers::export);
 }
 
 fn administration(route: &mut Router) {

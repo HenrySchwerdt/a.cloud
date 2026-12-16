@@ -3,6 +3,8 @@ mod admin;
 mod agents;
 mod calendar;
 mod calendar_requests;
+mod contacts;
+mod contacts_requests;
 mod deletion;
 mod error;
 mod files;
@@ -31,6 +33,15 @@ pub use calendar_requests::{
     CalendarKind, CalendarRights, CalendarView, CreateCalendarRequest, CreateEventRequest,
     EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
     UpdateEventRequest, export_calendar_types,
+};
+pub use contacts::{
+    Address, ContactFields, ContactPatch, ContactSummary, ContactView, DuplicateGroup, LabelCount,
+    LabeledValue,
+};
+pub use contacts_requests::{
+    AddressBookName, AddressBookView, ContactChange, ContactChanges, ContactList,
+    CreateContactRequest, ImportResult, MergeRequest, RelabelRequest, UpdateContactRequest,
+    export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;

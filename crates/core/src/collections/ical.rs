@@ -6,7 +6,7 @@ use crate::{Error, Result};
 
 pub const INDEX_LIMIT: usize = 2048;
 pub const QUERY_BUDGET: usize = 200_000;
-const PER_OBJECT_LIMIT: usize = 20_000;
+pub const PER_OBJECT_LIMIT: usize = 20_000;
 const MAX_SEARCH_TEXT: usize = 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,5 +1,6 @@
 import { folderView, rootOf, roleOf, toEntry, ancestors, visibleTo } from './entries.ts'
 import { calendarPage } from './calendar.ts'
+import { homeOf as suiteHome } from './home.ts'
 import { createStore, nodeSize, type Node, type Store, type User } from './store.ts'
 
 export type Session = { id: string; userId: number | null; unlocked: Set<string>; errors: Record<string, string>; flash: string | null }
@@ -110,6 +111,7 @@ export function resolvePage(store: Store, session: Session, path: string, query:
     return { component: 'files/Folder', props: { view: folderView(store, user, node, null) } }
   }
   if (path === '/calendar') return calendarPage()
+  if (path === '/home') return { component: 'home/Home', props: { home: suiteHome(store, user, query.get('state') ?? 'day', Date.now()) } }
   if (path === '/files/home') return { component: 'files/Home', props: { home: homeOf(store, user) } }
   const kind = path.match(/^\/files\/(recent|starred|shared|trash|search)$/)
   if (kind) {

@@ -67,3 +67,39 @@ Contract change in `crates/api`:
 - `GET /files/suggest` is unchanged.
 
 UI side, when this exists: the virtual list asks for the next window when fewer than two screens of rows remain below, keeps rows by position, and reloads from the first window when the sort or a filter changes. Selection stays by id.
+
+## `GET /home`: the start page ("Heute")
+
+Idea and rules: `docs/home.md`. The page is built and shown in the mock (`/home?state=day|free|new|admin`); the target of `/` and the switcher stay unchanged until this exists.
+
+Route in `crates/api/routes.toml`:
+
+`"GET /home" = { page = "home/Home", props = "home: HomeView", access = "session" }`
+
+Types in `crates/api` (one small part per service, every part may be missing; a part that fails or is slow is left out, never blocks the others):
+
+```
+HomeView {
+  events:  Option<HomeEvents>,     // calendar
+  waiting: Option<Vec<WaitingItem>>, // calendar, files, identity, quota
+  recent:  Option<Vec<FileEntry>>, // files, at most 8, files I changed or opened last
+  notes:   Option<Vec<AdminNote>>, // only for administrators, empty when all is well
+}
+HomeEvents { day: "today" | "tomorrow", items: Vec<HomeEvent> }   // "tomorrow" only when nothing is left today; items sorted by start
+HomeEvent  { id: String, title: String, startMs: i64, endMs: i64, allDay: bool, location: String, joinUrl: Option<String>, color: String }
+WaitingItem = tagged by `kind`:
+  invitation { id, eventId, title, startMs: i64, organizer: String }   // participation status needs-action
+  shared     { id, fileId: i64, name: String, by: String, at: i64, isDir: bool }   // newly shared with me, not yet opened
+  notice     { id, noticeKind: String, details: Map<String,String>, at: i64 }       // NoticeView of identity, unread
+  storage    { id, usedBytes: i64, quotaBytes: i64 }                                // only above 90 %
+AdminNote { kind: "backup_old" | "update_available" | "storage_low", details: Map<String,String> }
+   // backup_old {days}, update_available {version}, storage_low {percent}
+```
+
+Rules for the server:
+
+- Only what the person may see; nothing from foreign servers. `events` come from the calendars the person can read, expanded for the day in the person's time zone (`Person.timeZone` or the browser zone sent as `?tz=`, to be decided by the server agent).
+- `waiting` is ordered by urgency: invitations by start, then notices, then shared items, then storage. At most 6 items.
+- All parts read in parallel in core, each with its own timeout (200 ms); target below 50 ms for 10,000 files and 1,000 events.
+- Actions the page offers: an invitation has "Zusagen" and "Ablehnen" on the page itself. They call `POST /calendar/events/{eventId}/rsvp` with `{ status: "accepted" | "declined" }` (answer 204; changes the person's own participation status and sends the reply like CalDAV does); the page then reloads only `home`. Shared "Öffnen", notice "Ansehen" (`/account/security`), storage "Platz schaffen" are links.
+- A brand-new account (no events, nothing waiting, nothing recent) gets all parts missing or empty; the page then shows the three first steps.

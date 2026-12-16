@@ -53,6 +53,7 @@ pub struct Batch {
 #[derive(sqlx::FromRow)]
 struct Item {
     calendar: String,
+    kind: String,
     uri: String,
     before_data: Option<String>,
     after_etag: Option<String>,
@@ -151,11 +152,12 @@ pub(super) async fn remove_in(
 async fn lock_all(
     tx: &mut Transaction<'_, Postgres>,
     user: i64,
+    kind: Kind,
     uris: &[String],
 ) -> Result<Vec<Collection>> {
     let found: Vec<Collection> = sqlx::query_as(LOCK_ALL)
         .bind(user)
-        .bind(Kind::Calendar.as_str())
+        .bind(kind.as_str())
         .bind(uris)
         .fetch_all(&mut **tx)
         .await?;
@@ -177,6 +179,7 @@ fn collection_of<'a>(all: &'a [Collection], uri: &str) -> Result<&'a Collection>
 
 async fn run(
     tx: &mut Transaction<'_, Postgres>,
+    kind: Kind,
     all: &[Collection],
     ops: &[Op],
 ) -> Result<Vec<Done>> {
@@ -186,7 +189,7 @@ async fn run(
         let entry = match &op.action {
             Action::Put { data, condition } => {
                 let (before, after) =
-                    write_in(tx, collection, Kind::Calendar, &op.uri, data, condition).await?;
+                    write_in(tx, collection, kind, &op.uri, data, condition).await?;
                 Done {
                     calendar: op.calendar.clone(),
                     uri: op.uri.clone(),
@@ -241,17 +244,50 @@ async fn remember(
     Ok(token)
 }
 
+async fn plan_undo(
+    tx: &mut Transaction<'_, Postgres>,
+    all: &[Collection],
+    items: &[Item],
+) -> Result<Vec<Op>> {
+    let mut ops = Vec::with_capacity(items.len());
+    for item in items {
+        let collection = collection_of(all, &item.calendar)?;
+        let current = fetch(tx, collection.id, &item.uri).await?;
+        let unchanged = match (&item.after_etag, &current) {
+            (Some(etag), Some(object)) => &object.etag == etag,
+            (None, None) => true,
+            _ => false,
+        };
+        if !unchanged {
+            return Err(Error::Changed);
+        }
+        let action = match &item.before_data {
+            Some(data) => Action::Put {
+                data: data.clone(),
+                condition: Condition::None,
+            },
+            None => Action::Remove { if_match: None },
+        };
+        ops.push(Op {
+            calendar: item.calendar.clone(),
+            uri: item.uri.clone(),
+            action,
+        });
+    }
+    Ok(ops)
+}
+
 impl Collections {
-    pub async fn apply(&self, user: i64, ops: &[Op]) -> Result<Batch> {
+    pub async fn apply(&self, user: i64, kind: Kind, ops: &[Op]) -> Result<Batch> {
         let mut names: Vec<String> = ops.iter().map(|op| op.calendar.clone()).collect();
         names.sort();
         names.dedup();
         for name in &names {
-            self.ensure_if_default(user, Kind::Calendar, name).await?;
+            self.ensure_if_default(user, kind, name).await?;
         }
         let mut tx = self.pool().begin().await?;
-        let all = lock_all(&mut tx, user, &names).await?;
-        let done = run(&mut tx, &all, ops).await?;
+        let all = lock_all(&mut tx, user, kind, &names).await?;
+        let done = run(&mut tx, kind, &all, ops).await?;
         let token = remember(&mut tx, user, &all, &done).await?;
         tx.commit().await?;
         Ok(Batch { token, done })
@@ -272,38 +308,17 @@ impl Collections {
         let mut names: Vec<String> = items.iter().map(|item| item.calendar.clone()).collect();
         names.sort();
         names.dedup();
-        let all = lock_all(&mut tx, user, &names)
+        let kind = items
+            .first()
+            .map_or(Kind::Calendar, |item| Kind::parse(&item.kind));
+        let all = lock_all(&mut tx, user, kind, &names)
             .await
             .map_err(|error| match error {
                 Error::NotFound => Error::Changed,
                 other => other,
             })?;
-        let mut ops = Vec::with_capacity(items.len());
-        for item in &items {
-            let collection = collection_of(&all, &item.calendar)?;
-            let current = fetch(&mut tx, collection.id, &item.uri).await?;
-            let unchanged = match (&item.after_etag, &current) {
-                (Some(etag), Some(object)) => &object.etag == etag,
-                (None, None) => true,
-                _ => false,
-            };
-            if !unchanged {
-                return Err(Error::Changed);
-            }
-            let action = match &item.before_data {
-                Some(data) => Action::Put {
-                    data: data.clone(),
-                    condition: Condition::None,
-                },
-                None => Action::Remove { if_match: None },
-            };
-            ops.push(Op {
-                calendar: item.calendar.clone(),
-                uri: item.uri.clone(),
-                action,
-            });
-        }
-        let done = run(&mut tx, &all, &ops)
+        let ops = plan_undo(&mut tx, &all, &items).await?;
+        let done = run(&mut tx, kind, &all, &ops)
             .await
             .map_err(|error| match error {
                 Error::AlreadyExists(_) => Error::Changed,

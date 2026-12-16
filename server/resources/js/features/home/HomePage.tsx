@@ -18,7 +18,7 @@ export function HomePage({ home }: { home: HomeView }) {
   const events = home.events
   const empty = (events?.items.length ?? 0) === 0 && waiting.length === 0 && recent.length === 0
   return (
-    <Box className="scroll-thin" sx={{ height: '100%', overflowY: 'auto', px: { xs: 2, md: 6 }, pb: 6 }}>
+    <Box className="scroll-thin" sx={{ height: "100%", overflowY: "auto", px: { xs: 2, md: 4 }, pb: 4 }}>
       <Box sx={{ maxWidth: 1040, mx: 'auto' }}>
         <Greeting name={me?.displayName ?? ''} now={now} />
         {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
@@ -26,18 +26,20 @@ export function HomePage({ home }: { home: HomeView }) {
           <Onboarding />
         ) : (
           <>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: waiting.length > 0 && events ? '1.25fr 1fr' : '1fr' }, columnGap: 8, rowGap: 5, mb: 6 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: waiting.length > 0 && events ? '1.25fr 1fr' : '1fr' }, columnGap: 6, rowGap: 3, mb: 3.5 }}>
               {events ? <Schedule events={events} now={now} /> : null}
               {waiting.length > 0 ? <Waiting items={waiting} /> : null}
             </Box>
             {recent.length > 0 ? (
-              <Box sx={{ mb: 6 }}>
+              <Box sx={{ mb: 3 }}>
                 <Continue entries={recent} />
               </Box>
             ) : null}
           </>
         )}
-        <AppsRow isAdmin={me?.isAdmin === true} />
+        <Box sx={{ mt: empty ? 10 : 0 }}>
+          <AppsRow isAdmin={me?.isAdmin === true} />
+        </Box>
       </Box>
     </Box>
   )

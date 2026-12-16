@@ -52,6 +52,7 @@ pub struct CalendarView {
     pub color: String,
     pub kind: CalendarKind,
     pub rights: CalendarRights,
+    pub is_default: bool,
     pub owner: Option<String>,
     pub time_zone: Option<String>,
 }
@@ -100,6 +101,7 @@ pub struct EventRange {
     pub events: Vec<CalendarEventView>,
     pub occurrences: Vec<Occurrence>,
     pub is_truncated: bool,
+    pub truncated_events: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

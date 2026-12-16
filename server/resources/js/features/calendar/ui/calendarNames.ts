@@ -1,4 +1,5 @@
-import type { CalendarMessageKey } from '../messages'
+import type { CalendarInfo } from '../engine/model'
+import type { CalendarMessageKey, CalendarTranslator } from '../messages'
 
 const KEYS: Record<string, CalendarMessageKey> = {
   team: 'cal.calendar.team',
@@ -12,4 +13,9 @@ const KEYS: Record<string, CalendarMessageKey> = {
 
 export function calendarNameKey(id: string): CalendarMessageKey | null {
   return KEYS[id] ?? null
+}
+
+export function calendarLabel(calendar: Pick<CalendarInfo, 'id' | 'name' | 'isDefault'>, t: CalendarTranslator): string {
+  if (calendar.isDefault === true && calendar.name === 'Personal') return t('cal.calendar.personal')
+  return calendar.name
 }

@@ -205,6 +205,10 @@ pub fn escape(value: &str) -> String {
 }
 
 pub fn parse(text: &str) -> Result<Node> {
+    parse_root(text, "VCALENDAR")
+}
+
+pub fn parse_root(text: &str, root_name: &str) -> Result<Node> {
     let lines = unfold(text);
     if lines.len() > MAX_LINES {
         return Err(invalid("too many lines"));
@@ -241,8 +245,8 @@ pub fn parse(text: &str) -> Result<Node> {
         }
     }
     match (root, stack.is_empty()) {
-        (Some(node), true) if node.name == "VCALENDAR" => Ok(node),
-        _ => Err(invalid("not a complete VCALENDAR")),
+        (Some(node), true) if node.name == root_name => Ok(node),
+        _ => Err(invalid("not a complete object")),
     }
 }
 
@@ -314,7 +318,7 @@ impl Node {
         }
     }
 
-    pub fn retain_props(&mut self, keep: impl Fn(&Prop) -> bool) {
+    pub fn retain_props(&mut self, mut keep: impl FnMut(&Prop) -> bool) {
         self.items.retain(|item| match item {
             Item::Prop(prop) => keep(prop),
             Item::Node(_) => true,

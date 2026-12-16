@@ -21,6 +21,7 @@
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
+"GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[]", access = "session" }
 "GET /account/apps" = { page = "account/Apps", props = "tokens: AppTokenView[]", access = "session" }
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
 "GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[]; ?q=&offset=", access = "admin" }
@@ -111,6 +112,19 @@ me = "Me | null"
 "POST /calendar/changes/{id}/undo" = { output = "EventChanges; 404 for another person or an expired change, 409 when an object changed since", access = "session" }
 "PUT /calendar/calendars/{calendar}/events/{uid}" = { input = "UpdateEventRequest", output = "EventChanges; 409 when expectedSequence is stale", access = "session" }
 "DELETE /calendar/calendars/{calendar}/events/{uid}" = { output = "EventChanges; ?scope=this|following|all&recurrenceId=", access = "session" }
+"GET /contacts/books" = { output = "AddressBookView[]", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/books" = { input = "AddressBookName", output = "AddressBookView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"PUT /contacts/books/{book}" = { input = "AddressBookName", output = "AddressBookView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"DELETE /contacts/books/{book}" = { output = "204; 403 for the default book", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/cards" = { output = "ContactList; ?book=&q=&label=&offset=&limit= (at most 500)", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/books/{book}/cards" = { input = "CreateContactRequest", output = "ContactChanges", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/books/{book}/cards/{uid}" = { output = "ContactView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/books/{book}/duplicates" = { output = "DuplicateGroup[]; a suggestion only, nothing is changed", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
 "GET /files/{id}" = { output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
 "GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
@@ -126,6 +140,9 @@ me = "Me | null"
 
 [streams]
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }
+"GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"POST /contacts/books/{book}/import" = { input = "raw body; vCard text, limited in size and count", output = "ImportResult", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/books/{book}/export" = { output = "text/vcard attachment; ?uids=a,b", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
 "GET /files/{id}/content" = { output = "bytes; Range; ETag; ?download=1", access = "session" }
 "GET /files/{id}/thumbnail" = { output = "image; ?size=256|1024&v=etag", access = "session" }
 "GET /s/{token}/files/{id}/content" = { output = "bytes; Range; ?download=1", access = "public" }

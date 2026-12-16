@@ -1,4 +1,4 @@
-SELECT c.uri AS calendar, i.uri, i.before_data, i.after_etag
+SELECT c.uri AS calendar, c.kind, i.uri, i.before_data, i.after_etag
 FROM calendar_change_items i
 JOIN dav_collections c ON c.id = i.collection_id
 WHERE i.change_id = $1

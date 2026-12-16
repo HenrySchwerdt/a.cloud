@@ -1,5 +1,6 @@
 mod admin;
 mod checks;
+mod finish;
 pub mod ics;
 #[cfg(test)]
 mod ics_tests;

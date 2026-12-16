@@ -32,18 +32,18 @@ export function Ruler({ orientation, extent, zero, zoom, marginStart = 0, margin
       <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }}>
         <rect {...area(0, marginStart)} fill="var(--mui-palette-surfaceContainerHigh)" />
         <rect {...area(marginEnd, extent - marginEnd)} fill="var(--mui-palette-surfaceContainerHigh)" />
-        <path d={tickPath(ticks, RULER_THICKNESS)} stroke="currentColor" strokeWidth="1" fill="none" transform={horizontal ? undefined : 'matrix(0 1 1 0 0 0)'} />
+        <path d={tickPath(ticks, RULER_THICKNESS)} stroke="currentColor" strokeOpacity="0.75" strokeWidth="1" fill="none" transform={horizontal ? undefined : 'matrix(0 1 1 0 0 0)'} />
         {ticks
           .filter((tick) => tick.label !== null && tick.label > 0)
           .map((tick) => (
             <text
               key={tick.offset}
-              x={horizontal ? tick.offset : RULER_THICKNESS / 2}
-              y={horizontal ? RULER_THICKNESS / 2 + 3.5 : tick.offset}
+              x={horizontal ? tick.offset : 6.5}
+              y={horizontal ? 8.5 : tick.offset}
               textAnchor="middle"
               dominantBaseline={horizontal ? undefined : 'central'}
-              transform={horizontal ? undefined : `rotate(-90 ${RULER_THICKNESS / 2} ${tick.offset})`}
-              fontSize="10"
+              transform={horizontal ? undefined : `rotate(-90 6.5 ${tick.offset})`}
+              fontSize="9.5"
               fill="currentColor"
               fontFamily="inherit"
             >

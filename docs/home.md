@@ -18,7 +18,10 @@ Administrators also see a single line when something needs them: backup older th
 
 ## Rules
 
-- Same frame as the other apps: header, switcher, avatar. Home is the first entry of the switcher and the target of `/` after signing in. People can choose Files as their start page in their settings.
+- Home stands above all apps and belongs to none (owner, 2026-12-16: inside the Drive app it is "unclean"). No side navigation, no search or buttons of another app: only the a.cloud mark, the switcher and the avatar, then the centred page.
+- There is exactly one start page. Files has none of its own and opens with "Meine Dateien"; its suggestions live on Home.
+- Header (owner, 2026-12-16): product pages show the mark and name of the product (Dateien, Kalender, Admin, Konto), never a.cloud. The a.cloud mark is for Home and pages without a product. The product mark leads to the start of the product, Home is the first entry of the switcher. Favicon and tab title follow the product.
+- Home is the first entry of the switcher and the target of `/` after signing in. People can choose Files as their start page in their settings.
 - One request: Inertia props from `GET /home`, all parts read in parallel in core, slow or failing parts never block the others. Target: below 50 ms on the server for a person with 10,000 files and 1,000 events.
 - Each service delivers its part through one small contract in `crates/api`, so mail and others join later without touching the page.
 - Only what the person may see. Nothing is fetched from foreign servers.

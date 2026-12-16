@@ -263,4 +263,7 @@ export const deApps: Record<keyof typeof enApps, string> = {
   'home.start.upload': 'Dateien hochladen',
   'home.start.phone': 'Handy verbinden',
   'home.start.event': 'Termin anlegen',
+  'home.showAll': 'Alle anzeigen',
+  'home.waiting.accept': 'Zusagen',
+  'home.waiting.decline': 'Ablehnen',
 }

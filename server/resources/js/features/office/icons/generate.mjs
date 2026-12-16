@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { URL } from 'node:url'
 
 const require = createRequire(import.meta.url)
-const root = join(dirname(require.resolve('@material-symbols/svg-400/package.json')), 'rounded')
+const root = join(dirname(require.resolve('@material-symbols/svg-400/package.json')), 'outlined')
 
 const names = [
   'star', 'drive_file_move', 'cloud_done', 'cloud_off', 'sync', 'history', 'comment', 'lock', 'arrow_drop_down',

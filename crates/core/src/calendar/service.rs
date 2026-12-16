@@ -1,8 +1,7 @@
-use calcard::icalendar::ICalendar;
-
 use chrono::NaiveDateTime;
 
 use super::checks::{check_patch, check_rules};
+use super::finish::finish;
 use super::ics::{self, Item, Node, Prop};
 
 use super::model::{EventFields, EventPatch, EventView, Occurrence, RecurrenceRule, Scope};
@@ -38,6 +37,7 @@ pub struct Range {
     pub events: Vec<EventView>,
     pub occurrences: Vec<Occurrence>,
     pub is_truncated: bool,
+    pub truncated_events: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -65,43 +65,6 @@ fn now() -> NaiveDateTime {
     chrono::DateTime::from_timestamp(unix_now(), 0)
         .unwrap_or_default()
         .naive_utc()
-}
-
-fn with_timezones(root: &mut Node) {
-    let Ok(mut calendar) = ICalendar::parse(root.render()) else {
-        return;
-    };
-    if calendar.add_missing_timezones() == 0 {
-        return;
-    }
-    let Ok(parsed) = ics::parse(&calendar.to_string()) else {
-        return;
-    };
-    let known: Vec<String> = root
-        .nodes()
-        .filter(|node| node.name == "VTIMEZONE")
-        .filter_map(|node| node.text("TZID"))
-        .collect();
-    let index = root
-        .items
-        .iter()
-        .position(|item| matches!(item, Item::Node(node) if node.name == "VEVENT"))
-        .unwrap_or(root.items.len());
-    let fresh: Vec<Node> = parsed
-        .nodes()
-        .filter(|node| {
-            node.name == "VTIMEZONE" && node.text("TZID").is_some_and(|id| !known.contains(&id))
-        })
-        .cloned()
-        .collect();
-    for (offset, node) in fresh.into_iter().enumerate() {
-        root.items.insert(index + offset, Item::Node(node));
-    }
-}
-
-fn finish(mut root: Node) -> String {
-    with_timezones(&mut root);
-    root.render()
 }
 
 fn put_op(calendar: &str, uri: &str, data: String, condition: Condition) -> Op {
@@ -165,6 +128,47 @@ impl Calendars {
         self.collections.list(user, Kind::Calendar).await
     }
 
+    fn collect_object(
+        &self,
+        answer: &mut Range,
+        budget: &mut usize,
+        calendar: &str,
+        object: &Object,
+        span: (i64, i64),
+    ) -> Result<bool> {
+        let is_full = answer.occurrences.len() >= MAX_ANSWER_OCCURRENCES
+            || answer.events.len() >= MAX_ANSWER_EVENTS
+            || *budget == 0;
+        if is_full {
+            answer.is_truncated = true;
+            return Ok(false);
+        }
+        let Ok(root) = ics::parse(&object.data) else {
+            return Ok(true);
+        };
+        let Ok(event) = view(&root, calendar) else {
+            return Ok(true);
+        };
+        let limit = range::EXPANSION_LIMIT.min(*budget);
+        let found = range::occurrences(&root, &object.data, &event.id, span.0, span.1, limit)?;
+        *budget = budget.saturating_sub(found.expanded.max(1));
+        if found.is_truncated {
+            answer.truncated_events.push(event.id.clone());
+        }
+        if found.occurrences.is_empty() && !found.is_truncated {
+            return Ok(true);
+        }
+        let room = MAX_ANSWER_OCCURRENCES.saturating_sub(answer.occurrences.len());
+        if found.occurrences.len() > room {
+            answer.is_truncated = true;
+        }
+        answer
+            .occurrences
+            .extend(found.occurrences.into_iter().take(room));
+        answer.events.push(event);
+        Ok(true)
+    }
+
     pub async fn range(
         &self,
         user: i64,
@@ -188,7 +192,9 @@ impl Calendars {
             events: Vec::new(),
             occurrences: Vec::new(),
             is_truncated: false,
+            truncated_events: Vec::new(),
         };
+        let mut budget = crate::collections::ical::QUERY_BUDGET;
         for collection in chosen {
             let rows = self
                 .collections
@@ -197,31 +203,15 @@ impl Calendars {
             answer.is_truncated |=
                 i64::try_from(rows.len()).unwrap_or(i64::MAX) >= crate::collections::MAX_QUERY_ROWS;
             for object in rows {
-                let room = MAX_ANSWER_OCCURRENCES.saturating_sub(answer.occurrences.len());
-                if room == 0 || answer.events.len() >= MAX_ANSWER_EVENTS {
-                    answer.is_truncated = true;
+                if !self.collect_object(
+                    &mut answer,
+                    &mut budget,
+                    &collection.uri,
+                    &object,
+                    (from, to),
+                )? {
                     break;
                 }
-                let Ok(root) = ics::parse(&object.data) else {
-                    continue;
-                };
-                let Ok(event) = view(&root, &collection.uri) else {
-                    continue;
-                };
-                let found = range::occurrences(
-                    &root,
-                    &object.data,
-                    &event.id,
-                    from,
-                    to,
-                    room.min(MAX_ANSWER_OCCURRENCES),
-                )?;
-                answer.is_truncated |= found.is_truncated;
-                if found.occurrences.is_empty() {
-                    continue;
-                }
-                answer.occurrences.extend(found.occurrences);
-                answer.events.push(event);
             }
         }
         Ok(answer)
@@ -275,7 +265,7 @@ impl Calendars {
     }
 
     async fn commit(&self, user: i64, ops: &[Op]) -> Result<Changed> {
-        changed(self.collections.apply(user, ops).await?)
+        changed(self.collections.apply(user, Kind::Calendar, ops).await?)
     }
 
     pub async fn undo(&self, user: i64, token: &str) -> Result<Changed> {

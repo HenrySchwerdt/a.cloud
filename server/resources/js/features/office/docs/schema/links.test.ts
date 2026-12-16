@@ -1,0 +1,19 @@
+import { describe, expect, test } from 'vitest'
+import { isActiveHref, normalizeHref } from './links'
+
+describe('links', () => {
+  test('only web, mail, phone and anchors are active', () => {
+    expect(isActiveHref('https://a.de')).toBe(true)
+    expect(isActiveHref('mailto:a@b.de')).toBe(true)
+    expect(isActiveHref('#kapitel')).toBe(true)
+    expect(isActiveHref('javascript:alert(1)')).toBe(false)
+    expect(isActiveHref('data:text/html,x')).toBe(false)
+  })
+
+  test('normalizes what a person types', () => {
+    expect(normalizeHref('example.com/x')).toBe('https://example.com/x')
+    expect(normalizeHref('me@example.com')).toBe('mailto:me@example.com')
+    expect(normalizeHref('javascript:alert(1)')).toBeNull()
+    expect(normalizeHref('   ')).toBeNull()
+  })
+})

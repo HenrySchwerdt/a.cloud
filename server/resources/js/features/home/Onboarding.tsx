@@ -13,7 +13,7 @@ export function Onboarding() {
       <Typography variant="body1" color="text.secondary" sx={{ mb: 2.5 }}>
         {t('home.start.lead')}
       </Typography>
-      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
         <Button variant="filled" icon="upload_file" href="/files">
           {t('home.start.upload')}
         </Button>

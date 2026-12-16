@@ -17,6 +17,7 @@ export type BoundCommand = {
   icon?: OfficeIconName
   shortcut?: Shortcut
   alsoWith: readonly Shortcut[]
+  visible: boolean
   enabled: boolean
   active: boolean
   run: () => void

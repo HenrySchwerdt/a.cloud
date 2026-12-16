@@ -1,0 +1,69 @@
+import { baseKeymap, chainCommands, createParagraphNear, deleteSelection, joinBackward, liftEmptyBlock, selectNodeBackward, splitBlockAs } from 'prosemirror-commands'
+import { keymap } from 'prosemirror-keymap'
+import type { Command, Plugin } from 'prosemirror-state'
+import { goToNextCell } from 'prosemirror-tables'
+import { redo, undo } from 'prosemirror-history'
+import { changeListLevel } from '../commands/lists'
+import { toggle } from '../commands/marks'
+import { changeIndent, eachTextBlock } from '../commands/paragraph'
+import { insertPageBreak } from '../commands/insert'
+import { asList } from '../schema/attrGuards'
+
+const splitAs = splitBlockAs((node, atEnd) => {
+  if (node.type.name === 'heading' && atEnd) return { type: node.type.schema.nodes.paragraph ?? node.type, attrs: { id: null, styleId: null } }
+  return { type: node.type, attrs: { ...node.attrs, id: null } }
+})
+
+const leaveEmptyListItem: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection
+  const parent = $from.parent
+  if (!empty || parent.content.size > 0 || !asList(parent.attrs.list)) return false
+  if (dispatch) dispatch(state.tr.setNodeMarkup($from.before(), undefined, { ...parent.attrs, list: null, indent: null }))
+  return true
+}
+
+const backspaceInListStart: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection
+  if (!empty || $from.parentOffset > 0 || !asList($from.parent.attrs.list)) return false
+  if (dispatch) dispatch(state.tr.setNodeMarkup($from.before(), undefined, { ...$from.parent.attrs, list: null, indent: null }))
+  return true
+}
+
+const inList: Command = (state) => {
+  let found = false
+  eachTextBlock(state, (node) => {
+    if (asList(node.attrs.list)) found = true
+  })
+  return found
+}
+
+const tabCommand: Command = chainCommands(goToNextCell(1), (state, dispatch, view) => (inList(state, undefined, view) ? changeListLevel(1)(state, dispatch, view) : changeIndent(1)(state, dispatch, view)))
+const shiftTabCommand: Command = chainCommands(goToNextCell(-1), (state, dispatch, view) => (inList(state, undefined, view) ? changeListLevel(-1)(state, dispatch, view) : changeIndent(-1)(state, dispatch, view)))
+
+const hardBreak: Command = (state, dispatch) => {
+  const type = state.schema.nodes.hardBreak
+  if (!type) return false
+  if (dispatch) dispatch(state.tr.replaceSelectionWith(type.create()).scrollIntoView())
+  return true
+}
+
+export const enterCommand: Command = chainCommands(leaveEmptyListItem, createParagraphNear, liftEmptyBlock, splitAs)
+
+export function editingKeymaps(): Plugin[] {
+  return [
+    keymap({
+      Enter: enterCommand,
+      'Shift-Enter': hardBreak,
+      'Mod-Enter': insertPageBreak(),
+      'Mod-b': toggle('bold'),
+      'Mod-i': toggle('italic'),
+      'Mod-z': undo,
+      'Mod-y': redo,
+      'Mod-Shift-z': redo,
+      Tab: tabCommand,
+      'Shift-Tab': shiftTabCommand,
+      Backspace: chainCommands(backspaceInListStart, deleteSelection, joinBackward, selectNodeBackward),
+    }),
+    keymap(baseKeymap),
+  ]
+}

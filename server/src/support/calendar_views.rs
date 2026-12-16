@@ -43,6 +43,7 @@ pub fn calendar(collection: &Collection) -> api::CalendarView {
             may_admin: true,
             may_delete: !collection.is_default,
         },
+        is_default: collection.is_default,
         owner: None,
         time_zone: Some(collection.timezone.clone()).filter(|zone| !zone.is_empty()),
     }
@@ -55,6 +56,7 @@ pub fn range(found: &Range, from_ms: i64, to_ms: i64) -> Result<api::EventRange>
         events: convert(&found.events)?,
         occurrences: convert(&found.occurrences)?,
         is_truncated: found.is_truncated,
+        truncated_events: found.truncated_events.clone(),
     })
 }
 

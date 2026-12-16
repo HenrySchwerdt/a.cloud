@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, type FocusEvent, type KeyboardEvent } from 'react'
 import Button from '@mui/material/Button'
 import MuiMenu from '@mui/material/Menu'
 import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import type { BoundCommand } from '../commands/types'
 import { MenuList } from './MenuList'
+import { nextStop, rovingOwner, ROVING_ATTRIBUTE } from './roving'
 import type { MenuSpec } from './types'
 
 type Open = { id: string; anchor: HTMLElement }
@@ -13,14 +14,28 @@ type Props = { menus: readonly MenuSpec[]; commands: ReadonlyMap<string, BoundCo
 export function MenuBar({ menus, commands }: Props) {
   const t = useT()
   const [open, setOpen] = useState<Open | null>(null)
+  const [focused, setFocused] = useState<string | null>(null)
   const active = menus.find((menu) => menu.id === open?.id)
   const close = () => setOpen(null)
+  const current = focused ?? menus[0]?.id ?? null
+  const onFocus = (event: FocusEvent<HTMLElement>) => {
+    const owner = rovingOwner(event.target)
+    if (owner) setFocused(owner.getAttribute(ROVING_ATTRIBUTE))
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const target = nextStop(event.currentTarget, rovingOwner(event.target), event.key)
+    if (!target) return
+    event.preventDefault()
+    target.focus()
+  }
   return (
-    <Box role="menubar" aria-label={t('office.menubar')} sx={{ display: 'flex', alignItems: 'center', height: 24, ml: '-7px', mt: '-3px', overflowX: 'auto', scrollbarWidth: 'none', maxWidth: '100%' }}>
+    <Box onFocus={onFocus} onKeyDown={onKeyDown} role="menubar" aria-label={t('office.menubar')} sx={{ display: 'flex', alignItems: 'center', height: 24, ml: '-7px', mt: '-3px', overflowX: 'auto', scrollbarWidth: 'none', maxWidth: '100%' }}>
       {menus.map((menu) => (
         <Button
           key={menu.id}
           role="menuitem"
+          data-roving={menu.id}
+          tabIndex={current === menu.id ? 0 : -1}
           aria-haspopup="menu"
           aria-expanded={open?.id === menu.id}
           onClick={(event) => setOpen(open?.id === menu.id ? null : { id: menu.id, anchor: event.currentTarget })}

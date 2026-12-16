@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
-import { usePage } from '@inertiajs/react'
+import { Head, usePage } from '@inertiajs/react'
 import { APPS, appForPath, visibleApps } from '@/apps/registry'
-import { AppIcon } from '@/apps/icons'
+import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
 import { useT } from '@/i18n'
 
@@ -19,6 +19,10 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
   })
   const { Nav, Search, Action, Fab, Extras } = app
   return (
+    <>
+    <Head>
+      <link head-key="favicon" rel="icon" type="image/svg+xml" href={markUrl(app.id)} />
+    </Head>
     <Shell
       app={describe(app)}
       apps={visibleApps(isAdmin).map(describe)}
@@ -35,5 +39,6 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
       {children}
       {Extras ? <Extras /> : null}
     </Shell>
+    </>
   )
 }

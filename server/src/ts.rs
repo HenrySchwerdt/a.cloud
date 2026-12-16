@@ -74,5 +74,6 @@ pub fn export_api_types(directory: &Path) -> Result<(), ExportError> {
     ApiError::export_all(&config)?;
     acloud_api::export_identity_types(&config)?;
     acloud_api::export_calendar_types(&config)?;
+    acloud_api::export_contact_types(&config)?;
     Ok(())
 }

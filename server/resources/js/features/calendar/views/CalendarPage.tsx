@@ -122,7 +122,7 @@ export function CalendarPage(props: CalendarPageProps) {
       pendingTitle={parsedQuick?.title || view.quick?.title || ''}
       suggestion={model.suggestionInterval}
       lanes={model.lanes}
-      createColor={model.colors.get(view.quick?.calendarId ?? 'work') ?? '#039be5'}
+      createColor={model.colors.get(view.quick?.calendarId ?? '') ?? '#039be5'}
       secondZone={view.secondZone}
       workStart={model.workStart}
       workEnd={model.workEnd}
@@ -170,6 +170,7 @@ export function CalendarPage(props: CalendarPageProps) {
       rangeTo={model.range.toDay}
       counts={model.counts}
       findTimeOpen={view.findTime.open}
+      canFindTime={props.people.length > 0}
       onCreate={() => {
         dispatch({ type: 'drawer', value: false })
         openCreate()

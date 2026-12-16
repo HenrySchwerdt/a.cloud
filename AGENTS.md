@@ -32,5 +32,6 @@ This is a Laravel Rust app. The framework's way is the default for backend and f
 
 1. Before writing code in `server`, read the matching page of the framework docs for the installed version. Never guess an API from Laravel PHP or Axum.
 2. If the framework has a feature for it, use it: routing, validation, sessions, auth, CSRF, rate limits, errors, console, ticks, Inertia, Vite, tests.
+   Not in the framework? Look for a Laravel Rust package next (crates.io, github.com/teneo-be/awesome-laravel-rust), then for a plain crate, and write it ourselves last. Read the source of young packages before using them, above all for sign-in and security.
 3. A bypass needs evidence from the docs or source that the framework cannot do it, and an entry with the reason in the allowlist of `cargo xtask verify`. Without an entry the check fails.
 4. Behaviour that Nextcloud clients rely on follows the Nextcloud source and is recorded in `docs/nextcloud-compat.toml`.

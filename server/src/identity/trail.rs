@@ -30,6 +30,24 @@ pub const RULES: &[Rule] = &[
     rule("POST", "/files/{id}/shares", "share.create", "file"),
     rule("PUT", "/shares/{id}", "share.update", "share"),
     rule("DELETE", "/shares/{id}", "share.delete", "share"),
+    rule(
+        "POST",
+        "/contacts/books",
+        "address_book.create",
+        "address_book",
+    ),
+    rule(
+        "DELETE",
+        "/contacts/books/{book}",
+        "address_book.delete",
+        "address_book",
+    ),
+    rule(
+        "POST",
+        "/contacts/books/{book}/import",
+        "contacts.import",
+        "address_book",
+    ),
     rule("POST", "/calendar/calendars", "calendar.create", "calendar"),
     rule(
         "DELETE",

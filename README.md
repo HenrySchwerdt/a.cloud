@@ -16,7 +16,7 @@ Mail, calendar and contacts come next, then S3 blob storage, document editing an
 
 ## Quick start
 
-Needs Docker with Compose v2 and about 1 GB of free memory.
+Needs Docker with Compose v2. Running a.cloud takes about 1 GB of memory (the server is limited to 1 GB in `compose.yml`, PostgreSQL to another 1 GB). Building the image yourself needs about 2 GB of free memory for the Rust compiler and linker and takes around 10 minutes on a laptop; it uses 2 compiler jobs by default (`ACLOUD_BUILD_JOBS` in `deploy/.env` raises that, each job needs more memory). The release build uses thin link-time optimisation so that it fits on small machines. If you would rather not build, use the published image described below.
 
 ### 1. Start with Docker
 
@@ -46,6 +46,17 @@ docker compose -f deploy/compose.yml -f deploy/compose.traefik.yml up -d --scale
 With the default named volume that works on one host. Across hosts, mount a shared file system at `/data`. Keep `replicas * DB_MAX_CONNECTIONS` below PostgreSQL's `max_connections` (100 in `compose.yml`).
 
 The image builds for `linux/amd64` and `linux/arm64`: `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile .`. Build each architecture on a native builder; emulated Rust release builds are very slow.
+
+### Without building: the published image
+
+The workflow `.github/workflows/image.yml` builds the image natively for `linux/amd64` and `linux/arm64` and combines them into one multi-architecture tag on the GitHub container registry. It runs only when a version tag such as `v0.1.0` is pushed (or by hand from the Actions page), and nothing is published until the owner of the repository does that. Once an image exists, skip the build:
+
+```sh
+deploy/setup.sh http://localhost:8080
+ACLOUD_IMAGE=ghcr.io/OWNER/REPOSITORY:0.1.0 docker compose -f deploy/compose.yml up -d --no-build
+```
+
+Put `ACLOUD_IMAGE=...` into `deploy/.env` to keep it for later commands. Pin the version, and check the image digest if you want to be sure what runs.
 
 ## Backup and restore
 
@@ -162,7 +173,7 @@ Thumbnails of PDF, text and Markdown files are made by a separate process, `aclo
 
 ## Throughput
 
-One 512 MB file, one WebDAV `PUT` and one `GET` with curl, three runs each, `quick` build profile (thin LTO), so a fat-LTO image is not slower. Both sets ran on the same Apple silicon laptop while other work was running on it.
+One 512 MB file, one WebDAV `PUT` and one `GET` with curl, three runs each. Every number below was measured on 2026-12-16 with a build of the profile that was then called `quick` (thin LTO, 16 codegen units): the native process is that build, the Docker rows ran in the image `acloud:local` built from it. These are the same settings the release profile has now, but no number below was measured with the current release image. Both sets ran on the same Apple silicon laptop while other work was running on it.
 
 | Where | Protocol | Upload MB/s | Download MB/s |
 | --- | --- | --- | --- |

@@ -34,7 +34,6 @@ function FilesFab() {
 function filesBottom(path: string, t: Translator): BottomItem[] {
   const mine = path === '/files' || path.startsWith('/files/folders')
   return [
-    { href: '/files/home', icon: 'home', label: t('nav.home.short'), active: path === '/files/home' },
     { href: '/files', icon: 'hard_drive', label: t('nav.myFiles.short'), active: mine },
     { href: '/files/recent', icon: 'schedule', label: t('nav.recent.short'), active: path === '/files/recent' },
     { href: '/files/starred', icon: 'star', label: t('nav.starred'), active: path === '/files/starred' },

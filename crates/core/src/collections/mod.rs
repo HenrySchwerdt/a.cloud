@@ -45,6 +45,14 @@ impl Kind {
         }
     }
 
+    pub fn parse(text: &str) -> Self {
+        if text == "addressbook" {
+            Self::AddressBook
+        } else {
+            Self::Calendar
+        }
+    }
+
     const fn default_uri(self) -> &'static str {
         match self {
             Self::Calendar => "personal",

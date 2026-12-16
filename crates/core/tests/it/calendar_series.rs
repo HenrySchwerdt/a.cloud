@@ -189,3 +189,82 @@ async fn deleting_following_cuts_the_series_and_all_removes_it(db: PgPool) {
         Err(Error::NotFound)
     ));
 }
+
+fn plain_event(uid: &str, start: &str, extra: &str) -> String {
+    format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//EN\r\nBEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:{start}\r\nDTEND:{start}\r\nSUMMARY:{uid}\r\n{extra}END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+}
+
+#[sqlx::test]
+async fn one_hostile_event_cannot_hide_the_others_in_a_range(db: PgPool) {
+    let setup = setup(db, &series("")).await;
+    let collections = &setup.world.cloud.collections;
+    collections
+        .put(
+            setup.alice,
+            acloud_core::collections::Kind::Calendar,
+            "personal",
+            "hostile.ics",
+            &plain_event("hostile", "20260310T090000Z", "RRULE:FREQ=SECONDLY\r\n"),
+            acloud_core::files::Condition::None,
+        )
+        .await
+        .unwrap();
+    for number in 0..30 {
+        let uid = format!("normal-{number}");
+        let data = plain_event(&uid, "20260311T090000Z", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+        collections
+            .put(
+                setup.alice,
+                acloud_core::collections::Kind::Calendar,
+                "personal",
+                &format!("{uid}.ics"),
+                &data,
+                acloud_core::files::Condition::None,
+            )
+            .await
+            .unwrap();
+    }
+    let range = setup
+        .world
+        .cloud
+        .calendars
+        .range(setup.alice, 1_772_323_200_000, 1_790_000_000_000, None)
+        .await
+        .unwrap();
+    let titles: Vec<&str> = range
+        .events
+        .iter()
+        .map(|event| event.fields.title.as_str())
+        .collect();
+    assert!(
+        titles.contains(&"hostile")
+            && titles.contains(
+                &"series-1"
+                    .replace("series-1", "Teambesprechung M\u{fc}nchen")
+                    .as_str()
+            )
+    );
+    assert_eq!(
+        (0..30)
+            .filter(|number| titles.contains(&format!("normal-{number}").as_str()))
+            .count(),
+        30,
+        "every normal event is in the answer"
+    );
+    let hostile = range
+        .occurrences
+        .iter()
+        .filter(|found| found.event_id.ends_with("/hostile"))
+        .count();
+    assert_eq!(hostile, 1_000, "capped per event");
+    assert_eq!(range.truncated_events, vec!["personal/hostile".to_owned()]);
+    assert!(!range.is_truncated, "the answer as a whole is complete");
+    let normal = range
+        .occurrences
+        .iter()
+        .filter(|found| found.event_id.contains("/normal-"))
+        .count();
+    assert_eq!(normal, 30 * 4);
+}

@@ -174,5 +174,6 @@ export const enCalendar = {
   'cal.manage.more': 'Options for {name}',
   'cal.manage.deleteTitle': 'Delete “{name}”?',
   'cal.manage.deleteBody': 'All events in this calendar are deleted with it.',
+  'cal.calendar.personal': 'Personal',
 }
 

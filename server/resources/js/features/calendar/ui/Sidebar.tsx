@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem'
 import { Icon } from '@/ui/Icon'
 import { useEnv } from '../state/env'
 import type { CalendarInfo } from '../engine/model'
-import { calendarNameKey } from './calendarNames'
+import { calendarLabel, calendarNameKey } from './calendarNames'
 import { CalendarIcon } from './CalendarIcon'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
 import { MiniMonth } from './MiniMonth'
@@ -23,6 +23,7 @@ type Props = {
   rangeTo: number
   counts: ReadonlyMap<number, number>
   findTimeOpen: boolean
+  canFindTime: boolean
   onCreate: () => void
   onFindTime: () => void
   onPick: (day: number) => void
@@ -40,9 +41,9 @@ export function Sidebar(props: Props) {
   const others = props.calendars.filter((calendar) => !mine.includes(calendar))
   const label = (calendar: CalendarInfo) => {
     const key = calendarNameKey(calendar.id)
-    return key && locale === 'en' ? t(key) : calendar.name
+    return key && locale === 'en' ? t(key) : calendarLabel(calendar, t)
   }
-  const list = (title: string, items: readonly CalendarInfo[]) => (
+  const list = (title: string, items: readonly CalendarInfo[]) => items.length === 0 && items !== mine ? null : (
     <Box component="section" aria-label={title} sx={{ mt: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', px: 1, mb: 0.5 }}>
         <Typography sx={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{title}</Typography>
@@ -87,6 +88,7 @@ export function Sidebar(props: Props) {
         {t('cal.create')}
       </Button>
       <MiniMonth anchorDay={props.anchorDay} today={props.today} rangeFrom={props.rangeFrom} rangeTo={props.rangeTo} counts={props.counts} onPick={props.onPick} onMonth={props.onMonth} />
+      {props.canFindTime ? (
       <Button
         variant={props.findTimeOpen ? 'contained' : 'outlined'}
         onClick={props.onFindTime}
@@ -96,6 +98,7 @@ export function Sidebar(props: Props) {
       >
         {t('cal.findTime')}
       </Button>
+      ) : null}
       {list(t('cal.myCalendars'), mine)}
       {list(t('cal.otherCalendars'), others)}
       <Menu open={manage.menu !== null} anchorEl={manage.menu?.anchor} onClose={() => patchManage({ menu: null })}>

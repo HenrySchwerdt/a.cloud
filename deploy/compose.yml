@@ -14,7 +14,7 @@ services:
       dockerfile: deploy/Dockerfile
       args:
         PROFILE: ${ACLOUD_PROFILE:-release}
-        JOBS: ${ACLOUD_BUILD_JOBS:-6}
+        JOBS: ${ACLOUD_BUILD_JOBS:-2}
     depends_on:
       db:
         condition: service_healthy

@@ -36,7 +36,7 @@ export default function SlidesEditor({ session }: { session: OfficeSession<Slide
     zoomIn: () => setView({ ...view, zoom: Math.min(2, (view.zoom ?? 1) + 0.1) }),
     zoomOut: () => setView({ ...view, zoom: Math.max(0.25, (view.zoom ?? 1) - 0.1) }),
   }
-  const { commands, context } = useEditorChrome(SLIDES_COMMANDS, session.actions, handlers, { active: new Set(view.filmstrip ? ['filmstrip'] : []) })
+  const { commands, context } = useEditorChrome(SLIDES_COMMANDS, session.actions, handlers, { active: new Set(view.filmstrip ? ['filmstrip', 'select'] : ['select']) })
   const toolbar = slidesToolbar(context, { zoom: view.zoom, onZoom: (zoom) => setView({ ...view, zoom }) })
   return (
     <EditorShell

@@ -6,6 +6,8 @@ import { Button } from '@/ui/Button'
 import { clock, relative } from './format'
 import type { HomeEvent, HomeEvents } from './types'
 
+const JOIN_WINDOW_MS = 15 * 60_000
+
 function status(event: HomeEvent, now: number): 'past' | 'now' | 'next' | 'later' {
   if (event.endMs <= now) return 'past'
   if (event.startMs <= now) return 'now'
@@ -19,7 +21,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
   const next = upcoming.find((event) => !event.allDay && event.startMs > now)
   return (
     <Box component="section" aria-labelledby="home-next">
-      <Typography id="home-next" variant="body2" component="h2" sx={{ fontWeight: 500, color: 'text.secondary', mb: 1.5 }}>
+      <Typography id="home-next" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
         {t(events.day === 'today' ? 'home.next.today' : 'home.next.tomorrow')}
       </Typography>
       {events.items.length === 0 ? (
@@ -35,7 +37,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
               <Box
                 component="li"
                 key={event.id}
-                sx={{ display: 'grid', gridTemplateColumns: '64px 1fr auto', alignItems: 'baseline', columnGap: 2, py: 1.25, borderTop: '1px solid', borderColor: 'divider', opacity: state === 'past' ? 0.55 : 1, '&:first-of-type': { borderTop: 0 } }}
+                sx={{ display: 'grid', gridTemplateColumns: '64px 1fr auto', alignItems: 'baseline', columnGap: 2, py: 1, borderTop: '1px solid', borderColor: 'divider', opacity: state === 'past' ? 0.55 : 1, '&:first-of-type': { borderTop: 0 } }}
               >
                 <Typography variant="body1" sx={{ color: state === 'now' ? 'primary.main' : 'text.secondary', fontWeight: state === 'now' ? 500 : 400, fontVariantNumeric: 'tabular-nums' }}>
                   {event.allDay ? t('home.allDay') : clock(event.startMs, locale)}
@@ -60,7 +62,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
                       {relative(event.startMs, now, locale)}
                     </Typography>
                   ) : null}
-                  {event.joinUrl && state !== 'past' ? (
+                  {event.joinUrl && (state === 'now' || (event.startMs > now && event.startMs - now <= JOIN_WINDOW_MS)) ? (
                     <Button variant="tonal" href={event.joinUrl}>
                       {t('home.join')}
                     </Button>
@@ -71,7 +73,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
           })}
         </Box>
       )}
-      <Link href="/calendar" underline="hover" variant="body2" sx={{ display: 'inline-block', mt: 1.5 }}>
+      <Link href="/calendar" underline="hover" variant="body2" sx={{ display: 'inline-block', mt: 1 }}>
         {t('home.openCalendar')}
       </Link>
     </Box>

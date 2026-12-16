@@ -177,4 +177,5 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.manage.more': 'Optionen für {name}',
   'cal.manage.deleteTitle': '„{name}“ löschen?',
   'cal.manage.deleteBody': 'Alle Termine in diesem Kalender werden mitgelöscht.',
+  'cal.calendar.personal': 'Persönlich',
 }

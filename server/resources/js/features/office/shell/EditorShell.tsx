@@ -8,6 +8,7 @@ import type { BoundCommand } from '../commands/types'
 import { findByShortcut } from '../commands/shortcuts'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import type { SaveStatus } from '../port/types'
+import { pruneMenus } from './pruneMenu'
 import { HeaderActions } from './HeaderActions'
 import { MenuBar } from './MenuBar'
 import { MarkLink, TitleBlock } from './TitleBlock'
@@ -27,13 +28,13 @@ export type ShellProps = {
   readOnly: boolean
   showHistory: boolean
   headerExtra?: ReactNode
-  onRename: (name: string) => void
+  onRename?: (name: string) => void
   onToggleStar: () => void
-  onMove: () => void
+  onMove?: () => void
   onShare: () => void
   onCopyLink: () => void
-  onHistory: () => void
-  onComments: () => void
+  onHistory?: () => void
+  onComments?: () => void
   mode: ModeId
   onModeChange: (mode: ModeId) => void
   children: ReactNode
@@ -45,6 +46,7 @@ export function EditorShell(props: ShellProps) {
   const [collapsed, setCollapsed] = useState(false)
   const toggle = props.commands.get('toggleToolbar')
   const commands = toggle ? new Map(props.commands).set('toggleToolbar', { ...toggle, enabled: true, run: () => setCollapsed(!collapsed) }) : props.commands
+  const menus = pruneMenus(props.menus, commands)
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return
     const command = findByShortcut(commands.values(), event)
@@ -69,12 +71,12 @@ export function EditorShell(props: ShellProps) {
             onToggleStar={props.onToggleStar}
             onMove={props.onMove}
           />
-          <MenuBar menus={props.menus} commands={commands} />
+          <MenuBar menus={menus} commands={commands} />
         </Box>
         <HeaderActions
           compact={phone}
           user={props.user}
-          showHistory={props.showHistory}
+          showHistory={props.showHistory && props.onHistory !== undefined}
           extra={props.headerExtra}
           onHistory={props.onHistory}
           onComments={props.onComments}
@@ -87,13 +89,13 @@ export function EditorShell(props: ShellProps) {
           <IconButton
             aria-label={t('office.toolbar.expand')}
             onClick={() => setCollapsed(false)}
-            sx={{ position: 'absolute', top: 50, right: 24, width: 32, height: 32, p: 0, bgcolor: 'surfaceContainerHigh', zIndex: 1 }}
+            sx={{ position: 'absolute', top: 50, right: 24, width: 32, height: 32, p: 0, bgcolor: 'surfaceContainer', zIndex: 1 }}
           >
             <OfficeIcon name="keyboard_arrow_up" size={22} sx={{ transform: 'rotate(180deg)' }} />
           </IconButton>
         </Tooltip>
       ) : (
-        <Toolbar items={props.toolbar} menus={props.menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />
+        <Toolbar items={props.toolbar} menus={menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />
       )}
       <Box component="main" sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', }}>
         {props.children}

@@ -44,6 +44,21 @@
   flex: none;
 }
 
+.brandName {
+  margin-left: var(--space-3);
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--c-text-variant);
+  white-space: nowrap;
+}
+
+.home {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+
 .search {
   flex: 1;
   display: flex;

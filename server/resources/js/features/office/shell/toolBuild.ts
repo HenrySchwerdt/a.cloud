@@ -13,7 +13,7 @@ export const divider = (id: string): ToolItem => ({ kind: 'divider', id })
 
 export function commandButton(ctx: ToolContext, id: string, extra: { editing?: boolean } = {}): ToolItem[] {
   const command = ctx.commands.get(id)
-  if (!command?.icon) return []
+  if (!command?.icon || !command.visible) return []
   return [
     {
       kind: 'button',
@@ -32,14 +32,14 @@ export function commandButton(ctx: ToolContext, id: string, extra: { editing?: b
 export function commandOptions(ctx: ToolContext, ids: readonly string[]): ToolOption[] {
   return ids.flatMap((id) => {
     const command = ctx.commands.get(id)
-    if (!command) return []
+    if (!command?.visible) return []
     return [{ id, label: ctx.t(command.label), selected: command.active ? true : undefined, onSelect: command.run }]
   })
 }
 
 export function commandDropdown(ctx: ToolContext, id: string, options: readonly string[]): ToolItem[] {
   const command = ctx.commands.get(id)
-  if (!command?.icon) return []
+  if (!command?.icon || !command.visible) return []
   return [{ kind: 'dropdown', id, icon: command.icon, label: ctx.t(command.label), options: commandOptions(ctx, options), editing: true }]
 }
 

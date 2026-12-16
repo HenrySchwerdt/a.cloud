@@ -4,12 +4,12 @@ import { later } from '@/ui/timers'
 import type { OfficeFileInfo, OfficeUser } from './shell/types'
 
 export type SessionActions = {
-  rename: (name: string) => void
+  rename?: (name: string) => void
   toggleStar: () => void
-  move: () => void
+  move?: () => void
   share: () => void
   copyLink: () => void
-  showHistory: () => void
+  showHistory?: () => void
   saveCopy: (name: string, model: unknown) => Promise<string>
   reload: () => void
 }
@@ -21,6 +21,8 @@ export type OfficeSession<Model, Change> = {
   port: OfficePort<Model, Change>
   controller: SaveController<Model, Change>
   actions: SessionActions
+  model: () => Promise<Model>
+  mediaUrl: (part: string) => string
 }
 
 export type SessionInput<Model, Change> = {
@@ -31,6 +33,7 @@ export type SessionInput<Model, Change> = {
   checkpointSeconds: number
   port: OfficePort<Model, Change>
   actions: SessionActions
+  mediaUrl: (part: string) => string
 }
 
 export function createSession<Model, Change>(input: SessionInput<Model, Change>, merge: (earlier: Change, later: Change) => Change): OfficeSession<Model, Change> {
@@ -41,5 +44,7 @@ export function createSession<Model, Change>(input: SessionInput<Model, Change>,
     merge,
     scheduler: { later, now: () => Date.now() },
   })
-  return { file: input.file, user: input.user, readOnly: input.readOnly, port: input.port, controller, actions: input.actions }
+  let pending: Promise<Model> | null = null
+  const model = () => (pending ??= input.port.loadModel())
+  return { file: input.file, user: input.user, readOnly: input.readOnly, port: input.port, controller, actions: input.actions, model, mediaUrl: input.mediaUrl }
 }

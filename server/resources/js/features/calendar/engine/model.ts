@@ -93,6 +93,7 @@ export type CalendarInfo = {
   kind: CalendarKind
   rights: CalendarRights
   isVisible: boolean
+  isDefault?: boolean
   owner: string | null
   timeZone: string | null
 }

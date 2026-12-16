@@ -8,13 +8,15 @@ describe('rulerTicks', () => {
     expect(labels).toEqual([2, 1, 0, 1, 2])
   })
 
-  test('has eight steps per centimetre, drawing halves and quarters', () => {
+  test('has eight steps per centimetre with graded lengths', () => {
     const ticks = rulerTicks(0, CM_PX, 0, CM_PX)
     expect(ticks).toHaveLength(9)
-    expect(ticks.map((tick) => tick.length)).toEqual([0, 0, 4, 0, 7, 0, 4, 0, 0])
+    expect(ticks.map((tick) => tick.length)).toEqual([6, 2, 2, 2, 4, 2, 2, 2, 6])
   })
 
-  test('draws no path for labelled steps', () => {
-    expect(tickPath(rulerTicks(0, 0, 0, CM_PX), 18)).toBe('')
+  test('stands every tick on one baseline', () => {
+    const path = tickPath(rulerTicks(0, CM_PX / 4, 0, CM_PX), 18)
+    const bottoms = [...path.matchAll(/M[\d.]+ ([\d.]+)v(\d+)/g)].map((match) => Number(match[1]) + Number(match[2]))
+    expect(new Set(bottoms)).toEqual(new Set([15]))
   })
 })

@@ -8,6 +8,7 @@ import { resolvePage, userOf, type PageResult, type Session } from './pages.ts'
 import { streams } from './streams.ts'
 import { createStore, type Store } from './store.ts'
 import { calendarApi, createCalendarMock } from './calendar.ts'
+import { createOfficeMock, officeApi, officePage } from './office.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const buildDir = join(root, 'public', 'build')
@@ -16,6 +17,7 @@ const MIME: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/c
 
 let store: Store = createStore(false)
 let calendarMock = createCalendarMock()
+let officeMock = createOfficeMock()
 const sessions = new Map<string, Session>()
 
 type Manifest = Record<string, { file: string; css?: string[] }>
@@ -124,6 +126,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (path === '/__mock/reset' && method === 'POST') {
     store = createStore(url.searchParams.get('fresh') === '1')
     calendarMock = createCalendarMock()
+    officeMock = createOfficeMock()
     sessions.clear()
     response.writeHead(204).end()
     return
@@ -146,6 +149,11 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     response.writeHead(calendar.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(calendar.body))
     return
   }
+  const office = path.startsWith('/__mock/office') || (wantsJson && path.startsWith('/office/')) ? officeApi(officeMock, method, path, body) : null
+  if (office) {
+    response.writeHead(office.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(office.body))
+    return
+  }
   const api = wantsJson ? httpApi(store, session, method, path, url.searchParams, body) : null
   if (api && api.kind === 'json') {
     response.writeHead(api.status, { 'Content-Type': 'application/json' }).end(api.status === 204 ? undefined : JSON.stringify(api.body))
@@ -162,7 +170,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     response.writeHead(303, { Location: result.kind === 'redirect' ? result.to : '/files' }).end()
     return
   }
-  const result = resolvePage(store, session, path, url.searchParams)
+  const result = officePage(officeMock, path) ?? resolvePage(store, session, path, url.searchParams)
   if ('redirect' in result) {
     response.writeHead(inertia ? 303 : 302, { Location: result.redirect }).end()
     return

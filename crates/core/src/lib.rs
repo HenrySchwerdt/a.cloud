@@ -6,6 +6,7 @@ pub mod backup;
 mod blobs;
 pub mod calendar;
 pub mod collections;
+pub mod contacts;
 mod error;
 pub mod files;
 pub mod groups;
@@ -44,6 +45,7 @@ use agents::Agents;
 use backup::Backups;
 use calendar::Calendars;
 use collections::Collections;
+use contacts::Contacts;
 use files::Files;
 use groups::Groups;
 use identity::Identity;
@@ -64,6 +66,7 @@ pub struct Cloud {
     pub backups: Backups,
     pub calendars: Calendars,
     pub collections: Collections,
+    pub contacts: Contacts,
     pub files: Files,
     pub groups: Groups,
     pub identity: Identity,
@@ -124,6 +127,7 @@ impl Cloud {
             backups,
             calendars: Calendars::new(Collections::new(db.clone())),
             collections: Collections::new(db.clone()),
+            contacts: Contacts::new(Collections::new(db.clone())),
             groups: Groups::new(db.clone()),
             identity,
             jobs: Jobs::new(db.clone()),

@@ -14,9 +14,9 @@ type Props = {
   status: SaveStatus
   readOnly: boolean
   compact: boolean
-  onRename: (name: string) => void
+  onRename?: (name: string) => void
   onToggleStar: () => void
-  onMove: () => void
+  onMove?: () => void
 }
 
 const iconButton = { width: 32, height: 32, p: 0, color: 'text.primary' } as const
@@ -25,14 +25,14 @@ export function TitleBlock({ file, status, readOnly, compact, onRename, onToggle
   const t = useT()
   const commit = (value: string) => {
     const name = value.trim()
-    if (name.length > 0 && name !== file.name) onRename(name)
+    if (name.length > 0 && name !== file.name) onRename?.(name)
   }
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', height: 28, gap: 0, minWidth: 0, ml: '-8px' }}>
       <InputBase
         key={file.name}
         defaultValue={file.name}
-        readOnly={readOnly}
+        readOnly={readOnly || !onRename}
         onBlur={(event) => commit(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur()
@@ -58,7 +58,7 @@ export function TitleBlock({ file, status, readOnly, compact, onRename, onToggle
         </IconButton>
       </Tooltip>
       )}
-      {compact ? null : (
+      {compact || !onMove ? null : (
       <Tooltip title={t('office.title.move')}>
         <IconButton aria-label={t('office.title.move')} onClick={onMove} sx={iconButton}>
           <OfficeIcon name="drive_file_move" size={20} />

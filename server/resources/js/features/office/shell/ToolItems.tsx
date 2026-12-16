@@ -7,6 +7,8 @@ import InputBase from '@mui/material/InputBase'
 import Tooltip from '@mui/material/Tooltip'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { OfficeIcon } from '../icons/OfficeIcon'
+import { ColorMenu } from './ColorMenu'
+import { useRovingProps } from './RovingContext'
 import type { ToolItem, ToolOption } from './types'
 
 const CONTROL = 32
@@ -20,10 +22,12 @@ function Divider() {
 }
 
 function Press({ item }: { item: Extract<ToolItem, { kind: 'button' }> }) {
+  const roving = useRovingProps(item.id)
   return (
     <Tooltip title={item.hint ? `${item.label} (${item.hint})` : item.label}>
       <span>
         <IconButton
+          {...roving}
           size="small"
           aria-label={item.label}
           aria-pressed={item.active}
@@ -39,11 +43,12 @@ function Press({ item }: { item: Extract<ToolItem, { kind: 'button' }> }) {
 }
 
 function Dropdown({ item }: { item: Extract<ToolItem, { kind: 'dropdown' }> }) {
+  const roving = useRovingProps(item.id)
   return (
     <Menu
       trigger={
         <Tooltip title={item.label}>
-          <ButtonBase aria-label={item.label} aria-haspopup="menu" disabled={item.disabled} sx={{ height: CONTROL, width: 44, borderRadius: '6px', color: 'text.primary', gap: 0 }}>
+          <ButtonBase {...roving} aria-label={item.label} aria-haspopup="menu" disabled={item.disabled} sx={{ height: CONTROL, width: 44, borderRadius: '6px', color: 'text.primary', gap: 0 }}>
             <OfficeIcon name={item.icon} size={20} />
             <OfficeIcon name="arrow_drop_down" size={20} sx={{ ml: -0.25, color: 'text.secondary' }} />
           </ButtonBase>
@@ -55,11 +60,13 @@ function Dropdown({ item }: { item: Extract<ToolItem, { kind: 'dropdown' }> }) {
 }
 
 function Select({ item }: { item: Extract<ToolItem, { kind: 'select' }> }) {
+  const roving = useRovingProps(item.id)
   return (
     <Menu
       trigger={
         <Tooltip title={item.label}>
           <ButtonBase
+            {...roving}
             aria-label={item.label}
             aria-haspopup="menu"
             disabled={item.disabled}
@@ -78,6 +85,7 @@ function Select({ item }: { item: Extract<ToolItem, { kind: 'select' }> }) {
 }
 
 function Stepper({ item }: { item: Extract<ToolItem, { kind: 'stepper' }> }) {
+  const roving = useRovingProps(item.id)
   const [draft, setDraft] = useState<string | null>(null)
   const clamp = (value: number) => Math.min(item.max, Math.max(item.min, value))
   const commit = () => {
@@ -87,7 +95,7 @@ function Stepper({ item }: { item: Extract<ToolItem, { kind: 'stepper' }> }) {
   }
   return (
     <Box role="group" aria-label={item.label} sx={{ display: 'flex', alignItems: 'center', width: 100, justifyContent: 'center' }}>
-      <IconButton size="small" aria-label={`${item.label} −`} onClick={() => item.onChange(clamp(item.value - 1))} sx={{ width: CONTROL, height: CONTROL, p: 0, borderRadius: '6px' }}>
+      <IconButton size="small" tabIndex={-1} aria-label={`${item.label} −`} onClick={() => item.onChange(clamp(item.value - 1))} sx={{ width: CONTROL, height: CONTROL, p: 0, borderRadius: '6px' }}>
         <OfficeIcon name="remove" size={20} />
       </IconButton>
       <InputBase
@@ -96,10 +104,10 @@ function Stepper({ item }: { item: Extract<ToolItem, { kind: 'stepper' }> }) {
         onBlur={commit}
         onKeyDown={(event) => (event.key === 'Enter' ? commit() : undefined)}
         onFocus={(event) => event.target.select()}
-        slotProps={{ input: { inputMode: 'decimal', 'aria-label': item.label, style: { textAlign: 'center' } } }}
+        slotProps={{ input: { inputMode: 'decimal', 'aria-label': item.label, style: { textAlign: 'center' }, ...roving } }}
         sx={{ width: 36, height: 28, border: '1px solid', borderColor: 'outline', borderRadius: '4px', fontSize: 14, bgcolor: 'transparent', '&.Mui-focused': { borderColor: 'primary.main', boxShadow: (theme) => `0 0 0 1px ${theme.palette.primary.main}` } }}
       />
-      <IconButton size="small" aria-label={`${item.label} +`} onClick={() => item.onChange(clamp(item.value + 1))} sx={{ width: CONTROL, height: CONTROL, p: 0, borderRadius: '6px' }}>
+      <IconButton size="small" tabIndex={-1} aria-label={`${item.label} +`} onClick={() => item.onChange(clamp(item.value + 1))} sx={{ width: CONTROL, height: CONTROL, p: 0, borderRadius: '6px' }}>
         <OfficeIcon name="add" size={20} />
       </IconButton>
     </Box>
@@ -118,11 +126,18 @@ export function ToolItemView({ item }: { item: ToolItem }) {
       return <Select item={item} />
     case 'stepper':
       return <Stepper item={item} />
+    case 'color':
+      return <ColorMenu item={item} />
     case 'text':
-      return (
-        <Button size="small" disabled={item.disabled} onClick={item.onPress} sx={{ minHeight: CONTROL, px: 1.5, borderRadius: '6px', color: 'text.primary', fontWeight: 400, fontSize: 14, letterSpacing: 0, flex: 'none' }}>
-          {item.label}
-        </Button>
-      )
+      return <TextTool item={item} />
   }
+}
+
+function TextTool({ item }: { item: Extract<ToolItem, { kind: 'text' }> }) {
+  const roving = useRovingProps(item.id)
+  return (
+    <Button {...roving} size="small" disabled={item.disabled} onClick={item.onPress} sx={{ minHeight: CONTROL, px: 1.5, borderRadius: '6px', color: 'text.primary', fontWeight: 400, fontSize: 14, letterSpacing: 0, flex: 'none' }}>
+      {item.label}
+    </Button>
+  )
 }

@@ -12,6 +12,8 @@ mod collections;
 mod collections_changes;
 mod collections_queries;
 mod common;
+mod contacts_bridge;
+mod contacts_tools;
 mod credentials;
 mod files_tree;
 mod files_tree_2;

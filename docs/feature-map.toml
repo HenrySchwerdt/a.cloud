@@ -596,3 +596,14 @@ tests = ["server/resources/e2e/calendar.spec.ts::create by dragging, then reload
 [feature.ui]
 route = "/calendar"
 control = "Calendar grid, event popover, series dialog"
+
+[[feature]]
+id = "contacts.web"
+area = "contacts"
+title = "Find, edit, label, merge, import and export contacts in the web, with undo"
+status = "planned"
+endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "GET /contacts/books/{book}/duplicates", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
+tests = []
+[feature.ui]
+route = "/contacts"
+control = "Contact list, editor, label sidebar, merge suggestions"

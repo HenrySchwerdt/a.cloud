@@ -15,6 +15,7 @@ export function toolWidth(item: ToolItem): number {
     case 'button':
       return TOOL_BUTTON_WIDTH
     case 'dropdown':
+    case 'color':
       return TOOL_DROPDOWN_WIDTH
     case 'select':
       return item.width

@@ -12,6 +12,7 @@ export function bindCommands(defs: readonly CommandDef[], handlers: CommandHandl
       icon: def.icon,
       shortcut: def.shortcut,
       alsoWith: def.alsoWith ?? [],
+      visible: run !== undefined,
       enabled: run !== undefined && !state.disabled?.has(def.id),
       active: state.active?.has(def.id) ?? false,
       run: run ?? nothing,

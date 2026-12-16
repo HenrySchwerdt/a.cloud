@@ -1,6 +1,7 @@
 mod account;
 pub mod avatar;
 pub mod calendar_views;
+pub mod contact_views;
 pub mod content;
 pub mod dates;
 pub mod folder_view;

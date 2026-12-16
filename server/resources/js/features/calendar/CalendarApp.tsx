@@ -1,6 +1,7 @@
 import { use, useState } from 'react'
 import { usePage } from '@inertiajs/react'
 import type { CalendarView } from '@/types/api'
+import { calendarsApi } from './data/calendars'
 import { httpCalendarPort } from './data/httpPort'
 import { loadRange } from './data/loadRange'
 import { ensureTemporal } from './engine/temporal'
@@ -18,7 +19,10 @@ export function CalendarApp({ calendars }: { calendars: CalendarView[] }) {
   use(ready)
   const me = usePage().props.me
   const [store] = useState(() => new CalendarStore([], [], httpCalendarPort))
-  useLoadOnChange(calendars.map((calendar) => calendar.id).join(','), () => store.setCalendars(calendars))
+  useLoadOnChange(calendars.map((calendar) => calendar.id).join(','), () => {
+    if (calendars.length > 0) store.setCalendars(calendars)
+    else void calendarsApi.list().then((listed) => store.setCalendars(listed))
+  })
   const zone = zoneOfBrowser()
   return (
     <CalendarPage

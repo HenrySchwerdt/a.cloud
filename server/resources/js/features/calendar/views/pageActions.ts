@@ -3,7 +3,7 @@ import type { CalendarEnv } from '../state/env'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { Emit, Interval } from '../interaction/machine'
-import type { CalendarEvent, Participant, ParticipationStatus } from '../engine/model'
+import { canEdit, type CalendarEvent, type Participant, type ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { deleteOccurrence, editOccurrence, type EntityChange, type Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
@@ -49,6 +49,11 @@ export function toastLabel(label: string, t: CalendarEnv['t']): string {
   return t(labelKey(label))
 }
 
+function writableCalendar(env: CalendarEnv): string {
+  const calendars = env.store.getState().calendars
+  return (calendars.find((calendar) => canEdit(calendar) && calendar.isVisible) ?? calendars.find((calendar) => canEdit(calendar)))?.id ?? ''
+}
+
 export function createActions(ctx: Context) {
   const { env, view, dispatch } = ctx
   const store = env.store
@@ -83,7 +88,7 @@ export function createActions(ctx: Context) {
 
   const openQuick = (interval: Interval, at: { x: number; y: number; side?: 'left' | 'right' }, people: string[] = [], title = '') => {
     loadParser()
-    dispatch({ type: 'quick', value: { x: at.x, y: at.y, side: at.side ?? 'right', interval, title, calendarId: 'work', people } })
+    dispatch({ type: 'quick', value: { x: at.x, y: at.y, side: at.side ?? 'right', interval, title, calendarId: writableCalendar(env), people } })
   }
 
   const handleEmit = (emit: Emit, at: { x: number; y: number; side?: 'left' | 'right' }) => {

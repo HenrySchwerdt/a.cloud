@@ -13,8 +13,8 @@ type Props = {
   showHistory: boolean
   compact: boolean
   extra?: ReactNode
-  onHistory: () => void
-  onComments: () => void
+  onHistory?: () => void
+  onComments?: () => void
   onShare: () => void
   onCopyLink: () => void
 }
@@ -33,8 +33,8 @@ export function HeaderActions({ user, showHistory, compact, extra, onHistory, on
   const t = useT()
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 'none', mt: '2px' }}>
-      {showHistory && !compact ? <HeaderIcon icon="history" label={t('office.header.history')} onPress={onHistory} /> : null}
-      {compact ? null : <HeaderIcon icon="comment" label={t('office.header.comments')} onPress={onComments} />}
+      {showHistory && !compact && onHistory ? <HeaderIcon icon="history" label={t('office.header.history')} onPress={onHistory} /> : null}
+      {compact || !onComments ? null : <HeaderIcon icon="comment" label={t('office.header.comments')} onPress={onComments} />}
       {compact ? null : extra}
       <ShareSplit compact={compact} onShare={onShare} onCopyLink={onCopyLink} />
       <Box sx={{ ml: 0.5, mr: 0.5 }}>
