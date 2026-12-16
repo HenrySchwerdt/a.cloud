@@ -1,9 +1,9 @@
-import { useRef, useSyncExternalStore, type Dispatch, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
+import { useRef, useSyncExternalStore, type CSSProperties, type Dispatch, type ReactNode } from 'react'
 import { ToolbarButton } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { cn } from '@/ui/shadcn/utils'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import { Ruler, RULER_THICKNESS } from '../shell/Ruler'
 import styles from './docs.module.css'
@@ -19,6 +19,8 @@ import { PAGE_GAP_PX } from './pagination/geometry'
 import { PX_PER_PT } from './schema/units'
 
 type Props = { engine: DocsEngine; zoom: number; showRulers: boolean; onOutline: () => void; dispatch: Dispatch<UiAction>; contextEntries: readonly MenuEntry[]; children?: ReactNode }
+
+type Vars = CSSProperties & Record<`--${string}`, string | number>
 
 export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onOutline, dispatch, contextEntries, children }: Props) {
   const t = useT()
@@ -39,52 +41,61 @@ export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onO
   const stackHeight = pages * heightPx + (pages - 1) * PAGE_GAP_PX
   const width = widthPx * zoom
   const height = heightPx * zoom
+  const stackVars: Vars = {
+    '--screen-width': `${width}px`,
+    '--screen-height': `${stackHeight * zoom}px`,
+    '--screen-gap': `${PAGE_GAP_PX}px`,
+    '--print-width': `${widthPx}px`,
+    '--print-height': `${pages * heightPx}px`,
+    '--stack-height': `${stackHeight}px`,
+    '--zoom': zoom,
+  }
   return (
-    <Box sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: '1px solid', borderColor: 'outlineVariant', '@media print': { display: 'block', height: 'auto', borderTop: 0 } }}>
-      <Box sx={{ '@media print': { display: 'none' } }}>{children}</Box>
+    <div className="relative flex min-h-0 flex-1 flex-col border-t border-border print:block print:h-auto print:border-0">
+      <div className="print:hidden">{children}</div>
       {phone ? null : (
-        <Box sx={{ position: 'absolute', left: 36, top: showRulers ? 36 : 16, zIndex: 2, bgcolor: 'surfaceContainerHigh', borderRadius: '50%', '@media print': { display: 'none' } }}>
-          <ToolbarButton icon={<OfficeIcon name="segment" size={20} />} label={t('office.docs.outline')} onClick={onOutline} />
-        </Box>
+        <div className={cn('absolute left-9 z-2 rounded-md border border-border bg-background print:hidden', showRulers ? 'top-9' : 'top-4')}>
+          <ToolbarButton icon={<OfficeIcon name="segment" size={18} />} label={t('office.docs.outline')} onClick={onOutline} />
+        </div>
       )}
-      <Box ref={scroller} role="region" aria-label={t('office.docs.canvas')} sx={{ flex: 1, minHeight: 0, overflow: 'auto', scrollbarGutter: 'stable', bgcolor: 'background.default', '@media print': { overflow: 'visible', height: 'auto', bgcolor: '#ffffff' } }}>
+      <div ref={scroller} role="region" aria-label={t('office.docs.canvas')} className={cn(styles.scroller, 'min-h-0 flex-1 overflow-auto bg-muted print:h-auto print:overflow-visible print:bg-white')}>
         {showRulers ? (
-          <Box sx={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', justifyContent: 'center', height: RULER_THICKNESS + 1, pl: '21px', bgcolor: 'background.default', borderBottom: '1px solid', borderColor: 'outlineVariant', '@media print': { display: 'none' } }}>
+          <div className="sticky top-0 z-1 flex justify-center border-b border-border bg-muted print:hidden" style={{ height: RULER_THICKNESS + 1, paddingLeft: RULER_THICKNESS + 3 }}>
             <Ruler orientation="horizontal" extent={width} zero={left * zoom} zoom={zoom} marginStart={left * zoom} marginEnd={width - right * zoom}>
               <HorizontalMarkers page={page} zoom={zoom} indent={toolbar.indent} onMargins={(margin) => engine.setPage({ ...page, margin })} onIndent={(indent) => void engine.exec(setIndent(indent))} />
             </Ruler>
-          </Box>
+          </div>
         ) : null}
-        <Box sx={{ display: 'flex', minHeight: '100%', '@media print': { display: 'block' } }}>
+        <div className="flex min-h-full print:block">
           {showRulers ? (
-            <Box sx={{ position: 'sticky', left: 0, flex: 'none', alignSelf: 'flex-start', height: height + 32, bgcolor: 'background.paper', borderRight: '1px solid', borderColor: 'outlineVariant', '@media print': { display: 'none' } }}>
-              <Box sx={{ pt: 2 }}>
+            <div className="sticky left-0 flex-none self-start border-r border-border bg-background print:hidden" style={{ height: height + 32 }}>
+              <div className="pt-4">
                 <Ruler orientation="vertical" extent={height} zero={top * zoom} zoom={zoom} marginStart={top * zoom} marginEnd={height - bottom * zoom} label={t('office.docs.ruler')}>
                   <VerticalMarkers page={page} zoom={zoom} onMargins={(margin) => engine.setPage({ ...page, margin })} />
                 </Ruler>
-              </Box>
-            </Box>
+              </div>
+            </div>
           ) : null}
-          <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', pt: 2, pb: 4, minWidth: width + (phone ? 16 : 32), '@media print': { display: 'block', p: 0, minWidth: 0 } }}>
-            <Box sx={{ width, height: stackHeight * zoom, flex: 'none', position: 'relative', '--page-gap': `${PAGE_GAP_PX}px`, '@media print': { '--page-gap': '0px', width: widthPx, height: `${pages * heightPx}px` } }}>
-              <Box sx={{ position: 'absolute', left: 0, top: 0, width: widthPx, height: stackHeight, transform: `scale(${zoom})`, transformOrigin: 'top left', '@media print': { transform: 'none', height: `${pages * heightPx}px` } }}>
+          <div className="flex flex-1 justify-center pt-4 pb-8 print:block print:min-w-0 print:p-0" style={{ minWidth: width + (phone ? 16 : 32) }}>
+            <div className={styles.stack} style={stackVars}>
+              <div className={styles.scaler}>
                 {Array.from({ length: pages }, (_, index) => (
-                  <Box key={index} aria-hidden sx={{ position: 'absolute', left: 0, top: `calc(${index} * (${heightPx}px + var(--page-gap)))`, width: widthPx, height: heightPx, bgcolor: '#ffffff', border: '1px solid #c4c7c5', boxSizing: 'border-box', '@media print': { border: 0 } }} />
+                  <div key={index} aria-hidden className="absolute left-0 box-border border border-input bg-white print:border-0" style={{ top: `calc(${index} * (${heightPx}px + var(--page-gap)))`, width: widthPx, height: heightPx }} />
                 ))}
                 <ContextMenu entries={contextEntries} disabled={contextEntries.length === 0}>
-                <Box component="article" sx={{ position: 'absolute', left, top, width: widthPx - left - right }}>
-                  <Box ref={(element: HTMLElement | null) => engine.attach(element)} className={styles.surface} />
-                  <Box sx={{ '@media print': { display: 'none' } }}>
-                    <TableControls engine={engine} zoom={zoom} />
-                    <ImageControls engine={engine} zoom={zoom} dispatch={dispatch} />
-                  </Box>
-                </Box>
+                  <article className="absolute" style={{ left, top, width: widthPx - left - right }}>
+                    <div ref={(element: HTMLElement | null) => engine.attach(element)} className={styles.surface} />
+                    <div className="print:hidden">
+                      <TableControls engine={engine} zoom={zoom} />
+                      <ImageControls engine={engine} zoom={zoom} dispatch={dispatch} />
+                    </div>
+                  </article>
                 </ContextMenu>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

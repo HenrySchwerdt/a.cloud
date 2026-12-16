@@ -88,8 +88,11 @@ pub async fn commit(
     if entry.node.size == 0 {
         let _ = tokio::fs::remove_file(&source).await;
     }
-    let bytes = produced.map_err(|error| shared::failure(&error))?;
-    let written = store(saving, entry, revision, bytes, is_checkpoint).await?;
+    let saved = produced.map_err(|error| shared::failure(&error))?;
+    let written = store(saving, entry, revision, saved.file, is_checkpoint).await?;
+    if let (Some(opened), Some(blob)) = (saved.opened, written.node.blob.as_deref()) {
+        let _ = saving.office.remember_open(blob, &opened).await;
+    }
     describe(saving, &written, kind, model).await
 }
 

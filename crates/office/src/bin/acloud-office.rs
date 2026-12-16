@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
-use acloud_office::{Limits, OfficeError, OfficeKind, Package, frame_open, open, save};
+use acloud_office::{Limits, OfficeError, OfficeKind, Package, frame_open, frame_saved, open, save};
 use acloud_sandbox::enter;
 
 const SANDBOX: acloud_sandbox::Limits = acloud_sandbox::Limits {
@@ -24,6 +24,11 @@ fn read_all(limit: u64) -> Result<Vec<u8>, OfficeError> {
         return Err(OfficeError::Limit("the input is too large".into()));
     }
     Ok(bytes)
+}
+
+fn reopen(kind: OfficeKind, file: &[u8], limits: &Limits) -> Option<Vec<u8>> {
+    let framed = frame_open(open(kind, file.to_vec(), limits).ok()?).ok()?;
+    (framed.len() as u64 <= limits.max_model_bytes).then_some(framed)
 }
 
 fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
@@ -58,7 +63,9 @@ fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
                 .ok_or_else(|| OfficeError::Model("short input".into()))?;
             let model =
                 serde_json::from_slice(model).map_err(|e| OfficeError::Model(e.to_string()))?;
-            save(kind, original.to_vec(), &model, &limits)
+            let file = save(kind, original.to_vec(), &model, &limits)?;
+            let opened = reopen(kind, &file, &limits);
+            Ok(frame_saved(&file, opened.as_deref()))
         }
         "blank" => acloud_office::blank_file(kind),
         "part" => {

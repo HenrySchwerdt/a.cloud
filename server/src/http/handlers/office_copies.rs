@@ -5,6 +5,7 @@ use acloud_dav::ClientAddress;
 use acloud_office::OfficeModel;
 use axum::Extension;
 use axum::body::Bytes;
+use axum::http::HeaderMap;
 use laravel::prelude::*;
 use serde::Deserialize;
 
@@ -31,9 +32,10 @@ pub async fn store(
     cloud: Inject<Cloud>,
     office: Inject<Office>,
     address: Option<Extension<ClientAddress>>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Result<(StatusCode, Json<FileEntry>)> {
-    let request: Copy = parse(&body)?;
+    let request: Copy = parse(&headers, &body)?;
     let user_id = account.user.id;
     let entry = cloud.files.find(user_id, id).await?;
     let kind = shared::kind_of(&entry).ok_or(Error::NotFound)?;

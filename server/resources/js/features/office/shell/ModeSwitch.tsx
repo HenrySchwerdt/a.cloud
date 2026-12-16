@@ -21,12 +21,12 @@ export function ModeSwitch({ mode, onChange }: Props) {
     <Menu
       align="end"
       restoreFocus={false}
-      trigger={<ToolbarButton data-roving="mode" icon={<OfficeIcon name={current.icon} size={20} />} label={t('office.mode')} text={t(current.label)} menu />}
+      trigger={<ToolbarButton data-roving="mode" icon={<OfficeIcon name={current.icon} size={18} />} label={t('office.mode')} text={t(current.label)} menu />}
       entries={MODES.map((entry) => ({
         id: entry.id,
         label: t(entry.label),
         description: t(entry.hint),
-        icon: <OfficeIcon name={entry.icon} size={20} />,
+        icon: <OfficeIcon name={entry.icon} size={18} />,
         checked: entry.id === mode,
         onSelect: () => onChange(entry.id),
       }))}

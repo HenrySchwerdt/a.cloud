@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import Box from '@mui/material/Box'
-import { tokens } from '@/ui/theme/tokens'
+import { ToolbarDivider } from '@/ui/ToolbarDivider'
 import { Surface, ToolbarButton } from '@/ui/kit'
 import type { FocusEvent, KeyboardEvent } from 'react'
 import { useT } from '@/i18n'
@@ -9,7 +8,7 @@ import type { BoundCommand } from '../commands/types'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import { CommandSearch } from './CommandSearch'
 import { ModeSwitch } from './ModeSwitch'
-import { TOOL_GAP, fitToolbar } from './toolbarFit'
+import { fitToolbar } from './toolbarFit'
 import { RovingContext } from './RovingContext'
 import { ToolItemView } from './ToolItems'
 import { isTextField, nextStop, rovingOwner, ROVING_ATTRIBUTE } from './roving'
@@ -52,31 +51,31 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
   }
   return (
     <RovingContext value={{ active, first: firstId }}>
-    <Box
-      onFocus={onFocus}
-      onKeyDown={onKeyDown}
-      role="toolbar"
-      aria-label={t('office.toolbar')}
-      sx={{ display: 'flex', alignItems: 'center', height: tokens.density.toolbar, '@media (pointer: coarse)': { height: tokens.density.touch }, mx: { xs: 1, md: '20px' }, mb: '4px', pl: '9px', pr: '10px', borderRadius: 2, bgcolor: 'surfaceContainer', gap: 0.5, flex: 'none', '@media print': { display: 'none' } }}
-    >
-      <CommandSearch menus={menus} commands={commands} />
-      <Box ref={area} sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: `${TOOL_GAP}px`, overflow: 'hidden', pl: 0.5 }}>
-        {shown.map((item) => (
-          <ToolItemView key={item.id} item={item} />
-        ))}
-        {hidden.length > 0 ? <ToolbarButton data-roving="more" tabIndex={active === 'more' ? 0 : -1} icon={<OfficeIcon name="more_vert" size={20} />} label={t('office.toolbar.more')} aria-haspopup="true" onClick={(event) => setMore(event.currentTarget)} /> : null}
-      </Box>
-      <Surface open={more !== null && hidden.length > 0} anchor={more} onClose={() => setMore(null)} placement="bottom-end" padding={4} label={t('office.toolbar.more')} restoreFocus={false}>
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', maxWidth: 'calc(100vw - 32px)' }}>
-          {hidden.map((item) => (
+      <div
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        role="toolbar"
+        aria-label={t('office.toolbar')}
+        className="flex h-toolbar flex-none items-center gap-1 border-y border-border bg-background px-3 pointer-coarse:h-12 print:hidden"
+      >
+        <CommandSearch menus={menus} commands={commands} />
+        <div ref={area} className="flex min-w-0 flex-1 items-center overflow-hidden pl-1">
+          {shown.map((item) => (
             <ToolItemView key={item.id} item={item} />
           ))}
-        </Box>
-      </Surface>
-      <ModeSwitch mode={mode} onChange={onModeChange} />
-      <Box role="separator" aria-orientation="vertical" sx={{ width: '1px', height: 20, bgcolor: 'outlineVariant', mx: 0.5 }} />
-      <ToolbarButton data-roving="collapse" tabIndex={active === 'collapse' ? 0 : -1} icon={<OfficeIcon name="keyboard_arrow_up" size={22} />} label={t('office.toolbar.collapse')} onClick={onCollapse} />
-    </Box>
+          {hidden.length > 0 ? <ToolbarButton data-roving="more" tabIndex={active === 'more' ? 0 : -1} icon={<OfficeIcon name="more_vert" size={18} />} label={t('office.toolbar.more')} aria-haspopup="true" onClick={(event) => setMore(event.currentTarget)} /> : null}
+        </div>
+        <Surface open={more !== null && hidden.length > 0} anchor={more} onClose={() => setMore(null)} placement="bottom-end" padding={4} label={t('office.toolbar.more')} restoreFocus={false}>
+          <div className="flex flex-wrap items-center">
+            {hidden.map((item) => (
+              <ToolItemView key={item.id} item={item} />
+            ))}
+          </div>
+        </Surface>
+        <ModeSwitch mode={mode} onChange={onModeChange} />
+        <ToolbarDivider className="mx-1" />
+        <ToolbarButton data-roving="collapse" tabIndex={active === 'collapse' ? 0 : -1} icon={<OfficeIcon name="keyboard_arrow_up" size={18} />} label={t('office.toolbar.collapse')} onClick={onCollapse} />
+      </div>
     </RovingContext>
   )
 }

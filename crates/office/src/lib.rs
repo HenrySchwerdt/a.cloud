@@ -18,11 +18,12 @@ pub use align::{IdMap, align_ids};
 pub use child::{
     CHILD_BINARY, blank_in_child, child_program, open_in_child, part_in_child, run as run_child,
     save_in_child,
+    Saved,
 };
 pub use docx::BlockReport;
 pub use engine::{
-    OpenMeta, Opened, blank as blank_file, document_report, frame_open, open, raster_part, save,
-    split_open,
+    OpenMeta, Opened, blank as blank_file, document_report, frame_open, frame_saved, open, raster_part, save,
+    split_open, split_saved,
 };
 pub use error::{OfficeError, Result};
 pub use limits::Limits;

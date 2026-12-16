@@ -1,5 +1,4 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import Box from '@mui/material/Box'
 import { copyText, readText } from '@/ui/hooks/clipboard'
 import { later } from '@/ui/timers'
 import type { BoundCommand } from '../commands/types'
@@ -89,11 +88,11 @@ export function GridView({ store, commands }: Props) {
   }
 
   return (
-    <Box
+    <div
       ref={scrollerRef(store)}
       onScroll={(event) => store.setScroll(event.currentTarget.scrollLeft, event.currentTarget.scrollTop)}
-      sx={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'auto', position: 'relative', bgcolor: '#ffffff', outline: 'none', overscrollBehavior: 'contain' }}>
-      <Box sx={{ position: 'sticky', top: 0, left: 0, width: 0, height: 0, overflow: 'visible', zIndex: 1 }}>
+      className="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain bg-background outline-none">
+      <div className="sticky top-0 left-0 z-1 size-0 overflow-visible">
         <AriaGrid store={store} />
         <canvas
           ref={canvasRef(store)}
@@ -125,13 +124,13 @@ export function GridView({ store, commands }: Props) {
           onKeyDown={onKeyDown} onCopy={onCopy} onCut={onCut} onPaste={onPaste} />
         <FunctionHints store={store} anchor={editorAnchor} source="cell" />
         {edit?.source === 'bar' && box && (
-          <Box aria-hidden sx={{ position: 'absolute', left: box.x, top: box.y, minWidth: box.width, minHeight: box.height, bgcolor: '#ffffff', border: '2px solid #0b57d0', boxSizing: 'border-box', fontSize, p: '1px 2px', whiteSpace: 'pre-wrap', fontFamily: 'Arial, sans-serif', zIndex: 3 }}>
+          <div aria-hidden className="absolute z-3 border-2 border-primary bg-background px-1 py-0.5 font-sans whitespace-pre-wrap text-foreground" style={{ left: box.x, top: box.y, minWidth: box.width, minHeight: box.height, fontSize }}>
             {coloredText(edit.text)}
-          </Box>
+          </div>
         )}
-      </Box>
-      <Box sx={{ width: spacerWidth, height: spacerHeight }} />
-    </Box>
+      </div>
+      <div style={{ width: spacerWidth, height: spacerHeight }} />
+    </div>
   )
 }
 

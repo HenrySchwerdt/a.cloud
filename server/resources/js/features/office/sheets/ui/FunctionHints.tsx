@@ -1,6 +1,5 @@
-import Box from '@mui/material/Box'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
+import { FloatingHint } from '@/ui/FloatingHint'
+import { cn } from '@/ui/shadcn/utils'
 import { InputSuggestions } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { argsIn, descIn, separator } from '../engine/catalog'
@@ -21,31 +20,29 @@ export function FunctionHints({ store, anchor, source }: Props) {
   const options = result?.items.map((item) => ({
     id: item.info.en,
     label: (
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 260 }}>
-        <Box component="span" sx={{ fontWeight: 500 }}>{item.name}</Box>
-        {descIn(item.info, locale) && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{descIn(item.info, locale)}</Box>}
-      </Box>
+      <span className="flex min-w-64 flex-col">
+        <span className="font-medium">{item.name}</span>
+        {descIn(item.info, locale) && <span className="text-xs text-muted-foreground">{descIn(item.info, locale)}</span>}
+      </span>
     ),
   })) ?? []
   return (
     <>
       <InputSuggestions anchor={result ? anchor : null} label={t('sheets.hint.functions')} options={options} active={edit.suggestIndex} id="sheet-functions" onPick={(index) => takeSuggestion(store, index)} />
       {signature && (
-        <Popper open anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal', pointerEvents: 'none' }}>
-          <Paper elevation={3} sx={{ mt: 0.5, px: 1.5, py: 1, borderRadius: 2, maxWidth: 480 }}>
-            <Box sx={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13 }}>
-              <b>{locale === 'de' ? signature.info.de : signature.info.en}</b>
-              {'('}
-              {argsIn(signature.info, locale).map((name, index) => (
-                <Box key={name + index} component="span" sx={{ fontWeight: index === signature.argument ? 700 : 400, color: index === signature.argument ? 'primary.main' : 'text.secondary' }}>
-                  {index > 0 ? separator(locale) : ''}{name}
-                </Box>
-              ))}
-              {')'}
-            </Box>
-            {descIn(signature.info, locale) && <Box sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{descIn(signature.info, locale)}</Box>}
-          </Paper>
-        </Popper>
+        <FloatingHint anchor={anchor} label={t('sheets.hint.functions')}>
+          <div className="font-mono text-sm">
+            <b>{locale === 'de' ? signature.info.de : signature.info.en}</b>
+            {'('}
+            {argsIn(signature.info, locale).map((name, index) => (
+              <span key={name + index} className={cn(index === signature.argument ? 'font-bold text-primary' : 'text-muted-foreground')}>
+                {index > 0 ? separator(locale) : ''}{name}
+              </span>
+            ))}
+            {')'}
+          </div>
+          {descIn(signature.info, locale) && <div className="mt-1 text-xs text-muted-foreground">{descIn(signature.info, locale)}</div>}
+        </FloatingHint>
       )}
     </>
   )

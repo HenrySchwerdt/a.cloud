@@ -1,6 +1,5 @@
 import { router, usePage } from '@inertiajs/react'
 import { Suspense, useReducer } from 'react'
-import Typography from '@mui/material/Typography'
 import { call } from '@/http/client'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { isApplePlatform } from '@/ui/hooks/platform'
@@ -91,7 +90,7 @@ export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const [panel, setPanel] = useReducer((_: Panel, next: Panel) => next, null)
   const me = props.me
   const current = sessionFor(editor, me?.id ?? 0, me?.displayName ?? '', setPanel)
-  if (!current) return <Typography>Presentation editing is unavailable.</Typography>
+  if (!current) return <p className="p-8 text-base text-muted-foreground">Presentation editing is unavailable.</p>
   return (
     <>
       {current.kind === 'docs'
