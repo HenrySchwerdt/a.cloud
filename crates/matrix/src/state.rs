@@ -1,0 +1,54 @@
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use acloud_core::Cloud;
+
+use crate::config::MatrixConfig;
+use crate::error::{ApiError, ApiResult};
+use crate::limits::Limits;
+
+const NAME_TTL: Duration = Duration::from_secs(5);
+
+#[derive(Clone)]
+pub struct Matrix {
+    pub cloud: Cloud,
+    pub config: Arc<MatrixConfig>,
+    pub limits: Limits,
+    name: Arc<Mutex<Option<(Instant, bool, String)>>>,
+}
+
+impl Matrix {
+    pub fn new(cloud: Cloud, config: MatrixConfig) -> Self {
+        Self {
+            cloud,
+            config: Arc::new(config),
+            limits: Limits::new(),
+            name: Arc::default(),
+        }
+    }
+
+    pub async fn server_name(&self) -> ApiResult<String> {
+        let cached = self
+            .name
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some((read, locked, name)) = cached
+            && (locked || read.elapsed() < NAME_TTL)
+        {
+            return Ok(name);
+        }
+        let found = self
+            .cloud
+            .chat
+            .ensure_server_name(&self.config.public_url)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "the chat server name is not available");
+                ApiError::chat_disabled()
+            })?;
+        *self.name.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some((Instant::now(), found.is_locked(), found.server_name.clone()));
+        Ok(found.server_name)
+    }
+}
