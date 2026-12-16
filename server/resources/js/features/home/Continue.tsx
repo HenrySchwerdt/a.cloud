@@ -1,43 +1,37 @@
-import Box from '@mui/material/Box'
-import CardActionArea from '@mui/material/CardActionArea'
-import Link from '@mui/material/Link'
-import Typography from '@mui/material/Typography'
+import { Link } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
-import { FileTypeIcon } from '@/ui/FileTypeIcon'
+import { Icon } from '@/ui/Icon'
+import { fileKind, KIND_ICON } from '@/ui/fileKind'
 
 export function Continue({ entries }: { entries: FileEntry[] }) {
   const t = useT()
   const format = useFormat()
   return (
-    <Box component="section" aria-labelledby="home-continue">
-      <Typography id="home-continue" variant="h6" component="h2" sx={{ mb: 1 }}>
+    <section aria-labelledby="home-continue">
+      <h2 id="home-continue" className="mb-2 text-base font-semibold">
         {t('home.continue')}
-      </Typography>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+      </h2>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {entries.slice(0, 4).map((entry) => (
           <li key={entry.id}>
-            <CardActionArea href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} sx={{ borderRadius: 2, overflow: 'hidden', backgroundColor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
-              <Box sx={{ height: 72, position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainer' }}>
-                {entry.hasThumbnail ? <Box component="img" src={`/files/${entry.id}/thumbnail`} alt="" loading="lazy" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={false} />}
-              </Box>
-              <Box sx={{ px: 1.5, py: 1 }}>
-                <Typography variant="body1" noWrap sx={{ fontWeight: 450 }}>
-                  {entry.name}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" noWrap>
-                  {format.modified(entry.modifiedAt)}
-                </Typography>
-              </Box>
-            </CardActionArea>
+            <Link href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+              <span className="relative grid h-20 place-items-center overflow-hidden bg-muted text-muted-foreground">
+                {entry.hasThumbnail ? <img src={`/files/${entry.id}/thumbnail`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
+              </span>
+              <span className="block px-3 py-2">
+                <span className="block truncate text-sm font-medium">{entry.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{format.modified(entry.modifiedAt)}</span>
+              </span>
+            </Link>
           </li>
         ))}
-      </Box>
+      </ul>
       {entries.length > 4 ? (
-        <Link href="/files/recent" underline="hover" variant="body2" sx={{ display: 'inline-block', mt: 1.5 }}>
+        <Link href="/files/recent" className="mt-3 inline-block text-sm text-primary hover:underline">
           {t('home.showAll')}
         </Link>
       ) : null}
-    </Box>
+    </section>
   )
 }

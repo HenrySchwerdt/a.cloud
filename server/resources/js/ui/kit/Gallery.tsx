@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Typography from '@mui/material/Typography'
-import { tokens } from '../theme/tokens'
+import { cn } from '../shadcn/utils'
 
 export type GalleryItem = { id: string; preview: ReactNode; label: string }
 
@@ -10,26 +7,31 @@ type Props = { items: readonly GalleryItem[]; columns?: number; selected?: strin
 
 export function Gallery({ items, columns = 4, selected = null, onPick, onHighlight }: Props) {
   return (
-    <Box role="listbox" sx={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 0.75 }}>
-      {items.map((item) => (
-        <ButtonBase
-          key={item.id}
-          role="option"
-          aria-selected={item.id === selected}
-          aria-label={item.label}
-          onClick={() => onPick(item.id)}
-          onMouseEnter={() => onHighlight?.(item.id)}
-          onMouseLeave={() => onHighlight?.(null)}
-          onFocus={() => onHighlight?.(item.id)}
-          onBlur={() => onHighlight?.(null)}
-          sx={{ flexDirection: 'column', gap: 0.5, p: 0.75, borderRadius: `${tokens.radius.control}px`, border: '1px solid', borderColor: item.id === selected ? 'primary.main' : 'outlineVariant', bgcolor: item.id === selected ? 'secondaryContainer.main' : 'transparent', color: item.id === selected ? 'secondaryContainer.contrastText' : 'text.primary', '&:hover': { bgcolor: item.id === selected ? 'secondaryContainer.main' : 'action.hover' } }}
-        >
-          <Box sx={{ width: '100%', minHeight: 40, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>{item.preview}</Box>
-          <Typography variant="body2" noWrap sx={{ maxWidth: '100%', fontSize: 12 }}>
-            {item.label}
-          </Typography>
-        </ButtonBase>
-      ))}
-    </Box>
+    <div role="listbox" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
+      {items.map((item) => {
+        const chosen = item.id === selected
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={chosen}
+            aria-label={item.label}
+            onClick={() => onPick(item.id)}
+            onMouseEnter={() => onHighlight?.(item.id)}
+            onMouseLeave={() => onHighlight?.(null)}
+            onFocus={() => onHighlight?.(item.id)}
+            onBlur={() => onHighlight?.(null)}
+            className={cn(
+              'flex cursor-pointer flex-col items-center gap-1 rounded-md border bg-transparent p-1.5 text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40',
+              chosen ? 'border-primary bg-accent' : 'border-border',
+            )}
+          >
+            <span className="grid min-h-10 w-full place-items-center overflow-hidden">{item.preview}</span>
+            <span className="max-w-full truncate text-xs">{item.label}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }

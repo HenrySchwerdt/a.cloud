@@ -276,7 +276,7 @@ where
     {
         return Err(Error::NotFound);
     }
-    write_file(path.to_path_buf(), body, room, false).await?;
+    write_file(path.to_path_buf(), body, room, false, None::<()>).await?;
 
     Ok(())
 }

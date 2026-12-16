@@ -1,4 +1,5 @@
 import type { Dispatch } from 'react'
+import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
@@ -126,10 +127,10 @@ export function createActions(ctx: Context) {
     const matched = env.people.filter((person) => quick.people.includes(person.id) || lowered.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
     const participants: Record<string, Participant> = {}
     if (matched.length > 0) {
-      const me = env.people.find((person) => person.email === env.myEmail)
+      const me = env.people.find((person) => isMe(env.myAddresses, person.email))
       if (me) participants[me.id] = { name: me.name, email: me.email, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' }
       for (const person of matched) {
-        if (person.email === env.myEmail) continue
+        if (isMe(env.myAddresses, person.email)) continue
         participants[person.id] = { name: person.name, email: person.email, roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual' }
       }
     }
@@ -160,7 +161,7 @@ export function createActions(ctx: Context) {
 
   const rsvp = (occurrence: Occurrence, status: ParticipationStatus) => {
     const participants = Object.fromEntries(
-      Object.entries(occurrence.source.participants).map(([key, participant]) => [key, participant.email === env.myEmail ? { ...participant, participationStatus: status } : participant]),
+      Object.entries(occurrence.source.participants).map(([key, participant]) => [key, isMe(env.myAddresses, participant.email) ? { ...participant, participationStatus: status } : participant]),
     )
     commitEdit('edited', occurrence.source, occurrence.recurrenceId, { participants }, occurrence.recurring ? 'this' : 'all')
   }

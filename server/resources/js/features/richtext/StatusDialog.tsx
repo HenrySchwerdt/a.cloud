@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { useT, type MessageKey } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -34,13 +33,13 @@ export function StatusDialog({ onApply, onClose }: Props) {
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <div className="grid gap-4 pt-1">
         <TextField label={t('rt.status.text')} value={text} autoFocus onChange={(event) => setText(event.target.value)} />
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <div className="flex items-end gap-4">
           <Select label={t('rt.status.color')} value={color} options={options} onChange={setColor} width={140} />
           <span className={`${styles.status} ${styles[`status_${color}`] ?? ''}`}>{(text.trim() || t('rt.status.sample')).toUpperCase()}</span>
-        </Box>
-      </Box>
+        </div>
+      </div>
     </Dialog>
   )
 }

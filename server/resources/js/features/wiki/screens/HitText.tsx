@@ -1,18 +1,16 @@
-import Typography from '@mui/material/Typography'
-
 export function HitText({ text }: { text: string }) {
   const pieces = text.split('\u0002')
   return (
-    <Typography variant="body2" color="text.secondary">
+    <p className="text-sm text-muted-foreground">
       {pieces.map((piece, index) => {
         const [plain, marked] = piece.split('\u0001')
         return (
           <span key={index}>
             {plain}
-            {marked ? <mark>{marked}</mark> : null}
+            {marked ? <mark className="rounded-sm bg-muted px-0.5 font-medium text-foreground">{marked}</mark> : null}
           </span>
         )
       })}
-    </Typography>
+    </p>
   )
 }

@@ -1,7 +1,4 @@
 import { useReducer, useState } from 'react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import { Skeleton } from '@/ui/Skeleton'
 import { beginEntryDrag, draggedIds, endEntryDrag } from '@/ui/hooks/dnd'
 import type { WikiNode, WikiSpaceView } from '@/types/api'
 import { send, wikiApi } from '../data/api'
@@ -69,20 +66,10 @@ export function SpaceTree({ space, initial, crumbs, currentId, writable, onAdd }
     dragStart: (event, node) => beginEntryDrag(event, [node.id], node.title),
   }
   return (
-    <List disablePadding dense aria-label={space.name} onDragEnd={() => setHover(null)} sx={{ pb: 1 }}>
+    <ul data-keynav aria-label={space.name} onDragEnd={() => setHover(null)} className="m-0 flex list-none flex-col gap-px p-0 pb-2">
       {(groups.get(null) ?? []).map((node) => (
         <TreeRow key={node.id} node={node} depth={0} ctx={ctx} />
       ))}
-    </List>
-  )
-}
-
-export function TreeSkeleton() {
-  return (
-    <Box sx={{ display: 'grid', gap: 1, p: 2 }}>
-      <Skeleton height={20} />
-      <Skeleton height={20} width="80%" />
-      <Skeleton height={20} width="65%" />
-    </Box>
+    </ul>
   )
 }

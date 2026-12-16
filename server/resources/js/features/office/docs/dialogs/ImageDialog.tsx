@@ -1,6 +1,4 @@
 import { useRef, useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -23,17 +21,17 @@ export function ImageDialog({ maxWidthPt, maxBytes = MAX_IMAGE_BYTES, onPick, on
   }
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('office.image.title')} width={420}>
-      <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
+      <div className="grid justify-items-start gap-3">
         <Button variant="tonal" icon={FileUpIcon} onClick={() => input.current?.click()}>
           {t('office.image.upload')}
         </Button>
         <FilePicker ref={input} onFiles={(files) => void choose(files)} />
         {problem ? (
-          <Typography color="error" role="alert">
+          <p role="alert" className="text-sm text-destructive">
             {problem}
-          </Typography>
+          </p>
         ) : null}
-      </Box>
+      </div>
     </Dialog>
   )
 }

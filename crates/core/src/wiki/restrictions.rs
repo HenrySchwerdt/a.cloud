@@ -1,6 +1,8 @@
 use super::Wiki;
 use super::model::{Grantee, Restriction, RestrictionSet, Role};
 use crate::Result;
+use crate::iam::Resource;
+use crate::iam::catalogue::WIKI_RESTRICT;
 
 impl Wiki {
     pub async fn restrictions(&self, user: i64, page: i64) -> Result<Vec<Restriction>> {
@@ -19,7 +21,10 @@ impl Wiki {
     }
 
     pub async fn set_restrictions(&self, user: i64, page: i64, set: &RestrictionSet) -> Result<()> {
-        self.require_editable(page, user).await?;
+        let found = self.require_editable(page, user).await?;
+        self.iam
+            .require_held(user, WIKI_RESTRICT, Resource::page(page), &found.held())
+            .await?;
         let mut tx = self.db.begin().await?;
         sqlx::query("DELETE FROM wiki_restrictions WHERE page_id = $1")
             .bind(page)

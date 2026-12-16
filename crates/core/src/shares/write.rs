@@ -77,6 +77,15 @@ impl Shares {
     ) -> Result<Share> {
         validate_terms(&terms)?;
         let (_, password) = hashed(grantee == NewGrantee::Link, &terms.password).await?;
+        if grantee == NewGrantee::Link {
+            self.iam
+                .require(
+                    user_id,
+                    crate::iam::catalogue::SHARE_LINK,
+                    crate::iam::Resource::SYSTEM,
+                )
+                .await?;
+        }
         let mut locked = self.files.begin_locked(user_id, &[node_id]).await?;
         let held = locked.get(node_id)?.clone();
         held.require(Permissions::SHARE)?;

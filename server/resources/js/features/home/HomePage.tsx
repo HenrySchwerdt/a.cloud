@@ -1,47 +1,61 @@
-import { Page } from '@/ui/Page'
-import Box from '@mui/material/Box'
 import { usePage } from '@inertiajs/react'
+import { useLocale, useT } from '@/i18n'
+import { Page } from '@/ui/Page'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
+import { cn } from '@/ui/shadcn/utils'
+import { HomeIssues } from '@/features/projects/light'
 import { AdminNotes } from './AdminNotes'
 import { AppsRow } from './AppsRow'
 import { Continue } from './Continue'
-import { HomeIssues } from '@/features/projects/light'
-import { Greeting } from './Greeting'
+import { longDate } from './format'
+import { HomeSearch, greetingOf } from './Greeting'
 import { Onboarding } from './Onboarding'
 import { Schedule } from './Schedule'
 import { Waiting } from './Waiting'
+import { WikiToday } from './WikiToday'
 import type { HomeView } from './types'
 
 export function HomePage({ home }: { home: HomeView }) {
+  const t = useT()
+  const locale = useLocale()
   const { me, calls } = usePage().props
   const now = useMinuteClock()
   const waiting = home.waiting ?? []
   const recent = home.recent ?? []
   const events = home.events
-  const empty = (events?.items.length ?? 0) === 0 && waiting.length === 0 && recent.length === 0 && home.issues.length === 0
+  const wiki = home.wiki ?? []
+  const empty = (events?.items.length ?? 0) === 0 && waiting.length === 0 && recent.length === 0 && wiki.length === 0 && home.issues.length === 0
   return (
-    <Page>
-        <Greeting name={me?.displayName ?? ''} now={now} />
-        {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
-        {empty ? (
-          <Onboarding />
-        ) : (
-          <>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: waiting.length > 0 && events ? '1.25fr 1fr' : '1fr' }, columnGap: 6, rowGap: 3, mb: 3.5 }}>
-              {events ? <Schedule events={events} now={now} /> : null}
-              {waiting.length > 0 ? <Waiting items={waiting} /> : null}
-            </Box>
-            {home.issues.length > 0 ? <Box sx={{ mb: 3 }}><HomeIssues issues={home.issues} /></Box> : null}
-            {recent.length > 0 ? (
-              <Box sx={{ mb: 3 }}>
-                <Continue entries={recent} />
-              </Box>
-            ) : null}
-          </>
-        )}
-        <Box sx={{ mt: empty ? 6 : 0 }}>
-          <AppsRow isAdmin={me?.isAdmin === true} calls={calls} />
-        </Box>
+    <Page title={greetingOf(t, me?.displayName ?? '', now)} lead={longDate(now, locale)} actions={<HomeSearch />}>
+      {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
+      {empty ? (
+        <Onboarding />
+      ) : (
+        <>
+          <div className={cn('mb-8 grid gap-x-12 gap-y-6', waiting.length > 0 && events ? 'md:grid-cols-2' : 'grid-cols-1')}>
+            {events ? <Schedule events={events} now={now} /> : null}
+            {waiting.length > 0 ? <Waiting items={waiting} /> : null}
+          </div>
+          {home.issues.length > 0 ? (
+            <div className="mb-8">
+              <HomeIssues issues={home.issues} />
+            </div>
+          ) : null}
+          {wiki.length > 0 ? (
+            <div className="mb-8">
+              <WikiToday pages={wiki} />
+            </div>
+          ) : null}
+          {recent.length > 0 ? (
+            <div className="mb-8">
+              <Continue entries={recent} />
+            </div>
+          ) : null}
+        </>
+      )}
+      <div className={empty ? 'mt-12' : undefined}>
+        <AppsRow isAdmin={me?.isAdmin === true} calls={calls} />
+      </div>
     </Page>
   )
 }

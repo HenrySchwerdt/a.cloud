@@ -38,7 +38,8 @@ export function ResizeHandles({ engine, layout, zoom, label }: Props) {
           axis="x"
           cursor="col-resize"
           label={label('column')}
-          sx={{ left: column.x + column.width - GRAB / 2, top: layout.top, width: GRAB, height: layout.height, '&:hover': { bgcolor: 'primary.main', opacity: 0.5 } }}
+          className="hover:bg-primary/50"
+          style={{ left: column.x + column.width - GRAB / 2, top: layout.top, width: GRAB, height: layout.height }}
           onStart={() => setSnapshot(currentWidths(engine, layout.columns.length, layout))}
           onMove={(delta) => void engine.exec(setWidths(resized(snapshot, index, toPt(delta))))}
           onEnd={(delta) => {
@@ -53,7 +54,8 @@ export function ResizeHandles({ engine, layout, zoom, label }: Props) {
           axis="y"
           cursor="row-resize"
           label={label('row')}
-          sx={{ left: layout.left, top: row.y + row.height - GRAB / 2, width: layout.width, height: GRAB, '&:hover': { bgcolor: 'primary.main', opacity: 0.5 } }}
+          className="hover:bg-primary/50"
+          style={{ left: layout.left, top: row.y + row.height - GRAB / 2, width: layout.width, height: GRAB }}
           onMove={(delta) => void engine.exec(setRowHeight(index, row.height / PX_PER_PT + toPt(delta)))}
           onEnd={(delta) => void engine.exec(setRowHeight(index, Math.max(MIN_HEIGHT_PT, row.height / PX_PER_PT + toPt(delta))))}
         />

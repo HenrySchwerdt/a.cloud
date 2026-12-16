@@ -1,6 +1,4 @@
 import { useReducer } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT, type MessageKey } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -39,8 +37,8 @@ function Preview({ state, width, height }: { state: State; width: number; height
   const h = portrait ? 84 : 60
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
-      <rect x="0.5" y="0.5" width={w - 1} height={h - 1} fill="#fff" stroke="#747775" />
-      <rect x={w * (parseCm(state.margins.left) ?? 2.5) / (width / 28.35)} y={h * (parseCm(state.margins.top) ?? 2.5) / (height / 28.35)} width={Math.max(4, w - (w * ((parseCm(state.margins.left) ?? 2.5) + (parseCm(state.margins.right) ?? 2.5))) / (width / 28.35))} height={Math.max(4, h - (h * ((parseCm(state.margins.top) ?? 2.5) + (parseCm(state.margins.bottom) ?? 2.5))) / (height / 28.35))} fill="none" stroke="#0b57d0" strokeDasharray="2 2" />
+      <rect x="0.5" y="0.5" width={w - 1} height={h - 1} className="fill-white stroke-input" />
+      <rect x={w * (parseCm(state.margins.left) ?? 2.5) / (width / 28.35)} y={h * (parseCm(state.margins.top) ?? 2.5) / (height / 28.35)} width={Math.max(4, w - (w * ((parseCm(state.margins.left) ?? 2.5) + (parseCm(state.margins.right) ?? 2.5))) / (width / 28.35))} height={Math.max(4, h - (h * ((parseCm(state.margins.top) ?? 2.5) + (parseCm(state.margins.bottom) ?? 2.5))) / (height / 28.35))} strokeDasharray="2 2" className="fill-none stroke-primary" />
     </svg>
   )
 }
@@ -76,34 +74,30 @@ export function PageSetupDialog({ page, onApply, onClose }: Props) {
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2 }}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+      <div className="grid gap-4">
+        <div className="flex items-center gap-4">
           <Preview state={state} width={sized.width} height={sized.height} />
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Typography variant="body2" color="text.secondary">
-              {t('office.page.size')}
-            </Typography>
+          <div className="grid gap-2">
+            <p className="text-sm text-muted-foreground">{t('office.page.size')}</p>
             <Select label={t('office.page.size')} value={state.paper} width={220} options={PAPER_IDS.map((id) => ({ value: id, label: t(PAPER_LABELS[id]) }))} onChange={(paper) => dispatch({ type: 'paper', paper })} />
             <SegmentedIcons
               label={t('office.page.orientation')}
               items={[
-                { id: 'portrait', icon: <OfficeIcon name="crop_portrait" size={20} />, label: t('office.page.portrait'), selected: !state.landscape },
-                { id: 'landscape', icon: <OfficeIcon name="crop_3_2" size={20} />, label: t('office.page.landscape'), selected: state.landscape },
+                { id: 'portrait', icon: <OfficeIcon name="crop_portrait" size={18} />, label: t('office.page.portrait'), selected: !state.landscape },
+                { id: 'landscape', icon: <OfficeIcon name="crop_3_2" size={18} />, label: t('office.page.landscape'), selected: state.landscape },
               ]}
               onPick={(id) => dispatch({ type: 'landscape', landscape: id === 'landscape' })}
             />
-          </Box>
-        </Box>
-        <Typography variant="body2" color="text.secondary">
-          {t('office.page.margins')}
-        </Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">{t('office.page.margins')}</p>
+        <div className="grid grid-cols-2 gap-3">
           {field('top', 'office.page.top')}
           {field('bottom', 'office.page.bottom')}
           {field('left', 'office.page.left')}
           {field('right', 'office.page.right')}
-        </Box>
-      </Box>
+        </div>
+      </div>
     </Dialog>
   )
 }

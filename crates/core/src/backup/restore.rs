@@ -11,7 +11,7 @@ use super::{
 use crate::{Error, Result};
 
 const CHUNK: usize = 1 << 20;
-const REPLACED_AT_RESTORE: [&str; 3] = ["settings", "dead_blobs", "migrations"];
+const REPLACED_AT_RESTORE: [&str; 4] = ["settings", "dead_blobs", "migrations", "iam_rules"];
 
 const EDGES: &str = "SELECT c.conrelid::regclass::text, c.confrelid::regclass::text FROM pg_constraint c \
      WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND c.conrelid <> c.confrelid \

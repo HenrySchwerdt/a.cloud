@@ -30,7 +30,7 @@ export function UserDialogs({ dialog, users, teams, onClose }: Props) {
           <Form
             action="/admin/users"
             method="post"
-            style={{ display: 'contents' }}
+            className="grid gap-3"
             options={OPTIONS}
             transform={(data) => ({
               username: String(data.username ?? '').trim(),
@@ -71,7 +71,7 @@ export function UserDialogs({ dialog, users, teams, onClose }: Props) {
           <Form
             action={`/admin/users/${user.id}`}
             method="put"
-            style={{ display: 'contents' }}
+            className="grid gap-3"
             options={OPTIONS}
             transform={(data) => ({
               displayName: String(data.displayName ?? '').trim(),
@@ -111,7 +111,7 @@ export function UserDialogs({ dialog, users, teams, onClose }: Props) {
           <Form
             action={`/admin/users/${user.id}/password`}
             method="put"
-            style={{ display: 'contents' }}
+            className="grid gap-3"
             options={OPTIONS}
             onSuccess={() => {
               onClose()

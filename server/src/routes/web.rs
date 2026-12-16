@@ -3,17 +3,17 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, address_books, admin, admin_audit, admin_mail, admin_second_factors,
-    admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page,
-    calendar_search, calendar_shares, calendars, contact_shares, contact_transfers, contacts,
-    contacts_page, file_content, file_copies, file_relocations, file_restores, file_selections,
-    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
-    files_home, folder_children, folder_entries, folders, global_search, group_members, groups,
-    home, login_flows, office_copies, office_creations, office_editors, office_media,
+    account_passwords, address_books, admin, admin_audit, admin_mail, admin_search,
+    admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy,
+    calendar_page, calendar_search, calendar_shares, calendars, contact_shares, contact_transfers,
+    contacts, contacts_page, file_content, file_copies, file_relocations, file_restores,
+    file_selections, file_shares, file_stars, file_suggestions, file_thumbnails, file_trash,
+    file_versions, files, files_home, folder_children, folders, global_search, group_members,
+    groups, home, iam, login_flows, office_copies, office_creations, office_editors, office_media,
     office_models, office_patches, office_saves, profile, project_dashboard, project_issues,
     project_pages, project_rules, project_transfer, project_work, projects_pages, projects_write,
-    public_files, public_shares, recent_files, search_results, security, sessions, setup,
-    share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
+    public_files, public_shares, recent_files, search_full, search_results, security, sessions,
+    setup, share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
     trashed_files, user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
@@ -79,11 +79,11 @@ fn browsing(route: &mut Router) {
     route.get("/", home::landing);
     route.get("/home", home::show);
     route.get("/search", global_search::index);
+    route.get("/search/full", search_full::index);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);
     route.get("/files/folders/{id}/children", folder_children::show);
-    route.get("/files/folders/{id}/entries", folder_entries::show);
     route.get("/files/recent", recent_files::index);
     route.get("/files/starred", starred_files::index);
     route.get("/files/shared", shared_files::index);
@@ -202,7 +202,6 @@ fn contacts(route: &mut Router) {
     route.delete("/contacts/books/{book}/cards/{uid}", contacts::destroy);
     route.get("/contacts/books/{book}/cards/{uid}/photo", contacts::photo);
     route.post("/contacts/books/{book}/labels", contacts::relabel);
-    route.get("/contacts/books/{book}/duplicates", contacts::duplicates);
     route.post("/contacts/books/{book}/merge", contacts::merge);
     route.post("/contacts/changes/{id}/undo", contacts::undo);
     route.get("/contacts/books/{book}/shares", contact_shares::index);
@@ -293,6 +292,7 @@ fn projects(route: &mut Router) {
 fn administration(route: &mut Router) {
     route.get("/", admin::home);
     route.get("/users", users::index);
+    route.get("/permissions", iam::page);
     route.post("/users", users::store);
     route.put("/users/{id}", users::update);
     route.delete("/users/{id}", users::destroy);
@@ -300,7 +300,13 @@ fn administration(route: &mut Router) {
     route.post("/users/{id}/restore", user_deletions::restore);
     route.delete("/users/{id}/purge", user_deletions::purge);
     route.put("/users/{id}/password", user_passwords::update);
-    route.get("/mail/domains", admin_mail::index);
+    route.get("/mail", admin_mail::index);
+    route.post("/iam/rules", iam::store);
+    route.put("/iam/rules/{id}", iam::update);
+    route.delete("/iam/rules/{id}", iam::destroy);
+    route.post("/iam/check", iam::check);
+    route.post("/iam/who-can", iam::who_can);
+    route.get("/iam/users/{id}/access", iam::what_can);
     route.post("/mail/domains", admin_mail::store);
     route.put("/mail/domains/{id}", admin_mail::update);
     route.delete("/mail/domains/{id}", admin_mail::destroy);
@@ -332,4 +338,6 @@ fn administration(route: &mut Router) {
     route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
     route.get("/audit", admin_audit::index);
     route.put("/audit/settings", admin_audit::update_settings);
+    route.get("/search/settings", admin_search::show);
+    route.put("/search/settings", admin_search::update);
 }

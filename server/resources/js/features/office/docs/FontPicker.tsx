@@ -1,13 +1,13 @@
 import { useState, useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT, type MessageKey } from '@/i18n'
-import { InlineInput, Pressable, Surface, ToolbarButton } from '@/ui/kit'
+import { InlineInput, RowButton, Surface, ToolbarButton } from '@/ui/kit'
 import { ensureAll, ensureFamily, fontCatalogue } from '../fonts/loadFonts'
 import { setTextStyle } from './commands/textStyle'
 import type { DocsEngine } from './engine/DocsEngine'
 import { fontStack } from './schema/fonts'
 import { OfficeIcon, useRovingProps } from './sharedShell'
+
+const GROUPS = ['standard', 'sans', 'serif', 'mono', 'handwriting']
 
 const GROUP_LABELS: Record<string, MessageKey> = {
   standard: 'office.font.standard',
@@ -19,6 +19,10 @@ const GROUP_LABELS: Record<string, MessageKey> = {
 
 type Props = { engine: DocsEngine; width: number }
 
+function Heading({ children }: { children: string }) {
+  return <div className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{children}</div>
+}
+
 export function FontPicker({ engine, width }: Props) {
   const t = useT()
   const roving = useRovingProps('font')
@@ -29,7 +33,7 @@ export function FontPicker({ engine, width }: Props) {
   const catalogue = fontCatalogue()
   const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
   const recent = open ? engine.usedFonts().filter(matches) : []
-  const groups = ['standard', 'sans', 'serif', 'mono', 'handwriting'].map((group) => ({ group, entries: catalogue.filter((entry) => entry.group === group && matches(entry.name)) })).filter((section) => section.entries.length > 0)
+  const groups = GROUPS.map((group) => ({ group, entries: catalogue.filter((entry) => entry.group === group && matches(entry.name)) })).filter((section) => section.entries.length > 0)
   const close = () => {
     setAnchor(null)
     setQuery('')
@@ -40,10 +44,10 @@ export function FontPicker({ engine, width }: Props) {
     engine.exec(setTextStyle({ fontFamily: name }))
   }
   const row = (name: string, key: string) => (
-    <Pressable key={key} onClick={() => choose(name)} sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', gap: 1, px: 1.5, height: 32, fontSize: 15, fontFamily: fontStack(name), '&:hover': { bgcolor: 'action.hover' } }}>
-      <Box sx={{ width: 20, display: 'flex' }}>{name === toolbar.fontFamily ? <OfficeIcon name="check" size={18} /> : null}</Box>
+    <RowButton key={key} role="option" aria-selected={name === toolbar.fontFamily} onClick={() => choose(name)} className="gap-2 px-3 text-md" style={{ fontFamily: fontStack(name) }}>
+      <span className="flex w-5 flex-none">{name === toolbar.fontFamily ? <OfficeIcon name="check" size={16} /> : null}</span>
       {name}
-    </Pressable>
+    </RowButton>
   )
   return (
     <>
@@ -59,34 +63,26 @@ export function FontPicker({ engine, width }: Props) {
         }}
       />
       <Surface open={open} anchor={anchor} onClose={close} label={t('office.cmd.font')} padding={0} restoreFocus={false}>
-        <Box sx={{ width: 260, maxHeight: 440, display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ p: 1 }}>
-            <InlineInput autoFocus width="100%" height={36} label={t('office.font.search')} placeholder={t('office.font.search')} value={query} onChange={(event) => setQuery(event.target.value)} startIcon={<OfficeIcon name="search" size={18} />} />
-          </Box>
-          <Box role="listbox" sx={{ overflow: 'auto', pb: 1 }}>
+        <div className="flex max-h-96 w-64 flex-col">
+          <div className="p-2">
+            <InlineInput autoFocus width="100%" label={t('office.font.search')} placeholder={t('office.font.search')} value={query} onChange={(event) => setQuery(event.target.value)} startIcon={<OfficeIcon name="search" size={16} />} />
+          </div>
+          <div role="listbox" aria-label={t('office.cmd.font')} className="overflow-auto pb-2">
             {recent.length > 0 ? (
               <>
-                <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, display: 'block', pt: 0.5 }}>
-                  {t('office.font.recent')}
-                </Typography>
+                <Heading>{t('office.font.recent')}</Heading>
                 {recent.map((name) => row(name, `r-${name}`))}
               </>
             ) : null}
             {groups.map((section) => (
-              <Box key={section.group}>
-                <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, display: 'block', pt: 1 }}>
-                  {t(GROUP_LABELS[section.group] ?? 'office.font.standard')}
-                </Typography>
+              <div key={section.group}>
+                <Heading>{t(GROUP_LABELS[section.group] ?? 'office.font.standard')}</Heading>
                 {section.entries.map((entry) => row(entry.name, entry.name))}
-              </Box>
+              </div>
             ))}
-            {groups.length === 0 && recent.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
-                {t('office.font.none')}
-              </Typography>
-            ) : null}
-          </Box>
-        </Box>
+            {groups.length === 0 && recent.length === 0 ? <p className="px-4 py-2 text-sm text-muted-foreground">{t('office.font.none')}</p> : null}
+          </div>
+        </div>
       </Surface>
     </>
   )

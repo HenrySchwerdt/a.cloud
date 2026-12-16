@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { ToolbarButton } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { OfficeIcon } from '../sharedShell'
@@ -9,6 +8,7 @@ import { insertColumnAt, insertRowAt, moveColumn, moveRow, selectColumn, selectR
 
 const GRIP = 8
 const OFFSET = 14
+const GRIP_CLASS = 'rounded-sm bg-accent hover:bg-selected'
 
 type Span = { start: number; size: number }
 
@@ -24,9 +24,9 @@ function nearest(spans: readonly Span[], center: number): number {
 
 function Plus({ x, y, label, onPress }: { x: number; y: number; label: string; onPress: () => void }) {
   return (
-    <Box sx={{ position: 'absolute', left: x - 12, top: y - 12, width: 24, height: 24, borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', opacity: 0, transition: 'opacity 120ms', zIndex: 2, display: 'grid', placeItems: 'center', '&:hover, &:focus-within': { opacity: 1 }, '& button': { color: 'inherit', minWidth: 24, height: 24 } }}>
-      <ToolbarButton icon={<OfficeIcon name="add" size={16} />} label={label} onClick={onPress} />
-    </Box>
+    <div className="absolute z-2 grid size-6 place-items-center rounded-md bg-primary text-primary-foreground opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100" style={{ left: x - 12, top: y - 12 }}>
+      <ToolbarButton icon={<OfficeIcon name="add" size={16} />} label={label} onClick={onPress} className="h-6 min-w-6 text-primary-foreground hover:bg-transparent hover:text-primary-foreground" />
+    </div>
   )
 }
 
@@ -36,7 +36,6 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
   const t = useT()
   const columns: Span[] = layout.columns.map((column) => ({ start: column.x, size: column.width }))
   const rows: Span[] = layout.rows.map((row) => ({ start: row.y, size: row.height }))
-  const gripSx = { bgcolor: 'surfaceContainerHigh', borderRadius: 1, '&:hover': { bgcolor: 'primaryContainer.main' } }
   return (
     <>
       {columns.map((column, index) => (
@@ -45,7 +44,8 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
           axis="x"
           cursor={layout.canReorder ? 'grab' : 'pointer'}
           label={t('office.table.column', { n: index + 1 })}
-          sx={{ ...gripSx, left: column.start, top: layout.top - OFFSET, width: column.size, height: GRIP }}
+          className={GRIP_CLASS}
+          style={{ left: column.start, top: layout.top - OFFSET, width: column.size, height: GRIP }}
           onClick={() => void engine.exec(selectColumn(index))}
           onEnd={(delta) => {
             if (!layout.canReorder) return
@@ -55,7 +55,7 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
         >
           {(delta) =>
             delta === null || !layout.canReorder ? null : (
-              <Box sx={{ position: 'absolute', top: 0, left: (columns[nearest(columns, column.start + column.size / 2 + delta / zoom)]?.start ?? 0) - column.start, width: 3, height: layout.height + OFFSET, bgcolor: 'primary.main' }} />
+              <div className="absolute top-0 w-0.75 bg-primary" style={{ left: (columns[nearest(columns, column.start + column.size / 2 + delta / zoom)]?.start ?? 0) - column.start, height: layout.height + OFFSET }} />
             )
           }
         </DragStrip>
@@ -66,7 +66,8 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
           axis="y"
           cursor={layout.canReorder ? 'grab' : 'pointer'}
           label={t('office.table.row', { n: index + 1 })}
-          sx={{ ...gripSx, left: layout.left - OFFSET, top: row.start, width: GRIP, height: row.size }}
+          className={GRIP_CLASS}
+          style={{ left: layout.left - OFFSET, top: row.start, width: GRIP, height: row.size }}
           onClick={() => void engine.exec(selectRow(index))}
           onEnd={(delta) => {
             if (!layout.canReorder) return
@@ -76,7 +77,7 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
         >
           {(delta) =>
             delta === null || !layout.canReorder ? null : (
-              <Box sx={{ position: 'absolute', left: 0, top: (rows[nearest(rows, row.start + row.size / 2 + delta / zoom)]?.start ?? 0) - row.start, height: 3, width: layout.width + OFFSET, bgcolor: 'primary.main' }} />
+              <div className="absolute left-0 h-0.75 bg-primary" style={{ top: (rows[nearest(rows, row.start + row.size / 2 + delta / zoom)]?.start ?? 0) - row.start, width: layout.width + OFFSET }} />
             )
           }
         </DragStrip>

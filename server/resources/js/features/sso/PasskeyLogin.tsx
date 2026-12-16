@@ -22,7 +22,7 @@ export function PasskeyLogin({ login }: { login: string }) {
         {t('passkeys.login')}
       </Button>
       {failed ? (
-        <p role="alert" style={{ margin: '12px 0 0' }}>
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {t('passkeys.failed')}
         </p>
       ) : null}

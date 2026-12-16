@@ -1,5 +1,6 @@
-import { ancestors, folderView, personOf, roleOf, toEntry } from './entries.ts'
+import { ancestors, folderView, personOf, roleOf, toEntry, visibleTo } from './entries.ts'
 import { adminUser, me, publicFolder, suggest, userOf, type Session } from './pages.ts'
+import { iamApi, iamVisit } from './iam.ts'
 import { addNode, now, type Node, type Store, type User } from './store.ts'
 
 export type Body = Record<string, unknown>
@@ -138,6 +139,7 @@ function fileVisit(store: Store, user: User, method: string, id: number, action:
 }
 
 function adminVisit(store: Store, method: string, path: string, body: Body, referer: string): ActionResult {
+  if (iamVisit(method, path)) return back(referer)
   if (path === '/admin/users' && method === 'POST') {
     if (store.users.some((candidate) => candidate.username === text(body.username))) return fail('username', 'This username is taken.')
     store.users.push({
@@ -181,10 +183,17 @@ function adminVisit(store: Store, method: string, path: string, body: Body, refe
 export function httpApi(store: Store, session: Session, method: string, path: string, query: URLSearchParams, body: Body): ActionResult | null {
   const user = userOf(store, session)
   if (!user) return null
+  const iam = iamApi(store, method, path, body)
+  if (iam) return json(iam.body, iam.status)
   if (path === '/account/apps' && method === 'POST') {
     const created = { id: Math.max(0, ...store.tokens.map((token) => token.id)) + 1, userId: user.id, name: text(body.name), createdAt: now(), lastUsedAt: null }
     store.tokens.push(created)
     return json({ token: created, secret: `acl-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}` })
+  }
+  if (path === '/search') {
+    const q = (query.get('q') ?? '').toLowerCase()
+    const files = visibleTo(store, user).filter((node) => node.name.toLowerCase().includes(q)).slice(0, 5).map((node) => toEntry(store, user, node))
+    return json({ files, people: [], events: [], pages: [{ id: 3, spaceId: 1, spaceKey: 'ENG', spaceName: 'Engineering', title: `Handbook ${q}`, emoji: '', excerpt: '', lastEditor: null, lastEditedAt: null }], late: [] })
   }
   if (path === '/files/suggest') return json(suggest(store, user, query.get('q') ?? ''))
   if (path === '/share-targets') {

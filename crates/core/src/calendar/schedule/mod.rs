@@ -4,7 +4,7 @@ mod guard;
 mod inbox;
 mod prepare;
 
-pub use address::{key_of, keys_of_user};
+pub use address::{full, is_one_of, key_of, keys_of_user, plain};
 pub use inbox::Message;
 
 #[derive(Clone, Debug)]

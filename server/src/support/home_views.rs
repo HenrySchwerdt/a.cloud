@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use acloud_api as api;
 use acloud_core::home::{AdminNote, DayName, HomeEvents, HomeParts, Waiting};
 
-use super::views;
+use super::{views, wiki_views};
 
 fn event(item: acloud_core::home::HomeEvent) -> api::HomeEvent {
     api::HomeEvent {
@@ -100,6 +100,9 @@ pub fn home(parts: HomeParts, start_page: String) -> api::HomeView {
             .waiting
             .map(|items| items.into_iter().map(waiting).collect()),
         recent: parts.recent.map(|entries| views::file_entries(&entries)),
+        wiki: parts
+            .wiki
+            .map(|pages| pages.into_iter().map(wiki_views::recent).collect()),
         notes: parts
             .notes
             .map(|notes| notes.into_iter().map(note).collect()),

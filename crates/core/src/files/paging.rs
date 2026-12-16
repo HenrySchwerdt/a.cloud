@@ -66,6 +66,12 @@ struct Resolved<'a> {
     limit: usize,
 }
 
+impl PageQuery {
+    pub fn validate(&self) -> Result<()> {
+        resolve(self).map(|_| ())
+    }
+}
+
 fn invalid(reason: &str) -> Error {
     Error::invalid("query", reason)
 }

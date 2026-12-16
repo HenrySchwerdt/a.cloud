@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
-import Box from '@mui/material/Box'
-import { Pressable } from '@/ui/kit'
-import Typography from '@mui/material/Typography'
+import { RowButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
+import { SIGNAL_BG } from '@/ui/theme/signal'
 import { HttpFailure } from '@/http/client'
 import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
@@ -11,7 +11,8 @@ import { TextField } from '@/ui/Fields'
 import { calendarsApi } from '../data/calendars'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
-import { EVENT_COLORS } from './palette'
+import { CALENDAR_COLORS, DEFAULT_COLOR, signalFor } from './palette'
+import { CheckIcon } from 'lucide-react'
 
 export type ManageTarget = { kind: 'create' } | { kind: 'edit'; calendar: CalendarInfo } | { kind: 'delete'; calendar: CalendarInfo }
 
@@ -22,7 +23,7 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
   const { store, t } = useEnv()
   const product = useT()
   const own = target.kind === 'create' ? null : target.calendar
-  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? '#039be5', error: null, busy: false })
+  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? DEFAULT_COLOR, error: null, busy: false })
   const refresh = () => calendarsApi.list().then((calendars) => store.setCalendars(calendars))
   const done = () => refresh().then(onClose)
   const fail = (cause: unknown) => patch({ busy: false, error: cause instanceof HttpFailure ? failureText(product, cause) : t('cal.toast.failed') })
@@ -47,7 +48,7 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
           </>
         }
       >
-        {state.error ? <Typography color="error" role="alert">{state.error}</Typography> : null}
+        {state.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
       </Dialog>
     )
   }
@@ -66,21 +67,23 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <div className="grid gap-4 pt-1">
         <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.error} />
-        <Box role="radiogroup" aria-label={t('cal.manage.color')} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {EVENT_COLORS.map((color) => (
-            <Pressable
-              key={color.id}
+        <div role="radiogroup" aria-label={t('cal.manage.color')} className="flex flex-wrap gap-2">
+          {CALENDAR_COLORS.map((color) => (
+            <RowButton
+              key={color.signal}
               role="radio"
-              aria-checked={state.color === color.hex}
-              aria-label={color.id}
+              aria-checked={signalFor(state.color) === color.signal}
+              aria-label={color.signal}
               onClick={() => patch({ color: color.hex })}
-              sx={{ width: 32, height: 32, borderRadius: '50%', backgroundColor: color.hex, outline: state.color === color.hex ? '3px solid' : 'none', outlineColor: 'primary.main', outlineOffset: 2 }}
-            />
+              className={cn('size-8 min-h-0 w-8 justify-center rounded-md border border-transparent p-0', signalFor(state.color) === color.signal && 'border-primary')}
+            >
+              <span className={cn('flex size-6 items-center justify-center rounded-sm text-white', SIGNAL_BG[color.signal])}>{signalFor(state.color) === color.signal ? <CheckIcon className="size-4" strokeWidth={3} /> : null}</span>
+            </RowButton>
           ))}
-        </Box>
-      </Box>
+        </div>
+      </div>
     </Dialog>
   )
 }

@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { entryOf } from '@/test-utils'
-import { patchEntries } from './propsPatch'
+import { patchEntries, rowsOf } from './propsPatch'
 import { reduceDialog, noDialog } from './dialogState'
 
 describe('patchEntries', () => {
   const a = entryOf({ id: 1, name: 'a' })
   const b = entryOf({ id: 2, name: 'b' })
   const folder = entryOf({ id: 10, name: 'Docs', isDir: true })
-  const view = { folder, crumbs: [{ id: 10, name: 'Docs' }], entries: [a, b], total: 2, folders: 0, next: null }
+  const props = { folder, crumbs: [{ id: 10, name: 'Docs' }], entries: { data: [a, b] } }
 
   test('updates matching entries in a folder view', () => {
-    const patch = patchEntries({ view }, new Set([1]), (entry) => ({ ...entry, isStarred: true }))
-    expect(patch.view?.entries.map((entry) => entry.isStarred)).toEqual([true, false])
+    const patch = patchEntries(props, new Set([1]), (entry) => ({ ...entry, isStarred: true }))
+    expect(rowsOf(patch.entries)?.map((entry) => entry.isStarred)).toEqual([true, false])
   })
 
   test('removes entries when the update returns null', () => {
@@ -19,8 +19,8 @@ describe('patchEntries', () => {
   })
 
   test('renaming the open folder also renames its crumb', () => {
-    const patch = patchEntries({ view }, new Set([10]), (entry) => ({ ...entry, name: 'Papers' }))
-    expect(patch.view?.crumbs[0]?.name).toBe('Papers')
+    const patch = patchEntries(props, new Set([10]), (entry) => ({ ...entry, name: 'Papers' }))
+    expect(patch.crumbs?.[0]?.name).toBe('Papers')
   })
 
   test('returns nothing for props that are absent', () => {

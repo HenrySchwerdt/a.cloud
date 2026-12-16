@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react'
-import { EmptyState } from '@/ui/EmptyState'
 import { Button } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
 import { useT } from '@/i18n'
 import { CircleAlertIcon } from 'lucide-react'
 
@@ -12,18 +12,17 @@ export default function Error({ error }: Props) {
   return (
     <>
       <Head title={`${status}`} />
-      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-        <EmptyState
-          icon={CircleAlertIcon}
-          role="alert"
-          title={status === 404 ? t('error.notFound.title') : status === 403 ? t('error.forbidden.title') : t('error.generic.title')}
-          body={status === 404 ? t('error.notFound.body') : status === 403 ? t('error.forbidden') : t('error.generic')}
-          action={
-            <Link href="/files">
-              <Button variant="filled">{t('error.home')}</Button>
-            </Link>
-          }
-        />
+      <main className="grid min-h-dvh place-items-center bg-background px-4 text-foreground">
+        <div role="alert" className="grid max-w-sm justify-items-center gap-2 text-center">
+          <span className="text-muted-foreground">
+            <Icon icon={CircleAlertIcon} size={24} />
+          </span>
+          <h1 className="text-xl font-semibold">{status === 404 ? t('error.notFound.title') : status === 403 ? t('error.forbidden.title') : t('error.generic.title')}</h1>
+          <p className="text-sm text-muted-foreground">{status === 404 ? t('error.notFound.body') : status === 403 ? t('error.forbidden') : t('error.generic')}</p>
+          <Link href="/files">
+            <Button variant="filled">{t('error.home')}</Button>
+          </Link>
+        </div>
       </main>
     </>
   )

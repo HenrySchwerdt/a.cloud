@@ -52,10 +52,11 @@ pub const MAX_RICH_DEPTH: usize = 16;
 pub struct Projects {
     pub(crate) db: PgPool,
     pub(crate) files: Files,
+    pub(crate) iam: crate::iam::Iam,
 }
 
 impl Projects {
-    pub(crate) const fn new(db: PgPool, files: Files) -> Self {
-        Self { db, files }
+    pub(crate) const fn new(db: PgPool, files: Files, iam: crate::iam::Iam) -> Self {
+        Self { db, files, iam }
     }
 }

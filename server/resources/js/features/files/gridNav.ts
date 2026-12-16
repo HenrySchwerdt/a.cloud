@@ -30,3 +30,44 @@ export function nextIndex(current: number, key: NavKey, count: number, columns: 
       return clamp(current - pageSize * columns)
   }
 }
+
+export function nextTileIndex(current: number, key: NavKey, folders: number, files: number, columns: number, pageSize: number): number {
+  const count = folders + files
+  if (count === 0) return -1
+  const last = count - 1
+  const clamp = (value: number) => Math.min(last, Math.max(0, value))
+  if (current < 0) return key === 'End' ? last : 0
+  const inFolders = current < folders
+  const offset = inFolders ? current : current - folders
+  const sectionCount = inFolders ? folders : files
+  const column = offset % columns
+  const lastRowStart = Math.floor((sectionCount - 1) / columns) * columns
+  switch (key) {
+    case 'ArrowRight':
+      return clamp(current + 1)
+    case 'ArrowLeft':
+      return clamp(current - 1)
+    case 'ArrowDown': {
+      if (offset + columns < sectionCount) return current + columns
+      if (offset < lastRowStart) return (inFolders ? 0 : folders) + sectionCount - 1
+      if (inFolders && files > 0) return folders + Math.min(column, files - 1)
+      return current
+    }
+    case 'ArrowUp': {
+      if (offset - columns >= 0) return current - columns
+      if (!inFolders && folders > 0) {
+        const previousLast = Math.floor((folders - 1) / columns) * columns
+        return Math.min(previousLast + column, folders - 1)
+      }
+      return current
+    }
+    case 'Home':
+      return 0
+    case 'End':
+      return last
+    case 'PageDown':
+      return clamp(current + pageSize * columns)
+    case 'PageUp':
+      return clamp(current - pageSize * columns)
+  }
+}

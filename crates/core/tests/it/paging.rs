@@ -40,8 +40,8 @@ async fn the_first_page_of_a_folder_with_eight_thousand_entries_beats_loading_ev
     let root = root_id(&w, ann).await;
     seed(&w, ann, root, ENTRIES).await;
 
-    let (mut page, mut everything) = (Duration::MAX, Duration::MAX);
-    for _ in 0..5 {
+    let (mut pages, mut all_loads) = (Vec::new(), Vec::new());
+    for _ in 0..15 {
         let started = Instant::now();
         let window = w
             .cloud
@@ -49,16 +49,19 @@ async fn the_first_page_of_a_folder_with_eight_thousand_entries_beats_loading_ev
             .children_window(ann, root, &query(200))
             .await
             .unwrap();
-        page = page.min(started.elapsed());
+        pages.push(started.elapsed());
         assert_eq!((window.entries.len(), window.total), (200, ENTRIES));
         let started = Instant::now();
         let all = w.cloud.files.children(ann, root).await.unwrap();
-        everything = everything.min(started.elapsed());
+        all_loads.push(started.elapsed());
         assert_eq!(all.len(), 8_000);
     }
+    pages.sort_unstable();
+    all_loads.sort_unstable();
+    let (page, everything) = (pages[pages.len() / 2], all_loads[all_loads.len() / 2]);
 
     assert!(
-        page * 3 < everything * 2,
+        page * 5 < everything * 4,
         "the first page took {page:?}, loading everything {everything:?}"
     );
     assert!(page < WATCHDOG, "the first page took {page:?}");

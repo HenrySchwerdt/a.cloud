@@ -9,19 +9,19 @@ export function initialsOf(name: string): string {
   return `${first}${last}`.toUpperCase()
 }
 
-type Props = { name: string; id?: number; size?: number; label?: string }
+type Props = { name: string; id?: number; size?: number; label?: string; src?: string | null }
 
-export function Avatar({ name, size = 32, label }: Props) {
+export function Avatar({ name, size = 32, label, src }: Props) {
   return (
     <span
       data-slot="avatar"
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none', SIGNAL_BG[signalOf(name, AVATAR_SIGNALS)])}
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none', src ? 'bg-muted' : SIGNAL_BG[signalOf(name, AVATAR_SIGNALS)])}
       style={{ width: size, height: size, fontSize: Math.max(Math.round(size * 0.4), 8) }}
     >
-      {initialsOf(name)}
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" className="size-full rounded-full object-cover" /> : initialsOf(name)}
     </span>
   )
 }

@@ -9,7 +9,7 @@ export default function TeamFolders({ folders, groups }: { folders: TeamFolderVi
   const t = useT()
   return (
     <>
-      <Head title={t('admin.nav.teamFolders')} />
+      <Head title={t('admin.nav.storage')} />
       <TeamFoldersView folders={folders} groups={groups} />
     </>
   )

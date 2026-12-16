@@ -356,7 +356,35 @@ async fn reject_forged_reference(server: &mut Running, id: i64, mut document: Va
 
 #[path = "office/corpus.rs"]
 mod corpus;
+#[path = "office/saves.rs"]
+mod saves;
 #[path = "office/security.rs"]
 mod security;
 #[path = "office/sheets.rs"]
 mod sheets;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_document_without_a_folder_is_created_in_the_root() {
+    let mut server = setup_root().await;
+    let root = root_id(&mut server).await;
+    let request =
+        Request::post("/office").json(&json!({"kind": "document", "name": "From the shell"}));
+    let reply = server.send_reply(request).await;
+    assert_eq!(reply.status, 302, "{}", reply.body);
+    let id: i64 = reply
+        .header("location")
+        .expect("redirect")
+        .rsplit('/')
+        .next()
+        .expect("id")
+        .parse()
+        .expect("number");
+
+    let opened = editor(&mut server, id).await;
+    assert_eq!(opened["file"]["name"], "From the shell.docx");
+    let (status, body) = server
+        .send(Request::get(&format!("/files/folders/{root}")))
+        .await;
+    assert_eq!(status, 200);
+    assert!(body.contains("From the shell.docx"));
+}

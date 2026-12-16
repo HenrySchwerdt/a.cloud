@@ -1,0 +1,272 @@
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+
+use sqlx::FromRow;
+
+use super::answer::{facets_of, groups_of};
+use super::fuse::{TITLE_WEIGHT, VECTOR_WEIGHT, WORD_WEIGHT, fuse};
+use super::lanes::{Candidate, Filter, kind_codes};
+use super::model::{Answer, Facets, Group, Hit, Mode, Request};
+use super::operators::{self, Parsed};
+use super::text::escape_like;
+use super::{Kind, Search};
+use crate::Result;
+
+const LANE_BUDGET: Duration = Duration::from_millis(400);
+const INSTANT_BUDGET: Duration = Duration::from_millis(200);
+const MAX_QUERY_CHARS: usize = 200;
+const INSTANT_PER_KIND: usize = 3;
+const MAX_OFFSET: usize = 300;
+
+#[derive(FromRow)]
+struct PersonRow {
+    id: i64,
+    display_name: String,
+    username: String,
+}
+
+fn narrowed(request: &Request, parsed: &Parsed) -> Vec<Kind> {
+    match (request.kinds.is_empty(), parsed.kinds.is_empty()) {
+        (true, _) => parsed.kinds.clone(),
+        (false, true) => request.kinds.clone(),
+        (false, false) => request
+            .kinds
+            .iter()
+            .filter(|kind| parsed.kinds.contains(kind))
+            .copied()
+            .collect(),
+    }
+}
+
+fn pick<T: Ord + Copy>(a: Option<T>, b: Option<T>, larger: bool) -> Option<T> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(if larger { x.max(y) } else { x.min(y) }),
+        (x, y) => x.or(y),
+    }
+}
+
+impl Search {
+    async fn filter_for(
+        &self,
+        request: &Request,
+        parsed: &Parsed,
+        kinds: &[Kind],
+    ) -> Result<Filter> {
+        let authors = if parsed.people.is_empty() {
+            None
+        } else {
+            Some(self.resolve_people(&parsed.people).await?)
+        };
+        let within = request
+            .within
+            .clone()
+            .or_else(|| parsed.within.clone())
+            .map(|text| format!("%{}%", escape_like(&text.to_lowercase())));
+        let mut codes = kind_codes(kinds);
+        if kinds.is_empty() && request.kinds.is_empty() && parsed.kinds.is_empty() {
+            codes = None;
+        }
+        Ok(Filter {
+            kinds: codes,
+            authors,
+            after: pick(request.after, parsed.after, true),
+            before: pick(request.before, parsed.before, false),
+            within,
+        })
+    }
+
+    pub async fn search(&self, request: &Request) -> Result<Answer> {
+        let started = Instant::now();
+        let query: String = request.query.chars().take(MAX_QUERY_CHARS).collect();
+        let parsed = operators::parse(&query, request.now);
+        let wanted = narrowed(request, &parsed);
+        let restricted = !request.kinds.is_empty() || !parsed.kinds.is_empty();
+        if restricted && wanted.is_empty() {
+            return Ok(empty(parsed, started));
+        }
+        let filter = self.filter_for(request, &parsed, &wanted).await?;
+        let granted = self.granted(request.user).await?;
+        let budget = if request.mode == Mode::Instant {
+            INSTANT_BUDGET
+        } else {
+            LANE_BUDGET
+        };
+        let (titles, words, vectors) = self
+            .run_lanes(request, &granted, &filter, &parsed, budget)
+            .await;
+        let mut late = Vec::new();
+        let titles = lane_or_late(titles, &mut late, &wanted);
+        let words = lane_or_late(words, &mut late, &wanted);
+        let semantic = matches!(vectors, Some(Ok(Some(_))));
+        let vectors = match vectors {
+            Some(Ok(Some(found))) => found,
+            _ => Vec::new(),
+        };
+        let fused = fuse(&[
+            (TITLE_WEIGHT, &titles),
+            (WORD_WEIGHT, &words),
+            (VECTOR_WEIGHT, &vectors),
+        ]);
+        let (verified, mut pool) = self.verified(request.user, &fused).await?;
+        let mut hits = self
+            .hits_for(
+                &verified,
+                &parsed.words_and_phrases(),
+                request.mode == Mode::Full,
+            )
+            .await?;
+        let people = self
+            .person_hits(request, &parsed, &wanted, &filter, &mut pool)
+            .await?;
+        hits.extend(people);
+        Ok(page(request, parsed, hits, pool, semantic, late, started))
+    }
+
+    async fn run_lanes(
+        &self,
+        request: &Request,
+        granted: &[i64],
+        filter: &Filter,
+        parsed: &Parsed,
+        budget: Duration,
+    ) -> (
+        LaneResult,
+        LaneResult,
+        Option<Result<Option<Vec<Candidate>>>>,
+    ) {
+        let words = parsed.words();
+        let text = parsed.text.clone();
+        let full = request.mode == Mode::Full;
+        let titles = tokio::time::timeout(budget, self.title_lane(granted, filter, &words));
+        let word_lane = async {
+            if full {
+                Some(tokio::time::timeout(budget, self.word_lane(granted, filter, &text)).await)
+            } else {
+                None
+            }
+        };
+        let vector_lane = async {
+            if full {
+                tokio::time::timeout(budget, self.vector_lane(granted, filter, &words))
+                    .await
+                    .ok()
+            } else {
+                None
+            }
+        };
+        let (titles, word_result, vectors) = tokio::join!(titles, word_lane, vector_lane);
+        (Some(titles), word_result, vectors)
+    }
+
+    async fn person_hits(
+        &self,
+        request: &Request,
+        parsed: &Parsed,
+        wanted: &[Kind],
+        filter: &Filter,
+        pool: &mut HashMap<Kind, usize>,
+    ) -> Result<Vec<Hit>> {
+        let only_directory_filters = filter.authors.is_none()
+            && filter.after.is_none()
+            && filter.before.is_none()
+            && filter.within.is_none();
+        if !only_directory_filters || (!wanted.is_empty() && !wanted.contains(&Kind::Person)) {
+            return Ok(Vec::new());
+        }
+        let ids = self.people_lane(&parsed.words()).await?;
+        let allowed = self.verify(Kind::Person, request.user, &ids).await?;
+        let ids: Vec<i64> = ids.into_iter().filter(|id| allowed.contains(id)).collect();
+        pool.insert(Kind::Person, ids.len());
+        let rows: Vec<PersonRow> =
+            sqlx::query_as("SELECT id, display_name, username FROM users WHERE id = ANY($1)")
+                .bind(&ids)
+                .fetch_all(&self.db)
+                .await?;
+        let mut hits: Vec<Hit> = rows
+            .into_iter()
+            .map(|row| Hit {
+                kind: Kind::Person,
+                id: row.id,
+                title: row.display_name,
+                path: row.username,
+                snippet: None,
+                author_id: None,
+                author_name: None,
+                modified_at: 0,
+                score: 0.0,
+                parent_id: None,
+                is_folder: false,
+            })
+            .collect();
+        hits.sort_by_key(|hit| ids.iter().position(|id| *id == hit.id));
+        Ok(hits)
+    }
+}
+
+type LaneResult = Option<std::result::Result<Result<Vec<Candidate>>, tokio::time::error::Elapsed>>;
+
+fn lane_or_late(lane: LaneResult, late: &mut Vec<Kind>, wanted: &[Kind]) -> Vec<Candidate> {
+    match lane {
+        Some(Ok(Ok(found))) => found,
+        Some(_) => {
+            let kinds: Vec<Kind> = if wanted.is_empty() {
+                Kind::ALL.into_iter().filter(|k| k.is_indexed()).collect()
+            } else {
+                wanted.to_vec()
+            };
+            for kind in kinds {
+                if !late.contains(&kind) {
+                    late.push(kind);
+                }
+            }
+            Vec::new()
+        }
+        None => Vec::new(),
+    }
+}
+
+fn empty(parsed: Parsed, started: Instant) -> Answer {
+    Answer {
+        groups: Vec::new(),
+        facets: Facets::default(),
+        parsed: parsed.chips,
+        semantic: false,
+        late: Vec::new(),
+        took_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        next_offset: None,
+    }
+}
+
+fn page(
+    request: &Request,
+    parsed: Parsed,
+    hits: Vec<Hit>,
+    pool: HashMap<Kind, usize>,
+    semantic: bool,
+    late: Vec<Kind>,
+    started: Instant,
+) -> Answer {
+    let facets = facets_of(&hits, &pool, request.now);
+    let (groups, next_offset): (Vec<Group>, Option<usize>) = if request.mode == Mode::Instant {
+        let per_kind = request.limit.clamp(1, INSTANT_PER_KIND);
+        (groups_of(&hits, &pool, Some(per_kind)), None)
+    } else {
+        let offset = request.offset.min(MAX_OFFSET);
+        let limit = request.limit.clamp(1, 50);
+        let slice: Vec<Hit> = hits.iter().skip(offset).take(limit).cloned().collect();
+        let more = hits.len() > offset + limit;
+        (
+            groups_of(&slice, &pool, None),
+            more.then_some(offset + limit),
+        )
+    };
+    Answer {
+        groups,
+        facets,
+        parsed: parsed.chips,
+        semantic,
+        late,
+        took_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        next_offset,
+    }
+}

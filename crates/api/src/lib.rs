@@ -11,8 +11,10 @@ mod deletion;
 mod error;
 mod files;
 mod home;
+mod iam;
 mod identity;
 mod mail;
+mod notifications;
 mod office;
 mod projects;
 mod projects_issue_requests;
@@ -61,17 +63,23 @@ pub use contacts::{
     LabeledValue,
 };
 pub use contacts_requests::{
-    AddressBookName, AddressBookRights, AddressBookView, ContactChange, ContactChanges,
-    ContactList, CreateContactRequest, ImportResult, MergeRequest, RelabelRequest,
-    UpdateContactRequest, export_contact_types,
+    AddressBookName, AddressBookRights, AddressBookView, BookDuplicates, ContactChange,
+    ContactChanges, ContactCounts, ContactList, CreateContactRequest, ImportResult, MergeRequest,
+    RelabelRequest, UpdateContactRequest, export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;
 pub use files::{
-    CreateFolderRequest, Crumb, FileEntry, FileList, FilePlace, FileVersion, FolderView, PlaceKind,
-    RelocateRequest, SelectedIds, StarRequest,
+    CreateFolderRequest, Crumb, EntryPage, FileEntry, FileList, FilePlace, FileVersion, FolderView,
+    PlaceKind, RelocateRequest, SelectedIds, StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
+pub use iam::{
+    IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
+    IamDecisionView, IamHoldingView, IamPrincipalView, IamResourceOption, IamResourceRef,
+    IamRoleView, IamRuleRequest, IamRuleView, IamStepView, IamWhatCanView, IamWhoCanEntry,
+    IamWhoCanRequest, export_iam_types,
+};
 pub use identity::{
     AuditEventView, AuditPage, AuditSettings, ChallengeView, CodeRequest, ConfirmationRequest,
     ConnectedAppView, EnrolledUser, IdentityView, LoginOptions, NoticeView, PasskeyAssertion,
@@ -84,12 +92,18 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
 pub use office::*;
 pub use projects::*;
 pub use projects_issue_requests::*;
 pub use projects_more::*;
 pub use projects_requests::*;
-pub use search::{CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, export_search_types};
+pub use search::{
+    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBacklog, SearchChip,
+    SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit, SearchKind,
+    SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet, UpdateSearchEmbeddings,
+    export_search_types,
+};
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
@@ -103,9 +117,10 @@ pub use teams::{
     UpdateTeamFolderRequest,
 };
 pub use wiki::{
-    WikiComment, WikiDraftView, WikiGrant, WikiHome, WikiLabelCount, WikiNode, WikiPageHit,
-    WikiPageView, WikiPerson, WikiReaction, WikiRecent, WikiRestriction, WikiRole, WikiSpaceView,
-    WikiTemplate, WikiTrashEntry, WikiVersionContent, WikiVersionView, export_wiki_types,
+    WikiAttachment, WikiComment, WikiDraftView, WikiGrant, WikiHome, WikiLabelCount, WikiNode,
+    WikiPageHit, WikiPageView, WikiPerson, WikiReaction, WikiRecent, WikiRestriction, WikiRole,
+    WikiSpaceView, WikiTemplate, WikiTrashEntry, WikiVersionContent, WikiVersionView,
+    export_wiki_types,
 };
 pub use wiki_requests::{
     WikiCommentRequest, WikiCommentUpdate, WikiCopyRequest, WikiDraftRequest, WikiGrantRequest,

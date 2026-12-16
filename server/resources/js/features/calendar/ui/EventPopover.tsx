@@ -1,14 +1,15 @@
 import { IconButton } from '@/ui/Button'
-import { ChoiceGroup, StatusChip, Surface } from '@/ui/kit'
-import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { Properties, Property, StatusChip, Surface } from '@/ui/kit'
+import { Dot } from '@/ui/kit/Dot'
+import { SegmentedControl } from '@/ui/SegmentedControl'
+import { cn } from '@/ui/shadcn/utils'
+import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { swatchFor } from './palette'
-import { Icon, type LucideIcon } from '@/ui/Icon'
-import { CalendarDaysIcon, LinkIcon, MailIcon, MapPinIcon, MessageSquareIcon, PaperclipIcon, PencilIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react'
+import { signalFor } from './palette'
+import { LinkIcon, MailIcon, MessageSquareIcon, PaperclipIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
   occurrence: Occurrence | null
@@ -23,98 +24,86 @@ type Props = {
 }
 
 const LINK_ICONS: Record<Link['kind'], LucideIcon> = { file: PaperclipIcon, mail: MailIcon, chat: MessageSquareIcon, other: LinkIcon }
-
-function Row({ icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', py: 0.75 }}>
-      <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', mt: '2px' }}><Icon icon={icon} size={20} /></Box>
-      <Box sx={{ minWidth: 0, flex: 1 }}>{children}</Box>
-    </Box>
-  )
-}
+const RSVP: readonly ParticipationStatus[] = ['accepted', 'tentative', 'declined']
 
 export function EventPopover({ occurrence, anchor, calendarName, calendarColor, canEdit, onClose, onEdit, onDelete, onRsvp }: Props) {
-  const { t, fmt, slots, myEmail } = useEnv()
+  const { t, fmt, slots, myAddresses } = useEnv()
   if (!occurrence || !anchor) return null
   const event = occurrence.source
-  const swatch = swatchFor(occurrence.color ?? calendarColor)
+  const signal = signalFor(occurrence.color ?? calendarColor)
   const guests = Object.entries(event.participants)
-  const me = guests.find(([, participant]) => participant.email === myEmail)
+  const me = guests.find(([, participant]) => isMe(myAddresses, participant.email))
   const links = Object.entries(event.links)
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
+  const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
+  const myStatus = occurrence.myStatus
   return (
-    <Surface open position={anchor} onClose={onClose} width={448} padding={16} rounded label={occurrence.title || t('cal.noTitle')}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mx: -0.5 }}>
-        {canEdit && <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} />}
-        {canEdit && <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} />}
-        <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
-      </Box>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', pb: 0.5 }}>
-        <Box sx={{ width: 20, height: 20, mt: '6px', borderRadius: 1, bgcolor: swatch.fill, flex: 'none' }} />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h6" component="h2" sx={{ wordBreak: 'break-word' }}>
-            {occurrence.title || t('cal.noTitle')}
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            {fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}
-          </Typography>
-          {occurrence.recurring ? (
-            <Typography variant="body2" color="text.secondary">
-              {t('cal.recurring')}
-            </Typography>
-          ) : null}
-        </Box>
-      </Box>
-      {occurrence.location ? (
-        <Row icon={MapPinIcon}>
-          <Typography variant="body1">{occurrence.location}</Typography>
-        </Row>
-      ) : null}
-      {guests.length > 0 ? (
-        <Row icon={UsersIcon}>
-          {guests.map(([key, participant]) => (
-            <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="body2" noWrap>
-                {participant.name}
-                {participant.roles.includes('owner') ? ` (${t('cal.organizer')})` : ''}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap>
-                {t(`cal.status.${participant.participationStatus}`)}
-              </Typography>
-            </Box>
-          ))}
-        </Row>
-      ) : null}
-      {links.length > 0 || slots.files || slots.mail || slots.chat ? (
-        <Row icon={LinkIcon}>
-          {kinds.map((kind) => {
-            const custom = slots[kind === 'file' ? 'files' : kind === 'mail' ? 'mail' : 'chat']
-            const own = links.filter(([, link]) => link.kind === kind)
-            if (custom) return <Box key={kind}>{custom(event)}</Box>
-            if (own.length === 0) return null
-            return (
-              <Box key={kind} sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', py: 0.25 }}>
-                {own.map(([key, link]) => (
-                  <StatusChip key={key} outlined icon={<Icon icon={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
+    <Surface open position={anchor} onClose={onClose} width={416} padding={0} label={occurrence.title || t('cal.noTitle')}>
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className={cn('flex items-center gap-2 text-md font-semibold break-words', occurrence.myStatus === 'declined' && 'line-through')}>
+              <Dot signal={signal} />
+              <span className="min-w-0">{occurrence.title || t('cal.noTitle')}</span>
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
+            {occurrence.recurring ? <p className="text-sm text-muted-foreground">{t('cal.recurring')}</p> : null}
+          </div>
+          <div className="-mt-1 -mr-1 flex shrink-0">
+            {canEdit ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
+            {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
+            <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
+          </div>
+        </div>
+        <Properties>
+          {occurrence.location ? <Property label={t('cal.location')}>{occurrence.location}</Property> : null}
+          {guests.length > 0 ? (
+            <Property label={t('cal.guests')}>
+              <ul className="flex w-full flex-col py-1">
+                {guests.map(([key, participant]) => (
+                  <li key={key} className="flex justify-between gap-2">
+                    <span className="truncate">
+                      {participant.name}
+                      {participant.roles.includes('owner') ? ` (${t('cal.organizer')})` : ''}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground">{t(`cal.status.${participant.participationStatus}`)}</span>
+                  </li>
                 ))}
-              </Box>
-            )
-          })}
-        </Row>
-      ) : null}
-      <Row icon={CalendarDaysIcon}>
-        <Typography variant="body2">{calendarName}</Typography>
-      </Row>
-      {occurrence.myStatus !== null && me !== undefined ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pt: 1, mt: 1, borderTop: 1, borderColor: 'divider' }}>
-          <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-            {t('cal.rsvp')}
-          </Typography>
-          <ChoiceGroup label={t('cal.rsvp')} value={occurrence.myStatus}
-            options={[{ id: 'accepted', label: t('cal.rsvp.yes') }, { id: 'declined', label: t('cal.rsvp.no') }, { id: 'tentative', label: t('cal.rsvp.maybe') }]}
-            onChange={(value) => { if (value === 'accepted' || value === 'declined' || value === 'tentative') onRsvp(value) }} />
-        </Box>
-      ) : null}
+              </ul>
+            </Property>
+          ) : null}
+          <Property label={t('cal.calendar')}>{calendarName}</Property>
+        </Properties>
+        {links.length > 0 || slots.files || slots.mail || slots.chat
+          ? kinds.map((kind) => {
+              const custom = slots[kind === 'file' ? 'files' : kind === 'mail' ? 'mail' : 'chat']
+              const own = links.filter(([, link]) => link.kind === kind)
+              if (custom) return <div key={kind}>{custom(event)}</div>
+              if (own.length === 0) return null
+              return (
+                <div key={kind} className="flex flex-wrap gap-1.5">
+                  {own.map(([key, link]) => (
+                    <StatusChip key={key} outlined icon={<Icon icon={LINK_ICONS[kind]} size={14} />} label={link.title} href={link.href} />
+                  ))}
+                </div>
+              )
+            })
+          : null}
+        {myStatus !== null && me !== undefined ? (
+          <div className="flex items-center gap-3 border-t border-border pt-3">
+            <span className="flex-1 text-sm text-muted-foreground">{t('cal.rsvp')}</span>
+            <SegmentedControl
+              label={t('cal.rsvp')}
+              value={myStatus}
+              items={RSVP.map((status) => ({ id: status, label: rsvpLabel(status) }))}
+              onChange={(id) => {
+                const next = RSVP.find((status) => status === id)
+                if (next) onRsvp(next)
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
     </Surface>
   )
 }

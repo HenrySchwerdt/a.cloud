@@ -1,16 +1,16 @@
 use std::time::Duration;
 
-use acloud_api::{IssueHitView, Person, SearchAnswer, WikiPageHit};
+use acloud_api::{Person, SearchAnswer, WikiPageHit};
 use acloud_core::Cloud;
 use acloud_core::files::PlaceFilter;
+use acloud_core::search::{Kind, Mode, Request};
 use acloud_core::secret::unix_now;
 use acloud_core::wiki::HitFilter;
 use laravel::prelude::*;
 
 use crate::http::Result;
 use crate::http::handlers::calendar_search::hits;
-use crate::support::calendar_views::convert;
-use crate::support::{Account, places, views, wiki_views};
+use crate::support::{Account, places, search_views, views, wiki_views};
 
 const PART_TIMEOUT: Duration = Duration::from_millis(400);
 const DEFAULT_LIMIT: u32 = 5;
@@ -20,7 +20,39 @@ const MAX_LIMIT: u32 = 10;
 pub struct Term {
     #[default]
     q: String,
-    limit: Option<u32>,
+    pub(super) limit: Option<u32>,
+    mode: Option<String>,
+    kinds: Option<String>,
+    cursor: Option<String>,
+    from: Option<i64>,
+    to: Option<i64>,
+    #[serde(rename = "in")]
+    within: Option<String>,
+}
+
+pub fn request(me: i64, term: &Term, mode: Mode, limit: usize) -> Request {
+    Request {
+        user: me,
+        query: term.q.trim().to_owned(),
+        mode,
+        kinds: term
+            .kinds
+            .as_deref()
+            .unwrap_or_default()
+            .split(',')
+            .filter_map(Kind::parse)
+            .collect(),
+        limit,
+        offset: term
+            .cursor
+            .as_deref()
+            .and_then(|cursor| cursor.parse().ok())
+            .unwrap_or(0),
+        after: term.from,
+        before: term.to,
+        within: term.within.clone(),
+        now: unix_now(),
+    }
 }
 
 async fn within<T>(
@@ -96,11 +128,6 @@ async fn pages(cloud: &Cloud, me: i64, query: &str, limit: usize) -> Result<Vec<
     Ok(found.into_iter().map(wiki_views::hit).collect())
 }
 
-async fn issues(cloud: &Cloud, me: i64, query: &str, limit: usize) -> Result<Vec<IssueHitView>> {
-    let found = cloud.projects.quick_search(me, query, limit).await?;
-    convert(&found)
-}
-
 fn or_empty<T>(result: std::result::Result<Vec<T>, String>, late: &mut Vec<String>) -> Vec<T> {
     result.unwrap_or_else(|name| {
         late.push(name);
@@ -117,32 +144,30 @@ pub async fn index(
     let limit =
         usize::try_from(term.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)).unwrap_or(5);
     let me = account.user.id;
-    if query.is_empty() {
-        return Ok(Json(SearchAnswer {
-            files: Vec::new(),
-            people: Vec::new(),
-            events: Vec::new(),
-            pages: Vec::new(),
-            issues: Vec::new(),
-            late: Vec::new(),
-        }));
+    let mode = match term.mode.as_deref() {
+        Some("full") => Mode::Full,
+        _ => Mode::Instant,
+    };
+    let found = cloud
+        .search
+        .search(&request(me, &term, mode, limit))
+        .await?;
+    let mut answer = search_views::answer(&found, |offset| offset.to_string());
+    if query.is_empty() || term.mode.is_some() {
+        return Ok(Json(answer));
     }
-    let (files, people, events, pages, issues) = tokio::join!(
+    let (files, people, events, pages) = tokio::join!(
         within("files", files(&cloud, me, &query, limit)),
         within("people", people(&cloud, me, &query, limit)),
         within("events", events(&cloud, me, &query, limit)),
         within("pages", pages(&cloud, me, &query, limit)),
-        within("issues", issues(&cloud, me, &query, limit)),
     );
-    let mut late = Vec::new();
-    let answer = SearchAnswer {
-        files: or_empty(files, &mut late),
-        people: or_empty(people, &mut late),
-        events: or_empty(events, &mut late),
-        pages: or_empty(pages, &mut late),
-        issues: or_empty(issues, &mut late),
-        late: Vec::new(),
-    };
+    let mut late = std::mem::take(&mut answer.late);
+    answer.files = or_empty(files, &mut late);
+    answer.people = or_empty(people, &mut late);
+    answer.events = or_empty(events, &mut late);
+    answer.pages = or_empty(pages, &mut late);
+    answer.late = late;
 
-    Ok(Json(SearchAnswer { late, ..answer }))
+    Ok(Json(answer))
 }

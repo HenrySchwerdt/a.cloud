@@ -1,67 +1,51 @@
-import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import { Pressable } from '@/ui/kit'
-import Typography from '@mui/material/Typography'
+import { Link } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
+import { RowLink } from '@/ui/RowLink'
 import type { WikiRecent, WikiSpaceView } from '@/types/api'
-
-export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <Box component="section" sx={{ mb: 4 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
-        <Typography component="h2" variant="h6" sx={{ flex: 1, fontWeight: 400 }}>
-          {title}
-        </Typography>
-        {action}
-      </Box>
-      {children}
-    </Box>
-  )
-}
 
 export function SpaceCard({ space }: { space: WikiSpaceView }) {
   const t = useT()
   return (
-    <Pressable href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, textAlign: 'left', justifyContent: 'flex-start', '&:hover': { bgcolor: 'action.hover' } }}>
-      <Box aria-hidden sx={{ width: 48, height: 48, borderRadius: 2, display: 'grid', placeItems: 'center', fontSize: 26, bgcolor: 'primaryContainer.main' }}>
+    <Link href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`} className="flex items-center gap-3 rounded-lg border border-border p-3 text-left no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-xl">
         {space.emoji || '📚'}
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle1" noWrap>
-          {space.name}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" noWrap component="div">
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-base font-medium">{space.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">
           {space.personal ? t('wiki.space.personal') : space.key} · {t(`wiki.role.${space.role}`)}
-        </Typography>
-        {space.description ? (
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {space.description}
-          </Typography>
-        ) : null}
-      </Box>
-    </Pressable>
+        </span>
+        {space.description ? <span className="block truncate text-sm text-muted-foreground">{space.description}</span> : null}
+      </span>
+    </Link>
+  )
+}
+
+export function SpaceGrid({ spaces }: { spaces: readonly WikiSpaceView[] }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {spaces.map((space) => (
+        <SpaceCard key={space.id} space={space} />
+      ))}
+    </div>
   )
 }
 
 export function RecentRow({ item }: { item: WikiRecent }) {
   const format = useFormat()
   return (
-    <Pressable href={`/wiki/pages/${item.id}`} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: '100%', justifyContent: 'flex-start', px: 1.5, py: 1, borderRadius: 2, textAlign: 'left', '&:hover': { bgcolor: 'action.hover' } }}>
-      <Typography component="span" sx={{ fontSize: 22, width: 32, textAlign: 'center' }}>
+    <RowLink href={`/wiki/pages/${item.id}`}>
+      <span aria-hidden className="w-5 text-center text-md">
         {item.emoji || '📄'}
-      </Typography>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="body1" noWrap>
-          {item.title}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" noWrap component="div">
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{item.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">
           {item.spaceName}
           {item.editor ? ` · ${item.editor}` : ''}
-        </Typography>
-      </Box>
-      <Typography variant="caption" color="text.secondary">
-        {format.modified(item.at)}
-      </Typography>
-    </Pressable>
+        </span>
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground">{format.modified(item.at)}</span>
+    </RowLink>
   )
 }

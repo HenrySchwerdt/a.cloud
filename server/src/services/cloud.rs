@@ -1,7 +1,11 @@
+use std::sync::Arc;
+
 use acloud_core::transfers::Transfers;
 use acloud_core::{Cloud, CloudConfig as CoreConfig};
+use acloud_embed::{EndpointSource, HttpEmbedder};
 use laravel::container::Registrar;
 
+use super::extract::Extract;
 use super::{Accounts, Avatars, Office, Thumbnails};
 use crate::config::CloudConfig;
 use crate::http::guards::AppPasswords;
@@ -17,6 +21,12 @@ pub fn register(app: &mut Registrar) {
         };
 
         let mut cloud = open(core).await?;
+        cloud.search.set_extractor(Arc::new(Extract));
+        cloud.search.set_embedder(embedder(
+            &cloud,
+            config.embed_url.clone(),
+            config.embed_api_key.clone(),
+        ));
         cloud.transfers =
             Transfers::limited(config.transfers_per_account, config.transfers_per_address);
 
@@ -46,6 +56,15 @@ pub fn register(app: &mut Registrar) {
     });
     app.singleton(async |app| Ok(Accounts::new(app.resolve::<Cloud>().await?)));
     app.singleton(async |app| Ok(AppPasswords::new(app.resolve::<Cloud>().await?)));
+}
+
+fn embedder(cloud: &Cloud, url: Option<String>, key: Option<String>) -> Arc<HttpEmbedder> {
+    let search = cloud.search.clone();
+    let source: EndpointSource = Arc::new(move || {
+        let search = search.clone();
+        Box::pin(async move { search.embedding_settings().await })
+    });
+    Arc::new(HttpEmbedder::new(source, url, key))
 }
 
 pub async fn open(config: CoreConfig) -> laravel::Result<Cloud> {

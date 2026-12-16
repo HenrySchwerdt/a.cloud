@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { DocsEngine } from '@/features/office'
 import { useT } from '@/i18n'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
-import { SuggestList, type Suggestion } from '@/ui/kit'
+import { SuggestMenu, type Suggestion } from '@/ui/SuggestMenu'
 import { insertMention, insertPageLink } from './blocks'
 import { SLASH_ITEMS, matches, runSlash, type SlashActions } from './slash'
 import { findPages, findPeople } from './suggest'
@@ -19,7 +19,7 @@ export function TriggerMenus({ engine, store, actions, mentions }: Props) {
   const query = trigger?.query ?? ''
   const people = useAsyncResult(kind === 'mention' && mentions ? query : null, findPeople, [])
   const pages = useAsyncResult(kind === 'page' ? query : null, findPages, [])
-  const slash = SLASH_ITEMS.filter((item) => matches(item, t(item.label), query))
+  const slash = SLASH_ITEMS.filter((item) => (item.id !== 'attach' || actions.attach !== undefined) && matches(item, t(item.label), query))
   const items: readonly Suggestion[] =
     kind === 'slash' ? slash.map((item) => ({ id: item.id, label: t(item.label), description: t(item.hint), icon: item.icon, group: t(item.group) })) : kind === 'mention' ? people : kind === 'page' ? pages : NONE
   store.setCount(items.length)
@@ -41,5 +41,5 @@ export function TriggerMenus({ engine, store, actions, mentions }: Props) {
   store.onChoose(pick)
   const label = kind === 'mention' ? t('rt.mention.label') : kind === 'page' ? t('rt.page.label') : t('rt.slash.label')
   const empty = kind === 'slash' ? t('rt.slash.empty') : kind === 'mention' ? t('rt.mention.empty') : t('rt.page.empty')
-  return <SuggestList open={trigger !== null && (kind !== 'mention' || mentions)} rect={trigger?.rect ?? null} label={label} items={items} active={Math.min(active, Math.max(0, items.length - 1))} emptyText={empty} onPick={pick} onHover={(index) => store.setActive(index)} />
+  return <SuggestMenu open={trigger !== null && (kind !== 'mention' || mentions)} rect={trigger?.rect ?? null} label={label} items={items} active={Math.min(active, Math.max(0, items.length - 1))} emptyText={empty} onPick={pick} onHover={(index) => store.setActive(index)} />
 }

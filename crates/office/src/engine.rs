@@ -108,6 +108,29 @@ pub fn split_open(output: &[u8]) -> Result<(OpenMeta, &[u8])> {
     Ok((meta, &output[end + 1..]))
 }
 
+pub fn frame_saved(file: &[u8], opened: Option<&[u8]>) -> Vec<u8> {
+    let opened = opened.unwrap_or_default();
+    let mut out = Vec::with_capacity(8 + file.len() + opened.len());
+    out.extend_from_slice(&(file.len() as u64).to_be_bytes());
+    out.extend_from_slice(file);
+    out.extend_from_slice(opened);
+    out
+}
+
+pub fn split_saved(output: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
+    let (head, body) = output
+        .split_at_checked(8)
+        .ok_or_else(|| OfficeError::Model("no saved header".into()))?;
+    let length = u64::from_be_bytes(
+        head.try_into()
+            .map_err(|_| OfficeError::Model("saved header".into()))?,
+    ) as usize;
+    let (file, opened) = body
+        .split_at_checked(length)
+        .ok_or_else(|| OfficeError::Model("short saved output".into()))?;
+    Ok((file, Some(opened).filter(|opened| !opened.is_empty())))
+}
+
 const RASTER: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
 pub fn raster_part(package: &mut Package, name: &str) -> Result<Vec<u8>> {

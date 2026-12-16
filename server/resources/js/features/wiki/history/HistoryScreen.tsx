@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { Head } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import Typography from '@mui/material/Typography'
 import { useFormat, useT } from '@/i18n'
-import { Button } from '@/ui/Button'
 import { Avatar } from '@/ui/Avatar'
-import { Skeleton } from '@/ui/Skeleton'
+import { Button } from '@/ui/Button'
+import { Loading } from '@/ui/Empty'
+import { RowButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
@@ -34,64 +32,67 @@ export function HistoryScreen({ page, versions }: Props) {
   const current = versions[index]
   const lines = useAsyncResult<Line[] | null>(selected ? `${selected}:${previous}` : null, (key) => compare(page.id, key), null, 0)
   return (
-    <Box sx={{ display: 'flex', minHeight: '100%' }}>
+    <div className="flex h-full">
       <Head title={`${page.title} – ${t('wiki.page.history')}`} />
-      <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 6 }, py: 4, maxWidth: 960 }}>
-        <Button variant="text" icon={ArrowLeftIcon} href={`/wiki/pages/${page.id}`}>
-          {t('wiki.history.back')}
-        </Button>
-        <Typography component="h1" variant="h5" sx={{ my: 2 }}>
-          {t('wiki.history.title', { title: page.title })}
-        </Typography>
-        {current ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {t('wiki.history.compare', { number: current.number, previous: previous || '–' })}
-          </Typography>
-        ) : null}
-        {lines === null ? <Skeleton height={160} /> : <Box role="region" aria-label={t('wiki.history.changes')} sx={{ display: 'grid', gap: 0.5 }}>{lines.map((line, position) => <DiffLine key={position} line={line} />)}</Box>}
-      </Box>
-      <Box component="aside" aria-label={t('wiki.page.history')} sx={{ width: 320, flex: 'none', borderLeft: 1, borderColor: 'divider', py: 2 }}>
-        <List dense>
+      <div className="scroll-thin min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+        <div className="max-w-240">
+          <header className="mb-2 flex min-h-toolbar flex-wrap items-center gap-2">
+            <h1 className="min-w-60 flex-1 text-xl font-semibold tracking-tight">{t('wiki.history.title', { title: page.title })}</h1>
+            <Button variant="text" icon={ArrowLeftIcon} href={`/wiki/pages/${page.id}`}>
+              {t('wiki.history.back')}
+            </Button>
+          </header>
+          {current ? <p className="mb-4 text-sm text-muted-foreground">{t('wiki.history.compare', { number: current.number, previous: previous || '–' })}</p> : null}
+          {lines === null ? (
+            <Loading rows={6} />
+          ) : (
+            <div role="region" aria-label={t('wiki.history.changes')} className="grid gap-0.5">
+              {lines.map((line, position) => (
+                <DiffLine key={position} line={line} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <aside aria-label={t('wiki.page.history')} className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-border p-2">
+        <ul className="m-0 list-none p-0 grid gap-px">
           {versions.map((entry) => (
-            <ListItemButton key={entry.number} selected={entry.number === selected} onClick={() => setSelected(entry.number)} sx={{ gap: 1.5, alignItems: 'flex-start' }}>
-              <Avatar name={entry.author?.name ?? '?'} id={entry.author?.id ?? 0} size={28} />
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {t('wiki.history.version', { number: entry.number })}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" component="div">
-                  {entry.author?.name ?? t('wiki.person.removed')} · {format.dateTime(entry.createdAt)}
-                </Typography>
-                {entry.summary ? (
-                  <Typography variant="caption" component="div">
-                    {entry.summary}
-                  </Typography>
-                ) : null}
-                {canEdit(page.role) && entry.number !== page.version ? (
-                  <Button variant="text" compact onClick={(event) => {
-                    event.stopPropagation()
-                    navigate('post', `/wiki/pages/${page.id}/versions/${entry.number}/restore`, {})
-                  }}>
+            <li key={entry.number}>
+              <RowButton aria-current={entry.number === selected ? 'true' : undefined} onClick={() => setSelected(entry.number)} className={cn('items-start gap-3 p-2', entry.number === selected && 'bg-accent')}>
+                <Avatar name={entry.author?.name ?? '?'} id={entry.author?.id ?? 0} size={24} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{t('wiki.history.version', { number: entry.number })}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {entry.author?.name ?? t('wiki.person.removed')} · {format.dateTime(entry.createdAt)}
+                  </span>
+                  {entry.summary ? <span className="block text-xs">{entry.summary}</span> : null}
+                </span>
+              </RowButton>
+              {canEdit(page.role) && entry.number !== page.version ? (
+                <div className="pl-11">
+                  <Button variant="text" compact onClick={() => navigate('post', `/wiki/pages/${page.id}/versions/${entry.number}/restore`, {})}>
                     {t('wiki.history.restore')}
                   </Button>
-                ) : null}
-              </Box>
-            </ListItemButton>
+                </div>
+              ) : null}
+            </li>
           ))}
-        </List>
-      </Box>
-    </Box>
+        </ul>
+      </aside>
+    </div>
   )
 }
+
+const KINDS = { added: 'bg-signal-green/15', removed: 'bg-signal-red/15 line-through', same: 'text-muted-foreground' }
 
 function DiffLine({ line }: { line: Line }) {
   const mark = line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '
   return (
-    <Box sx={{ display: 'flex', gap: 1.5, px: 1.5, py: 0.5, borderRadius: 1, bgcolor: line.kind === 'added' ? '#e6f4ea' : line.kind === 'removed' ? '#fce8e6' : 'transparent', color: line.kind === 'same' ? 'text.secondary' : '#1f1f1f', textDecoration: line.kind === 'removed' ? 'line-through' : 'none' }}>
-      <span aria-hidden>{mark}</span>
-      <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-        {line.text}
-      </Typography>
-    </Box>
+    <div className={cn('flex gap-3 rounded-sm px-3 py-1 text-sm', KINDS[line.kind])}>
+      <span aria-hidden className="w-3 shrink-0 text-center text-muted-foreground">
+        {mark}
+      </span>
+      <span className="[overflow-wrap:anywhere]">{line.text}</span>
+    </div>
   )
 }

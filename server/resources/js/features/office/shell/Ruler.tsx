@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { CM_PX, rulerTicks, tickPath } from './rulerGeometry'
 
@@ -24,14 +23,10 @@ export function Ruler({ orientation, extent, zero, zoom, marginStart = 0, margin
   const height = horizontal ? RULER_THICKNESS : extent
   const area = (from: number, size: number) => (horizontal ? { x: from, y: 0, width: size, height } : { x: 0, y: from, width, height: size })
   return (
-    <Box
-      role="img"
-      aria-label={label ?? t('office.docs.ruler')}
-      sx={{ position: 'relative', width, height, flex: 'none', color: 'text.secondary', bgcolor: 'background.paper', userSelect: 'none' }}
-    >
-      <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }}>
-        <rect {...area(0, marginStart)} fill="var(--mui-palette-surfaceContainerHigh)" />
-        <rect {...area(marginEnd, extent - marginEnd)} fill="var(--mui-palette-surfaceContainerHigh)" />
+    <div role="img" aria-label={label ?? t('office.docs.ruler')} className="relative flex-none bg-background text-muted-foreground select-none" style={{ width, height }}>
+      <svg width={width} height={height} className="absolute inset-0">
+        <rect {...area(0, marginStart)} className="fill-muted" />
+        <rect {...area(marginEnd, extent - marginEnd)} className="fill-muted" />
         <path d={tickPath(ticks, RULER_THICKNESS)} stroke="currentColor" strokeOpacity="0.75" strokeWidth="1" fill="none" transform={horizontal ? undefined : 'matrix(0 1 1 0 0 0)'} />
         {ticks
           .filter((tick) => tick.label !== null && tick.label > 0)
@@ -52,6 +47,6 @@ export function Ruler({ orientation, extent, zero, zoom, marginStart = 0, margin
           ))}
       </svg>
       {children}
-    </Box>
+    </div>
   )
 }

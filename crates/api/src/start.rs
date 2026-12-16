@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::{Config, ExportError, TS};
 
 use crate::files::FileEntry;
+use crate::wiki::WikiRecent;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
@@ -109,6 +110,7 @@ pub struct HomeView {
     pub events: Option<HomeEvents>,
     pub waiting: Option<Vec<WaitingItem>>,
     pub recent: Option<Vec<FileEntry>>,
+    pub wiki: Option<Vec<WikiRecent>>,
     pub notes: Option<Vec<AdminNote>>,
     pub issues: Vec<HomeIssue>,
     pub start_page: String,

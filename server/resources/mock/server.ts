@@ -20,7 +20,14 @@ let calendarMock = createCalendarMock()
 let officeMock = createOfficeMock()
 const sessions = new Map<string, Session>()
 
-type Manifest = Record<string, { file: string; css?: string[] }>
+type Manifest = Record<string, { file: string; css?: string[]; imports?: string[] }>
+
+function cssOf(parsed: Manifest, key: string, seen = new Set<string>()): string[] {
+  if (seen.has(key)) return []
+  seen.add(key)
+  const item = parsed[key]
+  return item ? [...(item.css ?? []), ...(item.imports ?? []).flatMap((child) => cssOf(parsed, child, seen))] : []
+}
 
 function manifest(): { entry: string; css: string[]; page: Manifest; version: string } | null {
   const path = [join(buildDir, 'manifest.json'), join(buildDir, '.vite', 'manifest.json')].find(existsSync)
@@ -28,7 +35,7 @@ function manifest(): { entry: string; css: string[]; page: Manifest; version: st
   const parsed: Manifest = JSON.parse(readFileSync(path, 'utf8'))
   const entry = parsed['resources/js/app.tsx']
   if (!entry) return null
-  return { entry: entry.file, css: entry.css ?? [], page: parsed, version: String(statSync(path).mtimeMs) }
+  return { entry: entry.file, css: cssOf(parsed, 'resources/js/app.tsx'), page: parsed, version: String(statSync(path).mtimeMs) }
 }
 
 function cookies(request: IncomingMessage): Record<string, string> {
@@ -103,7 +110,7 @@ function pageObject(result: Extract<PageResult, { component: string }>, session:
   session.errors = {}
   return {
     component: result.component,
-    props: { ...props, errors, product: 'a.cloud', me: user ? me(store, user) : null },
+    props: { ...props, errors, product: 'a.cloud', calls: true, notifications: user ? { unread: 2, items: [{ id: 'account-1', source: 'account', kind: 'new_device', details: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile Safari/604.1', address: '84.130.12.5' }, at: Math.floor(Date.now() / 1000) - 600, read: false }, { id: 'project-4', source: 'project', kind: 'assigned', details: { key: 'WEB-12', summary: 'Fix the login redirect', actor: 'Lea Hoffmann' }, at: Math.floor(Date.now() / 1000) - 7200, read: false }, { id: 'project-2', source: 'project', kind: 'commented', details: { key: 'WEB-9', summary: 'Dark mode contrast', actor: 'Jonas Brandt' }, at: Math.floor(Date.now() / 1000) - 90000, read: true }] } : null, me: user ? me(store, user) : null },
     url,
     version: manifest()?.version ?? 'dev',
     flash: {},

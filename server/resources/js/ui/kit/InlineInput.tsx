@@ -49,7 +49,7 @@ export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, 
     <div
       data-slot="inline-input"
       className={cn('flex items-center gap-1.5 border px-2 text-base text-foreground transition-[background-color,box-shadow] duration-100 has-disabled:opacity-40', 'rounded-md', VARIANTS[variant], (readOnly || disabled) && 'hover:bg-transparent', multiline && 'items-start py-1.5')}
-      style={{ width: size ?? width, minHeight: height }}
+      style={{ width: size ?? width, height: multiline ? undefined : height, minHeight: height }}
     >
       {startIcon}
       {multiline ? (

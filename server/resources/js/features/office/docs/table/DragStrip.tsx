@@ -1,12 +1,12 @@
-import { useState, type PointerEvent, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import type { SxProps, Theme } from '@mui/material/styles'
+import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { cn } from '@/ui/shadcn/utils'
 
 type Props = {
   axis: 'x' | 'y'
   cursor: string
   label: string
-  sx: SxProps<Theme>
+  className?: string
+  style?: CSSProperties
   onStart?: () => void
   onMove?: (delta: number) => void
   onEnd: (delta: number) => void
@@ -16,11 +16,11 @@ type Props = {
 
 const CLICK_SLOP = 3
 
-export function DragStrip({ axis, cursor, label, sx, onStart, onMove, onEnd, onClick, children }: Props) {
+export function DragStrip({ axis, cursor, label, className, style, onStart, onMove, onEnd, onClick, children }: Props) {
   const [drag, setDrag] = useState<{ origin: number; delta: number } | null>(null)
   const read = (event: PointerEvent<HTMLElement>) => (axis === 'x' ? event.clientX : event.clientY)
   return (
-    <Box
+    <div
       role="separator"
       aria-label={label}
       tabIndex={-1}
@@ -43,9 +43,10 @@ export function DragStrip({ axis, cursor, label, sx, onStart, onMove, onEnd, onC
         setDrag(null)
       }}
       onPointerCancel={() => setDrag(null)}
-      sx={[{ position: 'absolute', cursor, touchAction: 'none', userSelect: 'none' }, ...(Array.isArray(sx) ? sx : [sx])]}
+      className={cn('absolute touch-none select-none', className)}
+      style={{ cursor, ...style }}
     >
       {children?.(drag && Math.abs(drag.delta) >= CLICK_SLOP ? drag.delta : null)}
-    </Box>
+    </div>
   )
 }

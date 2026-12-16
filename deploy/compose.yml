@@ -105,7 +105,10 @@ services:
 
   db:
     <<: *hardening
-    image: postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8
+    image: ${ACLOUD_DB_IMAGE:-acloud-db:17-pgvector0.8}
+    build:
+      context: .
+      dockerfile: Dockerfile.db
     environment:
       POSTGRES_USER: acloud
       POSTGRES_DB: acloud

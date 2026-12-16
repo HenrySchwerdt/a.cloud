@@ -7,6 +7,7 @@ use super::model::{
     RecurrenceOverride, RecurrenceRule,
 };
 use super::rrule;
+use super::schedule::plain;
 use super::time::{When, format_duration, format_local, local_of, parse_duration};
 use crate::{Error, Result};
 
@@ -50,14 +51,6 @@ pub fn key_of(when: &When, zone: Option<&str>) -> String {
     }
 }
 
-fn mailto(value: &str) -> String {
-    value
-        .strip_prefix("mailto:")
-        .or_else(|| value.strip_prefix("MAILTO:"))
-        .unwrap_or(value)
-        .to_owned()
-}
-
 pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
     let mut roles = Vec::new();
     if is_organizer {
@@ -74,7 +67,7 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
     }
     Participant {
         name: prop.param("CN").unwrap_or_default().to_owned(),
-        email: mailto(&prop.value),
+        email: plain(&prop.value),
         roles,
         participation_status: match prop.param("PARTSTAT") {
             Some("ACCEPTED") => ParticipationStatus::Accepted,
@@ -95,10 +88,10 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
 pub fn participants(node: &Node) -> BTreeMap<String, Participant> {
     let mut found = BTreeMap::new();
     for prop in node.all("ORGANIZER") {
-        found.insert(mailto(&prop.value).to_lowercase(), participant(prop, true));
+        found.insert(plain(&prop.value).to_lowercase(), participant(prop, true));
     }
     for prop in node.all("ATTENDEE") {
-        let key = mailto(&prop.value).to_lowercase();
+        let key = plain(&prop.value).to_lowercase();
         found.entry(key).or_insert_with(|| participant(prop, false));
     }
     found

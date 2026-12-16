@@ -6,7 +6,6 @@ use laravel::prelude::*;
 use crate::http::Result;
 use crate::support::{Account, home_views, places};
 
-const DEFAULT_PAGE: &str = "home";
 const ISSUES: usize = 6;
 
 #[laravel::query]
@@ -36,12 +35,7 @@ pub async fn show(
             time_zone: zone.tz.as_deref(),
         })
         .await;
-    let start_page = cloud
-        .home
-        .start_page(user.id)
-        .await
-        .unwrap_or_else(|_| DEFAULT_PAGE.to_owned());
-    let mut home = home_views::home(parts, start_page);
+    let mut home = home_views::home(parts, user.start_page.clone());
     if let Some(recent) = home.recent.as_mut() {
         places::fill(&cloud, user.id, recent).await;
     }
@@ -63,17 +57,8 @@ pub async fn show(
 }
 
 #[laravel::auth::page(home)]
-pub async fn landing(
-    Authenticated(account): Authenticated<Account>,
-    cloud: Inject<Cloud>,
-) -> Result<Redirect> {
-    let page = cloud
-        .home
-        .start_page(account.user.id)
-        .await
-        .unwrap_or_else(|_| DEFAULT_PAGE.to_owned());
-
-    Ok(Redirect::to(if page == "files" {
+pub async fn landing(Authenticated(account): Authenticated<Account>) -> Result<Redirect> {
+    Ok(Redirect::to(if account.user.start_page == "files" {
         "/files"
     } else {
         "/home"

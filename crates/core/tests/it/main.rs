@@ -9,6 +9,7 @@ mod backup;
 mod calendar_bridge;
 mod calendar_invites;
 mod calendar_invites_more;
+mod calendar_invites_names;
 mod calendar_search;
 mod calendar_series;
 mod calendar_sharing;

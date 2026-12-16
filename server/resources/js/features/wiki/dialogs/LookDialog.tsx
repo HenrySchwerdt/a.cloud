@@ -1,10 +1,15 @@
-import Box from '@mui/material/Box'
+import { useRef } from 'react'
+import { sendAttachment } from '@/http/attach'
 import { useT, type MessageKey } from '@/i18n'
-import { useDraft } from '../model/draft'
+import { FilePicker } from '@/ui/FilePicker'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { ImageIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
+import { cn } from '@/ui/shadcn/utils'
 import { send } from '../data/api'
-import { COVERS, coverBackground } from '../model/covers'
+import { COVERS, coverClass, coverImage } from '../model/covers'
+import { useDraft } from '../model/draft'
 import { EmojiField } from './EmojiField'
 
 const COVER_LABEL: Record<string, MessageKey> = { '': 'wiki.cover.none', blue: 'wiki.cover.blue', green: 'wiki.cover.green', yellow: 'wiki.cover.yellow', red: 'wiki.cover.red', purple: 'wiki.cover.purple', grey: 'wiki.cover.grey' }
@@ -13,6 +18,7 @@ type Props = { pageId: number; emoji: string; cover: string; onClose: () => void
 
 export function LookDialog({ pageId, emoji: initialEmoji, cover: initialCover, onClose }: Props) {
   const t = useT()
+  const picker = useRef<HTMLInputElement>(null)
   const [{ emoji, cover }, edit] = useDraft({ emoji: initialEmoji, cover: initialCover })
   return (
     <Dialog
@@ -32,18 +38,20 @@ export function LookDialog({ pageId, emoji: initialEmoji, cover: initialCover, o
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <EmojiField value={emoji} onChange={(value) => edit({ emoji: value })} allowNone />
-        </Box>
-        <Box role="radiogroup" aria-label={t('wiki.look.cover')} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <div className="grid gap-4 pt-1">
+        <EmojiField value={emoji} onChange={(value) => edit({ emoji: value })} allowNone />
+        <div role="radiogroup" aria-label={t('wiki.look.cover')} className="flex flex-wrap gap-2">
           {['', ...COVERS].map((name) => (
             <Button key={name || 'none'} variant={cover === name ? 'tonal' : 'neutral'} compact aria-label={t(COVER_LABEL[name] ?? 'wiki.cover.none')} role="radio" aria-checked={cover === name} onClick={() => edit({ cover: name })}>
-              <Box component="span" sx={{ width: 28, height: 16, borderRadius: 1, background: coverBackground(name) ?? 'transparent', border: 1, borderColor: 'divider' }} />
+              <span className={cn('h-4 w-7 rounded-sm border border-border', coverClass(name))} />
             </Button>
           ))}
-        </Box>
-      </Box>
+          <FilePicker ref={picker} onFiles={(files) => { const file = files[0]; if (file) sendAttachment(file, pageId).then((saved) => edit({ cover: `attachment:${saved.id}` }), () => notifyError(t('wiki.attach.failed'))) }} />
+          <Button variant={coverImage(cover) ? 'tonal' : 'neutral'} compact icon={ImageIcon} onClick={() => picker.current?.click()}>
+            {t('wiki.cover.upload')}
+          </Button>
+        </div>
+      </div>
     </Dialog>
   )
 }

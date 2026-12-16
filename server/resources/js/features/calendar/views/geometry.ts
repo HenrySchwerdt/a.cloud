@@ -48,3 +48,5 @@ export function minuteLabel(minuteOfDay: number): number {
 export function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value))
 }
+
+export const GUTTER_COLUMNS = { gridTemplateColumns: '3.5rem 1fr' }

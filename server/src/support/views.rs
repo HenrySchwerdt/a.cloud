@@ -24,7 +24,7 @@ pub const fn usage(usage: Usage) -> api::Usage {
     }
 }
 
-pub fn me(user: &User, used: Usage, start_page: String) -> api::Me {
+pub fn me(user: &User, used: Usage) -> api::Me {
     api::Me {
         id: user.id,
         username: user.username.clone(),
@@ -32,7 +32,7 @@ pub fn me(user: &User, used: Usage, start_page: String) -> api::Me {
         email: user.email.clone(),
         is_admin: user.is_admin,
         usage: usage(used),
-        start_page,
+        start_page: user.start_page.clone(),
     }
 }
 

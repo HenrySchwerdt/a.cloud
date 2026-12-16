@@ -128,3 +128,107 @@ async fn the_calendar_search_names_the_occurrence_and_never_shows_a_strangers_ev
         .json();
     assert_eq!(theirs["hits"], json!([]));
 }
+
+async fn index_everything(app: &Application) {
+    let cloud = app.resolve::<Cloud>().await;
+    cloud.search.index_now().await.expect("worker");
+}
+
+async fn setup_planning(app: &Application) -> (TestResponse, TestResponse) {
+    let alice = support::member(app, "alice", false).await;
+    support::member(app, "bob", false).await;
+    planning_file(app, alice.user.id).await;
+    index_everything(app).await;
+    (sign_in(app, "alice").await, sign_in(app, "bob").await)
+}
+
+#[laravel::test(app = support::app)]
+async fn the_full_search_returns_groups_snippets_facets_and_chips(app: Application) {
+    let (alice, _bob) = setup_planning(&app).await;
+    let full = app
+        .get("/search/full?q=planung%20typ:datei")
+        .with_cookies_from(&alice)
+        .await;
+    full.assert_ok();
+    let found = full.json();
+    assert_eq!(found["groups"][0]["kind"], "file");
+    assert_eq!(found["groups"][0]["hits"][0]["title"], "Planung 2026.txt");
+    assert_eq!(found["parsed"][0]["operator"], "typ");
+    assert_eq!(found["facets"]["kinds"][0]["kind"], "file");
+    assert!(found["tookMs"].is_u64());
+    assert_eq!(found["semantic"], false);
+    let content = app
+        .get("/search/full?q=x")
+        .with_cookies_from(&alice)
+        .await
+        .json();
+    let snippet = &content["groups"][0]["hits"][0]["snippet"];
+    assert_eq!(snippet["text"], "x");
+    assert_eq!(snippet["marks"], json!([[0, 1]]));
+}
+
+#[laravel::test(app = support::app)]
+async fn instant_search_is_titles_only_and_strangers_and_guests_get_nothing(app: Application) {
+    let (alice, bob) = setup_planning(&app).await;
+    let theirs = app
+        .get("/search/full?q=planung")
+        .with_cookies_from(&bob)
+        .await
+        .json();
+    assert_eq!(theirs["groups"], json!([]));
+    assert_eq!(theirs["facets"]["kinds"], json!([]));
+    assert!(!theirs.to_string().contains("Planung 2026"));
+    let instant = app
+        .get("/search?q=planu&mode=instant")
+        .with_cookies_from(&alice)
+        .await
+        .json();
+    assert_eq!(instant["groups"][0]["hits"][0]["title"], "Planung 2026.txt");
+    assert_eq!(instant["files"], json!([]));
+    app.get("/search/full?q=planung")
+        .header("accept", "application/json")
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test(app = support::app)]
+async fn only_administrators_read_and_change_the_embedding_settings_and_remote_needs_confirmation(
+    app: Application,
+) {
+    support::member(&app, "root", true).await;
+    support::member(&app, "alice", false).await;
+    let admin = sign_in(&app, "root").await;
+    let member = sign_in(&app, "alice").await;
+    app.get("/admin/search/settings")
+        .with_cookies_from(&member)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+    let shown = app
+        .get("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .await
+        .json();
+    assert_eq!(shown["embeddings"]["enabled"], false);
+    assert_eq!(shown["backlog"]["dead"], 0);
+    let remote = |confirmed: bool| {
+        json!({"enabled": true, "remote": true, "endpoint": "https://api.example.org/v1",
+               "model": "text-embedding-3-small", "confirmRemote": confirmed})
+    };
+    app.put("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .json(remote(false))
+        .await
+        .assert_status(422);
+    let changed = app
+        .put("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .json(remote(true))
+        .await;
+    changed.assert_ok();
+    let changed = changed.json();
+    assert_eq!(changed["embeddings"]["remote"], true);
+    assert_eq!(changed["embeddings"]["model"], "text-embedding-3-small");
+    assert!(!changed["embeddings"]["kinds"].to_string().contains("mail"));
+    assert!(!changed["embeddings"]["kinds"].to_string().contains("chat"));
+}

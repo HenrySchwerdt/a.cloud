@@ -65,7 +65,9 @@ export function gridKeyDown(store: SheetStore, event: KeyInfo): 'handled' | 'def
     return 'handled'
   }
   if (key === 'Tab') {
+    const origin = store.tabStart ?? store.state.selection.active
     store.setSelection(stepTab(store, event.shiftKey))
+    store.tabStart = origin
     return 'handled'
   }
   if (key === 'Enter' || key === 'F2') {
