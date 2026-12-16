@@ -128,7 +128,8 @@ async fn im_41_hostile_names_are_data_never_paths(db: PgPool) {
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_42_depth_and_length_limits_hold_and_parallel_creates_yield_one_mailbox(db: PgPool) {
     let w = world(db);
-    let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
+    let limits = acloud_mail::imap::Limits { connections_per_ip: 64, connections_per_user: 64, ..fast_limits() };
+    let server = start_with(&w, TlsMode::Implicit, limits).await;
     let (_, mut c) = session(&w, &server, "ann").await;
     let deep = (0..11).map(|n| format!("d{n}")).collect::<Vec<_>>().join("/");
     let long = "x".repeat(300);
