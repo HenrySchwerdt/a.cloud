@@ -7,6 +7,7 @@ pub mod content;
 pub mod dates;
 pub mod folder_view;
 pub mod home_views;
+pub mod iam_views;
 pub mod listing;
 pub mod meet;
 pub mod meet_policy;

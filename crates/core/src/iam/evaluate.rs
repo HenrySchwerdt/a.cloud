@@ -137,54 +137,17 @@ impl Iam {
             .filter(|rule| rule.enabled && applies_to(rule, definition, resource, held))
             .collect();
         let groups = self.groups_for(user, &candidates).await?;
-        let mut allowed = role.actions.contains(&definition.id);
-        let base = if allowed {
-            Verdict::Allow
-        } else {
-            Verdict::Deny
-        };
-        let mut steps = vec![step(
-            Source::Role,
-            base,
-            format!(
-                "the {} role \"{}\" {} {}",
-                role.ladder.label(),
-                role.name,
-                if allowed {
-                    "includes"
-                } else {
-                    "does not include"
-                },
-                definition.id
-            ),
-            None,
-        )];
         let mut matching: Vec<&Rule> = candidates
             .into_iter()
             .filter(|rule| matches_subject(rule, user, &groups))
             .collect();
         matching.sort_by_key(|rule| (rule.effect == Effect::Deny, rule.id));
+        let (mut allowed, first) = base_step(role, definition);
+        let mut steps = vec![first];
         for rule in matching {
-            match rule.effect {
-                Effect::Allow if definition.grantable && !allowed => {
-                    allowed = true;
-                    steps.push(step(
-                        Source::Rule,
-                        Verdict::Allow,
-                        format!("{} grants {}", describe(rule), definition.id),
-                        Some(rule.id),
-                    ));
-                }
-                Effect::Deny if condition_met(&rule.condition, role) => {
-                    allowed = false;
-                    steps.push(step(
-                        Source::Rule,
-                        Verdict::Deny,
-                        format!("{} denies {}", describe(rule), definition.id),
-                        Some(rule.id),
-                    ));
-                }
-                _ => {}
+            if let Some(next) = apply(rule, definition, role, allowed) {
+                allowed = next.verdict == Verdict::Allow;
+                steps.push(next);
             }
         }
         Ok(Decision {
@@ -216,5 +179,44 @@ fn matches_subject(rule: &Rule, user: i64, groups: &[i64]) -> bool {
         None => true,
         Some(Principal::User(id)) => id == user,
         Some(Principal::Group(id)) => groups.contains(&id),
+    }
+}
+
+fn base_step(role: &RoleDef, definition: &ActionDef) -> (bool, Step) {
+    let allowed = role.actions.contains(&definition.id);
+    let verdict = if allowed {
+        Verdict::Allow
+    } else {
+        Verdict::Deny
+    };
+    let detail = format!(
+        "the {} role \"{}\" {} {}",
+        role.ladder.label(),
+        role.name,
+        if allowed {
+            "includes"
+        } else {
+            "does not include"
+        },
+        definition.id
+    );
+    (allowed, step(Source::Role, verdict, detail, None))
+}
+
+fn apply(rule: &Rule, definition: &ActionDef, role: &RoleDef, allowed: bool) -> Option<Step> {
+    match rule.effect {
+        Effect::Allow if definition.grantable && !allowed => Some(step(
+            Source::Rule,
+            Verdict::Allow,
+            format!("{} grants {}", describe(rule), definition.id),
+            Some(rule.id),
+        )),
+        Effect::Deny if condition_met(&rule.condition, role) => Some(step(
+            Source::Rule,
+            Verdict::Deny,
+            format!("{} denies {}", describe(rule), definition.id),
+            Some(rule.id),
+        )),
+        _ => None,
     }
 }

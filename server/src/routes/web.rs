@@ -8,7 +8,7 @@ use crate::http::handlers::{
     calendar_shares, calendars, contact_shares, contact_transfers, contacts, contacts_page,
     file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
     file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
-    folder_children, folder_entries, folders, global_search, group_members, groups, home,
+    folder_children, folder_entries, folders, global_search, group_members, groups, home, iam,
     login_flows, office_copies, office_creations, office_editors, office_media, office_models,
     office_patches, office_saves, profile, project_issues, project_pages, project_work,
     projects_pages, projects_write, public_files, public_shares, recent_files, search_results,
@@ -284,6 +284,14 @@ fn administration(route: &mut Router) {
     route.post("/users/{id}/restore", user_deletions::restore);
     route.delete("/users/{id}/purge", user_deletions::purge);
     route.put("/users/{id}/password", user_passwords::update);
+    route.get("/iam/catalogue", iam::catalogue);
+    route.get("/iam/rules", iam::rules);
+    route.post("/iam/rules", iam::store);
+    route.put("/iam/rules/{id}", iam::update);
+    route.delete("/iam/rules/{id}", iam::destroy);
+    route.post("/iam/check", iam::check);
+    route.post("/iam/who-can", iam::who_can);
+    route.get("/iam/users/{id}/access", iam::what_can);
     route.get("/groups", groups::index);
     route.post("/groups", groups::store);
     route.get("/groups/{id}", groups::show);

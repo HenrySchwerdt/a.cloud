@@ -243,6 +243,14 @@ me = "Me | null"
 "POST /files/{id}/shares" = { input = "CreateShareRequest", output = "ShareView", access = "session" }
 "PUT /shares/{id}" = { input = "UpdateShareRequest", output = "ShareView", access = "session" }
 "DELETE /shares/{id}" = { output = "204", access = "session" }
+"GET /admin/iam/catalogue" = { output = "IamCatalogueView; the built-in roles per app and every action", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"GET /admin/iam/rules" = { output = "IamRuleView[]", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"POST /admin/iam/rules" = { input = "IamRuleRequest", output = "IamRuleView", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"PUT /admin/iam/rules/{id}" = { input = "IamRuleRequest", output = "IamRuleView; built-in rules only change enabled", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"DELETE /admin/iam/rules/{id}" = { access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"POST /admin/iam/check" = { input = "IamAccessCheckRequest", output = "IamAccessCheckView; the same decision the app takes, with every step", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"POST /admin/iam/who-can" = { input = "IamWhoCanRequest", output = "IamWhoCanEntry[]; everyone the action is allowed for, at most 1000 accounts", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
+"GET /admin/iam/users/{id}/access" = { output = "IamWhatCanView; the roles a person holds and what each allows or denies", access = "admin", caller = "web IAM dashboard (admin/Iam), to be built" }
 "GET /admin/users/{id}/deletion" = { output = "DeletionPlanView", access = "admin" }
 "GET /share-targets" = { output = "ShareTargets; ?q=", access = "session" }
 
