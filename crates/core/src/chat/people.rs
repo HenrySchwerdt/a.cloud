@@ -155,8 +155,9 @@ impl Chat {
 impl Chat {
     pub async fn ended_memberships(&self, limit: i64) -> Result<Vec<(i64, String)>> {
         Ok(sqlx::query_as(
-            "SELECT m.user_id, m.room_id FROM chat_memberships m JOIN users u ON u.id = m.user_id \
-             WHERE m.membership IN ('join', 'invite') AND (u.is_disabled OR u.deleted_at IS NOT NULL) \
+            "SELECT m.user_id, m.room_id FROM users u \
+             JOIN chat_memberships m ON m.user_id = u.id AND m.membership IN ('join', 'invite') \
+             WHERE u.is_disabled OR u.deleted_at IS NOT NULL \
              ORDER BY m.user_id, m.room_id LIMIT $1",
         )
         .bind(limit)

@@ -14,10 +14,10 @@ pub async fn folder_view(
     if !folder.node.is_dir {
         return Err(Error::NotFound);
     }
-    let crumbs = cloud.files.crumbs(user_id, folder_id).await?;
+    let crumbs = cloud.files.crumbs_of(user_id, &folder).await?;
     let window = cloud
         .files
-        .children_window(user_id, folder_id, query)
+        .children_window_of(user_id, &folder, query)
         .await?;
 
     Ok(api::FolderView {

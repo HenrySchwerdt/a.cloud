@@ -21,7 +21,7 @@ mod passwords;
 mod pipeline;
 pub mod projects;
 pub mod transfers;
-pub use pipeline::BlobStream;
+pub use pipeline::{BlobStream, Tap};
 pub mod properties;
 pub mod secret;
 pub mod settings;
@@ -155,6 +155,7 @@ impl Cloud {
                 files.clone(),
                 Calendars::new(Collections::new(db.clone())),
                 identity.notices.clone(),
+                users.clone(),
             ),
             identity,
             jobs: Jobs::new(db.clone()),

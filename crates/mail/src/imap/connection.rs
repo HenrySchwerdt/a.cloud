@@ -65,6 +65,7 @@ pub struct Connection {
     pub stop: watch::Receiver<bool>,
     pub ticker: tokio::time::Interval,
     window: (Instant, u32),
+    revocations: (u64, Instant),
     _slot: IpSlot,
 }
 
@@ -92,6 +93,7 @@ impl Connection {
             stop,
             ticker,
             window: (Instant::now(), 0),
+            revocations: (u64::MAX, Instant::now()),
             _slot: slot,
         }
     }
@@ -166,6 +168,11 @@ impl Connection {
         let Some(account) = &self.account else {
             return Ok(());
         };
+        let seen = self.ctx.cloud.tokens.revocations();
+        let (known, checked) = self.revocations;
+        if known == seen && checked.elapsed() < self.ctx.limits.revocation_safety {
+            return Ok(());
+        }
         let active = self
             .ctx
             .cloud
@@ -173,6 +180,7 @@ impl Connection {
             .is_app_token_active(account.user.id, account.token_id)
             .await
             .unwrap_or(true);
+        self.revocations = (seen, Instant::now());
         if active {
             Ok(())
         } else {

@@ -1,3 +1,4 @@
+use acloud_core::Tap;
 use axum::http::HeaderMap;
 use sha1::{Digest as _, Sha1};
 
@@ -5,6 +6,7 @@ use crate::error::DavError;
 
 const MIN_MTIME: i64 = 24 * 60 * 60;
 const MOD_ADLER: u32 = 65_521;
+const ADLER_BLOCK: usize = 5552;
 
 fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|value| value.to_str().ok())
@@ -86,42 +88,24 @@ pub(crate) fn auto_mkcol(headers: &HeaderMap) -> bool {
 }
 
 pub(crate) enum Digest {
-    Off,
     Sha1(Box<Sha1>, String),
     Adler(u32, u32, String),
 }
 
 impl Digest {
-    pub(crate) fn from_headers(headers: &HeaderMap) -> Self {
-        let Some((kind, expected)) =
-            text(headers, "oc-checksum").and_then(|raw| raw.trim().split_once(':'))
-        else {
-            return Self::Off;
-        };
+    pub(crate) fn from_headers(headers: &HeaderMap) -> Option<Self> {
+        let (kind, expected) =
+            text(headers, "oc-checksum").and_then(|raw| raw.trim().split_once(':'))?;
         let expected = expected.trim().to_ascii_lowercase();
         match kind.trim().to_ascii_lowercase().as_str() {
-            "sha1" => Self::Sha1(Box::default(), expected),
-            "adler32" => Self::Adler(1, 0, expected),
-            _ => Self::Off,
-        }
-    }
-
-    pub(crate) fn update(&mut self, bytes: &[u8]) {
-        match self {
-            Self::Off => {}
-            Self::Sha1(hasher, _) => hasher.update(bytes),
-            Self::Adler(low, high, _) => {
-                for byte in bytes {
-                    *low = (*low + u32::from(*byte)) % MOD_ADLER;
-                    *high = (*high + *low) % MOD_ADLER;
-                }
-            }
+            "sha1" => Some(Self::Sha1(Box::default(), expected)),
+            "adler32" => Some(Self::Adler(1, 0, expected)),
+            _ => None,
         }
     }
 
     pub(crate) fn verify(self) -> Result<(), DavError> {
         let (computed, expected) = match self {
-            Self::Off => return Ok(()),
             Self::Sha1(hasher, expected) => (format!("{:x}", hasher.finalize()), expected),
             Self::Adler(low, high, expected) => (format!("{:08x}", (high << 16) | low), expected),
         };
@@ -131,6 +115,24 @@ impl Digest {
             Err(DavError::bad_request(
                 "The computed checksum does not match the one received from the client.",
             ))
+        }
+    }
+}
+
+impl Tap for Digest {
+    fn update(&mut self, bytes: &[u8]) {
+        match self {
+            Self::Sha1(hasher, _) => hasher.update(bytes),
+            Self::Adler(low, high, _) => {
+                for block in bytes.chunks(ADLER_BLOCK) {
+                    for byte in block {
+                        *low += u32::from(*byte);
+                        *high += *low;
+                    }
+                    *low %= MOD_ADLER;
+                    *high %= MOD_ADLER;
+                }
+            }
         }
     }
 }
@@ -207,20 +209,32 @@ mod tests {
         let mut sha = Digest::from_headers(&with(
             "oc-checksum",
             "SHA1:a9993e364706816aba3e25717850c26c9cd0d89d",
-        ));
+        ))
+        .unwrap();
         sha.update(b"ab");
         sha.update(b"c");
         assert!(sha.verify().is_ok());
-        let mut adler = Digest::from_headers(&with("oc-checksum", "ADLER32:024d0127"));
+        let mut adler = Digest::from_headers(&with("oc-checksum", "ADLER32:024d0127")).unwrap();
         adler.update(b"abc");
         assert!(adler.verify().is_ok());
-        let mut wrong = Digest::from_headers(&with("oc-checksum", "SHA1:00"));
+        let mut wrong = Digest::from_headers(&with("oc-checksum", "SHA1:00")).unwrap();
         wrong.update(b"abc");
         assert!(wrong.verify().is_err());
-        assert!(
-            Digest::from_headers(&with("oc-checksum", "MD5:00"))
-                .verify()
-                .is_ok()
-        );
+        assert!(Digest::from_headers(&with("oc-checksum", "MD5:00")).is_none());
+    }
+
+    #[test]
+    fn adler_over_many_blocks_matches_the_definition() {
+        let bytes: Vec<u8> = (0..70_000_u32).map(|n| 255 - (n % 3) as u8).collect();
+        let (mut low, mut high) = (1_u32, 0_u32);
+        for byte in &bytes {
+            low = (low + u32::from(*byte)) % MOD_ADLER;
+            high = (high + low) % MOD_ADLER;
+        }
+        let expected = format!("ADLER32:{:08x}", (high << 16) | low);
+        let mut adler = Digest::from_headers(&with("oc-checksum", &expected)).unwrap();
+        adler.update(&bytes[..12_345]);
+        adler.update(&bytes[12_345..]);
+        assert!(adler.verify().is_ok());
     }
 }
