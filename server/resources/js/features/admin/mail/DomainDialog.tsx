@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import { httpApi } from '@/http/client'
 import type { MailDnsCheckView, MailDomainSetup } from '@/types/api'
@@ -11,35 +11,41 @@ import { RecordsList } from './RecordsList'
 import { hasKey, stateMap } from './mailModel'
 import { KeyRoundIcon, RefreshCwIcon } from 'lucide-react'
 
-type Props = { initial: MailDomainSetup; onClose: () => void }
+type State = { setup: MailDomainSetup; checks: MailDnsCheckView[] | null; busy: boolean }
+type Event = { type: 'busy'; busy: boolean } | { type: 'setup'; setup: MailDomainSetup } | { type: 'checks'; checks: MailDnsCheckView[] }
 
-export function DomainDialog({ initial, onClose }: Props) {
+function reduce(state: State, event: Event): State {
+  switch (event.type) {
+    case 'busy':
+      return { ...state, busy: event.busy }
+    case 'setup':
+      return { ...state, setup: event.setup, checks: null }
+    case 'checks':
+      return { ...state, checks: event.checks }
+  }
+}
+
+export function DomainDialog({ setup: given, onClose }: { setup: MailDomainSetup; onClose: () => void }) {
   const t = useT()
-  const [setup, setSetup] = useState(initial)
-  const [checks, setChecks] = useState<MailDnsCheckView[] | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [{ setup, checks, busy }, dispatch] = useReducer(reduce, { setup: given, checks: null, busy: false })
   const { domain } = setup
   async function run(task: () => Promise<void>): Promise<void> {
-    setBusy(true)
+    dispatch({ type: 'busy', busy: true })
     try {
       await task()
     } catch (failure) {
       notifyError(failureText(t, failure))
     } finally {
-      setBusy(false)
+      dispatch({ type: 'busy', busy: false })
     }
   }
   const generate = () =>
     run(async () => {
-      setSetup(await httpApi.generateDkim(domain.id))
-      setChecks(null)
+      dispatch({ type: 'setup', setup: await httpApi.generateDkim(domain.id) })
       router.reload({ only: ['domains'] })
       notify(t('admin.mail.keyCreated'))
     })
-  const check = () =>
-    run(async () => {
-      setChecks(await httpApi.checkMailDns(domain.id))
-    })
+  const check = () => run(async () => dispatch({ type: 'checks', checks: await httpApi.checkMailDns(domain.id) }))
   return (
     <Dialog
       open

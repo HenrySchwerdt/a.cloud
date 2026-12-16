@@ -12,11 +12,11 @@ export function MailGuide() {
   const t = useT()
   return (
     <Card title={t('admin.mail.guide.title')} description={t('admin.mail.guide.body')}>
-      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
         {TERMS.map(([term, text]) => (
           <div key={term} className="contents">
             <dt className="font-medium">{t(term)}</dt>
-            <dd className="text-muted-foreground">{t(text)}</dd>
+            <dd className="text-muted-foreground sm:col-span-3">{t(text)}</dd>
           </div>
         ))}
       </dl>

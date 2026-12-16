@@ -57,14 +57,14 @@ export function TeamFolderGroups({ folder, groups }: { folder: TeamFolderView; g
       </div>
       {folder.groups.length === 0 ? <p className="text-sm text-muted-foreground">{t('admin.teams.noGroups')}</p> : null}
       {folder.groups.map((granted) => (
-        <div key={granted.groupId} className="grid grid-cols-[1fr_10rem_auto] items-end gap-2">
-          <p className="pb-1.5 text-base">{granted.name}</p>
-          <RoleSelect value={granted.role} label={t('admin.teams.role')} onChange={(next) => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId: granted.groupId, role: next }, keep)} />
+        <div key={granted.groupId} className="flex items-end gap-2">
+          <p className="flex-1 pb-1.5 text-base">{granted.name}</p>
+          <div className="w-40"><RoleSelect value={granted.role} label={t('admin.teams.role')} onChange={(next) => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId: granted.groupId, role: next }, keep)} /></div>
           <IconButton icon={XIcon} label={t('admin.teams.removeGroup', { name: granted.name })} onClick={() => router.delete(`/admin/team-folders/${folder.id}/groups/${granted.groupId}`, keep)} />
         </div>
       ))}
-      <div className="grid grid-cols-[1fr_10rem_auto] items-end gap-2">
-        <SelectField label={t('admin.teams.addGroup')} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
+      <div className="flex items-end gap-2">
+        <div className="flex-1"><SelectField label={t('admin.teams.addGroup')} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
           <option value="" disabled>
             —
           </option>
@@ -73,8 +73,8 @@ export function TeamFolderGroups({ folder, groups }: { folder: TeamFolderView; g
               {group.name}
             </option>
           ))}
-        </SelectField>
-        <RoleSelect value={role} label={t('admin.teams.role')} onChange={setRole} />
+        </SelectField></div>
+        <div className="w-40"><RoleSelect value={role} label={t('admin.teams.role')} onChange={setRole} /></div>
         <Button variant="outlined" disabled={groupId === ''} onClick={() => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId, role }, { ...keep, onSuccess: () => setGroupId('') })}>
           {t('admin.teams.add')}
         </Button>

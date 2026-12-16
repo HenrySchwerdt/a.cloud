@@ -16,10 +16,16 @@ const RECORDS: MailDnsRecordView[] = [
   { purpose: 'dkim', name: 'acloud._domainkey.here.example', kind: 'TXT', value: 'v=DKIM1; k=rsa; p=ABC', priority: null },
 ]
 const SETUP: MailDomainSetup = { domain: EXISTING, records: RECORDS }
+function at<T>(items: T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error('missing fixture')
+  return item
+}
+
 const CHECKS: MailDnsCheckView[] = [
-  { record: RECORDS[1]!, state: 'found' },
-  { record: RECORDS[2]!, state: 'missing' },
-  { record: RECORDS[0]!, state: 'unknown' },
+  { record: at(RECORDS, 1), state: 'found' },
+  { record: at(RECORDS, 2), state: 'missing' },
+  { record: at(RECORDS, 0), state: 'unknown' },
 ]
 
 const original = http.getClient()

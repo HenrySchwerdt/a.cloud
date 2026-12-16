@@ -70,7 +70,7 @@ export function MailView({ domains }: { domains: MailDomainView[] }) {
         <MailGuide />
       </div>
       {dialog?.kind === 'add' ? <AddDomainDialog onClose={() => setDialog(null)} /> : null}
-      {dialog?.kind === 'records' ? <DomainDialog key={dialog.setup.domain.id} initial={dialog.setup} onClose={() => setDialog(null)} /> : null}
+      {dialog?.kind === 'records' ? <DomainDialog key={dialog.setup.domain.id} setup={dialog.setup} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'remove' || dialog?.kind === 'removeKey' ? (
         <ConfirmDialog
           title={t(dialog.kind === 'remove' ? 'admin.mail.removeTitle' : 'admin.mail.removeKeyTitle', { name: dialog.domain.name })}

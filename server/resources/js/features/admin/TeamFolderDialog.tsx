@@ -58,7 +58,7 @@ export function TeamFolderDialog({ folder, groups, onClose }: Props) {
       }
     >
       <div className="grid gap-5">
-        <form id="team-folder-form" onSubmit={save} className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <form id="team-folder-form" onSubmit={save} className="grid gap-3 sm:grid-cols-2">
           <TextField name="name" label={t('admin.teams.name')} defaultValue={folder.name} required />
           <TextField name="quota" type="number" label={t('admin.teams.quota')} defaultValue={gigabytesFromBytes(folder.quotaBytes)} />
         </form>

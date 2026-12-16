@@ -108,7 +108,7 @@ export function AuditView({ page, settings }: Props) {
           event.preventDefault()
           router.get('/admin/audit', query(new FormData(event.currentTarget)), { preserveState: true, replace: true })
         }}
-        className="mb-4 grid items-end gap-2 md:grid-cols-[1fr_1.3fr_1fr_1.2fr_auto]"
+        className="mb-4 grid items-end gap-2 md:grid-cols-5"
       >
         <TextField name="actor" label={t('audit.person')} defaultValue={current.actor} />
         <SelectField name="action" label={t('audit.action')} defaultValue={current.action}>

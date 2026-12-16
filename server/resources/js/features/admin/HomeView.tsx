@@ -12,7 +12,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mb-6">
       <h2 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">{children}</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{children}</div>
     </section>
   )
 }
@@ -47,7 +47,7 @@ export function HomeView({ stats }: { stats: SystemStats }) {
         <ul className="overflow-hidden rounded-md border border-border">
           {adminPages.slice(1).map((entry) => (
             <li key={entry.href} className="border-b border-border last:border-0">
-              <Link href={entry.href} className="flex min-h-row items-center gap-3 px-3 py-2 hover:bg-sidebar">
+              <Link href={entry.href} className="flex min-h-row items-center gap-3 px-3 py-2 no-underline hover:bg-sidebar">
                 <Icon icon={entry.icon} size={16} className="text-muted-foreground" />
                 <span className="w-32 shrink-0 text-base font-medium">{t(entry.label)}</span>
                 <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t(entry.body)}</span>
