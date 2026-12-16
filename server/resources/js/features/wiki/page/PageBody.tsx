@@ -18,7 +18,7 @@ export function PageBody({ page, space, rich, commenting, onComment }: Props) {
   const format = useFormat()
   const cover = coverClass(page.cover)
   return (
-    <article className={cn('mx-auto max-w-240 px-4 pb-16 md:px-6', cover ? 'pt-0' : 'pt-6')}>
+    <article className={cn('mx-auto max-w-180 px-4 pb-16 md:px-6', cover ? 'pt-0' : 'pt-6')}>
       {cover ? <div aria-hidden className={cn('mt-4 mb-4 h-32 rounded-lg', cover)} /> : null}
       {page.emoji ? (
         <div aria-hidden className="mb-1 text-4xl leading-tight">

@@ -77,7 +77,7 @@ function Editing({ page, space, draft, tree }: Props) {
           {t('wiki.publish')}
         </Button>
       </header>
-      <div className="mx-auto max-w-240 px-4 pt-6 pb-16 md:px-6">
+      <div className="mx-auto max-w-180 px-4 pt-6 pb-16 md:px-6">
         <InlineInput label={t('wiki.page.title')} placeholder={t('wiki.page.title.placeholder')} value={title} variant="title" width="100%" autoFocus={!page.published} onChange={(event) => dispatch({ title: event.target.value, status: 'dirty', edits: state.edits + 1 })} />
         <div className="mt-3">{rich ? <RichEditor rich={rich} editable /> : <p>{t('wiki.page.cannotOpen')}</p>}</div>
       </div>
