@@ -22,7 +22,7 @@ mod passwords;
 mod pipeline;
 pub mod projects;
 pub mod transfers;
-pub use pipeline::BlobStream;
+pub use pipeline::{BlobStream, Tap};
 pub mod properties;
 pub mod search;
 pub mod secret;
@@ -173,6 +173,7 @@ impl Cloud {
                 Calendars::new(Collections::new(db.clone())),
                 identity.notices.clone(),
                 wiki.clone(),
+                users.clone(),
             ),
             iam: iam.clone(),
             identity,

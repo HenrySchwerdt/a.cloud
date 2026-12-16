@@ -32,13 +32,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             };
             let usage = cloud.files.usage(account.user.id).await?;
 
-            let start_page = cloud
-                .home
-                .start_page(account.user.id)
-                .await
-                .unwrap_or_else(|_| "home".to_owned());
-
-            Ok(Some(views::me(&account.user, usage, start_page)))
+            Ok(Some(views::me(&account.user, usage)))
         });
 
         let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
