@@ -4,6 +4,7 @@ mod agents;
 mod calendar;
 mod calendar_requests;
 mod calls;
+mod chat;
 mod collection_sharing;
 mod contacts;
 mod contacts_requests;
@@ -53,6 +54,12 @@ pub use calls::{
     AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
     GuestRequestView, JoinMeetingRequest, JoinState, MeetAccess, MeetHome, RoomView,
     export_calls_types,
+};
+pub use chat::{
+    ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
+    ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
+    ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
+    ReadChatRoom, SendChatMessage, TypingChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,

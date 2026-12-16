@@ -86,7 +86,35 @@ export type ChallengeView = { hasTotp: boolean, hasPasskey: boolean, };
 
 export type ChangePasswordRequest = { currentPassword: string, newPassword: string, };
 
+export type ChatCallJoin = { url: string, token: string, identity: string, room: string, };
+
+export type ChatCallState = { available: boolean, active: boolean, code: string | null, };
+
+export type ChatHome = { rooms: Array<ChatRoomView>, room: ChatRoomDetail | null, notifications: Array<ChatNotificationView>, people: Array<ChatPerson>, calls: boolean, pushEnabled: boolean, };
+
+export type ChatMedia = { id: string, name: string, mime: string, size: number, image: boolean, };
+
+export type ChatMember = { userId: string, username: string, name: string, membership: string, power: number, };
+
+export type ChatMessage = { id: string, sender: string, senderName: string, senderUsername: string, at: number, kind: string, body: string, own: boolean, edited: boolean, redacted: boolean, mentionsMe: boolean, encrypted: boolean, replyTo: ChatQuote | null, threadRoot: string | null, threadReplies: number, reactions: Array<ChatReaction>, media: ChatMedia | null, };
+
+export type ChatNotificationView = { roomId: string, roomName: string, eventId: string, senderName: string, body: string, highlight: boolean, read: boolean, at: number, };
+
+export type ChatPerson = { username: string, name: string, };
+
+export type ChatQuote = { id: string, senderName: string, body: string, };
+
+export type ChatReaction = { key: string, count: number, mine: boolean, names: Array<string>, };
+
+export type ChatRoomDetail = { id: string, name: string, topic: string, kind: string, encrypted: boolean, canSend: boolean, canInvite: boolean, members: Array<ChatMember>, messages: Array<ChatMessage>, hasMore: boolean, thread: ChatThread | null, typing: Array<string>, seenBy: Array<string>, firstUnread: string | null, call: ChatCallState, };
+
+export type ChatRoomView = { id: string, name: string, kind: string, encrypted: boolean, invited: boolean, unread: number, highlights: number, preview: string, latestAt: number, peer: string | null, };
+
 export type ChatSetting = { chat: boolean, };
+
+export type ChatThread = { root: ChatMessage, replies: Array<ChatMessage>, };
+
+export type ChatUpload = { mediaId: string, media: ChatMedia, };
 
 export type CodeRequest = { code: string, };
 
@@ -129,6 +157,8 @@ export type CreateAgentTokenRequest = { name: string, write: boolean, folderIds:
 export type CreateAppTokenRequest = { name: string, };
 
 export type CreateCalendarRequest = { name: string, color: string, timeZone: string | null, };
+
+export type CreateChatRoom = { name: string, topic: string, members: Array<string>, direct: boolean, };
 
 export type CreateCollectionShare = { grantee: NewCollectionGrantee, role: ShareRole, };
 
@@ -193,6 +223,8 @@ export type DocStyle = { id: string, name: string, kind: string, basedOn: string
 export type DocumentModel = { doc: DocNode, styles: Array<DocStyle>, defaults: DocDefaults, page: PageSetup, headers: Array<HeaderFooter>, comments: Array<DocComment>, media: Array<MediaRef>, };
 
 export type DuplicateGroup = { ids: Array<string>, reason: string, suggestion: ContactFields, };
+
+export type EditChatMessage = { body: string, };
 
 export type EnrolledUser = { id: number, username: string, };
 
@@ -297,6 +329,8 @@ export type IamWhoCanRequest = { action: string, resource: IamResourceRef, };
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
 export type ImportResult = { created: number, skipped: number, failed: Array<string>, changeId: string | null, };
+
+export type InviteChatMember = { username: string, };
 
 export type IssueActivityView = { id: number, actorId: number | null, actorName: string | null, at: number, field: string, oldValue: string | null, newValue: string | null, };
 
@@ -526,6 +560,10 @@ export type PublicPasswordRequest = { password: string, };
 
 export type PublicShare = { needsPassword: boolean, entry: FileEntry | null, };
 
+export type ReactChatMessage = { key: string, };
+
+export type ReadChatRoom = { eventId: string, };
+
 export type ReadOnlyCode = "viewer" | "locked" | "cannot_keep" | "too_large";
 
 export type ReadOnlyReason = { code: ReadOnlyCode, message: string, };
@@ -593,6 +631,8 @@ export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 export type SecurityOverview = { hasPassword: boolean, twoFactorPolicy: string, mustEnroll: boolean, totpEnabled: boolean, recoveryRemaining: number, passkeys: Array<PasskeyView>, notices: Array<NoticeView>, identities: Array<IdentityView>, linkable: Array<SsoButton>, };
 
 export type SelectedIds = { ids: number[], };
+
+export type SendChatMessage = { body: string, replyTo: string | null, threadRoot: string | null, mentions: Array<string>, mediaId: string | null, txn: string | null, };
 
 export type SessionView = { id: number, device: string, ip: string, method: string, createdAt: number, lastSeenAt: number, isCurrent: boolean, };
 
@@ -673,6 +713,8 @@ export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string
 export type TotpSetup = { secret: string, otpauthUrl: string, qrDataUri: string, };
 
 export type TransitionView = { id: number, name: string, fromStatusId: number | null, toStatusId: number, };
+
+export type TypingChatRoom = { typing: boolean, };
 
 export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, };
 

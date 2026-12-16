@@ -31,6 +31,8 @@ pub struct CreateRoom {
     #[serde(default)]
     initial_state: Vec<InitialState>,
     power_level_content_override: Option<Map<String, Value>>,
+    #[serde(skip)]
+    pub(crate) plain: bool,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +55,7 @@ fn power_levels(
             "m.room.name": 50, "m.room.power_levels": 100, "m.room.history_visibility": 100,
             "m.room.canonical_alias": 50, "m.room.avatar": 50, "m.room.tombstone": 100,
             "m.room.server_acl": 100, "m.room.encryption": 100,
+            "org.matrix.msc3401.call.member": 0, "org.matrix.msc3401.call": 0,
         },
         "events_default": 0, "state_default": 50, "ban": 50, "kick": 50, "redact": 50,
         "invite": if preset == "public_chat" { 50 } else { 0 },
@@ -184,8 +187,8 @@ fn naming_state(sender: &str, body: &CreateRoom) -> Vec<Outgoing> {
 }
 
 async fn encryption_state(matrix: &Matrix, sender: &str, body: &CreateRoom) -> Option<Outgoing> {
-    let wants_encryption =
-        body.is_direct || group_policy(matrix, RoomKind::Group).await == EncryptionPolicy::Required;
+    let wants_encryption = (body.is_direct && !body.plain)
+        || group_policy(matrix, RoomKind::Group).await == EncryptionPolicy::Required;
     let given = body
         .initial_state
         .iter()

@@ -25,6 +25,7 @@ export const enCore = {
   'app.contacts': 'Contacts',
   'app.meet': 'Meet',
   'app.mail': 'Mail',
+  'app.chat': 'Chat',
   'app.projects': 'Projects',
   'app.admin': 'Admin',
   'app.account': 'Account',
