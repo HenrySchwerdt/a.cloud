@@ -5,7 +5,7 @@ use acloud_core::Cloud;
 use tokio::sync::OnceCell;
 
 use crate::signer::Signer;
-use crate::sync::{Hub, Typing};
+use crate::sync::{Conns, Hub, Typing};
 
 use crate::config::MatrixConfig;
 use crate::error::{ApiError, ApiResult};
@@ -20,6 +20,7 @@ pub struct Matrix {
     pub limits: Limits,
     pub hub: Hub,
     pub typing: Typing,
+    pub conns: Conns,
     started: Arc<std::sync::atomic::AtomicBool>,
     name: Arc<Mutex<Option<(Instant, bool, String)>>>,
     signer: Arc<OnceCell<Arc<Signer>>>,
@@ -33,6 +34,7 @@ impl Matrix {
             limits: Limits::new(),
             hub: Hub::default(),
             typing: Typing::default(),
+            conns: Conns::default(),
             started: Arc::default(),
             name: Arc::default(),
             signer: Arc::default(),

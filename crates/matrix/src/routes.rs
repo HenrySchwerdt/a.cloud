@@ -83,6 +83,14 @@ pub fn router(cloud: Cloud, config: MatrixConfig) -> Router {
     Router::new()
         .route("/_matrix/client/versions", get(discovery::versions))
         .route("/.well-known/matrix/client", get(discovery::well_known))
+        .route(
+            "/_matrix/client/unstable/org.matrix.simplified_msc3575/sync",
+            post(sync::sliding_sync),
+        )
+        .route(
+            "/_matrix/client/unstable/org.matrix.msc4186/sync",
+            post(sync::sliding_sync),
+        )
         .nest("/_matrix/client/v3", client())
         .nest("/_matrix/client/r0", client())
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
