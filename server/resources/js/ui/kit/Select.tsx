@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box'
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { Menu, type MenuEntry } from '../Menu'
 import { tokens } from '../theme/tokens'
 import { ToolbarButton } from './ToolbarButton'
 
-export type SelectOption<T extends string> = { value: T; label: ReactNode; text?: string; description?: string }
+export type SelectOption<T extends string> = { value: T; label: ReactNode; text?: string; description?: string; icon?: ReactElement }
 
 type Props<T extends string> = {
   label: string
@@ -26,6 +26,7 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
   const entries: MenuEntry[] = options.map((option) => ({
     id: option.value,
     label: option.label,
+    icon: option.icon,
     description: option.description,
     selected: option.value === value,
     onHighlight: (on) => onHighlight?.(on ? option.value : null),
@@ -36,7 +37,7 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
       open={open}
       onOpenChange={setOpen}
       restoreFocus={false}
-      trigger={<ToolbarButton label={label} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width} />}
+      trigger={<ToolbarButton label={label} icon={property ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width} />}
       entries={entries}
     />
   )

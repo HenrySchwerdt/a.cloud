@@ -3,7 +3,9 @@ import { Head, usePage } from '@inertiajs/react'
 import { APPS, appForPath, visibleApps } from '@/apps/registry'
 import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
+import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
+import { APP_SIGNALS, signalPath } from '@/ui/theme/signal'
 
 export default function SuiteLayout({ children }: { children: ReactNode }) {
   const t = useT()
@@ -15,7 +17,11 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
     id: entry.id,
     href: entry.home,
     label: t(entry.label),
-    icon: <AppIcon app={entry.id} />,
+    icon: (
+      <Box component="span" sx={{ display: 'inline-flex', '& .MuiSvgIcon-root': { color: signalPath(APP_SIGNALS[entry.id] ?? 'indigo') } }}>
+        <AppIcon app={entry.id} />
+      </Box>
+    ),
   })
   const { Nav, Search, Action, Fab, Extras } = app
   return (

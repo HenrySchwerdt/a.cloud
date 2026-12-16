@@ -1,0 +1,57 @@
+export const SIGNALS = ['gray', 'amber', 'indigo', 'green', 'blue', 'red', 'violet', 'orange', 'teal', 'pink'] as const
+
+export type Signal = (typeof SIGNALS)[number]
+
+export type SignalColors = Record<Signal, string>
+
+export const SIGNAL_LIGHT: SignalColors = {
+  gray: '#8b8d93',
+  amber: '#d4940f',
+  indigo: '#5e6ad2',
+  green: '#3d9a5b',
+  blue: '#3b7bd4',
+  red: '#d4544e',
+  violet: '#8a5cc6',
+  orange: '#dc7633',
+  teal: '#2e9a92',
+  pink: '#c65a8c',
+}
+
+export const SIGNAL_DARK: SignalColors = {
+  gray: '#8e9097',
+  amber: '#e5ac3a',
+  indigo: '#8f98f0',
+  green: '#5fbf7d',
+  blue: '#6aa2ee',
+  red: '#ec7a74',
+  violet: '#ac86e2',
+  orange: '#ef9558',
+  teal: '#4fbdb4',
+  pink: '#e07fad',
+}
+
+export const LABEL_SIGNALS: readonly Signal[] = ['blue', 'green', 'amber', 'violet', 'pink', 'teal', 'orange', 'red']
+
+export const AVATAR_SIGNALS: readonly Signal[] = ['indigo', 'blue', 'teal', 'green', 'violet', 'pink', 'orange', 'red']
+
+export const APP_SIGNALS: Record<string, Signal> = {
+  home: 'indigo',
+  files: 'blue',
+  calendar: 'red',
+  meet: 'green',
+  contacts: 'orange',
+  wiki: 'teal',
+  projects: 'indigo',
+  admin: 'gray',
+  account: 'gray',
+}
+
+export function signalPath(signal: Signal): string {
+  return `signal.${signal}`
+}
+
+export function signalOf(name: string, from: readonly Signal[]): Signal {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
+  return from[hash % from.length] ?? 'gray'
+}

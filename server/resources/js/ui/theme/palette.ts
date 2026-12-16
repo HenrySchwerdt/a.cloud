@@ -1,5 +1,6 @@
 import type { PaletteOptions } from '@mui/material/styles'
 import { DARK, LIGHT, TYPE_DARK, TYPE_LIGHT, type FileTypeColors, type Roles } from './roles'
+import { SIGNAL_DARK, SIGNAL_LIGHT } from './signal'
 
 const NEUTRAL_LIGHT: Partial<Roles> = {
   primary: '#5e6ad2',
@@ -59,9 +60,9 @@ function build(roles: Roles, types: FileTypeColors, mode: 'light' | 'dark'): Pal
     primary: { main: roles.primary, contrastText: roles.onPrimary },
     secondary: { main: roles.secondary, contrastText: roles.onSecondary },
     error: { main: roles.error, contrastText: roles.onError },
-    warning: { main: roles.warning, contrastText: '#ffffff' },
+    warning: { main: mode === 'light' ? '#b7790b' : SIGNAL_DARK.amber, contrastText: '#ffffff' },
     info: { main: roles.primary, contrastText: roles.onPrimary },
-    success: { main: roles.success, contrastText: '#ffffff' },
+    success: { main: mode === 'light' ? SIGNAL_LIGHT.green : SIGNAL_DARK.green, contrastText: '#ffffff' },
     background: { default: roles.background, paper: roles.surface },
     text: { primary: roles.onSurface, secondary: roles.onSurfaceVariant, disabled: alpha(ink, 0.38) },
     textSubtle: mode === 'light' ? '#8b8d93' : '#7c7e85',
@@ -90,6 +91,7 @@ function build(roles: Roles, types: FileTypeColors, mode: 'light' | 'dark'): Pal
     errorContainer: { main: roles.errorContainer, contrastText: roles.onErrorContainer },
     inverse: { surface: roles.inverseSurface, onSurface: roles.inverseOnSurface, primary: roles.inversePrimary },
     fileType: types,
+    signal: mode === 'light' ? SIGNAL_LIGHT : SIGNAL_DARK,
   }
 }
 

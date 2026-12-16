@@ -1,4 +1,5 @@
 import type { FileTypeColors } from './roles'
+import type { SignalColors } from './signal'
 
 declare module '@mui/material/styles' {
   interface Palette {
@@ -15,6 +16,7 @@ declare module '@mui/material/styles' {
     inverse: { surface: string; onSurface: string; primary: string }
     fileType: FileTypeColors
     textSubtle: string
+    signal: SignalColors
   }
   interface PaletteOptions {
     surfaceContainerLowest?: string
@@ -30,6 +32,7 @@ declare module '@mui/material/styles' {
     inverse?: { surface: string; onSurface: string; primary: string }
     fileType?: FileTypeColors
     textSubtle?: string
+    signal?: SignalColors
   }
   interface Theme {
     sizes: { topbar: number; sidebar: number; rail: number; row: number; rowCompact: number }

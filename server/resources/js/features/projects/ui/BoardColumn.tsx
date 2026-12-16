@@ -4,14 +4,13 @@ import Typography from '@mui/material/Typography'
 import type { BoardColumnView, IssueRowView } from '@/types/api'
 import { slotIndex } from '@/ui/hooks/cardDrag'
 import { IconButton } from '@/ui/Button'
-import { categoryTone } from '../model/meta'
+import { statusSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { openCreate } from '../state/create'
+import { StatusDot } from './Glyphs'
 import { IssueCard } from './IssueCard'
 
 export const COLUMN_WIDTH = 280
-
-const DOT = { neutral: 'textSubtle', primary: 'primary.main', success: 'success.main' } as const
 
 type Props = {
   column: BoardColumnView
@@ -24,12 +23,12 @@ type Props = {
 }
 
 export function ColumnHead({ column, total }: { column: BoardColumnView; total: number }) {
-  const { t, canEdit, project, lookup } = useScope()
+  const { t, canEdit, project, lookup, config } = useScope()
   const exceeded = column.wipLimit !== null && total > column.wipLimit
   const status = column.statusIds[0] === undefined ? undefined : lookup.status(column.statusIds[0])
   return (
-    <Box sx={{ width: COLUMN_WIDTH, flex: 'none', display: 'flex', alignItems: 'center', gap: 1, height: 40, pl: 1, pr: 0.5 }}>
-      <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', bgcolor: DOT[categoryTone(status?.category ?? 'todo')] }} />
+    <Box sx={{ width: COLUMN_WIDTH, flex: 'none', display: 'flex', alignItems: 'center', gap: 1, height: 36, pl: 1, pr: 0.5 }}>
+      <StatusDot signal={statusSignal(status, config.statuses)} />
       <Typography noWrap component="h2" sx={{ fontSize: 13, fontWeight: 500 }}>{column.name}</Typography>
       <Typography sx={{ fontSize: 13, color: exceeded ? 'error.main' : 'text.secondary' }}>
         {column.wipLimit === null ? total : t('prj.board.wip', { n: total, limit: column.wipLimit })}

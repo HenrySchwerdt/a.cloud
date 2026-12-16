@@ -5,5 +5,5 @@ export const tokens = {
   elevation: { surface: 5 },
   motion: { open: 120, close: 80, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
   space: { surfacePadding: 4, itemInset: 8, gap: 8 },
-  layout: { topbar: 48, sidebar: 240, panel: 360, bottomNav: 56, pageMax: 1200, pagePad: 24, pageWide: 1600 },
+  layout: { topbar: 44, sidebar: 224, panel: 360, bottomNav: 56, pageMax: 1200, pagePad: 24, pageWide: 1600 },
 } as const

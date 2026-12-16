@@ -59,7 +59,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
   useCursor(visible.map((issue) => issue.key), selected)
   return (
     <Box sx={{ px: 3, pb: 3, display: 'grid', gap: 2, alignContent: 'start' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 48, minWidth: 0, overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 52, minWidth: 0, overflow: 'hidden' }}>
         <QuickFilters value={quick} onChange={setQuick} />
       </Box>
       {open.map((sprint) => (

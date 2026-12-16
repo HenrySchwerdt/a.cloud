@@ -35,7 +35,7 @@ export function IssuePanel({ detail, panel }: Props) {
   ]
   return (
     <Box sx={{ px: panel ? 3 : 4, pb: 3, display: 'grid', gap: 2, maxWidth: panel ? undefined : 1100, mx: panel ? 0 : 'auto' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 48, mx: panel ? -3 : 0, px: panel ? 3 : 0, borderBottom: panel ? 1 : 0, borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 44, mx: panel ? -3 : 0, px: panel ? 3 : 0, borderBottom: panel ? 1 : 0, borderColor: 'divider' }}>
         <TypeIcon type={lookup.type(issue.typeId)} />
         <IssueKey value={issue.key} />
         {issue.parentKey ? <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>/ {issue.parentKey}</Typography> : null}

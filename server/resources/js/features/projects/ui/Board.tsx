@@ -45,7 +45,7 @@ export function Board({ board, selected }: { board: BoardView; selected: string 
   const row = { display: 'flex', gap: 1.5, width: 'max-content', minWidth: '100%' }
   return (
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 3, height: 48, flex: 'none', minWidth: 0, overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 3, height: 52, flex: 'none', minWidth: 0, overflow: 'hidden' }}>
         <QuickFilters value={quick} onChange={setQuick} />
         <Box sx={{ flex: 1 }} />
         {board.sprint ? <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary', minWidth: 0 }}>{board.sprint.name}</Typography> : null}

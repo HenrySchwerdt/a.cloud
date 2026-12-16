@@ -2,6 +2,7 @@ import type { DragEvent } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import type { IssueRowView } from '@/types/api'
+import { labelSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { Badge, IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
 import { Icon } from '@/ui/Icon'
@@ -58,7 +59,7 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
         <PriorityIcon value={issue.priority} framed />
         {issue.points !== null ? <Badge>{issue.points}</Badge> : null}
         {issue.dueDate ? <Badge><Icon name="schedule" size={12} />{issue.dueDate.slice(5)}</Badge> : null}
-        {issue.labels.slice(0, 3).map((label) => <Badge key={label} dot>{label}</Badge>)}
+        {issue.labels.slice(0, 3).map((label) => <Badge key={label} dot={labelSignal(label)}>{label}</Badge>)}
       </Box>
     </Box>
   )

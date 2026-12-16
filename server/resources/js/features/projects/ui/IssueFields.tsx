@@ -8,9 +8,9 @@ import { useLocale } from '@/i18n'
 import { projectsApi } from '../data/projectsApi'
 import { act, attempt } from '../model/act'
 import { minutesText, parseMinutes } from '../model/format'
-import { PRIORITIES } from '../model/meta'
+import { PRIORITIES, statusSignal } from '../model/meta'
 import { useScope } from '../state/context'
-import { Person } from './Glyphs'
+import { Person, PriorityIcon, StatusDot } from './Glyphs'
 
 type Props = { detail: IssueDetailView }
 
@@ -18,7 +18,7 @@ const EMPTY = '\u2014'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: '112px minmax(0, 1fr)', alignItems: 'center', gap: 1, minHeight: 32 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', alignItems: 'center', columnGap: 1, minHeight: 32 }}>
       <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{label}</Typography>
       <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center' }}>{children}</Box>
     </Box>
@@ -40,15 +40,15 @@ export function IssueFields({ detail }: Props) {
   const target = detail.transitions.map((transition) => lookup.status(transition.toStatusId)).filter((status) => status !== undefined)
   const statuses = [lookup.status(issue.statusId), ...target.filter((status) => status.id !== issue.statusId)].filter((status) => status !== undefined)
   const assignee = issue.assigneeId === null ? 'none' : String(issue.assigneeId)
-  const peopleOptions = [{ value: 'none', label: <Person name={null} id={null} size={20} showName />, text: t('prj.unassigned') }, ...people.map((person) => ({ value: String(person.id), label: <Person name={person.displayName} id={person.id} size={20} showName />, text: person.displayName }))]
+  const peopleOptions = [{ value: 'none', label: t('prj.unassigned'), text: t('prj.unassigned'), icon: <Person name={null} id={null} size={20} /> }, ...people.map((person) => ({ value: String(person.id), label: person.displayName, text: person.displayName, icon: <Person name={person.displayName} id={person.id} size={20} /> }))]
   const minutes = (label: string, value: number | null, field: 'originalEstimate' | 'remainingEstimate') => (
     <Row label={label}><Commit label={label} value={minutesText(value)} disabled={!editable} onCommit={(text) => { const parsed = parseMinutes(text); if (parsed !== undefined) patch({ [field]: parsed }) }} /></Row>
   )
   return (
-    <Box sx={{ display: 'grid', gap: 0.5, alignContent: 'start', '& .MuiInputBase-root': { fontSize: 13 } }}>
-      <Row label={t('prj.field.status')}><Select property label={t('prj.field.status')} value={String(issue.statusId)} options={statuses.map((status) => ({ value: String(status.id), label: status.name, text: status.name }))} onChange={(value) => void act(() => projectsApi.move(issue.id, { statusId: Number(value) }))} /></Row>
-      <Row label={t('prj.field.assignee')}><Select property label={t('prj.field.assignee')} value={assignee} options={peopleOptions.some((o) => o.value === assignee) ? peopleOptions : [...peopleOptions, { value: assignee, label: <Person name={issue.assigneeName} id={issue.assigneeId} size={20} showName />, text: issue.assigneeName ?? '' }]} onChange={(value) => patch({ assigneeId: value === 'none' ? null : Number(value) })} /></Row>
-      <Row label={t('prj.field.priority')}><Select property label={t('prj.field.priority')} value={String(issue.priority)} options={PRIORITIES.map((p) => ({ value: String(p.value), label: t(p.key), text: t(p.key) }))} onChange={(value) => patch({ priority: Number(value) })} /></Row>
+    <Box sx={{ display: 'grid', alignContent: 'start', '& .MuiInputBase-root': { fontSize: 13 } }}>
+      <Row label={t('prj.field.status')}><Select property label={t('prj.field.status')} value={String(issue.statusId)} options={statuses.map((status) => ({ value: String(status.id), label: status.name, text: status.name, icon: <StatusDot signal={statusSignal(status, config.statuses)} /> }))} onChange={(value) => void act(() => projectsApi.move(issue.id, { statusId: Number(value) }))} /></Row>
+      <Row label={t('prj.field.assignee')}><Select property label={t('prj.field.assignee')} value={assignee} options={peopleOptions.some((o) => o.value === assignee) ? peopleOptions : [...peopleOptions, { value: assignee, label: issue.assigneeName ?? '', text: issue.assigneeName ?? '', icon: <Person name={issue.assigneeName} id={issue.assigneeId} size={20} /> }]} onChange={(value) => patch({ assigneeId: value === 'none' ? null : Number(value) })} /></Row>
+      <Row label={t('prj.field.priority')}><Select property label={t('prj.field.priority')} value={String(issue.priority)} options={PRIORITIES.map((p) => ({ value: String(p.value), label: t(p.key), text: t(p.key), icon: <PriorityIcon value={p.value} /> }))} onChange={(value) => patch({ priority: Number(value) })} /></Row>
       <Row label={t('prj.field.labels')}><Commit label={t('prj.field.labels')} value={issue.labels.join(' ')} disabled={!editable} onCommit={(text) => patch({ labels: text.split(/\s+/).filter(Boolean) })} /></Row>
       <Row label={t('prj.field.points')}><Commit label={t('prj.field.points')} value={issue.points === null ? '' : String(issue.points)} disabled={!editable} onCommit={(text) => patch({ points: text.trim() === '' ? null : Number(text.replace(',', '.')) })} /></Row>
       <Row label={t('prj.field.startDate')}><DateField plain placeholder={EMPTY} locale={locale} label={t('prj.field.startDate')} value={issue.startDate} onChange={(iso) => patch({ startDate: iso })} openLabel={t('prj.pickDate')} /></Row>

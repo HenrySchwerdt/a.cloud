@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
+import { signalPath, type Signal } from '../theme/signal'
 import { tokens } from '../theme/tokens'
 
 export type ChipTone = 'neutral' | 'primary' | 'success' | 'warning' | 'error'
 
-type Props = { label: string; icon?: ReactNode; tone?: ChipTone; outlined?: boolean; href?: string; title?: string; spaced?: boolean }
+type Props = { label: string; icon?: ReactNode; tone?: ChipTone; signal?: Signal; outlined?: boolean; href?: string; title?: string; spaced?: boolean }
 
 const DOTS: Record<ChipTone, string> = {
   neutral: 'textSubtle',
@@ -15,9 +16,10 @@ const DOTS: Record<ChipTone, string> = {
   error: 'error.main',
 }
 
-export function StatusChip({ label, icon, tone = 'neutral', outlined = false, href, title, spaced }: Props) {
-  const dot = outlined && tone === 'neutral' ? undefined : <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: DOTS[tone], flex: 'none' }} />
-  const leading = icon ? <Box component="span" sx={{ color: tone === 'neutral' ? 'text.secondary' : DOTS[tone] }}>{icon}</Box> : dot
+export function StatusChip({ label, icon, tone = 'neutral', signal, outlined = false, href, title, spaced }: Props) {
+  const color = signal ? signalPath(signal) : DOTS[tone]
+  const dot = outlined && tone === 'neutral' && !signal ? undefined : <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flex: 'none' }} />
+  const leading = icon ? <Box component="span" sx={{ color: tone === 'neutral' && !signal ? 'text.secondary' : color }}>{icon}</Box> : dot
   return (
     <Chip
       size="small"
