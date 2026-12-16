@@ -1,6 +1,6 @@
 use super::Wiki;
 use super::model::{GrantView, Grantee, Role, Space, SpaceFields, SpaceStarter};
-use super::templates_data::starter_pages;
+use super::starter_pages::starter_pages;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 

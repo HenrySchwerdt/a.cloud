@@ -1219,7 +1219,7 @@ area = "mail"
 title = "IMAP4rev2 on 993 with implicit TLS and 143 with STARTTLS; sign-in only with an app password, never the account password; revoking the token or disabling the user ends open sessions"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/session.rs::au_10_the_account_password_never_works_but_an_app_token_does", "crates/mail/tests/imap/session.rs::im_21_login_is_refused_before_tls_and_login_is_disabled", "crates/mail/tests/imap/session.rs::starttls_upgrades_and_the_capabilities_change", "crates/mail/tests/imap/session.rs::im_20_commands_pipelined_behind_starttls_never_run", "crates/mail/tests/imap/session.rs::au_03_deleting_the_app_token_ends_an_open_session_at_its_next_command", "crates/mail/tests/imap/session.rs::au_03_disabling_the_user_ends_the_session", "crates/mail/tests/imap/session.rs::au_33_logins_are_audited_with_the_outcome", "server/tests/mail_serve.rs::the_mail_command_also_serves_imap_with_starttls_and_implicit_tls"]
+tests = ["crates/mail/tests/imap/session.rs::au_10_the_account_password_never_works_but_an_app_token_does", "crates/mail/tests/imap/session.rs::im_21_login_is_refused_before_tls_and_login_is_disabled", "crates/mail/tests/imap/session.rs::starttls_upgrades_and_the_capabilities_change", "crates/mail/tests/imap/session.rs::im_20_commands_pipelined_behind_starttls_never_run", "crates/mail/tests/imap/session_revocation.rs::au_03_deleting_the_app_token_ends_an_open_session_at_its_next_command", "crates/mail/tests/imap/session_revocation.rs::au_03_disabling_the_user_ends_the_session", "crates/mail/tests/imap/session.rs::au_33_logins_are_audited_with_the_outcome", "server/tests/mail_serve.rs::the_mail_command_also_serves_imap_with_starttls_and_implicit_tls"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1230,7 +1230,7 @@ area = "mail"
 title = "Mail clients stay in sync: IDLE pushes arrivals, flag changes and expunges; CONDSTORE and QRESYNC resync after a reconnect; UIDs never repeat"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/sync.rs::idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done", "crates/mail/tests/imap/sync.rs::qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect", "crates/mail/tests/imap/sync.rs::condstore_select_and_status_expose_highestmodseq_and_fetch_modseq", "crates/mail/tests/imap/sync.rs::im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat", "crates/mail/tests/imap/sync.rs::flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers"]
+tests = ["crates/mail/tests/imap/sync.rs::idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done", "crates/mail/tests/imap/sync_state.rs::qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect", "crates/mail/tests/imap/sync_state.rs::condstore_select_and_status_expose_highestmodseq_and_fetch_modseq", "crates/mail/tests/imap/sync_state.rs::im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat", "crates/mail/tests/imap/sync.rs::flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1241,7 +1241,7 @@ area = "mail"
 title = "Fetch, search, copy, move, append and expunge messages with exact stored bytes, envelopes and body structure"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/messages.rs::fetch_returns_flags_uid_size_internaldate_and_the_exact_stored_bytes", "crates/mail/tests/imap/messages.rs::bodystructure_lists_parts_nested_messages_and_attachment_details", "crates/mail/tests/imap/messages.rs::im_55_append_converts_bare_lf_flags_and_internal_date_are_kept", "crates/mail/tests/imap/sync.rs::move_sends_copyuid_then_expunge_and_renumbers_the_view", "crates/mail/tests/imap/sync.rs::expunge_and_uid_expunge_and_close_remove_only_deleted_messages"]
+tests = ["crates/mail/tests/imap/messages.rs::fetch_returns_flags_uid_size_internaldate_and_the_exact_stored_bytes", "crates/mail/tests/imap/messages.rs::bodystructure_lists_parts_nested_messages_and_attachment_details", "crates/mail/tests/imap/messages.rs::im_55_append_converts_bare_lf_flags_and_internal_date_are_kept", "crates/mail/tests/imap/sync_transfer.rs::move_sends_copyuid_then_expunge_and_renumbers_the_view", "crates/mail/tests/imap/sync_transfer.rs::expunge_and_uid_expunge_and_close_remove_only_deleted_messages"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1263,7 +1263,7 @@ area = "mail"
 title = "IMAP holds against hostile clients: request, literal and nesting limits, connection caps per address and account, timeouts and a shared literal memory budget"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process_memory", "crates/mail/tests/imap/limits.rs::im_30_literal_rules_before_and_after_login", "crates/mail/tests/imap/limits.rs::im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing", "crates/mail/tests/imap/limits.rs::im_32_literal_memory_is_budgeted_across_connections", "crates/mail/tests/imap/session.rs::im_59_connections_per_address_and_per_account_are_capped", "crates/mail/tests/imap/limits.rs::im_60_server_text_never_carries_client_bytes_that_forge_responses"]
+tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process_memory", "crates/mail/tests/imap/limits.rs::im_30_literal_rules_before_and_after_login", "crates/mail/tests/imap/limits.rs::im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing", "crates/mail/tests/imap/limits.rs::im_32_literal_memory_is_budgeted_across_connections", "crates/mail/tests/imap/session_limits.rs::im_59_connections_per_address_and_per_account_are_capped", "crates/mail/tests/imap/limits.rs::im_60_server_text_never_carries_client_bytes_that_forge_responses"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1285,7 +1285,7 @@ area = "chat"
 title = "Create direct and group chats, invite, join, leave, kick and ban"
 status = "done"
 endpoints = []
-tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
+tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_events.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
