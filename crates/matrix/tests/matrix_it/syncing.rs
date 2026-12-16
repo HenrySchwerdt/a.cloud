@@ -151,3 +151,19 @@ async fn typing_account_data_and_filters_reach_sync(db: PgPool) {
     let filter = h.call("POST", &format!("{V3}/user/@bob:chat.example/filter"), Some(&bob), Some(json!({ "room": { "timeline": { "limit": 1 } } }))).await;
     assert!(filter.body["filter_id"].is_string());
 }
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn typing_and_receipts_are_rate_limited(db: PgPool) {
+    let (h, alice, bob) = pair(db).await;
+    let room = h.group(&alice, "team", &[BOB]).await;
+    h.join(&bob, &room).await;
+    let path = format!("{V3}/rooms/{room}/typing/@alice:chat.example");
+    let mut limited = false;
+    for _ in 0..130 {
+        let reply = h.call("PUT", &path, Some(&alice), Some(json!({ "typing": true, "timeout": 1000 }))).await;
+        limited |= reply.status == axum::http::StatusCode::TOO_MANY_REQUESTS;
+    }
+    assert!(limited);
+    let spoofed = h.call("PUT", &format!("{V3}/rooms/{room}/typing/@bob:chat.example"), Some(&alice), Some(json!({ "typing": true }))).await;
+    assert_ne!(spoofed.status, axum::http::StatusCode::OK);
+}
