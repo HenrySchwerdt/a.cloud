@@ -202,7 +202,6 @@ fn contacts(route: &mut Router) {
     route.delete("/contacts/books/{book}/cards/{uid}", contacts::destroy);
     route.get("/contacts/books/{book}/cards/{uid}/photo", contacts::photo);
     route.post("/contacts/books/{book}/labels", contacts::relabel);
-    route.get("/contacts/books/{book}/duplicates", contacts::duplicates);
     route.post("/contacts/books/{book}/merge", contacts::merge);
     route.post("/contacts/changes/{id}/undo", contacts::undo);
     route.get("/contacts/books/{book}/shares", contact_shares::index);

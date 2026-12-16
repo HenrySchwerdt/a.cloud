@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react'
-import Box from '@mui/material/Box'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { FilePicker } from '@/ui/FilePicker'
+import { IconButton } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
 import { Menu } from '@/ui/Menu'
-import { Pressable } from '@/ui/kit'
 import { useContactsT } from '../messages'
 import { isPhotoFile, pickPhoto, type Picked } from '../model/cropImage'
 import { ContactAvatar } from './ContactAvatar'
 import { CropDialog } from './CropDialog'
-import { Icon } from '@/ui/Icon'
 import { CameraIcon, FileUpIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { name: string; existing: { book: string; uid: string; etag: string } | null; photo: string | null | undefined; onChange: (photo: string | null) => void }
@@ -33,22 +32,20 @@ export function PhotoField({ name, existing, photo, onChange }: Props) {
     }
   }
   return (
-    <Box sx={{ position: 'relative', width: 112, height: 112, flex: 'none' }}>
-      <ContactAvatar name={name} size={112} photo={shown} src={typeof photo === 'string' ? photo : null} />
-      <Menu
-        align="end"
-        trigger={
-          <Pressable aria-label={t('con.photo.change')} sx={{ position: 'absolute', right: -4, bottom: -4, width: 40, height: 40, borderRadius: '50%', bgcolor: 'background.paper', color: 'text.primary', boxShadow: 2, border: 1, borderColor: 'divider', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-            <Icon icon={CameraIcon} size={22} />
-          </Pressable>
-        }
-        entries={[
-          { id: 'upload', label: has ? t('con.photo.replace') : t('con.photo.add'), icon: <Icon icon={FileUpIcon} size={20} />, onSelect: () => input.current?.click() },
-          ...(has ? [{ id: 'remove', label: t('con.photo.remove'), icon: <Icon icon={Trash2Icon} size={20} />, onSelect: () => onChange(null) }] : []),
-        ]}
-      />
+    <div className="relative size-16 shrink-0">
+      <ContactAvatar name={name} size={64} photo={shown} src={typeof photo === 'string' ? photo : null} />
+      <div className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background">
+        <Menu
+          align="end"
+          trigger={<IconButton small icon={CameraIcon} label={t('con.photo.change')} />}
+          entries={[
+            { id: 'upload', label: has ? t('con.photo.replace') : t('con.photo.add'), icon: <Icon icon={FileUpIcon} size={16} />, onSelect: () => input.current?.click() },
+            ...(has ? [{ id: 'remove', label: t('con.photo.remove'), icon: <Icon icon={Trash2Icon} size={16} />, onSelect: () => onChange(null) }] : []),
+          ]}
+        />
+      </div>
       <FilePicker ref={input} onFiles={(files) => void choose(files)} />
       <CropDialog picked={picked} onCancel={() => setPicked(null)} onDone={(url) => { setPicked(null); onChange(url) }} />
-    </Box>
+    </div>
   )
 }

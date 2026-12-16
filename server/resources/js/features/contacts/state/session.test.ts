@@ -9,7 +9,6 @@ function changes(changeId: string): ContactChanges {
 function session() {
   const undone: string[] = []
   const created = new ContactsSession({
-    list: () => Promise.resolve({ contacts: [], labels: [{ name: 'Family', count: 3 }], total: 7, isTruncated: false }),
     undo: (token) => {
       undone.push(token)
       return Promise.resolve(changes(`${token}-back`))
@@ -29,12 +28,12 @@ describe('ContactsSession', () => {
     expect(created.getSnapshot().undoStack).toEqual([{ label: 'Delete Ada', tokens: ['t1-back-back'] }])
   })
 
-  it('clears redo on a new change and counts revisions so lists reload', () => {
+  it('clears redo on a new change', async () => {
     const { created } = session()
     created.commit('a', changes('t1'))
-    const first = created.getSnapshot().revision
+    await created.undo()
+    expect(created.getSnapshot().redoStack).toHaveLength(1)
     created.commit('b', changes('t2'))
-    expect(created.getSnapshot().revision).toBeGreaterThan(first)
     expect(created.getSnapshot().redoStack).toEqual([])
   })
 
@@ -53,15 +52,9 @@ describe('ContactsSession', () => {
   })
 
   it('keeps the stack when the server refuses the undo', async () => {
-    const refusing = new ContactsSession({ list: () => Promise.reject(new Error('x')), undo: () => Promise.reject(new Error('409')) })
+    const refusing = new ContactsSession({ undo: () => Promise.reject(new Error('409')) })
     refusing.commit('a', changes('t1'))
     await expect(refusing.undo()).rejects.toThrow('409')
     expect(refusing.getSnapshot().undoStack).toHaveLength(1)
-  })
-
-  it('loads the unfiltered count and labels', async () => {
-    const { created } = session()
-    await created.loadMeta()
-    expect(created.getSnapshot().meta).toEqual({ total: 7, labels: [{ name: 'Family', count: 3 }] })
   })
 })

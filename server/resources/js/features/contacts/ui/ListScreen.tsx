@@ -1,114 +1,110 @@
-import { useReducer, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
-import Box from '@mui/material/Box'
-import MuiCheckbox from '@mui/material/Checkbox'
-import Typography from '@mui/material/Typography'
-import { useVirtualizer } from '@tanstack/react-virtual'
-import type { ContactSummary } from '@/types/api'
+import { useReducer } from 'react'
+import type { ContactList, ContactSummary } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
-import { useDebounced } from '@/ui/hooks/useDebounced'
-import { useElementSize } from '@/ui/hooks/useElementSize'
-import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
+import { EmptyHint } from '@/ui/EmptyHint'
+import { RowCheck } from '@/ui/RowCheck'
+import { moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
+import type { ContactsTranslator } from '../messages'
 import { contactsApi } from '../data/contactsApi'
-import { mergeLabels, usePendingLabels } from '../model/pendingLabels'
 import { STARRED, listName } from '../model/display'
+import { mergeLabels, usePendingLabels } from '../model/pendingLabels'
+import { PAGE_SIZE, listView, type ContactsView } from '../model/route'
 import { NONE, addMany, toggle, type Selection } from '../model/selection'
-import type { ContactsView } from '../model/route'
 import { useContactActions } from '../state/actions'
-import { useContacts, useSessionState } from '../state/context'
-import { indexFor } from '../state/index'
-import { useSearchText } from '../state/query'
-import { ContactRow } from './ContactRow'
-import { rowMenu, selectionLabelEntries } from './listMenus'
+import { useContacts } from '../state/context'
+import { ContactRow, COLUMN } from './ContactRow'
 import { LabelDialog } from './LabelDialog'
+import { Pager } from './Pager'
+import { ScreenHeader } from './ScreenHeader'
 import { SelectionBar } from './SelectionBar'
-import { columnsFor, RowFrame } from './Rows'
+import { rowMenu, selectionLabelEntries } from './listMenus'
 import { useListMerge } from './useListMerge'
 import { FileUpIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 
-const ROW = 48
 type ListView = Extract<ContactsView, { kind: 'list' }>
 
-type State = { selection: Selection; anchor: number; newLabel: boolean }
-type Action = { type: 'set'; selection: Selection } | { type: 'newLabel'; open: boolean } | { type: 'anchor'; index: number }
+type State = { selection: Selection; newLabel: boolean }
+type Action = { type: 'set'; selection: Selection } | { type: 'newLabel'; open: boolean }
 
 function reduce(state: State, action: Action): State {
-  if (action.type === 'set') return { ...state, selection: action.selection }
-  if (action.type === 'anchor') return { ...state, anchor: action.index }
-  return { ...state, newLabel: action.open }
+  return action.type === 'set' ? { ...state, selection: action.selection } : { ...state, newLabel: action.open }
 }
 
-export function ListScreen({ view }: { view: ListView }) {
-  const text = useDebounced(useSearchText().trim(), 200)
-  const { revision } = useSessionState()
-  const query = { book: view.book, q: text, label: view.label }
-  return <ListBody key={`${query.book}|${query.q}|${query.label}`} query={query} revision={revision} />
+function Columns({ selecting, all, onToggleAll }: { selecting: boolean; all: boolean | 'indeterminate'; onToggleAll: () => void }) {
+  const { t } = useContacts()
+  const cell = 'truncate'
+  return (
+    <div className="sticky top-toolbar z-10 flex h-row shrink-0 items-center gap-3 border-b border-border bg-sidebar px-6 text-xs font-medium text-muted-foreground">
+      <span className="w-4 shrink-0">
+        <RowCheck checked={selecting ? all : false} onChange={onToggleAll} label={t('con.selection.toggleAll')} />
+      </span>
+      <span className="size-5 shrink-0" />
+      <span className="min-w-0 flex-2">{t('con.col.name')}</span>
+      <span className={`${COLUMN.email} ${cell}`}>{t('con.col.email')}</span>
+      <span className={COLUMN.phone}>{t('con.col.phone')}</span>
+      <span className={COLUMN.company}>{t('con.col.company')}</span>
+      <span className={COLUMN.labels}>{t('con.col.labels')}</span>
+      <span className={COLUMN.actions} />
+    </div>
+  )
 }
 
-function ListBody({ query, revision }: { query: { book: string | null; q: string; label: string | null }; revision: number }) {
-  const { t, go, defaultBook, canWrite } = useContacts()
+function titleOf(t: ContactsTranslator, list: ContactList, view: ListView): string {
+  if (view.q) return t.plural('con.title.results', list.total)
+  if (view.label) return `${view.label === STARRED ? t('con.starred') : view.label} (${list.total})`
+  return t('con.title.all', { n: list.total })
+}
+
+function Empty({ view }: { view: ListView }) {
+  const { t, go, defaultBook } = useContacts()
+  if (!view.q && !view.label && !view.book) {
+    return (
+      <EmptyHint
+        icon={UsersIcon}
+        title={t('con.empty.title')}
+        body={t('con.empty.body')}
+        action={
+          <>
+            <Button variant="filled" icon={PlusIcon} onClick={() => go({ kind: 'new', book: defaultBook })}>{t('con.create')}</Button>
+            <Button variant="outlined" icon={FileUpIcon} onClick={() => go({ kind: 'import', book: null })}>{t('con.import')}</Button>
+          </>
+        }
+      />
+    )
+  }
+  return <EmptyHint icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
+}
+
+export function ListScreen({ list, view }: { list: ContactList; view: ListView }) {
+  const { t, go, canWrite, counts } = useContacts()
   const actions = useContactActions()
   const merge = useListMerge()
-  const { meta } = useSessionState()
   const pending = usePendingLabels()
-  const index = indexFor(query, contactsApi.list)
-  const snap = useSyncExternalStore(index.subscribe, index.getSnapshot)
-  const [state, dispatch] = useReducer(reduce, { selection: NONE, anchor: -1, newLabel: false })
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const size = useElementSize(scrollRef)
-  const columns = columnsFor(size.width)
-  const total = snap.total ?? 0
-  const virtualizer = useVirtualizer({ count: total, getScrollElement: () => scrollRef.current, estimateSize: () => ROW, overscan: 12 })
-  const items = virtualizer.getVirtualItems()
-  const first = items[0]?.index ?? 0
-  const last = items[items.length - 1]?.index ?? 30
-  useLoadOnChange(String(revision), () => index.refresh())
-  useLoadOnChange(`${first}:${last}`, () => index.ensure(first, last + 20))
-
+  const [state, dispatch] = useReducer(reduce, { selection: NONE, newLabel: false })
   const { selection } = state
   const selecting = selection.size > 0
-  const known = mergeLabels((meta?.labels ?? snap.labels).map((entry) => entry.name).filter((name) => name !== STARRED), pending)
+  const known = mergeLabels(counts.labels.map((entry) => entry.name).filter((name) => name !== STARRED), pending)
   const targets = [...selection.values()]
   const writable = targets.every((target) => canWrite(target.addressBookId))
   const open = (contact: ContactSummary) => go({ kind: 'detail', book: contact.addressBookId, uid: contact.uid })
   const edit = (contact: ContactSummary) => go({ kind: 'edit', book: contact.addressBookId, uid: contact.uid })
   const clear = () => dispatch({ type: 'set', selection: NONE })
-  const selectAll = async () => dispatch({ type: 'set', selection: addMany(selection, await index.loadAll()) })
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const row = event.target instanceof HTMLElement ? event.target.closest('[role="listitem"]') : null
-    const sibling = event.key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling
-    const link = sibling?.getElementsByTagName('a')[0]
-    if (!link) return
-    event.preventDefault()
-    link.focus()
-  }
-  const title = query.q ? t.plural('con.title.results', total) : query.label ? `${query.label === STARRED ? t('con.starred') : query.label} (${total})` : t('con.title.all', { n: total })
-
-  if (snap.total === 0 && !query.q && !query.label) {
-    return (
-      <EmptyState
-        icon={UsersIcon}
-        title={t('con.empty.title')}
-        body={t('con.empty.body')}
-        action={
-          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-            <Button variant="filled" icon={PlusIcon} onClick={() => go({ kind: 'new', book: query.book ?? defaultBook })}>{t('con.create')}</Button>
-            <Button variant="neutral" icon={FileUpIcon} onClick={() => go({ kind: 'import', book: query.book })}>{t('con.import')}</Button>
-          </Box>
-        }
-      />
-    )
-  }
+  const selectAll = async () => dispatch({ type: 'set', selection: addMany(selection, await contactsApi.everyone(view)) })
+  useKeyMap({
+    j: () => moveFocus('[data-row-link]', 1),
+    k: () => moveFocus('[data-row-link]', -1),
+    ...(selecting ? { Escape: clear } : {}),
+  })
+  const title = titleOf(t, list, view)
+  const pager = <Pager offset={view.offset} shown={list.contacts.length} total={list.total} size={PAGE_SIZE} onPage={(offset) => go(listView({ ...view, offset }))} />
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+    <div key={`${view.book}|${view.q}|${view.label}|${view.offset}`} className="flex min-h-full flex-col">
       {selecting ? (
         <SelectionBar
           count={selection.size}
-          total={snap.total}
-          allSelected={snap.total !== null && selection.size >= snap.total}
-          labelEntries={selectionLabelEntries({ t, selection, known, onToggle: (name, on) => void actions.relabel(targets, on ? [name] : [], on ? [] : [name], t('con.labelApplied')), onNew: () => dispatch({ type: 'newLabel', open: true }) })}
+          total={list.total}
+          labelEntries={selectionLabelEntries({ t, selection, known, onToggle: (name, on) => void actions.relabel(targets, on ? [name] : [], on ? [] : [name], t('con.labelApplied')).then(clear), onNew: () => dispatch({ type: 'newLabel', open: true }) })}
           canMerge={selection.size > 1 && writable}
           canWrite={writable}
           onClear={clear}
@@ -118,55 +114,31 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
           onDelete={() => void actions.remove(targets).then(clear)}
         />
       ) : (
-        <Typography component="h1" variant="h4" sx={{ px: 2, pt: 1.5, pb: 1, minHeight: 40 }}>{snap.total === null ? ' ' : title}</Typography>
+        <ScreenHeader title={title} actions={pager} />
       )}
-      {snap.truncated ? <Typography role="note" sx={{ px: 2, pb: 1, fontSize: 13, color: 'text.secondary' }}>{t('con.truncated', { n: total })}</Typography> : null}
-      {columns === 'narrow' ? null : (
-        <Box sx={{ borderBottom: 1, borderColor: 'divider', color: 'text.secondary', fontSize: 12, fontWeight: 500, letterSpacing: '0.3px' }}>
-          <RowFrame columns={columns} height={36}>
-            <MuiCheckbox
-              size="small"
-              checked={selecting}
-              indeterminate={selecting && snap.total !== null && selection.size < snap.total}
-              onChange={() => (selecting ? clear() : void selectAll())}
-              slotProps={{ input: { 'aria-label': t('con.selection.toggleAll') } }}
-              sx={{ m: 0, p: 0.75 }}
-            />
-            <span>{t('con.col.name')}</span>
-            <span>{t('con.col.email')}</span>
-            <span>{t('con.col.phone')}</span>
-            {columns === 'wide' ? <><span>{t('con.col.company')}</span><span>{t('con.col.labels')}</span></> : null}
-            <span />
-          </RowFrame>
-        </Box>
-      )}
-      {snap.total === 0 ? (
-        <EmptyState icon={SearchIcon} title={t('con.noResults')} body={query.q ? t('con.noResults.body', { q: query.q }) : undefined} role="status" />
+      {list.isTruncated ? <p role="note" className="border-b border-border px-6 py-2 text-sm text-muted-foreground">{t('con.truncated', { n: list.total })}</p> : null}
+      {list.total === 0 ? (
+        <Empty view={view} />
       ) : (
-        <Box ref={scrollRef} role="list" aria-label={t('con.list.label')} aria-busy={snap.total === null} onKeyDown={move} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative' }}>
-          <Box sx={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-            {items.map((item) => {
-              const contact = index.itemAt(item.index)
-              return (
-                <Box key={item.key} sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: ROW, transform: `translateY(${item.start}px)` }}>
-                  <ContactRow
-                    contact={contact}
-                    columns={columns}
-                    selected={contact ? selection.has(contact.id) : false}
-                    selecting={selecting}
-                    tabIndex={item.index === first ? 0 : -1}
-                    onOpen={open}
-                    onEdit={edit}
-                    onStar={(entry) => void actions.setFavorite(entry, !entry.isFavorite)}
-                    canWrite={canWrite(contact?.addressBookId ?? '')}
-                    onToggle={(entry) => dispatch({ type: 'set', selection: toggle(selection, entry) })}
-                    menu={(entry) => rowMenu({ t, entry, canWrite: canWrite(entry.addressBookId), onEdit: edit, onExport: (target) => actions.exportSelection([target]), onDelete: (target) => void actions.remove([target]), name: listName(entry) })}
-                  />
-                </Box>
-              )
-            })}
-          </Box>
-        </Box>
+        <>
+          <Columns selecting={selecting} all={selection.size >= list.total ? true : 'indeterminate'} onToggleAll={() => (selecting ? clear() : void selectAll())} />
+          <div role="list" aria-label={t('con.list.label')}>
+            {list.contacts.map((contact) => (
+              <ContactRow
+                key={contact.id}
+                contact={contact}
+                selected={selection.has(contact.id)}
+                selecting={selecting}
+                onOpen={open}
+                onEdit={edit}
+                onStar={(entry) => void actions.setFavorite(entry, !entry.isFavorite)}
+                canWrite={canWrite(contact.addressBookId)}
+                onToggle={(entry) => dispatch({ type: 'set', selection: toggle(selection, entry) })}
+                menu={(entry) => rowMenu({ t, entry, canWrite: canWrite(entry.addressBookId), onEdit: edit, onExport: (target) => actions.exportSelection([target]), onDelete: (target) => void actions.remove([target]), name: listName(entry) })}
+              />
+            ))}
+          </div>
+        </>
       )}
       <LabelDialog
         open={state.newLabel}
@@ -177,9 +149,9 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
         onClose={() => dispatch({ type: 'newLabel', open: false })}
         onSubmit={(name) => {
           dispatch({ type: 'newLabel', open: false })
-          void actions.relabel(targets, [name], [], t('con.labelApplied'))
+          void actions.relabel(targets, [name], [], t('con.labelApplied')).then(clear)
         }}
       />
-    </Box>
+    </div>
   )
 }

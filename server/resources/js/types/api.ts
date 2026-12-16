@@ -40,6 +40,8 @@ export type BoardColumnView = { id: number, name: string, position: number, wipL
 
 export type BoardView = { columns: Array<BoardColumnView>, issues: Array<IssueRowView>, sprint: SprintView | null, };
 
+export type BookDuplicates = { book: string, group: DuplicateGroup, members: Array<ContactView>, };
+
 export type BorderSide = { style: string, color?: string, };
 
 export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, delete: boolean, };
@@ -109,6 +111,8 @@ export type ConnectedAppView = { id: number, name: string, createdAt: number, la
 export type ContactChange = { id: string, after: ContactView | null, };
 
 export type ContactChanges = { changeId: string, changes: Array<ContactChange>, };
+
+export type ContactCounts = { total: number, labels: Array<LabelCount>, };
 
 export type ContactFields = { fullName: string, prefix: string, givenName: string, middleName: string, familyName: string, suffix: string, nickname: string, organization: string, jobTitle: string, emails: Array<LabeledValue>, phones: Array<LabeledValue>, addresses: Array<Address>, urls: Array<LabeledValue>, birthday: string | null, notes: string, labels: Array<string>, dates: Array<LabeledValue>, custom: Array<LabeledValue>, isFavorite: boolean, };
 

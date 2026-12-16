@@ -7,7 +7,7 @@ import { DownloadIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 
 export function rowMenu(args: { t: ContactsTranslator; entry: ContactSummary; name: string; canWrite: boolean; onEdit: (entry: ContactSummary) => void; onExport: (entry: ContactSummary) => void; onDelete: (entry: ContactSummary) => void }): MenuEntry[] {
   const { t, entry, canWrite, onEdit, onExport, onDelete } = args
-  const icon = (name: LucideIcon) => <Icon icon={name} size={20} />
+  const icon = (name: LucideIcon) => <Icon icon={name} size={16} />
   const exportEntry: MenuEntry = { id: 'export', label: t('con.export.one'), icon: icon(DownloadIcon), onSelect: () => onExport(entry) }
   if (!canWrite) return [exportEntry]
   return [
@@ -25,6 +25,6 @@ export function selectionLabelEntries({ t, selection, known, onToggle, onNew }: 
     { kind: 'heading', id: 'heading', label: t('con.label.applyTo') },
     ...known.map((name): MenuEntry => ({ id: `label:${name}`, label: name, checked: labelState(selection, name) === true, onSelect: () => onToggle(name, labelState(selection, name) !== true) })),
     { kind: 'separator', id: 'sep' },
-    { id: 'new', label: t('con.label.new'), icon: <Icon icon={PlusIcon} size={20} />, onSelect: onNew },
+    { id: 'new', label: t('con.label.new'), icon: <Icon icon={PlusIcon} size={16} />, onSelect: onNew },
   ]
 }
