@@ -9,6 +9,7 @@ mod dispatch;
 mod errors;
 mod fetch;
 mod fetch_render;
+pub mod fuzz;
 mod gating;
 mod idle;
 mod lex;

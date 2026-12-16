@@ -16,6 +16,10 @@ const SQL_VERBS: &[&str] = &[
     "ALTER TABLE ",
     "DROP TABLE ",
 ];
+const UNLISTED_ALLOWED: &[(&str, &str)] = &[(
+    "crates/mail/fuzz",
+    "cargo-fuzz harness with a workspace of its own; it only depends on crates/mail",
+)];
 const RAW_SQL_NAMES: &[&str] = &["raw_sql", "QueryBuilder"];
 
 pub fn run(repo: &Repo) -> Result<Findings> {
@@ -203,7 +207,10 @@ fn check_unlisted(repo: &Repo, rows: &[Row], findings: &mut Findings) -> Result<
         let Some(dir) = manifest.strip_suffix("/Cargo.toml") else {
             continue;
         };
-        if !dir.is_empty() && rows.iter().all(|r| r.dir != dir) {
+        if !dir.is_empty()
+            && rows.iter().all(|r| r.dir != dir)
+            && UNLISTED_ALLOWED.iter().all(|(allowed, _)| *allowed != dir)
+        {
             findings.push(Violation::new(
                 &manifest,
                 1,

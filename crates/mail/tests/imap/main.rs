@@ -2,6 +2,7 @@
 
 mod client;
 mod flags_search;
+mod hygiene;
 mod limits;
 mod mailboxes;
 mod messages;
