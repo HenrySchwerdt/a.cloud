@@ -13,6 +13,7 @@ pub mod meet;
 pub mod meet_policy;
 pub mod names;
 pub mod nextcloud;
+pub mod notification_feed;
 pub mod ocs;
 pub mod ocs_xml;
 pub mod office;

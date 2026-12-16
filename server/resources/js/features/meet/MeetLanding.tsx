@@ -1,9 +1,8 @@
 import { Form, router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { MeetHome } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
+import { Page } from '@/ui/Page'
 import { RoomList } from './RoomList'
 import { useMeetT } from './messages'
 import { VideoIcon } from 'lucide-react'
@@ -16,33 +15,23 @@ function codeProblem(t: ReturnType<typeof useMeetT>, problem: string | undefined
 export function MeetLanding({ meet }: { meet: MeetHome }) {
   const t = useMeetT()
   return (
-    <Box className="scroll-thin" sx={{ height: '100%', overflowY: 'auto', px: { xs: 2, md: 4 }, py: { xs: 3, md: 6 } }}>
-      <Box sx={{ maxWidth: 840, mx: 'auto' }}>
-        <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-          {t('meet.heading')}
-        </Typography>
-        <Typography color="text.secondary" sx={{ mb: 4 }}>
-          {t('meet.lead')}
-        </Typography>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', mb: 6 }}>
-          <Button variant="filled" icon={VideoIcon} onClick={() => router.post('/meet', { title: '', lobby: true })}>
-            {t('meet.new')}
-          </Button>
-          <Form action="/meet/join" method="post" transform={(data) => ({ code: String(data.code ?? '').trim() })}>
-            {({ errors, processing }) => (
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                <Box sx={{ width: { xs: 220, sm: 300 } }}>
-                  <TextField name="code" label={t('meet.codeLabel')} autoComplete="off" error={codeProblem(t, errors.code)} />
-                </Box>
-                <Button type="submit" variant="tonal" disabled={processing} style={{ height: 56 }}>
-                  {t('meet.joinAction')}
-                </Button>
-              </Box>
-            )}
-          </Form>
-        </Box>
-        <RoomList rooms={meet.rooms} />
-      </Box>
-    </Box>
+    <Page title={t('meet.heading')} lead={t('meet.lead')} width="narrow">
+      <div className="mb-8 flex flex-wrap items-start gap-2">
+        <Button variant="filled" icon={VideoIcon} onClick={() => router.post('/meet', { title: '', lobby: true })}>
+          {t('meet.new')}
+        </Button>
+        <Form action="/meet/join" method="post" transform={(data) => ({ code: String(data.code ?? '').trim() })} className="flex min-w-0 flex-1 items-start gap-2 sm:max-w-96">
+          {({ errors, processing }) => (
+            <>
+              <TextField filled name="code" label={t('meet.codeLabel')} aria-label={t('meet.codeLabel')} autoComplete="off" error={codeProblem(t, errors.code)} />
+              <Button type="submit" variant="filled" disabled={processing}>
+                {t('meet.joinAction')}
+              </Button>
+            </>
+          )}
+        </Form>
+      </div>
+      <RoomList rooms={meet.rooms} />
+    </Page>
   )
 }

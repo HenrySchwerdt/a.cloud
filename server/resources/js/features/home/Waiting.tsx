@@ -1,8 +1,6 @@
 import { router } from '@inertiajs/react'
 import { call } from '@/http/client'
 import { notifyError } from '@/ui/hooks/snackbar'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useLocale, useT, type Translator } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { deviceLabel } from '@/i18n/device'
@@ -36,46 +34,38 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
     return call<null>('post', `/calendar/calendars/${encodeURIComponent(calendar)}/events/${encodeURIComponent(rest.join('/'))}/rsvp`, { status }).then(() => router.reload({ only: ['home'] }), () => notifyError(t('error.generic')))
   }
   return (
-    <Box component="section" aria-labelledby="home-waiting">
-      <Typography id="home-waiting" variant="h6" component="h2" sx={{ mb: 1 }}>
+    <section aria-labelledby="home-waiting">
+      <h2 id="home-waiting" className="mb-2 text-base font-semibold">
         {t('home.waiting.title')}
-      </Typography>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      </h2>
+      <ul className="divide-y divide-border">
         {items.map((item) => {
           const line = lineOf(item, t, locale, format.bytes)
           return (
-            <Box component="li" key={item.id} sx={{ display: 'grid', gridTemplateColumns: item.kind === 'invitation' ? '1fr' : '1fr auto', rowGap: 1, alignItems: 'center', columnGap: 2, py: 1, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
-              <Box sx={{ minWidth: 0, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', mt: '2px' }}><Icon icon={line.icon} size={20} /></Box>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body1" sx={{ overflowWrap: 'anywhere' }}>
-                    {line.title}
-                  </Typography>
-                  {line.detail !== '' ? (
-                    <Typography variant="body2" color="text.secondary">
-                      {line.detail}
-                    </Typography>
-                  ) : null}
-                </Box>
-              </Box>
+            <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+              <Icon icon={line.icon} size={16} className="text-muted-foreground" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm wrap-anywhere">{line.title}</p>
+                {line.detail !== '' ? <p className="text-xs text-muted-foreground">{line.detail}</p> : null}
+              </div>
               {item.kind === 'invitation' ? (
-                <Box sx={{ display: 'flex', gap: 0.5, pl: 4.25 }}>
-                  <Button variant="tonal" onClick={() => void answer(item.eventId, 'accepted')}>
+                <div className="flex gap-1">
+                  <Button variant="tonal" compact onClick={() => void answer(item.eventId, 'accepted')}>
                     {t('home.waiting.accept')}
                   </Button>
-                  <Button variant="text" onClick={() => void answer(item.eventId, 'declined')}>
+                  <Button variant="text" compact onClick={() => void answer(item.eventId, 'declined')}>
                     {t('home.waiting.decline')}
                   </Button>
-                </Box>
+                </div>
               ) : (
-                <Button variant="text" href={line.href}>
+                <Button variant="text" compact href={line.href}>
                   {line.action}
                 </Button>
               )}
-            </Box>
+            </li>
           )
         })}
-      </Box>
-    </Box>
+      </ul>
+    </section>
   )
 }

@@ -1685,3 +1685,48 @@ tests = ["crates/core/tests/iam/audit.rs::rule_changes_and_rule_denials_are_audi
 [feature.ui]
 route = "/admin/audit"
 control = "Audit log filtered by iam."
+
+
+[[feature]]
+id = "shell.command-palette"
+area = "shell"
+title = "Command palette on Cmd/Ctrl+K: global search, jump to any app or recent item, create anything"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["server/resources/js/ui/hooks/hotkeys.test.ts::mod matches command and control, a plain key matches only without modifiers"]
+[feature.ui]
+route = "/home"
+control = "Search button in the header or Cmd/Ctrl+K"
+
+[[feature]]
+id = "shell.new-menu"
+area = "shell"
+title = "One New menu in the header: document, spreadsheet, meeting, event, contact, issue"
+status = "done"
+endpoints = ["POST /office", "POST /meet"]
+tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
+[feature.ui]
+route = "/home"
+control = "New button in the header"
+
+[[feature]]
+id = "shell.hotkeys"
+area = "shell"
+title = "Hotkey registry with go-to chords and a ? dialog listing every shortcut"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/hotkeys.test.ts::shortcuts read as symbols on a Mac and as words elsewhere"]
+[feature.ui]
+route = "/home"
+control = "Press ? or choose Keyboard shortcuts in the avatar menu"
+
+[[feature]]
+id = "shell.notifications"
+area = "shell"
+title = "Notifications bell fed by account notices and project notices, read in one click"
+status = "done"
+endpoints = ["POST /account/notices/read", "POST /projects/notices/read"]
+tests = ["server/tests/shell.rs::the_notification_feed_is_deferred_and_loads_for_the_signed_in_user"]
+[feature.ui]
+route = "/home"
+control = "Bell in the header"

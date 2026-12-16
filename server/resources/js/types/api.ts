@@ -142,7 +142,7 @@ export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
-export type CreateOfficeRequest = { parentId: number, kind: OfficeKind, name: string | null, };
+export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, };
 
 export type CreateProjectRequest = { key: string, name: string, kind: string, color?: string, leadId?: number, description?: string, };
 
@@ -377,6 +377,10 @@ export type NewCollectionGrantee = { "kind": "user", id: number, } | { "kind": "
 export type NewShareGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, } | { "kind": "link" };
 
 export type NoticeView = { id: number, kind: string, details: { [key in string]: string }, message: string, createdAt: number, isRead: boolean, };
+
+export type NotificationFeed = { unread: number, items: Array<NotificationItem>, };
+
+export type NotificationItem = { id: string, source: string, kind: string, details: { [key in string]: string }, at: number, read: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 

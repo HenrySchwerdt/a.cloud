@@ -3,7 +3,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
 use crate::config::{CallsConfig, CloudConfig};
-use crate::support::{Account, views};
+use crate::support::{Account, notification_feed, views};
 
 pub struct HandleInertiaRequests;
 
@@ -16,6 +16,16 @@ impl inertia::Middleware for HandleInertiaRequests {
         let calls = laravel::config().section::<CallsConfig>().enabled();
         let account: Option<Account> = request.user().await?;
         let cloud = laravel::resolve::<Cloud>().await?;
+        let signed_in = account.as_ref().map(|account| account.user.id);
+        let feed_cloud = cloud.clone();
+        let notifications = inertia::defer(
+            async move || -> laravel::Result<Option<acloud_api::NotificationFeed>> {
+                match signed_in {
+                    Some(user_id) => Ok(Some(notification_feed::feed(&feed_cloud, user_id).await?)),
+                    None => Ok(None),
+                }
+            },
+        );
         let me = inertia::lazy(async move || -> laravel::Result<Option<acloud_api::Me>> {
             let Some(account) = account else {
                 return Ok(None);
@@ -33,7 +43,9 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
 
-        Ok(props! { product, calls, passwordMinLength => password_min_length, me => me })
+        Ok(
+            props! { product, calls, passwordMinLength => password_min_length, me => me, notifications => notifications },
+        )
     }
 
     fn error_page(&self) -> Option<&str> {
