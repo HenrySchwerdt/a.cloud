@@ -20,7 +20,7 @@ function gapElement(view: EditorView, tag: 'div' | 'span', className: string, he
   element.dataset.gap = 'true'
   element.setAttribute('aria-hidden', 'true')
   element.contentEditable = 'false'
-  element.style.height = `${height}px`
+  element.style.setProperty('--gap', `${height}px`)
   return element
 }
 
@@ -39,10 +39,9 @@ function rowGap(height: number, columns: number): (view: EditorView) => HTMLElem
     row.className = styles.gapRow ?? ''
     row.dataset.gap = 'true'
     row.setAttribute('aria-hidden', 'true')
-    row.style.height = `${height}px`
+    row.style.setProperty('--gap', `${height}px`)
     const cell = owner.createElement('td')
     cell.colSpan = columns
-    cell.style.height = `${height}px`
     row.append(cell)
     return row
   }

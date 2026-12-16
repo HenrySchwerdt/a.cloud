@@ -1,15 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { usePage } from '@inertiajs/react'
+import { router, usePage } from '@inertiajs/react'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
 import LinearProgress from '@mui/material/LinearProgress'
 import Toolbar from '@mui/material/Toolbar'
-import MuiIconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
+import { BAR_SLOT, slotTarget } from '@/ui/hooks/slot'
 import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Brand } from './Brand'
@@ -35,6 +33,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
   const wide = !useIsTablet()
   const phone = useIsPhone()
   const [openAt, setOpenAt] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
   const drawerOpen = openAt === url
   const navigating = useNavigating()
   const me = props.me
@@ -51,16 +50,13 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
       </a>
       <AppBar position="relative" className={styles.topbar}>
         <Toolbar disableGutters className={styles.toolbar}>
-          {wide ? null : <IconButton icon="menu" label={t('app.menu')} onClick={() => setOpenAt(drawerOpen ? null : url)} aria-expanded={drawerOpen} tipAlign="start" />}
+          <IconButton icon="menu" label={t('app.menu')} onClick={() => (wide ? setCollapsed(!collapsed) : setOpenAt(drawerOpen ? null : url))} aria-expanded={wide ? !collapsed : drawerOpen} tipAlign="start" />
           {phone ? null : <Brand icon={app.icon} name={app.label} href={app.href} />}
           <div className={styles.search}>{search}</div>
+          <div ref={slotTarget(BAR_SLOT)} className={styles.bar} />
           <div className={styles.end}>
-            {me && !phone ? (
-              <Tooltip title={t('app.settings')}>
-                <MuiIconButton href="/account" aria-label={t('app.settings')}>
-                  <Icon name="settings" />
-                </MuiIconButton>
-              </Tooltip>
+            {me && !phone && app.id !== 'calendar' ? (
+              <IconButton icon="settings" label={t('app.settings')} onClick={() => router.visit('/account')} />
             ) : null}
             {me ? <AppSwitcher apps={apps} current={app.id} /> : null}
             {me ? <UserMenu me={me} /> : null}
@@ -70,7 +66,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
       </AppBar>
       <div className={styles.body}>
         {wide ? (
-          <Drawer variant="permanent" className={styles.drawer} slotProps={{ paper: { className: styles.paper } }}>
+          collapsed ? null : <Drawer variant="permanent" className={styles.drawer} slotProps={{ paper: { className: styles.paper } }}>
             {sidebar}
           </Drawer>
         ) : (

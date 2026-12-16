@@ -1,0 +1,123 @@
+use crate::error::{OfficeError, Result};
+use crate::limits::Limits;
+use crate::model::{KeptContent, OfficeKind, OfficeModel, Summary, summarize};
+use crate::package::Package;
+use crate::{docx, pptx, xlsx};
+
+#[derive(Clone, Debug)]
+pub struct Opened {
+    pub model: OfficeModel,
+    pub kept: Vec<KeptContent>,
+    pub read_only: Option<String>,
+    pub has_macros: bool,
+}
+
+pub fn open(kind: OfficeKind, bytes: Vec<u8>, limits: &Limits) -> Result<Opened> {
+    let mut package = Package::open(bytes, *limits)?;
+    let has_macros = package
+        .names()
+        .iter()
+        .any(|name| name.contains("vbaProject"))
+        || package
+            .read_text("[Content_Types].xml")
+            .is_ok_and(|types| types.contains("macroEnabled"));
+    let opened = match kind {
+        OfficeKind::Document => docx::open(&mut package, limits),
+        OfficeKind::Spreadsheet => xlsx::open(&mut package, limits),
+        OfficeKind::Presentation => pptx::open(&mut package, limits),
+    }?;
+    Ok(Opened {
+        has_macros,
+        ..opened
+    })
+}
+
+pub fn save(
+    kind: OfficeKind,
+    original: Vec<u8>,
+    model: &OfficeModel,
+    limits: &Limits,
+) -> Result<Vec<u8>> {
+    let mut package = Package::open(original, *limits)?;
+    match (kind, model) {
+        (OfficeKind::Document, OfficeModel::Document(model)) => {
+            docx::save(&mut package, model, limits)?
+        }
+        (OfficeKind::Spreadsheet, OfficeModel::Spreadsheet(model)) => {
+            xlsx::save(&mut package, model, limits)?
+        }
+        (OfficeKind::Presentation, OfficeModel::Presentation(model)) => {
+            pptx::save(&mut package, model, limits)?
+        }
+        _ => {
+            return Err(OfficeError::Model(
+                "the model does not fit the file kind".into(),
+            ));
+        }
+    }
+    package.write()
+}
+
+pub fn document_report(bytes: Vec<u8>, limits: &Limits) -> Result<crate::docx::BlockReport> {
+    let mut package = Package::open(bytes, *limits)?;
+    crate::docx::report(&mut package, limits)
+}
+
+pub fn blank(kind: OfficeKind) -> Result<Vec<u8>> {
+    match kind {
+        OfficeKind::Document => docx::blank(),
+        OfficeKind::Spreadsheet => xlsx::blank(),
+        OfficeKind::Presentation => pptx::blank(),
+    }
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenMeta {
+    pub kept: Vec<KeptContent>,
+    pub read_only: Option<String>,
+    pub has_macros: bool,
+    pub summary: Summary,
+    pub model_bytes: u64,
+}
+
+pub fn frame_open(opened: Opened) -> Result<Vec<u8>> {
+    let model =
+        serde_json::to_vec(&opened.model).map_err(|error| OfficeError::Model(error.to_string()))?;
+    let meta = OpenMeta {
+        summary: summarize(&opened.model),
+        kept: opened.kept,
+        read_only: opened.read_only,
+        has_macros: opened.has_macros,
+        model_bytes: model.len() as u64,
+    };
+    let mut out =
+        serde_json::to_vec(&meta).map_err(|error| OfficeError::Model(error.to_string()))?;
+    out.push(b'\n');
+    out.extend_from_slice(&model);
+    Ok(out)
+}
+
+pub fn split_open(output: &[u8]) -> Result<(OpenMeta, &[u8])> {
+    let end = output
+        .iter()
+        .position(|b| *b == b'\n')
+        .ok_or_else(|| OfficeError::Model("no header line".into()))?;
+    let meta = serde_json::from_slice(&output[..end])
+        .map_err(|error| OfficeError::Model(error.to_string()))?;
+    Ok((meta, &output[end + 1..]))
+}
+
+const RASTER: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
+
+pub fn raster_part(package: &mut Package, name: &str) -> Result<Vec<u8>> {
+    let extension = name
+        .rsplit('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !RASTER.contains(&extension.as_str()) {
+        return Err(OfficeError::Unsafe(format!("{name} is not a raster image")));
+    }
+    package.read(name)
+}

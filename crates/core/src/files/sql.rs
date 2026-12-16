@@ -78,6 +78,8 @@ macro_rules! query {
 query!(FIND, "find.sql");
 query!(ROOT, "root.sql");
 query!(CHILDREN, "children.sql");
+query!(CHILDREN_LIGHT, "children_light.sql");
+query!(CHILDREN_BY_IDS, "children_by_ids.sql");
 query!(MOUNTS, "mounts.sql");
 query!(WALK_FROM_ROOT, "walk_from_root.sql");
 query!(WALK_FROM_NODE, "walk_from_node.sql");
@@ -101,6 +103,8 @@ mod tests {
             &FIND,
             &ROOT,
             &CHILDREN,
+            &CHILDREN_LIGHT,
+            &CHILDREN_BY_IDS,
             &MOUNTS,
             &WALK_FROM_ROOT,
             &WALK_FROM_NODE,

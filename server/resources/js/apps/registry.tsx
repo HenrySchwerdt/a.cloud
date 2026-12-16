@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react'
+import { Suspense, lazy, type ComponentType } from 'react'
 import type { Translator, MessageKey } from '@/i18n'
 import type { BottomItem } from '@/features/shell'
 import { FilesNav, NewMenu, SearchBox } from '@/features/files'
@@ -18,6 +18,33 @@ export type SuiteApp = {
   Fab?: ComponentType
   Extras?: ComponentType
   bottomItems?: (path: string, t: Translator) => BottomItem[]
+}
+
+const ContactsSearchLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsSearch })))
+const ContactsCreateLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsCreateButton })))
+
+function ContactsSearchSlot() {
+  return (
+    <Suspense fallback={null}>
+      <ContactsSearchLazy />
+    </Suspense>
+  )
+}
+
+function ContactsAction() {
+  return (
+    <Suspense fallback={null}>
+      <ContactsCreateLazy variant="raised" />
+    </Suspense>
+  )
+}
+
+function ContactsFab() {
+  return (
+    <Suspense fallback={null}>
+      <ContactsCreateLazy variant="fab" />
+    </Suspense>
+  )
 }
 
 const AdminNav = lazy(() => import('@/features/admin').then((module) => ({ default: module.AdminNav })))
@@ -41,9 +68,19 @@ function filesBottom(path: string, t: Translator): BottomItem[] {
   ]
 }
 
+export function suiteBottom(path: string, t: Translator): BottomItem[] {
+  return [
+    { href: '/home', icon: 'home', label: t('home.title'), active: path === '/home' },
+    { href: '/files', icon: 'hard_drive', label: t('app.files'), active: path.startsWith('/files') },
+    { href: '/calendar', icon: 'calendar_month', label: t('app.calendar'), active: path.startsWith('/calendar') },
+  ]
+}
+
 export const APPS: readonly SuiteApp[] = [
+  { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
   { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Action: FilesAction, Fab: FilesFab, Extras: UploadCard, bottomItems: filesBottom },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
+  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]

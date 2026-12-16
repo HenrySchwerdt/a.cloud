@@ -1,7 +1,5 @@
+import { Pressable, ToolbarButton } from '@/ui/kit'
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import IconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
 import { useT } from '@/i18n'
 import { OfficeIcon } from '../icons/OfficeIcon'
 
@@ -19,7 +17,7 @@ export function Filmstrip({ count, active, onSelect, onCollapse }: Props) {
             <Box component="span" sx={{ width: 16, textAlign: 'right', fontSize: 12, color: index === active ? 'text.primary' : 'text.secondary', pt: 0.5 }}>
               {index + 1}
             </Box>
-            <ButtonBase
+            <Pressable
               aria-label={t('office.slides.number', { n: index + 1 })}
               aria-current={index === active}
               onClick={() => onSelect(index)}
@@ -29,16 +27,8 @@ export function Filmstrip({ count, active, onSelect, onCollapse }: Props) {
         ))}
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 56, pl: 1.5 }}>
-        <Tooltip title={t('office.slides.gridView')}>
-          <IconButton aria-label={t('office.slides.gridView')} sx={{ width: 36, height: 36, color: 'text.primary' }}>
-            <OfficeIcon name="grid_view" size={20} />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={t('office.slides.collapse')}>
-          <IconButton aria-label={t('office.slides.collapse')} onClick={onCollapse} sx={{ width: 36, height: 36, color: 'text.primary' }}>
-            <OfficeIcon name="chevron_left" size={22} />
-          </IconButton>
-        </Tooltip>
+        <ToolbarButton label={t('office.slides.gridView')} icon={<OfficeIcon name="grid_view" size={20} />} disabled />
+        <ToolbarButton label={t('office.slides.collapse')} icon={<OfficeIcon name="chevron_left" size={22} />} onClick={onCollapse} />
       </Box>
     </Box>
   )

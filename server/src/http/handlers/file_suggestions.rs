@@ -25,5 +25,8 @@ pub async fn index(
         views::file_entries(&cloud.files.search(account.user.id, query, LIMIT).await?)
     };
 
-    Ok(Json(FileList { entries }))
+    Ok(Json(FileList {
+        entries,
+        next: None,
+    }))
 }

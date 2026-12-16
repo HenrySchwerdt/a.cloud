@@ -4,20 +4,22 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, address_books, admin, admin_audit, admin_second_factors, admin_sso,
-    agent_tokens, app_tokens, calendar_events, calendar_page, calendars, contact_transfers,
-    contacts, contacts_page, file_content, file_copies, file_relocations, file_restores,
-    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
-    files_home, folder_children, folders, group_members, groups, login_flows, profile,
-    public_files, public_shares, recent_files, search_results, security, sessions, setup,
-    share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
-    trashed_files, user_deletions, user_passwords, users, version_restores,
+    agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page, calendar_search,
+    calendar_shares, calendars, contact_shares, contact_transfers, contacts, contacts_page,
+    file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
+    file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
+    folder_children, folder_entries, folders, global_search, group_members, groups, home,
+    login_flows, office_copies, office_creations, office_editors, office_media, office_models,
+    office_patches, office_saves, profile, public_files, public_shares, recent_files,
+    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
+    team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
+    version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
 use crate::routes::identity;
 
 pub fn routes(route: &mut Router) {
-    route.redirect("/", "/files");
     guests(route);
     identity::guests(route);
     identity::open(route);
@@ -31,6 +33,7 @@ pub fn routes(route: &mut Router) {
             browsing(route);
             streams(route);
             file_actions(route);
+            office(route);
             sharing(route);
             account(route);
             calendar(route);
@@ -68,10 +71,14 @@ fn login_flow(route: &mut Router) {
 }
 
 fn browsing(route: &mut Router) {
+    route.get("/", home::landing);
+    route.get("/home", home::show);
+    route.get("/search", global_search::index);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);
     route.get("/files/folders/{id}/children", folder_children::show);
+    route.get("/files/folders/{id}/entries", folder_entries::show);
     route.get("/files/recent", recent_files::index);
     route.get("/files/starred", starred_files::index);
     route.get("/files/shared", shared_files::index);
@@ -94,6 +101,7 @@ fn streams(route: &mut Router) {
 
 fn file_actions(route: &mut Router) {
     route.post("/files/folders", folders::store);
+    route.post("/files/select", file_selections::store);
     route.delete("/files/trash", trashed_files::destroy);
     route.post("/files/{id}/relocate", file_relocations::store);
     route.post("/files/{id}/copy", file_copies::store);
@@ -102,6 +110,22 @@ fn file_actions(route: &mut Router) {
     route.post("/files/{id}/restore", file_restores::store);
     route.delete("/files/{id}", files::destroy);
     route.post("/versions/{id}/restore", version_restores::store);
+}
+
+fn office(route: &mut Router) {
+    route.get("/office/{id}", office_editors::show);
+    route.post("/office", office_creations::store);
+    route
+        .post("/office/{id}/copy", office_copies::store)
+        .middleware(LimitBody::megabytes(96));
+    route
+        .put("/office/{id}", office_saves::update)
+        .middleware(LimitBody::megabytes(96));
+    route
+        .patch("/office/{id}", office_patches::update)
+        .middleware(LimitBody::megabytes(96));
+    route.get("/office/{id}/model", office_models::show);
+    route.get("/office/{id}/media", office_media::show);
 }
 
 fn sharing(route: &mut Router) {
@@ -114,6 +138,7 @@ fn sharing(route: &mut Router) {
 
 fn account(route: &mut Router) {
     route.get("/account", profile::show);
+    route.put("/account/start-page", home::choose);
     route.get("/account/security", security::show);
     route.get("/account/agents", agent_tokens::index);
     route.post("/account/agents", agent_tokens::store);
@@ -133,6 +158,22 @@ fn calendar(route: &mut Router) {
     route.get("/calendar/events", calendar_events::index);
     route.post("/calendar/events", calendar_events::store);
     route.post("/calendar/changes/{id}/undo", calendar_events::undo);
+    route.post(
+        "/calendar/calendars/{calendar}/events/{uid}/rsvp",
+        calendar_events::rsvp,
+    );
+    route.get("/calendar/freebusy", calendar_freebusy::index);
+    route.get("/calendar/search", calendar_search::index);
+    route.get(
+        "/calendar/calendars/{calendar}/shares",
+        calendar_shares::index,
+    );
+    route.post(
+        "/calendar/calendars/{calendar}/shares",
+        calendar_shares::store,
+    );
+    route.put("/calendar/shares/{id}", calendar_shares::update);
+    route.delete("/calendar/shares/{id}", calendar_shares::destroy);
     route.put(
         "/calendar/calendars/{calendar}/events/{uid}",
         calendar_events::update,
@@ -159,6 +200,10 @@ fn contacts(route: &mut Router) {
     route.get("/contacts/books/{book}/duplicates", contacts::duplicates);
     route.post("/contacts/books/{book}/merge", contacts::merge);
     route.post("/contacts/changes/{id}/undo", contacts::undo);
+    route.get("/contacts/books/{book}/shares", contact_shares::index);
+    route.post("/contacts/books/{book}/shares", contact_shares::store);
+    route.put("/contacts/shares/{id}", contact_shares::update);
+    route.delete("/contacts/shares/{id}", contact_shares::destroy);
     route
         .post("/contacts/books/{book}/import", contact_transfers::import)
         .middleware((

@@ -1,10 +1,14 @@
 import type { Dispatch } from 'react'
 import { later } from '@/ui/timers'
 import { setLink } from './commands/marks'
-import { insertImage, insertTable } from './commands/insert'
+import { insertImageBlock, selectedImage } from './image/imageOps'
+import { setImageAlt } from './image/imageOps'
+import { AltDialog } from './dialogs/AltDialog'
+import { PageSetupDialog } from './dialogs/PageSetupDialog'
+import { SymbolsDialog } from './dialogs/SymbolsDialog'
+import { insertText } from './commands/insert'
 import { ImageDialog } from './dialogs/ImageDialog'
 import { LinkDialog } from './dialogs/LinkDialog'
-import { TableDialog } from './dialogs/TableDialog'
 import { WordCountDialog } from './dialogs/WordCountDialog'
 import type { DocsEngine } from './engine/DocsEngine'
 import type { UiAction, UiState } from './uiState'
@@ -37,16 +41,6 @@ export function DocsDialogs({ engine, ui, dispatch }: Props) {
         />
       )
     }
-    case 'table':
-      return (
-        <TableDialog
-          onClose={close}
-          onPick={(rows, cols) => {
-            close()
-            engine.exec(insertTable(rows, cols, contentWidth))
-          }}
-        />
-      )
     case 'image':
       return (
         <ImageDialog
@@ -54,10 +48,25 @@ export function DocsDialogs({ engine, ui, dispatch }: Props) {
           onClose={close}
           onPick={(image) => {
             close()
-            engine.exec(insertImage(image.src, image.width, image.height, image.alt))
+            engine.exec(insertImageBlock(image.src, image.width, image.height, image.alt))
           }}
         />
       )
+    case 'alt':
+      return <AltDialog initial={selectedImage(engine.getState())?.alt ?? ''} onClose={close} onApply={(alt) => {
+        close()
+        engine.exec(setImageAlt(alt))
+      }} />
+    case 'symbols':
+      return <SymbolsDialog onClose={close} onPick={(symbol) => {
+        close()
+        engine.exec(insertText(symbol))
+      }} />
+    case 'page':
+      return <PageSetupDialog page={page} onClose={close} onApply={(next) => {
+        close()
+        engine.setPage(next)
+      }} />
     case 'wordCount':
       return <WordCountDialog engine={engine} onClose={close} />
     case null:

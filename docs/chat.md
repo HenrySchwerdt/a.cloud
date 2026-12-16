@@ -1,0 +1,91 @@
+# Chat: Matrix inside a.cloud
+
+Design only, 2026-12-16. Owner decision: chat speaks Matrix, as `crates/matrix` on `crates/core`, no separate homeserver. Accounts, groups, blocking, devices, audit, quota, backup and files are ours; every replica serves any request.
+
+Marks: **[V]** read in a source in this session, **[A]** assumption or knowledge not re-checked now. Sources opened: spec.matrix.org v1.19 client-server API and index, MSC4186 page, crates.io (ruma, str0m, matrix-sdk-crypto), the READMEs of Tuwunel and matrix-sdk-crypto-wasm, a web search on Element X, the installed `laravel-rust` 0.3.0 docs (broadcasting, websockets, responses). Synapse and the Ruma sources were not read; no code was run.
+
+## 1. What the clients need
+
+- **Sliding sync**: Element X implements only simplified sliding sync (MSC4186); the proxy variant is dead [V, search]. MSC4186 is merged [V]; Synapse and Tuwunel serve it natively [V]. Without it Element X does not work at all. Element Web still works with plain `/sync` [A].
+- **Sign-in**: the spec v1.19 keeps `m.login.password` and legacy login, and the OAuth 2.0 API (since v1.15, i.e. MSC3861 successor) may be offered instead of or beside it, never mixed in one session [V]. Element X is moving to OAuth-only; the matrix.org material says only that Matrix Authentication Service has a password compatibility layer [V, search]. **I could not verify that today's Element X accepts plain password login. This is risk number one.** Plan: step 0 is a spike with a real phone against a stub. Fallback is a.cloud as its own OIDC provider for the OAuth API (authorization code with PKCE, dynamic client registration, scopes `urn:matrix:client:api:*` and `urn:matrix:client:device:*`) [A]; it fits our sessions and 2FA better anyway, and SSO and second factor come for free.
+- **Push**: `pushers/set`, `pushers`, `notifications`, push rules [V]. Element X on the stores can only use Element's own gateway (its APNs/FCM keys are theirs) [A]. What leaves our server: push token, app id, room id, event id and counts with the `event_id_only` format, never text or names [A]. The admin can see this in the audit log and switch push off. Own gateway only for self-built apps.
+- Whole table (E = effort in person-weeks, my estimate [A]):
+
+| Area | Endpoints | Who | E | When |
+| --- | --- | --- | --- | --- |
+| Discovery | `/versions`, `/.well-known/matrix/client`, capabilities | all | 0.5 | 1 |
+| Sign-in | `login` (password, token), `logout`, `whoami`, devices list/delete; later OAuth | all | 2 (+3 OIDC) | 1 |
+| Profile | `profile`, `presence` (stub) | all | 0.5 | 1 |
+| Rooms | `createRoom` (DM, group), invite, join, leave, kick, ban, state, members | all | 3 | 1 |
+| Send | `send`, `redact`, edits, replies, reactions (plain events) | all | 1 | 1 |
+| Sync | MSC4186 `sync` (room list, timeline, `required_state`, extensions: to-device, e2ee, account data, receipts, typing) | Element X | 5 | 1 |
+| Sync | `/v3/sync` | Web, bots | 2 | 2 |
+| Ephemeral | receipts, read markers, typing, account data | all | 1.5 | 1 |
+| Keys | `keys/upload`, `query`, `claim`, `changes`, `sendToDevice`, fallback keys | all, DMs are encrypted at once | 3 | 1 |
+| Cross-signing and backup | `device_signing/upload`, `signatures/upload`, `room_keys/*` | Element X forces setup [A] | 2 | 1 |
+| Media | authenticated v1 upload, download, thumbnail, `media/config` | all | 2 | 2 |
+| Push | pushers, push rules, gateway call | phones | 2 | 2 |
+| Threads | `rooms/{id}/threads`, relations | all | 1 | 2 |
+| Search | `search` for unencrypted rooms | Web | 1 | 3 |
+| Preview URL | `preview_url` | optional | 0 (off, SSRF) | never |
+
+Because Element X creates encrypted DMs, keys and cross-signing belong to the first version; they are the largest hidden cost of "two people write to each other" [A].
+
+## 2. Ruma, Laravel Rust, scaling
+
+- **Ruma**: crate `ruma` 0.18.0, licence MIT [V]. Gives all request/response types of the client API (including MSC4186, merged there [V]), events, identifiers, canonical JSON; the workspace also has event signing and state resolution crates (`ruma-signatures`, `ruma-state-res`) [A, not opened]. We write: the whole server side (routes, storage, auth of events against current state, power levels, sync assembly, receipts, push evaluation, key and to-device queues, media, rate limits). Event auth for linear rooms is about 400 lines on top of Ruma types. Tuwunel (Apache-2.0, Rust, RocksDB, single instance [V]) is a reference for behaviour only; its store model does not fit several replicas. Synapse is AGPL [A]: read, never copy.
+- **Laravel Rust 0.3.0**: broadcasting is the Pusher protocol towards a Reverb server; the bundled one is for local development and production means managed Laravel Cloud [V]. That cannot serve a self-hosted cloud, and it carries no Matrix. Event streams (SSE) exist in the framework [V]. So: for our own web page we use an SSE stream as our own route (`[streams]`) or the Matrix sync itself; Reverb is not used.
+- **Long polling over replicas**: one `PgListener` per replica on one channel `chat`; a writer does `pg_notify('chat', '<room_id>:<stream_pos>')` inside the transaction (delivered on commit, payload far below the 8 kB limit [A]). A replica keeps `user -> parked requests` and, on a notice, checks membership of that room in memory and wakes only the members. Nothing else is shared; a lost notice is harmless because every poll ends after 30 s and re-reads from the token. Calculation, not measured [A]:
+  - 1,000 clients: about 33 re-polls per second idle, one DB connection for listening, a parked request is some tens of kB, so under 50 MB per replica; wake-ups are cheaper than one SQL per message.
+  - 10,000 clients: about 330 re-polls per second idle (each only compares two numbers, no SQL), 0.3 to 0.5 GB of parked requests across replicas; at one message per client per minute that is 170 notices per second. Postgres serialises `NOTIFY` at commit (global lock) [A], this load is fine; a hundred times more is not, then batch per 50 ms. The real cost is the SQL of syncs that wake up: one indexed range read per woken client. A load test with two replicas and 10,000 simulated clients is part of step 2.
+
+## 3. Data model without federation, not blocking it
+
+- Tables `chat_*` in PostgreSQL: `rooms` (id, version, created), `events` (event_id, room_id, `stream_pos bigserial`, `depth`, type, state_key, sender, `origin_server_ts`, canonical JSON, `prev_event`, `auth_events`, redacted flag), `current_state`, `memberships`, `receipts`, `account_data`, `devices` (a row per a.cloud session of kind chat, token hash), `pushers`, `device_keys`, `one_time_keys`, `fallback_keys`, `to_device`, `cross_signing`, `backup_versions/keys`, `media` (id, file id, owner) and `inbox`-like notice tables where needed.
+- **Room version**: the newest stable one the spec recommends at build time (v11 or v12 [A]; v12 changes room id and creator handling, check before writing). Event ids are the reference hash of the event (`$` plus base64url sha256 of the redacted canonical JSON), not random ids, and every event is hashed and signed with a server key from day one, because adding that later changes every id.
+- **DAG kept linear**: one `prev_event`, one writer per room at a time (`SELECT ... FOR UPDATE` on the room row inside the send transaction), so several replicas give one total order and `depth = previous + 1`. Auth events are filled as the spec says. Ruma state resolution is not needed while rooms never fork.
+- **Federation later adds**: server keys and `/.well-known/matrix/server`, the `/_matrix/federation` API (send, make/send join, state, backfill, event auth, user keys, media), remote users and their profile and key caches, forks of the DAG and real state resolution v2, server ACLs, retries and queues, remote abuse handling. Cost with this model: 4 to 6 months and a permanent moderation load [A]. Not planned.
+- **Server name: automatic, adjustable by the administrator** (owner, 2026-12-16). a.cloud takes the host of its public URL (without `www`) by itself; nobody has to answer a question during setup. In the admin console, page Chat, the administrator can change it freely as long as no room exists. It sits in every user id, room id and signature, so with the first room it is locked in a write-once row, and the page says so before the administrator switches chat on. Moving a.cloud to another host later does not need a new name: `/.well-known/matrix/client` on the old name points to the new host. A new name after that means starting chat anew; the console offers it only as an explicit reset with a warning. A host such as `localhost` or a bare IP address is never locked: chat can be tried, but the console asks for a real name before the first room of a production installation. People do not see addresses in our interface, only names; the address is shown in the account page for signing in with Element.
+
+## 4. Encryption
+
+- **Policy**: direct messages are end-to-end encrypted always; a room's mode is chosen by the administrator per class: group rooms and team-folder rooms are `required`, `allowed` or `forbidden` (default `allowed`). The server enforces it by rejecting `m.room.encryption` or its removal in `forbidden` rooms and by writing it at creation in `required` ones. Matrix cannot turn encryption off again once on [A].
+- **Our web client**: `matrix-sdk-crypto` 0.20.0 (Apache-2.0) with `@matrix-org/matrix-sdk-crypto-wasm` (Apache-2.0) [V]; it is a state machine without network, we feed it the sync's to-device, key and counts parts. Download size is not stated anywhere I read; I expect a few MB of wasm, loaded only when chat opens [A]. Keys live in IndexedDB of the browser; recovery key and cross-signing as in Element. The Matrix code of the page is the matrix-js-sdk or a thin client on the Rust crypto [A]; decide in step 3.
+- **What E2EE takes away**: server search in encrypted rooms (clients search their local copy only), retention by content (we can delete ciphertext by age, not by topic), legal export (only ciphertext and metadata: who, when, which room, sizes), previews in push, file content scanning. Metadata stays visible to the server and is audited. For unencrypted rooms all of it works, with Postgres full-text search filtered by membership.
+
+## 5. Our interface, bridges
+
+Style of Google Chat: left list of people and spaces, thread panel, Material 3, as the rest of a.cloud.
+
+- **Matrix in the browser**: anything that must be decrypted or seen by other Matrix clients: timeline, send, edits, reactions, receipts, typing, keys, media of messages. A cookie session is exchanged at `POST /chat/session` for a Matrix token of a device named "Web".
+- **Our JSON routes** (contract in `crates/api`, Inertia page props): the chat page shell and settings; space creation for **groups** (members follow `group_members`) and **team folders** (room per folder, members follow its rights, kept in sync by a core event); **share a file with rights**: a route that creates the share with a chosen role, then posts a message with the link (the file is never copied into a room); **event from a message**: a route that makes a calendar event from a message's text and members; directory and presence-free people search with blocking applied; admin policy and server name; **unread on Home**: `chat unread(user)` in core, one indexed query on receipts and counts, delivered to `GET /home` (docs/home.md).
+- Account life: disabling or deleting an account kills its tokens at once, removes memberships and deletes device keys; a block in a.cloud hides the person from the directory and refuses invites in both directions. Backup includes every `chat_*` table and the media files.
+
+## 6. Attacks and abuse: what must hold, tests
+
+All against real PostgreSQL and two server processes where marked (2P).
+
+1. A user outside a room never gets its events, state, members, receipts, media or search hits (sync, search, media, threads; one test per route).
+2. Events a sender may not send (wrong power level, forged `sender`, not joined, banned, changed state of someone else, oversized over 64 KiB) are refused with the spec error.
+3. Tokens: logout, device delete, password change, account disable, deletion kill sync at once; token replay across users and a stolen sync token of another user fail (2P).
+4. Two replicas send into one room at the same moment: strictly linear `depth`, no duplicate `stream_pos`, no lost wake-up (2P).
+5. Rate limits for login, send, invite, key claim, key upload, typing, receipts; one-time-key exhaustion falls back to fallback keys and logs; `sendToDevice` size and count capped.
+6. Invites only inside the installation, per-user caps, blocked people cannot invite or message; leaving or being blocked ends access to push and keys.
+7. Media: only members and permitted file shares read; quota counts; content type sniffing and `nosniff`; no URL preview (no SSRF); thumbnails run in the existing sandboxed renderer.
+8. A message may not carry rights: sharing a file through chat grants exactly the chosen role to exactly the room's members, and removing a member removes it.
+9. Formatted bodies are sanitised on our web client (XSS tests with the known corpus); the server never trusts `formatted_body`.
+10. Audit: logins, device changes, room creation, policy changes, admin reads, exports are in the audit trail; push to the gateway contains only ids.
+
+## 7. Order of work, each step usable
+
+0. Spike (1 week): login against a stub with Element X on a phone, answers the sign-in question, decides password versus OIDC.
+1. **Two people write** (about 14 weeks): discovery, sign-in, profile, rooms for DMs and groups, send, MSC4186 sync, receipts, typing, keys, to-device, cross-signing, key backup, `crates/matrix`, migration, replicas via LISTEN/NOTIFY. Usable: Element X and Element Web sign in with an a.cloud account and write encrypted DMs.
+2. Push, media, threads, plain `/v3/sync`, load test with 10,000 clients (about 7 weeks).
+3. Our web chat, bridges, Home unread, groups and team-folder rooms, file share (about 8 weeks).
+4. Search, retention, admin policy and server name page, user deletion, backup tests (about 4 weeks).
+5. Calls (see 8).
+6. Federation only on a new decision.
+
+## 8. Calls
+
+Element X uses MatrixRTC with LiveKit; Element Call needs a LiveKit SFU and a small JWT service [A]. `str0m` 0.26.0 (MIT or Apache-2.0, sans-IO WebRTC) [V] gives ICE, DTLS, SRTP and RTCP, but not an SFU, signalling, TURN, simulcast layer choice or bandwidth estimation policy [A]. A built-in SFU for up to 20 people is possible in principle (one upstream and up to 19 forwarded streams per person; audio and a few videos), but it would speak our own protocol, so Element X could not join; speaking LiveKit's signalling to stay compatible is a large separate project. Honest estimate: 3 to 5 months for a robust audio-first SFU in our web only, plus TURN for people behind strict firewalls, plus ongoing work on jitter and congestion [A]. Recommendation: no built-in SFU; ship calls as an optional LiveKit container behind a.cloud-issued tokens (a second process, off by default). Revisit when users ask for a one-binary install.

@@ -1,7 +1,7 @@
 import { useReducer, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Box from '@mui/material/Box'
-import Fab from '@mui/material/Fab'
+import { Button } from '@/ui/Button'
 import { useLocale } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
@@ -15,7 +15,6 @@ import type { CalendarStore } from '../state/store'
 import type { BusyInterval, Person } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { loadParser, useParser } from '../nlp/loader'
-import { CalendarIcon } from '../ui/CalendarIcon'
 import { FindTimePanel } from '../ui/FindTimePanel'
 import { makeFormatter } from '../ui/format'
 import { Sidebar } from '../ui/Sidebar'
@@ -61,7 +60,7 @@ export function CalendarPage(props: CalendarPageProps) {
   )
   const parser = useParser()
   const registry = useRef(new Map<string, HTMLElement>())
-  const mainRef = useRef<HTMLElement>(null)
+  const mainRef = useRef<HTMLDivElement>(null)
   const centre = () => {
     const rect = mainRef.current?.getBoundingClientRect()
     return { x: (rect?.left ?? 0) + Math.max(16, (rect?.width ?? 600) / 2 - 224), y: (rect?.top ?? 0) + 120 }
@@ -185,7 +184,9 @@ export function CalendarPage(props: CalendarPageProps) {
   return (
     <CalendarEnvContext.Provider value={env}>
       <div className={styles.page}>
+        <Box sx={{ display: view.editor ? 'none' : 'contents' }}>
         <TopBar
+          hidden={view.editor !== null}
           title={title}
           view={view.view}
           canUndo={undoable}
@@ -202,11 +203,11 @@ export function CalendarPage(props: CalendarPageProps) {
           onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
         />
         <div className={styles.body}>
-          {navSlot ? createPortal(sidebar, navSlot) : null}
-          <main ref={mainRef} className={styles.main} id="main" tabIndex={-1}>
+          {navSlot && !view.editor ? createPortal(sidebar, navSlot) : null}
+          <div ref={mainRef} className={styles.main} tabIndex={-1}>
             {main}
             {props.isSample && !phone ? <span className={styles.sample}>{t('cal.sampleBanner')}</span> : null}
-          </main>
+          </div>
           {view.findTime.open ? (
             <div className={styles.panel}>
               <FindTimePanel
@@ -227,10 +228,11 @@ export function CalendarPage(props: CalendarPageProps) {
           ) : null}
         </div>
         {phone ? (
-          <Fab aria-label={t('cal.create')} onClick={openCreate} sx={{ position: 'fixed', right: 16, bottom: 20, zIndex: 1100, bgcolor: 'primaryContainer.main', color: 'primaryContainer.contrastText', '&:hover': { bgcolor: 'primaryContainer.main' } }}>
-            <CalendarIcon name="add" />
-          </Fab>
+          <Box sx={{ position: 'fixed', right: 16, bottom: 20, zIndex: 1100 }}>
+            <Button variant="fab" icon="add" aria-label={t('cal.create')} onClick={openCreate} style={{ minWidth: 56, width: 56, height: 56, padding: 0 }} />
+          </Box>
         ) : null}
+        </Box>
         <PageDialogs
           view={view}
           dispatch={dispatch}

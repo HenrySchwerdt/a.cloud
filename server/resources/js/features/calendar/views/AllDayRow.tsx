@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '@/ui/kit'
 import { useEnv } from '../state/env'
 import type { BarSegment } from '../layout/bars'
 import { swatchFor } from '../ui/palette'
@@ -69,13 +69,13 @@ export const AllDayRow = memo(function AllDayRow({ days, bars, colors, selectedI
                 )
               })}
               {laneCount > COLLAPSED_LANES && ((hidden[index] ?? 0) > 0 || expanded) ? (
-                <ButtonBase
+                <Pressable
                   onClick={onToggle}
                   aria-expanded={expanded}
                   sx={{ position: 'absolute', top: 4 + limit * LANE_HEIGHT, left: `calc(${(index / count) * 100}% + 4px)`, fontSize: 11, fontWeight: 500, color: 'text.secondary', borderRadius: 1, px: 0.5, zIndex: 1 }}
                 >
                   {expanded ? '–' : moreLabel(hidden[index] ?? 0)}
-                </ButtonBase>
+                </Pressable>
               ) : null}
             </div>
           )

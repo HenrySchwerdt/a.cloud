@@ -14,16 +14,18 @@ pub(crate) struct Mount {
     pub own_names: Vec<String>,
 }
 
-pub(crate) async fn load(conn: &mut PgConnection, user_id: i64) -> Result<Vec<Entry>> {
+pub(crate) async fn load_raw(conn: &mut PgConnection, user_id: i64) -> Result<Vec<Mount>> {
     let rows: Vec<ChildRow> = sqlx::query_as(MOUNTS.as_str())
         .bind(user_id)
         .bind(unix_now())
         .fetch_all(&mut *conn)
         .await?;
-    Ok(named(
-        rows.into_iter().map(mount_of).collect(),
-        &HashSet::new(),
-    ))
+
+    Ok(rows.into_iter().map(mount_of).collect())
+}
+
+pub(crate) async fn load(conn: &mut PgConnection, user_id: i64) -> Result<Vec<Entry>> {
+    Ok(named(load_raw(conn, user_id).await?, &HashSet::new()))
 }
 
 pub(crate) fn mount_of(row: ChildRow) -> Mount {

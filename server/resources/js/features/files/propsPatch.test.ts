@@ -7,7 +7,7 @@ describe('patchEntries', () => {
   const a = entryOf({ id: 1, name: 'a' })
   const b = entryOf({ id: 2, name: 'b' })
   const folder = entryOf({ id: 10, name: 'Docs', isDir: true })
-  const view = { folder, crumbs: [{ id: 10, name: 'Docs' }], entries: [a, b] }
+  const view = { folder, crumbs: [{ id: 10, name: 'Docs' }], entries: [a, b], total: 2, folders: 0, next: null }
 
   test('updates matching entries in a folder view', () => {
     const patch = patchEntries({ view }, new Set([1]), (entry) => ({ ...entry, isStarred: true }))

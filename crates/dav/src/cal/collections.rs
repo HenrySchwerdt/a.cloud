@@ -178,9 +178,15 @@ pub(crate) async fn proppatch(call: Call, body: Body) -> Result<Response, DavErr
         }
     }
     if refused.is_empty() {
+        let access = super::access::resolve(&call, uri).await?;
+        if !access.role.can_manage() {
+            return Err(DavError::forbidden(
+                "Only the owner or a manager changes the properties of a shared calendar or address book",
+            ));
+        }
         call.cloud()
             .collections
-            .update(call.user_id(), kind_of(&call), uri, patch)
+            .update(access.owner, kind_of(&call), &access.uri, patch)
             .await?;
     }
     let body = render(

@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import { ToolbarButton } from '@/ui/kit'
+import type { CustomRenderers } from './menuEntries'
 import { useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import type { BoundCommand } from '../commands/types'
@@ -29,10 +29,10 @@ export type ShellProps = {
   showHistory: boolean
   headerExtra?: ReactNode
   onRename?: (name: string) => void
-  onToggleStar: () => void
+  onToggleStar?: () => void
   onMove?: () => void
-  onShare: () => void
-  onCopyLink: () => void
+  onShare?: () => void
+  custom?: CustomRenderers
   onHistory?: () => void
   onComments?: () => void
   mode: ModeId
@@ -57,9 +57,9 @@ export function EditorShell(props: ShellProps) {
   return (
     <Box
       onKeyDown={onKeyDown}
-      sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', bgcolor: 'background.default', color: 'text.primary', overflow: 'hidden', position: 'relative' }}
+      sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', bgcolor: 'background.default', color: 'text.primary', overflow: 'hidden', position: 'relative', '@media print': { display: 'block', height: 'auto', overflow: 'visible' } }}
     >
-      <Box component="header" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, px: 2, pt: '11px', height: 68, flex: 'none' }}>
+      <Box component="header" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, px: 2, pt: '11px', height: 68, flex: 'none', '@media print': { display: 'none' } }}>
         <MarkLink src={props.mark} label={props.markLabel} href={props.homeHref} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <TitleBlock
@@ -71,7 +71,7 @@ export function EditorShell(props: ShellProps) {
             onToggleStar={props.onToggleStar}
             onMove={props.onMove}
           />
-          <MenuBar menus={menus} commands={commands} />
+          <MenuBar menus={menus} commands={commands} custom={props.custom} />
         </Box>
         <HeaderActions
           compact={phone}
@@ -81,23 +81,16 @@ export function EditorShell(props: ShellProps) {
           onHistory={props.onHistory}
           onComments={props.onComments}
           onShare={props.onShare}
-          onCopyLink={props.onCopyLink}
         />
       </Box>
       {collapsed ? (
-        <Tooltip title={t('office.toolbar.expand')}>
-          <IconButton
-            aria-label={t('office.toolbar.expand')}
-            onClick={() => setCollapsed(false)}
-            sx={{ position: 'absolute', top: 50, right: 24, width: 32, height: 32, p: 0, bgcolor: 'surfaceContainer', zIndex: 1 }}
-          >
-            <OfficeIcon name="keyboard_arrow_up" size={22} sx={{ transform: 'rotate(180deg)' }} />
-          </IconButton>
-        </Tooltip>
+        <Box sx={{ position: 'absolute', top: 50, right: 24, zIndex: 1, bgcolor: 'surfaceContainer', borderRadius: '50%', '@media print': { display: 'none' } }}>
+          <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_up" size={22} sx={{ transform: 'rotate(180deg)' }} />} onClick={() => setCollapsed(false)} />
+        </Box>
       ) : (
         <Toolbar items={props.toolbar} menus={menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />
       )}
-      <Box component="main" sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', }}>
+      <Box component="main" sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', '@media print': { display: 'block', height: 'auto' } }}>
         {props.children}
       </Box>
     </Box>

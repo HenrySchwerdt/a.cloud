@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -19,10 +19,35 @@ import { AUDIT_ACTIONS, PERIODS, isAuditAction } from './actions'
 
 type Props = { page: AuditPage; settings: AuditSettings }
 
-const COLUMNS = ['audit.time', 'audit.actor', 'audit.action', 'audit.object', 'audit.address', 'audit.result'] as const
+const COLUMNS = ['audit.time', 'audit.event', 'audit.address', 'audit.result'] as const
 
 function actionText(t: Translator, action: string): string {
   return isAuditAction(action) ? t(`audit.action.${action}`) : action
+}
+
+function sentenceOf(t: Translator, entry: AuditEventView): string {
+  const actor = actorText(t, entry)
+  const object = entry.objectLabel || entry.objectType
+  switch (entry.action) {
+    case 'share.create':
+      return t('audit.sentence.share.create', { actor, object })
+    case 'share.update':
+      return t('audit.sentence.share.update', { actor, object })
+    case 'share.delete':
+      return t('audit.sentence.share.delete', { actor, object })
+    case 'office.create':
+      return t('audit.sentence.office.create', { actor, object })
+    case 'admin.user.create':
+      return t('audit.sentence.admin.user.create', { actor, object })
+    case 'admin.user.delete':
+      return t('audit.sentence.admin.user.delete', { actor, object })
+    case 'admin.group.create':
+      return t('audit.sentence.admin.group.create', { actor, object })
+    case 'admin.group.delete':
+      return t('audit.sentence.admin.group.delete', { actor, object })
+    default:
+      return object ? t('audit.sentence.generic', { actor, action: actionText(t, entry.action), object }) : t('audit.sentence.plain', { actor, action: actionText(t, entry.action) })
+  }
 }
 
 function actorText(t: Translator, entry: AuditEventView): string {
@@ -51,12 +76,10 @@ function Row({ entry }: { entry: AuditEventView }) {
   return (
     <TableRow hover>
       <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{format.dateTime(entry.at)}</TableCell>
-      <TableCell>{actorText(t, entry)}</TableCell>
-      <TableCell>{actionText(t, entry.action)}</TableCell>
-      <TableCell>{entry.objectLabel || entry.objectType}</TableCell>
+      <TableCell>{sentenceOf(t, entry)}</TableCell>
       <TableCell sx={{ color: 'text.secondary' }}>{entry.ip}</TableCell>
       <TableCell>
-        <Chip size="small" label={outcomeText(t, entry.outcome)} sx={{ backgroundColor: ok ? 'primaryContainer.main' : 'errorContainer.main', color: ok ? 'primaryContainer.contrastText' : 'errorContainer.contrastText' }} />
+        <StatusChip label={outcomeText(t, entry.outcome)} tone={ok ? 'primary' : 'error'} />
       </TableCell>
     </TableRow>
   )

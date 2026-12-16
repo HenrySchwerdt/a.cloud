@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use super::card;
-use super::service::{Changed, Contacts, changed, parse_card};
+use super::service::{Changed, Contacts, parse_card};
 use crate::calendar::ics::Prop;
 use crate::collections::{Action, Kind, Op};
 use crate::files::Condition;
@@ -74,7 +74,9 @@ impl Contacts {
         if cards.len() > MAX_IMPORT_CARDS {
             return Err(Error::invalid("body", "at most 2000 contacts per import"));
         }
-        let existing = self.entries(user, book).await?;
+        let target = self.target(user, book).await?;
+        target.require_write()?;
+        let existing = self.entries(target.owner, &target.uri).await?;
         let mut uids: HashSet<String> = existing.iter().map(|entry| entry.uid.clone()).collect();
         let mut uris: HashSet<String> = existing.iter().map(|entry| entry.uri.clone()).collect();
         let (mut ops, mut skipped, mut failed) = (Vec::new(), 0, Vec::new());
@@ -85,7 +87,7 @@ impl Contacts {
                     let uri = uri_for(&uid, &uris);
                     uris.insert(uri.clone());
                     ops.push(Op {
-                        calendar: book.to_owned(),
+                        calendar: target.uri.clone(),
                         uri,
                         action: Action::Put {
                             data,
@@ -104,11 +106,7 @@ impl Contacts {
         let changed = if ops.is_empty() {
             None
         } else {
-            Some(changed(
-                self.collections
-                    .apply(user, Kind::AddressBook, &ops)
-                    .await?,
-            )?)
+            Some(self.commit(user, &target, &ops).await?)
         };
         Ok(ImportReport {
             created,
@@ -119,9 +117,11 @@ impl Contacts {
     }
 
     pub async fn export(&self, user: i64, book: &str, only: Option<&[String]>) -> Result<String> {
+        let target = self.target(user, book).await?;
+        target.require_details()?;
         let rows = self
             .collections
-            .search(user, Kind::AddressBook, book, None)
+            .search(target.owner, Kind::AddressBook, &target.uri, None)
             .await?;
         let mut out = String::new();
         for object in rows

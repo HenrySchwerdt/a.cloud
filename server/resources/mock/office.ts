@@ -40,7 +40,7 @@ export function createOfficeMock(): OfficeMock {
 }
 
 function entry(mock: OfficeMock): Json {
-  return { id: FILE_ID, name: 'Lebenslauf.docx', isDir: false, size: 1000, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', etag: `r${mock.revision}`, modifiedAt: 1_700_000_000, createdAt: 1_700_000_000, trashedAt: null, owner: PERSON, modifiedBy: PERSON, canEdit: true, canDelete: true, canShare: true, isMount: false, isStarred: false, isShared: false, hasThumbnail: false }
+  return { id: FILE_ID, name: 'Lebenslauf.docx', isDir: false, size: 1000, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', etag: `r${mock.revision}`, modifiedAt: 1_700_000_000, createdAt: 1_700_000_000, trashedAt: null, owner: PERSON, modifiedBy: PERSON, canEdit: true, canDelete: true, canShare: true, isMount: false, isStarred: false, isShared: false, hasThumbnail: false, place: null }
 }
 
 export function officePage(mock: OfficeMock, path: string): PageResult | null {

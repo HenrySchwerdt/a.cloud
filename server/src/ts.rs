@@ -72,8 +72,14 @@ pub fn export_api_types(directory: &Path) -> Result<(), ExportError> {
     UpdateTeamFolderRequest::export_all(&config)?;
     SetTeamGroupRequest::export_all(&config)?;
     ApiError::export_all(&config)?;
-    acloud_api::export_identity_types(&config)?;
-    acloud_api::export_calendar_types(&config)?;
-    acloud_api::export_contact_types(&config)?;
+    export_service_types(&config)
+}
+
+fn export_service_types(config: &Config) -> Result<(), ExportError> {
+    acloud_api::export_office_types(config)?;
+    acloud_api::export_identity_types(config)?;
+    acloud_api::export_start_types(config)?;
+    acloud_api::export_dav_types(config)?;
+
     Ok(())
 }

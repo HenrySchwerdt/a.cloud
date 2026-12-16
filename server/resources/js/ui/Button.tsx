@@ -5,11 +5,13 @@ import MuiIconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import { Icon, type IconName } from './Icon'
 
-type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab'
+type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab' | 'neutral' | 'quiet'
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
   variant?: Variant
   icon?: IconName
+  endIcon?: IconName
+  align?: 'start' | 'center'
   compact?: boolean
   block?: boolean
   href?: string
@@ -18,7 +20,7 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'text', icon, compact, block, href, download, children, type = 'button', ...rest },
+  { variant = 'text', icon, endIcon, align = 'center', compact, block, href, download, children, type = 'button', ...rest },
   ref,
 ) {
   if (variant === 'raised' || variant === 'fab') {
@@ -34,11 +36,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     color: 'secondaryContainer.contrastText',
     '&:hover': { backgroundColor: 'secondaryContainer.main', filter: 'brightness(0.96)' },
   }
-  const sx = variant === 'tonal' ? tonal : undefined
-  const mui = variant === 'filled' || variant === 'danger' ? 'contained' : variant === 'tonal' ? 'contained' : variant
+  const neutral = { color: 'text.primary', borderColor: 'outline', '&:hover': { borderColor: 'outline', backgroundColor: 'action.hover' } }
+  const quiet = { color: 'text.primary', '&:hover': { backgroundColor: 'action.hover' } }
+  const sx = { ...(variant === 'tonal' ? tonal : {}), ...(variant === 'quiet' ? quiet : {}), ...(variant === 'neutral' ? neutral : {}), ...(align === 'start' && { justifyContent: 'flex-start' }) }
+  const mui = variant === 'filled' || variant === 'danger' ? 'contained' : variant === 'tonal' ? 'contained' : variant === 'neutral' ? 'outlined' : variant === 'quiet' ? 'text' : variant
   if (href) {
     return (
-      <MuiButton component="a" href={href} download={download} variant={mui} color={variant === 'danger' ? 'error' : 'primary'} size={compact ? 'small' : 'medium'} fullWidth={block} startIcon={icon ? <Icon name={icon} size={18} /> : undefined} sx={sx}>
+      <MuiButton component="a" href={href} download={download} variant={mui} color={variant === 'danger' ? 'error' : 'primary'} size={compact ? 'small' : 'medium'} fullWidth={block} startIcon={icon ? <Icon name={icon} size={18} /> : undefined} endIcon={endIcon ? <Icon name={endIcon} size={18} /> : undefined} sx={sx}>
         {children}
       </MuiButton>
     )
@@ -52,6 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       size={compact ? 'small' : 'medium'}
       fullWidth={block}
       startIcon={icon ? <Icon name={icon} size={18} /> : undefined}
+      endIcon={endIcon ? <Icon name={endIcon} size={18} /> : undefined}
       sx={sx}
       {...rest}
     >
@@ -87,3 +92,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     button
   )
 })
+
+export function IconLink({ href, icon, label, download }: { href: string; icon: IconName; label: string; download?: boolean }) {
+  return (
+    <Tooltip title={label}>
+      <MuiIconButton component="a" href={href} download={download} aria-label={label}>
+        <Icon name={icon} />
+      </MuiIconButton>
+    </Tooltip>
+  )
+}

@@ -1,13 +1,9 @@
 import { copyText } from '@/ui/hooks/clipboard'
-import { useState, type FormEvent } from 'react'
+import { useReducer, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Checkbox from '@mui/material/Checkbox'
-import FormControl from '@mui/material/FormControl'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import InputLabel from '@mui/material/InputLabel'
-import MenuItem from '@mui/material/MenuItem'
-import Select from '@mui/material/Select'
+import { Checkbox, TextField } from '@/ui/Fields'
+import { MultiSelectField } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import type { AgentCallView, AgentFolderOption, AgentTokenView, CreatedAgentToken } from '@/types/api'
 import { httpApi } from '@/http/client'
@@ -15,7 +11,6 @@ import { useFormat, useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import { TextField } from '@/ui/Fields'
 import { AccountPage, Card } from './AccountPage'
 import { AgentLists } from './AgentLists'
 
@@ -31,8 +26,11 @@ function folderIds(data: FormData): number[] {
 export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
   const t = useT()
   const format = useFormat()
-  const [created, setCreated] = useState<CreatedAgentToken | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [state, patch] = useReducer(
+    (previous: { created: CreatedAgentToken | null; error: string | null; folders: string[] }, next: Partial<{ created: CreatedAgentToken | null; error: string | null; folders: string[] }>) => ({ ...previous, ...next }),
+    { created: null, error: null, folders: [] },
+  )
+  const { created, error } = state
 
   function create(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
@@ -47,12 +45,11 @@ export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
       })
       .then(
         (result) => {
-          setCreated(result)
-          setError(null)
+          patch({ created: result, error: null, folders: [] })
           form.reset()
           router.reload({ only: ['tokens'] })
         },
-        (failure) => setError(failureText(t, failure)),
+        (failure) => patch({ error: failureText(t, failure) }),
       )
   }
 
@@ -61,19 +58,11 @@ export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
       <Card title={t('account.agents.create')}>
         <Box component="form" onSubmit={create} sx={{ display: 'grid', gap: 2 }}>
           <TextField name="name" label={t('account.agents.name')} required helper={t('account.agents.nameHint')} />
-          <FormControl>
-            <InputLabel>{t('account.agents.folders')}</InputLabel>
-            <Select multiple name="folders" label={t('account.agents.folders')} defaultValue={[]}>
-              {folders.map((folder) => (
-                <MenuItem key={folder.id} value={folder.id}>
-                  {folder.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <MultiSelectField label={t('account.agents.folders')} name="folders" value={state.folders} onChange={(next) => patch({ folders: next })}
+            options={folders.map((folder) => ({ id: String(folder.id), label: folder.name }))} />
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            <FormControlLabel control={<Checkbox disabled defaultChecked />} label={t('account.agents.read')} />
-            <FormControlLabel control={<Checkbox name="write" />} label={t('account.agents.write')} />
+            <Checkbox disabled defaultChecked label={t('account.agents.read')} />
+            <Checkbox name="write" label={t('account.agents.write')} />
           </Box>
           <TextField name="days" type="number" label={t('account.agents.days')} defaultValue={30} />
           {error ? (
@@ -95,7 +84,7 @@ export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
       {created ? (
         <Dialog
           open
-          onOpenChange={(open) => (open ? undefined : setCreated(null))}
+          onOpenChange={(open) => (open ? undefined : patch({ created: null }))}
           title={t('account.agents.secretTitle', { name: created.token.name })}
           description={t('account.agents.secretBody', { date: format.date(created.token.expiresAt) })}
           actions={
@@ -103,7 +92,7 @@ export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
               <Button variant="tonal" icon="content_copy" onClick={() => void copyText(created.secret)}>
                 {t('account.apps.secret.copy')}
               </Button>
-              <Button variant="filled" onClick={() => setCreated(null)}>
+              <Button variant="filled" onClick={() => patch({ created: null })}>
                 {t('common.close')}
               </Button>
             </>

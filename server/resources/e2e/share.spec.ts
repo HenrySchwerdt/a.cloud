@@ -21,14 +21,16 @@ test('share dialog: add a person, create a protected link, open it as a guest', 
   await dialog.getByRole('combobox', { name: 'Add people or groups' }).fill('Casey')
   await dialog.getByRole('option', { name: /Casey Colleague/ }).click()
   await expect(dialog.getByText('Casey Colleague')).toBeVisible()
-  await dialog.getByRole('combobox', { name: 'Role of Casey Colleague' }).selectOption('editor')
+  await dialog.getByRole('button', { name: 'Role of Casey Colleague' }).click()
+  await page.getByRole('menuitem', { name: /^Editor/ }).click()
 
-  await dialog.getByRole('combobox', { name: 'General access' }).selectOption('anyone')
+  await dialog.getByRole('button', { name: 'General access' }).click()
+  await page.getByRole('menuitem', { name: 'Anyone with the link' }).click()
   await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible()
-  await dialog.getByRole('button', { name: 'Change' }).click()
+  await dialog.getByRole('switch', { name: 'Protect with a password' }).click()
   await dialog.getByLabel('New password').fill('open sesame')
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(dialog.getByText('Protected with a password')).toBeVisible()
+  await expect(dialog.getByRole('switch', { name: 'Protect with a password' })).toBeChecked()
   await dialog.getByRole('button', { name: 'Copy link' }).click()
 
   const shares: { grantee: { kind: string; url?: string } }[] = await (

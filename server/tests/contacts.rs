@@ -309,3 +309,57 @@ async fn vcards_are_imported_exported_and_books_are_managed(app: Application) {
         .assert_status(403)
         .assert_json(json!({ "code": "csrf" }));
 }
+
+#[laravel::test(app = support::app)]
+async fn free_labels_dates_custom_fields_and_the_star_travel_through_the_web(app: Application) {
+    support::member(&app, "alice", false).await;
+    let session = sign_in(&app, "alice").await;
+    let mut body = person("Rita Roth", "rita@example.org");
+    body["fields"]["phones"] = json!([{ "label": "Firmenhandy", "value": "+49 30 1" }]);
+    body["fields"]["dates"] = json!([{ "label": "anniversary", "value": "2015-06-20" }]);
+    body["fields"]["custom"] = json!([{ "label": "Kundennummer", "value": "K-1" }]);
+    body["fields"]["isFavorite"] = json!(true);
+    let created = create(&app, &session, body).await;
+    assert_eq!(created["phones"][0]["label"], "Firmenhandy");
+    assert_eq!(created["dates"][0]["value"], "2015-06-20");
+    assert_eq!(created["custom"][0]["label"], "Kundennummer");
+    assert_eq!(created["isFavorite"], true);
+    assert_eq!(created["labels"], json!(["Team"]));
+
+    create(&app, &session, person("Karl Klein", "karl@example.org")).await;
+    only_the_star_is_listed(&app, &session).await;
+    star_off(&app, &session, &created).await;
+}
+
+async fn only_the_star_is_listed(app: &Application, session: &TestResponse) {
+    let starred = app
+        .get("/contacts/cards?label=starred")
+        .with_cookies_from(session)
+        .await
+        .json();
+    assert_eq!(starred["total"], 1);
+    assert_eq!(starred["contacts"][0]["fullName"], "Rita Roth");
+    assert_eq!(starred["contacts"][0]["isFavorite"], true);
+    assert_eq!(total(app, session).await, 2);
+}
+
+async fn star_off(app: &Application, session: &TestResponse, created: &Value) {
+    let uid = created["uid"].as_str().expect("uid");
+    let off = app
+        .put(format!("/contacts/books/contacts/cards/{uid}"))
+        .with_cookies_from(session)
+        .json(json!({ "patch": { "isFavorite": false }, "expectedEtag": created["etag"] }))
+        .await;
+    off.assert_ok();
+    assert_eq!(
+        off.json()["changes"][0]["after"]["isFavorite"],
+        false,
+        "only the star went"
+    );
+    let none = app
+        .get("/contacts/cards?label=starred")
+        .with_cookies_from(session)
+        .await
+        .json();
+    assert_eq!(none["total"], 0);
+}

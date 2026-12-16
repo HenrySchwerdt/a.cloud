@@ -1,11 +1,7 @@
+import { IconButton } from '@/ui/Button'
+import { ChoiceGroup, StatusChip, Surface } from '@/ui/kit'
 import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
-import Popover from '@mui/material/Popover'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
@@ -46,35 +42,11 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   const links = Object.entries(event.links)
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
   return (
-    <Popover
-      open
-      onClose={onClose}
-      anchorReference="anchorPosition"
-      anchorPosition={{ top: anchor.y, left: anchor.x }}
-      transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-      slotProps={{ paper: { sx: { width: 448, maxWidth: 'calc(100vw - 16px)', borderRadius: 3, p: 2, pt: 1 } } }}
-      marginThreshold={8}
-    >
+    <Surface open position={anchor} onClose={onClose} width={448} padding={16} rounded label={occurrence.title || t('cal.noTitle')}>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mx: -0.5 }}>
-        {canEdit ? (
-          <Tooltip title={t('cal.edit')}>
-            <IconButton size="small" onClick={onEdit} aria-label={t('cal.edit')}>
-              <CalendarIcon name="edit" size={20} />
-            </IconButton>
-          </Tooltip>
-        ) : null}
-        {canEdit ? (
-          <Tooltip title={t('cal.delete')}>
-            <IconButton size="small" onClick={onDelete} aria-label={t('cal.delete')}>
-              <CalendarIcon name="delete" size={20} />
-            </IconButton>
-          </Tooltip>
-        ) : null}
-        <Tooltip title={t('cal.close')}>
-          <IconButton size="small" onClick={onClose} aria-label={t('cal.close')}>
-            <CalendarIcon name="close" size={20} />
-          </IconButton>
-        </Tooltip>
+        {canEdit && <IconButton small icon="edit" label={t('cal.edit')} onClick={onEdit} />}
+        {canEdit && <IconButton small icon="delete" label={t('cal.delete')} onClick={onDelete} />}
+        <IconButton small icon="close" label={t('cal.close')} onClick={onClose} />
       </Box>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', pb: 0.5 }}>
         <Box sx={{ width: 20, height: 20, mt: '6px', borderRadius: '4px', bgcolor: swatch.fill, flex: 'none' }} />
@@ -122,7 +94,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             return (
               <Box key={kind} sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', py: 0.25 }}>
                 {own.map(([key, link]) => (
-                  <Chip key={key} size="small" variant="outlined" icon={<CalendarIcon name={LINK_ICONS[kind]} size={16} />} label={link.title} component="a" href={link.href} clickable />
+                  <StatusChip key={key} outlined icon={<CalendarIcon name={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
                 ))}
               </Box>
             )
@@ -137,21 +109,11 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
           <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
             {t('cal.rsvp')}
           </Typography>
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            value={occurrence.myStatus}
-            onChange={(_, value: ParticipationStatus | null) => {
-              if (value) onRsvp(value)
-            }}
-            aria-label={t('cal.rsvp')}
-          >
-            <ToggleButton value="accepted">{t('cal.rsvp.yes')}</ToggleButton>
-            <ToggleButton value="declined">{t('cal.rsvp.no')}</ToggleButton>
-            <ToggleButton value="tentative">{t('cal.rsvp.maybe')}</ToggleButton>
-          </ToggleButtonGroup>
+          <ChoiceGroup label={t('cal.rsvp')} value={occurrence.myStatus}
+            options={[{ id: 'accepted', label: t('cal.rsvp.yes') }, { id: 'declined', label: t('cal.rsvp.no') }, { id: 'tentative', label: t('cal.rsvp.maybe') }]}
+            onChange={(value) => { if (value === 'accepted' || value === 'declined' || value === 'tentative') onRsvp(value) }} />
         </Box>
       ) : null}
-    </Popover>
+    </Surface>
   )
 }

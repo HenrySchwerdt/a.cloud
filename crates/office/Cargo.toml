@@ -6,12 +6,30 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[lib]
+name = "acloud_office"
+
+[[bin]]
+name = "acloud-office"
+path = "src/bin/acloud-office.rs"
+
 [dependencies]
+acloud-api.workspace = true
+base64 = "0.22"
 quick-xml.workspace = true
+rlimit = "0.11"
+serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
 thiserror.workspace = true
+tokio = { workspace = true, features = ["process"] }
+tracing.workspace = true
 zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4"
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

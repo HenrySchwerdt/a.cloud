@@ -1,9 +1,13 @@
+pub(crate) mod access;
 mod collections;
 mod filters;
 mod objects;
 pub(crate) mod propfind;
 mod report;
 mod rows;
+#[cfg(test)]
+mod rows_tests;
+mod schedule;
 
 use acloud_core::collections::Kind;
 use axum::body::Body;
@@ -55,6 +59,7 @@ pub(crate) async fn methods(call: Call, body: Body) -> Result<Response, DavError
         "HEAD" => objects::get(call, true).await,
         "PUT" => objects::put(call, body).await,
         "REPORT" => report::handle(call, body).await,
+        "POST" => schedule::post(call, body).await,
         "COPY" => objects::transfer(call, false).await,
         "MOVE" => objects::transfer(call, true).await,
         _ => Err(unsupported(&call)),

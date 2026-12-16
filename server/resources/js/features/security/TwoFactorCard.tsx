@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -63,7 +63,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
       <Card title={t('twofactor.title')}>
         <Box sx={{ display: 'grid', gap: 2 }}>
           {security.mustEnroll ? (
-            <Chip color="warning" icon={<Icon name="info" size={18} />} label={t('twofactor.required')} sx={{ height: 'auto', py: 1, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
+            <StatusChip tone="warning" icon={<Icon name="info" size={18} />} label={t('twofactor.required')} />
           ) : null}
           <Typography variant="body2" color="text.secondary">
             {t('twofactor.policy', { policy: security.twoFactorPolicy })}

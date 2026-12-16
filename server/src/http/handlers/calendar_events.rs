@@ -1,4 +1,6 @@
-use acloud_api::{CreateEventRequest, EventChanges, EventRange, Scope, UpdateEventRequest};
+use acloud_api::{
+    CreateEventRequest, EventChanges, EventRange, RsvpRequest, Scope, UpdateEventRequest,
+};
 use acloud_core::calendar::Update;
 use acloud_core::{Cloud, Error as CoreError};
 use axum::body::Bytes;
@@ -158,4 +160,21 @@ pub async fn undo(
         .map_err(stale)?;
 
     Ok(Json(calendar_views::changes(&restored)?))
+}
+
+pub async fn rsvp(
+    Authenticated(account): Authenticated<Account>,
+    Params((calendar, uid)): Params<(String, String)>,
+    cloud: Inject<Cloud>,
+    body: Bytes,
+) -> Result<Json<EventChanges>> {
+    let input: RsvpRequest = calendar_views::parse_body(&body)?;
+    let status = calendar_views::convert(&input.status)?;
+    let changes = cloud
+        .calendars
+        .rsvp(account.user.id, &calendar, &uid, status)
+        .await
+        .map_err(stale)?;
+
+    Ok(Json(calendar_views::changes(&changes)?))
 }

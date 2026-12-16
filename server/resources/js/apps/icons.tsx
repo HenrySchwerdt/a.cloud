@@ -2,9 +2,10 @@ import { LogoMark } from '@/ui/Logo'
 import account from './marks/account.svg'
 import admin from './marks/admin.svg'
 import calendar from './marks/calendar.svg'
+import contacts from './marks/contacts.svg'
 import files from './marks/files.svg'
 
-const icons = { files, calendar, admin, account }
+const icons = { files, calendar, contacts, admin, account }
 
 export type AppId = keyof typeof icons | 'home'
 

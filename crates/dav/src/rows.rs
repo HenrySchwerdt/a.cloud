@@ -45,6 +45,7 @@ pub(crate) struct VirtualRow<'a> {
     pub name: &'a str,
     pub kind: Kind<'a>,
     pub principal_href: &'a str,
+    pub email: Option<&'a str>,
 }
 
 impl VirtualRow<'_> {
@@ -56,6 +57,20 @@ impl VirtualRow<'_> {
         out.push('/');
         encode_segment(out, self.name);
         out.push_str("/</d:href></");
+        out.push_str(tag);
+        out.push('>');
+    }
+}
+
+impl VirtualRow<'_> {
+    fn home_url(&self, out: &mut String, tag: &str, leaf: &str) {
+        out.push('<');
+        out.push_str(tag);
+        out.push_str("><d:href>/remote.php/dav/calendars/");
+        encode_segment(out, self.name);
+        out.push('/');
+        out.push_str(leaf);
+        out.push_str("</d:href></");
         out.push_str(tag);
         out.push('>');
     }
@@ -85,9 +100,24 @@ impl Resource for VirtualRow<'_> {
                 self.home_set(out, "card:addressbook-home-set", "addressbooks/users");
             }
             (Known::CalendarUserAddressSet, Kind::Principal(_)) => {
-                out.push_str("<cal:calendar-user-address-set><d:href>");
+                out.push_str("<cal:calendar-user-address-set>");
+                if let Some(email) = self.email {
+                    out.push_str("<d:href>mailto:");
+                    escape_into(out, email);
+                    out.push_str("</d:href>");
+                }
+                out.push_str("<d:href>");
                 escape_into(out, self.principal_href);
                 out.push_str("</d:href></cal:calendar-user-address-set>");
+            }
+            (Known::ScheduleInboxUrl, Kind::Principal(_)) => {
+                self.home_url(out, "cal:schedule-inbox-URL", "inbox/")
+            }
+            (Known::ScheduleOutboxUrl, Kind::Principal(_)) => {
+                self.home_url(out, "cal:schedule-outbox-URL", "outbox/")
+            }
+            (Known::ScheduleDefaultCalendarUrl, Kind::Principal(_)) => {
+                self.home_url(out, "cal:schedule-default-calendar-URL", "personal/")
             }
             (Known::CurrentUserPrincipal | Known::PrincipalUrl, _) => {
                 let tag = if prop == Known::PrincipalUrl {
@@ -188,6 +218,7 @@ mod tests {
             name: "alice",
             kind: Kind::Principal("Alice"),
             principal_href: "/p/",
+            email: None,
         };
         assert!(
             render(&row, Known::ResourceType)

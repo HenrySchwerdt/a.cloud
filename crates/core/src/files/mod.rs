@@ -4,8 +4,13 @@ use sqlx::PgPool;
 
 mod limits;
 mod mounts;
+mod places;
+pub use places::Place;
+pub use read::PlaceFilter;
 pub(crate) mod names;
+pub mod paging;
 pub use names::{FORBIDDEN_CHARACTERS, FORBIDDEN_EXTENSIONS, FORBIDDEN_NAMES};
+mod office_locks;
 mod read;
 mod relocate;
 mod resolve;
@@ -16,7 +21,10 @@ pub(crate) mod transfer;
 mod trash;
 pub(crate) mod txn;
 mod versions;
+mod window;
+pub use window::{Window, window_of_entries};
 mod write;
+pub use write::Session;
 
 use crate::blobs::{Blobs, StoredBlob};
 use crate::locks::{self, Holder, Probe};

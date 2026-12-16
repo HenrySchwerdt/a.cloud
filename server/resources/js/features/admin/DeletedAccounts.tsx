@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react'
-import Button from '@mui/material/Button'
+import { Button } from '@/ui/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Stack from '@mui/material/Stack'
@@ -33,7 +33,7 @@ export function DeletedAccounts({ accounts }: { accounts: DeletedAccountView[] }
             <Button variant="outlined" onClick={() => router.post(`/admin/users/${account.id}/restore`, {}, keep)}>
               {t('admin.users.kept.restore')}
             </Button>
-            <Button color="error" onClick={() => router.delete(`/admin/users/${account.id}/purge`, keep)}>
+            <Button variant="danger" onClick={() => router.delete(`/admin/users/${account.id}/purge`, keep)}>
               {t('admin.users.kept.purge')}
             </Button>
           </CardContent>

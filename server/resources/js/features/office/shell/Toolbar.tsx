@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
-import Popover from '@mui/material/Popover'
-import Tooltip from '@mui/material/Tooltip'
+import { tokens } from '@/ui/theme/tokens'
+import { Surface, ToolbarButton } from '@/ui/kit'
 import type { FocusEvent, KeyboardEvent } from 'react'
 import { useT } from '@/i18n'
 import { useElementSize } from '@/ui/hooks/useElementSize'
@@ -58,40 +57,25 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
       onKeyDown={onKeyDown}
       role="toolbar"
       aria-label={t('office.toolbar')}
-      sx={{ display: 'flex', alignItems: 'center', height: 40, mx: { xs: 1, md: '20px' }, mb: '4px', pl: '9px', pr: '10px', borderRadius: '20px', bgcolor: 'surfaceContainer', gap: 0.5, flex: 'none' }}
+      sx={{ display: 'flex', alignItems: 'center', height: tokens.density.toolbar, '@media (pointer: coarse)': { height: tokens.density.touch }, mx: { xs: 1, md: '20px' }, mb: '4px', pl: '9px', pr: '10px', borderRadius: '20px', bgcolor: 'surfaceContainer', gap: 0.5, flex: 'none', '@media print': { display: 'none' } }}
     >
       <CommandSearch menus={menus} commands={commands} />
       <Box ref={area} sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: `${TOOL_GAP}px`, overflow: 'hidden', pl: 0.5 }}>
         {shown.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}
-        {hidden.length > 0 ? (
-          <Tooltip title={t('office.toolbar.more')}>
-            <IconButton data-roving="more" tabIndex={active === 'more' ? 0 : -1} size="small" aria-label={t('office.toolbar.more')} aria-haspopup="true" onClick={(event) => setMore(event.currentTarget)} sx={{ width: 32, height: 32, p: 0, flex: 'none' }}>
-              <OfficeIcon name="more_vert" size={20} />
-            </IconButton>
-          </Tooltip>
-        ) : null}
+        {hidden.length > 0 ? <ToolbarButton data-roving="more" tabIndex={active === 'more' ? 0 : -1} icon={<OfficeIcon name="more_vert" size={20} />} label={t('office.toolbar.more')} aria-haspopup="true" onClick={(event) => setMore(event.currentTarget)} /> : null}
       </Box>
-      <Popover
-        open={more !== null && hidden.length > 0}
-        anchorEl={more}
-        onClose={() => setMore(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 0.5, p: 0.5, borderRadius: '20px', display: 'flex', alignItems: 'center', gap: `${TOOL_GAP}px`, maxWidth: 'calc(100vw - 32px)', flexWrap: 'wrap' } } }}
-      >
-        {hidden.map((item) => (
-          <ToolItemView key={item.id} item={item} />
-        ))}
-      </Popover>
+      <Surface open={more !== null && hidden.length > 0} anchor={more} onClose={() => setMore(null)} placement="bottom-end" padding={4} label={t('office.toolbar.more')} restoreFocus={false}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', maxWidth: 'calc(100vw - 32px)' }}>
+          {hidden.map((item) => (
+            <ToolItemView key={item.id} item={item} />
+          ))}
+        </Box>
+      </Surface>
       <ModeSwitch mode={mode} onChange={onModeChange} />
       <Box role="separator" aria-orientation="vertical" sx={{ width: '1px', height: 20, bgcolor: 'outlineVariant', mx: 0.5 }} />
-      <Tooltip title={t('office.toolbar.collapse')}>
-        <IconButton data-roving="collapse" tabIndex={active === 'collapse' ? 0 : -1} size="small" aria-label={t('office.toolbar.collapse')} onClick={onCollapse} sx={{ width: 32, height: 32, p: 0 }}>
-          <OfficeIcon name="keyboard_arrow_up" size={22} />
-        </IconButton>
-      </Tooltip>
+      <ToolbarButton data-roving="collapse" tabIndex={active === 'collapse' ? 0 : -1} icon={<OfficeIcon name="keyboard_arrow_up" size={22} />} label={t('office.toolbar.collapse')} onClick={onCollapse} />
     </Box>
     </RovingContext>
   )

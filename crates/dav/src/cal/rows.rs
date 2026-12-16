@@ -1,4 +1,4 @@
-use acloud_core::collections::{Collection, Head, Kind, Object};
+use acloud_core::collections::{Collection, Grantee, Head, Kind, Object, Role, ShareEntry};
 
 use crate::date::http_date;
 use crate::path::encode_segment;
@@ -44,11 +44,20 @@ fn push_escaped_cr(out: &mut String, text: &str) {
     out.push_str(&escaped.replace('\r', "&#13;"));
 }
 
+pub(crate) struct Shared<'a> {
+    pub home: &'a str,
+    pub role: Role,
+    pub owner_principal: &'a str,
+    pub owner_display: &'a str,
+}
+
 pub(crate) struct CollectionRow<'a> {
     pub collection: &'a Collection,
     pub kind: Kind,
     pub base: &'a str,
     pub principal_href: &'a str,
+    pub shared: Option<&'a Shared<'a>>,
+    pub invited: &'a [ShareEntry],
 }
 
 impl CollectionRow<'_> {
@@ -66,14 +75,49 @@ impl CollectionRow<'_> {
         out.push_str("</d:supported-report-set>");
     }
 
-    fn privileges(out: &mut String) {
+    fn privileges(&self, out: &mut String) {
+        let writable = self.shared.is_none_or(|shared| shared.role.can_write());
         out.push_str("<d:current-user-privilege-set>");
-        for privilege in PRIVILEGES {
+        for privilege in PRIVILEGES
+            .iter()
+            .take(if writable { PRIVILEGES.len() } else { 1 })
+        {
             out.push_str("<d:privilege><d:");
             out.push_str(privilege);
             out.push_str("/></d:privilege>");
         }
         out.push_str("</d:current-user-privilege-set>");
+    }
+
+    fn invite(&self, out: &mut String) {
+        out.push_str("<oc:invite>");
+        for entry in self.invited {
+            let (href, name) = match &entry.grantee {
+                Grantee::User {
+                    username,
+                    display_name,
+                    ..
+                } => (
+                    format!("principal:principals/users/{username}"),
+                    display_name.clone(),
+                ),
+                Grantee::Group { name, .. } => {
+                    (format!("principal:principals/groups/{name}"), name.clone())
+                }
+            };
+            out.push_str("<oc:user><d:href>");
+            escape_into(out, &href);
+            out.push_str("</d:href><oc:common-name>");
+            escape_into(out, &name);
+            out.push_str("</oc:common-name><oc:invite-accepted/><oc:access>");
+            out.push_str(if entry.role.can_write() {
+                "<oc:read-write/>"
+            } else {
+                "<oc:read/>"
+            });
+            out.push_str("</oc:access></oc:user>");
+        }
+        out.push_str("</oc:invite>");
     }
 
     fn components(&self, out: &mut String) {
@@ -133,7 +177,11 @@ impl CollectionRow<'_> {
 impl Resource for CollectionRow<'_> {
     fn write_href(&self, out: &mut String) {
         out.push_str(self.base);
-        encode_segment(out, &self.collection.uri);
+        encode_segment(
+            out,
+            self.shared
+                .map_or(self.collection.uri.as_str(), |shared| shared.home),
+        );
         out.push('/');
     }
 
@@ -143,16 +191,31 @@ impl Resource for CollectionRow<'_> {
                 raw_element(out, "d:resourcetype", "<d:collection/><cal:calendar/>");
             }
             Known::ResourceType => raw_element(out, "d:resourcetype", "<d:collection/><card:addressbook/>"),
-            Known::DisplayName => text_element(out, "d:displayname", &self.collection.display_name),
+            Known::DisplayName => match self.shared {
+                Some(shared) => text_element(out, "d:displayname", &format!("{} ({})", self.collection.display_name, shared.owner_display)),
+                None => text_element(out, "d:displayname", &self.collection.display_name),
+            },
             Known::GetCtag => text_element(out, "cs:getctag", &sync_token(self.collection.sync_seq)),
             Known::SyncToken => text_element(out, "d:sync-token", &sync_token(self.collection.sync_seq)),
             Known::SupportedReportSet => self.reports(out),
-            Known::CurrentUserPrivilegeSet => Self::privileges(out),
+            Known::CurrentUserPrivilegeSet => self.privileges(out),
             Known::Owner => {
                 out.push_str("<d:owner><d:href>");
-                escape_into(out, self.principal_href);
+                escape_into(out, self.shared.map_or(self.principal_href, |shared| shared.owner_principal));
                 out.push_str("</d:href></d:owner>");
             }
+            Known::OwnerPrincipal if self.shared.is_some() => {
+                let owner = self.shared.map_or(self.principal_href, |shared| shared.owner_principal);
+                out.push_str("<oc:owner-principal>");
+                escape_into(out, owner);
+                out.push_str("</oc:owner-principal>");
+            }
+            Known::ReadOnly if self.shared.is_some() => {
+                let writable = self.shared.is_some_and(|shared| shared.role.can_write());
+                out.push_str(if writable { "<oc:read-only>0</oc:read-only>" } else { "<oc:read-only>1</oc:read-only>" });
+            }
+            Known::Invite if self.shared.is_none() => self.invite(out),
+            Known::AllowedSharingModes if self.shared.is_none() => out.push_str("<cs:allowed-sharing-modes><cs:can-be-shared/></cs:allowed-sharing-modes>"),
             Known::AddressbookDescription if self.kind == Kind::AddressBook => {
                 return Self::optional_text("card:addressbook-description", &self.collection.description, out);
             }
@@ -248,145 +311,5 @@ impl Resource for ObjectRow<'_> {
             _ => return false,
         }
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn collection(kind: &str) -> Collection {
-        Collection {
-            id: 1,
-            owner_id: 1,
-            kind: kind.to_owned(),
-            uri: "work & play".to_owned(),
-            display_name: "Work <1>".to_owned(),
-            description: String::new(),
-            color: "#aabbcc".to_owned(),
-            timezone: String::new(),
-            components: vec!["VEVENT".to_owned()],
-            sync_seq: 7,
-            changes_floor: 0,
-            is_default: false,
-            created_at: 0,
-        }
-    }
-
-    fn render<R: Resource>(row: &R, prop: Known) -> Option<String> {
-        let mut out = String::new();
-        row.write_prop(prop, &Ctx::new("oc", None), &mut out)
-            .then_some(out)
-    }
-
-    #[test]
-    fn calendar_collections_describe_themselves_the_way_clients_expect() {
-        let found = collection("calendar");
-        let row = CollectionRow {
-            collection: &found,
-            kind: Kind::Calendar,
-            base: "/b/",
-            principal_href: "/p/",
-        };
-        assert_eq!(
-            render(&row, Known::ResourceType).unwrap(),
-            "<d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>"
-        );
-        assert_eq!(
-            render(&row, Known::GetCtag).unwrap(),
-            "<cs:getctag>http://sabre.io/ns/sync/7</cs:getctag>"
-        );
-        assert_eq!(
-            render(&row, Known::DisplayName).unwrap(),
-            "<d:displayname>Work &lt;1&gt;</d:displayname>"
-        );
-        assert!(
-            render(&row, Known::SupportedComponents)
-                .unwrap()
-                .contains("<cal:comp name=\"VEVENT\"/>")
-        );
-        assert_eq!(
-            render(&row, Known::CalendarColor).unwrap(),
-            "<ic:calendar-color>#aabbcc</ic:calendar-color>"
-        );
-        assert!(
-            render(&row, Known::CalendarDescription).is_none(),
-            "an empty description is not reported"
-        );
-        assert!(
-            render(&row, Known::SupportedReportSet)
-                .unwrap()
-                .contains("cal:calendar-query")
-        );
-        let mut href = String::new();
-        row.write_href(&mut href);
-        assert_eq!(href, "/b/work%20%26%20play/");
-    }
-
-    #[test]
-    fn address_books_are_not_calendars() {
-        let found = collection("addressbook");
-        let row = CollectionRow {
-            collection: &found,
-            kind: Kind::AddressBook,
-            base: "/b/",
-            principal_href: "/p/",
-        };
-        assert!(
-            render(&row, Known::ResourceType)
-                .unwrap()
-                .contains("<card:addressbook/>")
-        );
-        assert!(render(&row, Known::SupportedComponents).is_none());
-        assert!(
-            render(&row, Known::SupportedAddressData)
-                .unwrap()
-                .contains("version=\"4.0\"")
-        );
-    }
-
-    #[test]
-    fn objects_carry_line_breaks_through_xml_and_hide_data_when_not_loaded() {
-        let head = Head {
-            uri: "a.ics".into(),
-            etag: "e".into(),
-            size: 3,
-            component: "VEVENT".into(),
-            modified_at: 0,
-        };
-        let row = ObjectRow::from_head(&head, "/c/", Kind::Calendar);
-        assert!(render(&row, Known::CalendarData).is_none());
-        assert_eq!(
-            render(&row, Known::ContentType).unwrap(),
-            "<d:getcontenttype>text/calendar; charset=utf-8; component=vevent</d:getcontenttype>"
-        );
-        let object = Object {
-            id: 1,
-            collection_id: 1,
-            uri: "a.ics".into(),
-            uid: "u".into(),
-            etag: "e".into(),
-            data: "A\r\nB & C".into(),
-            size: 3,
-            component: "VEVENT".into(),
-            first_start: None,
-            last_end: None,
-            is_recurring: false,
-            created_at: 0,
-            modified_at: 0,
-        };
-        let full = ObjectRow::from_object(&object, "/c/", Kind::Calendar);
-        assert_eq!(
-            render(&full, Known::CalendarData).unwrap(),
-            "<cal:calendar-data>A&#13;\nB &amp; C</cal:calendar-data>"
-        );
-    }
-
-    #[test]
-    fn sync_tokens_round_trip() {
-        assert_eq!(parse_sync_token(&sync_token(12)), Some(12));
-        assert_eq!(parse_sync_token(""), Some(0));
-        assert_eq!(parse_sync_token("http://other/1"), None);
-        assert_eq!(parse_sync_token("http://sabre.io/ns/sync/x"), None);
     }
 }

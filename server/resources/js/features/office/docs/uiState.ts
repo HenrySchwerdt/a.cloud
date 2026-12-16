@@ -1,6 +1,6 @@
 import type { ModeId } from '../shell/types'
 
-export type DialogId = 'link' | 'table' | 'image' | 'wordCount' | null
+export type DialogId = 'link' | 'image' | 'alt' | 'wordCount' | 'page' | 'symbols' | null
 
 export type FindMode = 'find' | 'replace' | null
 

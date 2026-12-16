@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import { Button } from '@/ui/Button'
 import Link from '@mui/material/Link'
 import MuiBreadcrumbs from '@mui/material/Breadcrumbs'
 import Typography from '@mui/material/Typography'
@@ -62,7 +62,7 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
       ) : null}
       <MuiBreadcrumbs maxItems={99} separator={<Icon name="chevron_right" size={20} />} sx={{ display: { xs: parent ? 'none' : 'block', sm: 'block' }, minWidth: 0 }}>
         {hidden.length > 0 ? (
-          <Menu trigger={<Button color="inherit" aria-label={t('files.moreFolders')} sx={{ minWidth: 0 }}>…</Button>} entries={hiddenMenu} />
+          <Menu trigger={<Button aria-label={t('files.moreFolders')}>…</Button>} entries={hiddenMenu} />
         ) : null}
         {shown.map((crumb) => (
           <CrumbLink key={crumb.id} crumb={crumb} href={crumb.id === rootId ? '/files' : urls.folder(crumb.id)} label={crumb.id === rootId ? rootLabel : crumb.name} onDropEntries={onDropEntries} />
@@ -70,7 +70,7 @@ export function Breadcrumbs({ crumbs, rootLabel, currentMenu, onDropEntries }: P
         {current ? (
           <Menu
             trigger={
-              <Button color="inherit" aria-current="page" endIcon={<Icon name="arrow_drop_down" size={24} />} sx={{ typography: 'h6', textTransform: 'none', borderRadius: '20px', px: 1.5, ml: -1.5, color: 'text.primary' }}>
+              <Button variant="quiet" aria-current="page" endIcon="arrow_drop_down">
                 <Typography variant="h6" component="span" noWrap sx={{ maxWidth: '40vw' }}>
                   {title}
                 </Typography>

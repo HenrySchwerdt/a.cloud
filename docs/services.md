@@ -10,8 +10,8 @@ One repository, one version, one release. Each service is its own container with
 | --- | --- | --- |
 | cloud | sign-in, files, calendar, contacts, home, administration, the whole web interface | yes |
 | office | conversion of foreign documents, later simultaneous editing | no |
-| mail | our Stalwart fork | no |
-| chat | Matrix homeserver, candidate Tuwunel (Rust, Apache-2.0), vendored and built by us like mail | no |
+| mail | Our own mail server on our core and framework (owner, 2026-12-16), same image as the cloud, started as its own process: it faces the internet and reads hostile input, so it runs apart from the web. See docs/mail.md | no |
+| chat | Part of a.cloud itself, no separate server (owner, 2026-12-16): we speak the Matrix client protocol on our own core and PostgreSQL, like WebDAV and CalDAV, with the crates of Ruma. Switched on or off by a setting | no |
 | calls | LiveKit (Go, Apache-2.0) and TURN | no |
 | db | PostgreSQL, a separate database and user per service | yes |
 
@@ -34,5 +34,5 @@ One repository, one version, one release. Each service is its own container with
 
 ## Open questions
 
-- Chat: does Tuwunel keep its data only in its embedded database on one machine? Then chat does not scale by replicas like cloud does, and needs its own backup part. To be measured in a trial with 1,000 simulated people, sign-in through a.cloud and Element X on a phone.
+- Chat: which part of the Matrix client-server API do Element X and Element need, and how do we hold thousands of open sync requests over several replicas? Federation with other Matrix servers is not part of the first version.
 - Can Traefik's routing be generated from the paired services, so nobody edits it by hand?

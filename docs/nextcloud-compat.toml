@@ -731,3 +731,27 @@ behaviour = "Capabilities announce groupfolders with hasGroupFolders"
 upstream = "groupfolders:lib/AppInfo/Capabilities.php"
 test = "server/tests/team_folders.rs::capabilities_announce_group_folders"
 differs = "hasGroupFolders is always true instead of depending on the user"
+
+[[dav]]
+behaviour = "A calendar or address book shared with a person or a group appears in the sharee's home as {uri}_shared_by_{owner}, with the display name 'Name (Owner)', oc:owner-principal, oc:read-only and a current-user-privilege-set that follows the role; the owner sees oc:invite with every sharee and cs:allowed-sharing-modes"
+upstream = "apps/dav/lib/CalDAV/CalDavBackend.php (getCalendarsForUser, _shared_by_), apps/dav/lib/DAV/Sharing/Xml/Invite.php"
+test = "crates/dav/tests/dav :: caldav_sharing::a_shared_calendar_shows_up_for_the_sharee_with_the_right_privileges"
+differs = "Four roles instead of two: busy (free/busy only, not a collection over DAV), view (read-only), edit (read-write) and manage (also shares, at most up to edit); sharing is set in the web or through the api, the sharing POST of Sabre (share-resource) is not offered"
+
+[[dav]]
+behaviour = "In a shared calendar CLASS:PRIVATE events do not exist for the sharee and CLASS:CONFIDENTIAL events are served as busy time without details; DELETE of a shared calendar by the sharee only removes the share"
+upstream = "apps/dav/lib/CalDAV/Calendar.php (getChildren, delete, isShared, confidential objects)"
+test = "crates/dav/tests/dav :: caldav_sharing::a_shared_calendar_shows_up_for_the_sharee_with_the_right_privileges"
+differs = "Applies to every role, also to editors, who cannot change what they cannot see; COPY and MOVE to or from shared collections are refused"
+
+[[dav]]
+behaviour = "Saving an event whose ORGANIZER is the writer and that has ATTENDEEs with an account of this installation puts the event into their default calendar (needs-action) and a REQUEST into their schedule inbox; a changed attendee answer is written to the organiser's event with a REPLY in the inbox; deleting or removing sends CANCEL (STATUS:CANCELLED)"
+upstream = "apps/dav/lib/CalDAV/Schedule/Plugin.php, apps/dav/lib/CalDAV/Schedule/IMipPlugin.php"
+test = "crates/dav/tests/dav :: caldav_scheduling::saving_an_event_with_guests_schedules_and_answers_flow_back"
+differs = "Only between accounts of the same installation, matched by account e-mail or principal address; outsiders get SCHEDULE-STATUS=5.1 with X-ACLOUD-NOT-NOTIFIED=TRUE and no mail is sent yet; an invitation never overwrites an event of another organiser with the same UID; ATTENDEEs with SCHEDULE-AGENT=CLIENT or NONE are skipped; alarms stay personal"
+
+[[dav]]
+behaviour = "The schedule inbox lists the iTIP messages, the schedule outbox answers a POSTed free-busy REQUEST with a schedule-response per attendee (2.0 success, 3.8 no authority, 3.7 invalid user); principals announce schedule-inbox-URL, schedule-outbox-URL, schedule-default-calendar-URL and their mailto address"
+upstream = "apps/dav/lib/CalDAV/Schedule/Plugin.php (RFC 6638)"
+test = "crates/dav/tests/dav :: caldav_scheduling::forged_organisers_send_nothing_and_the_outbox_only_answers_free_busy"
+differs = "The outbox accepts free-busy requests only, events are scheduled by saving them; free/busy of a person is shown only for calendars shared with the asker (busy role or better), Nextcloud shows every account"

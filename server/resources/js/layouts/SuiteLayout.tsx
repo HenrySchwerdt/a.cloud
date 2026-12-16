@@ -32,7 +32,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
         </Suspense>
       }
       action={Action ? <Action /> : undefined}
-      search={Search ? <Search /> : undefined}
+      search={Search && path !== '/files/home' ? <Search /> : undefined}
       fab={Fab ? <Fab /> : undefined}
       bottomItems={app.bottomItems?.(path, t)}
     >

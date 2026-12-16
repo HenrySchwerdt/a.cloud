@@ -5,15 +5,12 @@ use super::checks::{check_fields, check_patch};
 use super::model::{ContactFields, ContactPatch, ContactSummary, ContactView, LabelCount};
 use super::write;
 use crate::calendar::ics::{self, Node};
-use crate::collections::{
-    Action, Batch, Collection, CollectionPatch, Collections, Done, Kind, NewCollection, Object, Op,
-};
+use crate::collections::{Action, Batch, Collections, Done, Kind, Object, Op, Target, home_uri};
 use crate::files::Condition;
 use crate::secret::random_token;
 use crate::{Error, Result};
 
 pub const MAX_PAGE: usize = 500;
-const MAX_NAME: usize = 200;
 
 #[derive(Clone)]
 pub struct Contacts {
@@ -66,10 +63,14 @@ pub(super) fn remove_op(book: &str, uri: &str, etag: &str) -> Op {
     }
 }
 
-fn change_of(done: &Done) -> Result<Change> {
+fn change_of(done: &Done, owner_name: Option<&str>) -> Result<Change> {
+    let home = owner_name.map_or_else(
+        || done.calendar.clone(),
+        |name| home_uri(&done.calendar, name),
+    );
     match &done.after {
         Some(object) => {
-            let view = card::view(&parse_card(&object.data)?, &done.calendar, &object.etag);
+            let view = card::view(&parse_card(&object.data)?, &home, &object.etag);
             Ok(Change {
                 id: view.id.clone(),
                 after: Some(view),
@@ -78,17 +79,17 @@ fn change_of(done: &Done) -> Result<Change> {
         None => {
             let node = parse_card(done.before.as_deref().unwrap_or_default())?;
             Ok(Change {
-                id: card::view(&node, &done.calendar, "").id,
+                id: card::view(&node, &home, "").id,
                 after: None,
             })
         }
     }
 }
 
-pub(super) fn changed(batch: Batch) -> Result<Changed> {
+pub(super) fn changed(batch: Batch, owner_name: Option<&str>) -> Result<Changed> {
     let mut changes: Vec<Change> = Vec::new();
     for done in &batch.done {
-        let change = change_of(done)?;
+        let change = change_of(done, owner_name)?;
         match changes.iter_mut().find(|found| found.id == change.id) {
             Some(existing) => *existing = change,
             None => changes.push(change),
@@ -100,50 +101,9 @@ pub(super) fn changed(batch: Batch) -> Result<Changed> {
     })
 }
 
-fn check_book(name: &str) -> Result<()> {
-    if name.trim().is_empty() || name.chars().count() > MAX_NAME || name.contains(['\r', '\n']) {
-        return Err(Error::invalid("name", "use 1 to 200 characters"));
-    }
-    Ok(())
-}
-
 impl Contacts {
     pub const fn new(collections: Collections) -> Self {
         Self { collections }
-    }
-
-    pub async fn books(&self, user: i64) -> Result<Vec<Collection>> {
-        self.collections.list(user, Kind::AddressBook).await
-    }
-
-    pub async fn create_book(&self, user: i64, name: &str) -> Result<Collection> {
-        check_book(name)?;
-        let new = NewCollection {
-            uri: random_token(12).to_lowercase(),
-            display_name: name.to_owned(),
-            description: String::new(),
-            color: String::new(),
-            timezone: String::new(),
-            components: Vec::new(),
-        };
-        self.collections.create(user, Kind::AddressBook, new).await
-    }
-
-    pub async fn rename_book(&self, user: i64, uri: &str, name: &str) -> Result<Collection> {
-        check_book(name)?;
-        let patch = CollectionPatch {
-            display_name: Some(name.to_owned()),
-            description: None,
-            color: None,
-            timezone: None,
-        };
-        self.collections
-            .update(user, Kind::AddressBook, uri, patch)
-            .await
-    }
-
-    pub async fn delete_book(&self, user: i64, uri: &str) -> Result<()> {
-        self.collections.delete(user, Kind::AddressBook, uri).await
     }
 
     pub(super) async fn load(&self, user: i64, book: &str, uid: &str) -> Result<(Object, Node)> {
@@ -156,12 +116,16 @@ impl Contacts {
     }
 
     pub async fn contact(&self, user: i64, book: &str, uid: &str) -> Result<ContactView> {
-        let (object, node) = self.load(user, book, uid).await?;
+        let target = self.target(user, book).await?;
+        target.require_details()?;
+        let (object, node) = self.load(target.owner, &target.uri, uid).await?;
         Ok(card::view(&node, book, &object.etag))
     }
 
     pub async fn photo(&self, user: i64, book: &str, uid: &str) -> Result<(String, Vec<u8>)> {
-        let (_, node) = self.load(user, book, uid).await?;
+        let target = self.target(user, book).await?;
+        target.require_details()?;
+        let (_, node) = self.load(target.owner, &target.uri, uid).await?;
         card::photo(&node).ok_or(Error::NotFound)
     }
 
@@ -178,19 +142,23 @@ impl Contacts {
         let books = self.books(user).await?;
         let mut all: Vec<ContactSummary> = Vec::new();
         let mut is_truncated = false;
-        for collection in books
-            .iter()
-            .filter(|found| book.is_none_or(|wanted| wanted == found.uri))
-        {
+        for entry in books.iter().filter(|found| {
+            found.role.sees_details() && book.is_none_or(|wanted| wanted == found.home_uri)
+        }) {
             let rows = self
                 .collections
-                .search(user, Kind::AddressBook, &collection.uri, term)
+                .search(
+                    entry.collection.owner_id,
+                    Kind::AddressBook,
+                    &entry.collection.uri,
+                    term,
+                )
                 .await?;
             is_truncated |=
                 i64::try_from(rows.len()).unwrap_or(i64::MAX) >= crate::collections::MAX_QUERY_ROWS;
             for object in rows {
                 if let Ok(node) = parse_card(&object.data) {
-                    all.push(card::summary(&node, &collection.uri, &object.etag));
+                    all.push(card::summary(&node, &entry.home_uri, &object.etag));
                 }
             }
         }
@@ -201,7 +169,13 @@ impl Contacts {
             }
         }
         all.retain(|summary| {
-            label.is_none_or(|wanted| summary.labels.iter().any(|name| name == wanted))
+            label.is_none_or(|wanted| {
+                if wanted.eq_ignore_ascii_case(card::FAVORITES_LABEL) {
+                    summary.is_favorite
+                } else {
+                    summary.labels.iter().any(|name| name == wanted)
+                }
+            })
         });
         all.sort_by_key(|summary| (summary.full_name.to_lowercase(), summary.id.clone()));
         let total = i64::try_from(all.len()).unwrap_or(i64::MAX);
@@ -222,12 +196,22 @@ impl Contacts {
         })
     }
 
-    async fn commit(&self, user: i64, ops: &[Op]) -> Result<Changed> {
-        changed(self.collections.apply(user, Kind::AddressBook, ops).await?)
+    pub(super) async fn commit(&self, actor: i64, target: &Target, ops: &[Op]) -> Result<Changed> {
+        let batch = self
+            .collections
+            .apply(actor, target.owner, Kind::AddressBook, ops)
+            .await?;
+        changed(batch, target.owner_name.as_deref())
     }
 
     pub async fn undo(&self, user: i64, token: &str) -> Result<Changed> {
-        changed(self.collections.undo(user, token).await?)
+        let batch = self.collections.undo(user, token).await?;
+        let owner_name = if batch.owner_id == user {
+            None
+        } else {
+            Some(self.collections.username_of(batch.owner_id).await?)
+        };
+        changed(batch, owner_name.as_deref())
     }
 
     pub async fn create(
@@ -237,6 +221,8 @@ impl Contacts {
         fields: &ContactFields,
         photo: Option<&str>,
     ) -> Result<Changed> {
+        let target = self.target(user, book).await?;
+        target.require_write()?;
         check_fields(fields)?;
         let uid = random_token(32).to_lowercase();
         let mut node = write::new_card(&uid, fields, &stamp())?;
@@ -249,8 +235,9 @@ impl Contacts {
         }
         self.commit(
             user,
+            &target,
             &[put_op(
-                book,
+                &target.uri,
                 &format!("{uid}.vcf"),
                 node.render(),
                 Condition::MustNotExist,
@@ -268,15 +255,18 @@ impl Contacts {
         expected_etag: &str,
     ) -> Result<Changed> {
         check_patch(patch)?;
-        let (object, mut node) = self.load(user, book, uid).await?;
+        let target = self.target(user, book).await?;
+        target.require_write()?;
+        let (object, mut node) = self.load(target.owner, &target.uri, uid).await?;
         if object.etag != expected_etag {
             return Err(Error::Changed);
         }
         write::apply(&mut node, patch, &stamp())?;
         self.commit(
             user,
+            &target,
             &[put_op(
-                book,
+                &target.uri,
                 &object.uri,
                 node.render(),
                 Condition::EtagIs(object.etag),
@@ -292,12 +282,18 @@ impl Contacts {
         uid: &str,
         expected_etag: Option<&str>,
     ) -> Result<Changed> {
-        let (object, _) = self.load(user, book, uid).await?;
+        let target = self.target(user, book).await?;
+        target.require_write()?;
+        let (object, _) = self.load(target.owner, &target.uri, uid).await?;
         if expected_etag.is_some_and(|etag| etag != object.etag) {
             return Err(Error::Changed);
         }
-        self.commit(user, &[remove_op(book, &object.uri, &object.etag)])
-            .await
+        self.commit(
+            user,
+            &target,
+            &[remove_op(&target.uri, &object.uri, &object.etag)],
+        )
+        .await
     }
 
     pub async fn relabel(
@@ -311,9 +307,11 @@ impl Contacts {
         if uids.is_empty() || uids.len() > 500 {
             return Err(Error::invalid("uids", "choose 1 to 500 contacts"));
         }
+        let target = self.target(user, book).await?;
+        target.require_write()?;
         let mut ops = Vec::new();
         for uid in uids {
-            let (object, mut node) = self.load(user, book, uid).await?;
+            let (object, mut node) = self.load(target.owner, &target.uri, uid).await?;
             let mut labels = card::labels(&node);
             labels.retain(|name| !remove.contains(name));
             let fresh: Vec<String> = add
@@ -329,12 +327,12 @@ impl Contacts {
             check_patch(&patch)?;
             write::apply(&mut node, &patch, &stamp())?;
             ops.push(put_op(
-                book,
+                &target.uri,
                 &object.uri,
                 node.render(),
                 Condition::EtagIs(object.etag),
             ));
         }
-        self.commit(user, &ops).await
+        self.commit(user, &target, &ops).await
     }
 }

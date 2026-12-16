@@ -177,6 +177,8 @@ export const enIdentity = {
   'audit.action.app_password.grant': 'Connected an app',
   'audit.action.app_password.revoke': 'Revoked an app password',
   'audit.action.app_password.revoke_all': 'Revoked all app passwords',
+  'audit.action.office.create': 'Created a document, spreadsheet or presentation',
+  'audit.action.office.copy': 'Saved an office file as a copy',
   'audit.action.share.create': 'Shared an item',
   'audit.action.share.update': 'Changed a share',
   'audit.action.share.delete': 'Removed a share',

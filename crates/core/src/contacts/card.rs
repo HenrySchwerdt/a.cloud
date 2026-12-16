@@ -1,8 +1,19 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
+use std::collections::BTreeMap;
+
 use super::model::{Address, ContactFields, ContactSummary, ContactView, LabeledValue};
 use crate::calendar::ics::{Node, Prop, unescape};
+
+pub const FAVORITES_LABEL: &str = "starred";
+pub const DATE_PROPS: [&str; 2] = ["X-ABDATE", "ANNIVERSARY"];
+pub const CUSTOM_PROP: &str = "X-ACLOUD-FIELD";
+const LABEL_PROP: &str = "X-ABLABEL";
+const WRAP_START: &str = "_$!<";
+const WRAP_END: &str = ">!$_";
+
+pub type Groups = BTreeMap<String, String>;
 
 const NEUTRAL_TYPES: [&str; 6] = ["pref", "internet", "voice", "text", "uri", "x-pref"];
 
@@ -49,10 +60,32 @@ fn types_of(prop: &Prop) -> Vec<String> {
         .collect()
 }
 
-pub fn label_of(prop: &Prop) -> String {
+pub fn group_of(prop: &Prop) -> Option<String> {
+    prop.name
+        .rsplit_once('.')
+        .map(|(group, _)| group.to_ascii_lowercase())
+}
+
+pub fn display_label(raw: &str) -> String {
+    raw.strip_prefix(WRAP_START)
+        .and_then(|rest| rest.strip_suffix(WRAP_END))
+        .map_or_else(|| raw.to_owned(), str::to_lowercase)
+}
+
+pub fn group_labels(node: &Node) -> Groups {
+    props(node, LABEL_PROP)
+        .filter_map(|prop| {
+            let group = group_of(prop)?;
+            Some((group, display_label(&unescape(&prop.value))))
+        })
+        .collect()
+}
+
+pub fn label_in(prop: &Prop, groups: &Groups) -> String {
     types_of(prop)
         .into_iter()
         .find(|kind| !kind.is_empty() && !NEUTRAL_TYPES.contains(&kind.as_str()))
+        .or_else(|| group_of(prop).and_then(|group| groups.get(&group).cloned()))
         .unwrap_or_else(|| "other".to_owned())
 }
 
@@ -69,19 +102,20 @@ pub fn labeled_value(prop: &Prop) -> String {
 }
 
 pub fn labeled(node: &Node, name: &str) -> Vec<LabeledValue> {
+    let groups = group_labels(node);
     props(node, name)
         .map(|prop| LabeledValue {
-            label: label_of(prop),
+            label: label_in(prop, &groups),
             value: labeled_value(prop),
         })
         .collect()
 }
 
-pub fn address_of(prop: &Prop) -> Address {
+pub fn address_of(prop: &Prop, groups: &Groups) -> Address {
     let parts = split_unescaped(&prop.value, ';');
     let at = |index: usize| parts.get(index).cloned().unwrap_or_default();
     Address {
-        label: label_of(prop),
+        label: label_in(prop, groups),
         street: at(2),
         locality: at(3),
         region: at(4),
@@ -91,10 +125,13 @@ pub fn address_of(prop: &Prop) -> Address {
 }
 
 pub fn addresses(node: &Node) -> Vec<Address> {
-    props(node, "ADR").map(address_of).collect()
+    let groups = group_labels(node);
+    props(node, "ADR")
+        .map(|prop| address_of(prop, &groups))
+        .collect()
 }
 
-pub fn labels(node: &Node) -> Vec<String> {
+fn categories(node: &Node) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for prop in props(node, "CATEGORIES") {
         for label in split_unescaped(&prop.value, ',') {
@@ -107,23 +144,58 @@ pub fn labels(node: &Node) -> Vec<String> {
     found
 }
 
-fn birthday(node: &Node) -> Option<String> {
-    let value = props(node, "BDAY").next()?.value.trim().to_owned();
+fn is_star(label: &str) -> bool {
+    label.eq_ignore_ascii_case(FAVORITES_LABEL)
+}
+
+pub fn labels(node: &Node) -> Vec<String> {
+    let mut found = categories(node);
+    found.retain(|label| !is_star(label));
+    found
+}
+
+pub fn is_favorite(node: &Node) -> bool {
+    categories(node).iter().any(|label| is_star(label))
+}
+
+pub fn dates(node: &Node) -> Vec<LabeledValue> {
+    let groups = group_labels(node);
+    node.props()
+        .filter(|prop| DATE_PROPS.contains(&base_name(prop)))
+        .map(|prop| LabeledValue {
+            label: if base_name(prop) == "ANNIVERSARY" {
+                "anniversary".to_owned()
+            } else {
+                label_in(prop, &groups)
+            },
+            value: day_of(prop.value.trim()),
+        })
+        .collect()
+}
+
+pub fn custom(node: &Node) -> Vec<LabeledValue> {
+    let groups = group_labels(node);
+    props(node, CUSTOM_PROP)
+        .map(|prop| LabeledValue {
+            label: label_in(prop, &groups),
+            value: unescape(&prop.value),
+        })
+        .collect()
+}
+
+pub fn day_of(value: &str) -> String {
     let digits: String = value.chars().filter(char::is_ascii_digit).collect();
     if value.len() == 8 && digits.len() == 8 {
-        return Some(format!(
-            "{}-{}-{}",
-            &digits[..4],
-            &digits[4..6],
-            &digits[6..8]
-        ));
+        return format!("{}-{}-{}", &digits[..4], &digits[4..6], &digits[6..8]);
     }
-    Some(
-        value
-            .get(..10)
-            .filter(|head| head.as_bytes().get(4) == Some(&b'-'))
-            .map_or(value.clone(), str::to_owned),
-    )
+    value
+        .get(..10)
+        .filter(|head| head.as_bytes().get(4) == Some(&b'-'))
+        .map_or_else(|| value.to_owned(), str::to_owned)
+}
+
+fn birthday(node: &Node) -> Option<String> {
+    Some(day_of(props(node, "BDAY").next()?.value.trim()))
 }
 
 fn first_text(node: &Node, name: &str) -> String {
@@ -160,6 +232,9 @@ pub fn fields(node: &Node) -> ContactFields {
         birthday: birthday(node),
         notes: first_text(node, "NOTE"),
         labels: labels(node),
+        dates: dates(node),
+        custom: custom(node),
+        is_favorite: is_favorite(node),
     }
 }
 
@@ -221,6 +296,7 @@ pub fn summary(node: &Node, book: &str, etag: &str) -> ContactSummary {
         email: all.emails.first().map(|entry| entry.value.clone()),
         phone: all.phones.first().map(|entry| entry.value.clone()),
         labels: all.labels,
+        is_favorite: all.is_favorite,
         has_photo: has_photo(node),
     }
 }

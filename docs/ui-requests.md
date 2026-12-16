@@ -103,3 +103,7 @@ Rules for the server:
 - All parts read in parallel in core, each with its own timeout (200 ms); target below 50 ms for 10,000 files and 1,000 events.
 - Actions the page offers: an invitation has "Zusagen" and "Ablehnen" on the page itself. They call `POST /calendar/events/{eventId}/rsvp` with `{ status: "accepted" | "declined" }` (answer 204; changes the person's own participation status and sends the reply like CalDAV does); the page then reloads only `home`. Shared "Öffnen", notice "Ansehen" (`/account/security`), storage "Platz schaffen" are links.
 - A brand-new account (no events, nothing waiting, nothing recent) gets all parts missing or empty; the page then shows the three first steps.
+
+## Download of several files as one zip
+
+Files offers "Herunterladen" for a selection of several files and folders. Needed from the server: `POST /files/download` with `{ ids: number[] }` answering a streamed `application/zip` (folders recursive, names unique inside the archive, `Content-Disposition` with a name such as `Dateien.zip`), access checked per node like a single download. Until it exists the action stays hidden for more than one selected node.

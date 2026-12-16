@@ -1,5 +1,4 @@
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ChoiceGroup } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { Icon, type IconName } from '@/ui/Icon'
 import { setThemePreference, useThemePreference, type ThemePreference } from '@/ui/hooks/theme'
@@ -17,13 +16,8 @@ export function ThemeChoice() {
     { id: 'dark', icon: 'dark_mode', label: t('theme.dark') },
   ]
   return (
-    <ToggleButtonGroup exclusive value={current} aria-label={t('account.appearance.theme')} onChange={(_event, next: string | null) => (isPreference(next) ? setThemePreference(next) : undefined)}>
-      {options.map((option) => (
-        <ToggleButton key={option.id} value={option.id} sx={{ gap: 1, px: 2 }}>
-          <Icon name={current === option.id ? 'check' : option.icon} size={18} />
-          {option.label}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    <ChoiceGroup label={t('account.appearance.theme')} value={current}
+      onChange={(next) => { if (isPreference(next)) setThemePreference(next) }}
+      options={options.map((option) => ({ id: option.id, label: <><Icon name={current === option.id ? 'check' : option.icon} size={18} />{option.label}</> }))} />
   )
 }

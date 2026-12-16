@@ -1,9 +1,12 @@
 import { redo, undo } from 'prosemirror-history'
+import { execClipboard, readClipboard } from '@/ui/hooks/clipboard'
+import { printPage } from '@/ui/hooks/saveText'
+import { togglePaintFormat } from './plugins/paintFormat'
 import { selectAll } from 'prosemirror-commands'
 import type { Dispatch } from 'react'
 import type { CommandHandlers } from '../commands/types'
 import { clearFormatting } from './commands/clear'
-import { insertPageBreak } from './commands/insert'
+import { insertDateText, insertPageBreak } from './commands/insert'
 import { changeListLevel, toggleList } from './commands/lists'
 import { toggle } from './commands/marks'
 import { changeIndent, setAlign, setLineSpacing } from './commands/paragraph'
@@ -22,6 +25,34 @@ export function docsHandlers(engine: DocsEngine, ui: UiState, dispatch: Dispatch
     undo: () => void engine.exec(undo),
     redo: () => void engine.exec(redo),
     selectAll: run(selectAll),
+    paintFormat: run(togglePaintFormat),
+    lineSpacing: () => undefined,
+    print: () => printPage(),
+    copy: () => {
+      engine.getView()?.focus()
+      execClipboard('copy')
+    },
+    paste: () => {
+      void readClipboard().then((content) => {
+        const view = engine.getView()
+        if (!content || !view) return
+        view.focus()
+        if (content.html) view.pasteHTML(content.html)
+        else view.pasteText(content.text)
+      })
+    },
+    pastePlain: () => {
+      void readClipboard().then((content) => {
+        const view = engine.getView()
+        if (!content || !view) return
+        view.focus()
+        view.pasteText(content.text)
+      })
+    },
+    cut: () => {
+      engine.getView()?.focus()
+      execClipboard('cut')
+    },
     bold: run(toggle('bold')),
     italic: run(toggle('italic')),
     underline: run(toggle('underline')),
@@ -46,10 +77,13 @@ export function docsHandlers(engine: DocsEngine, ui: UiState, dispatch: Dispatch
     find: () => dispatch({ type: 'find', mode: 'find' }),
     findReplace: () => dispatch({ type: 'find', mode: 'replace' }),
     wordCount: () => dispatch({ type: 'dialog', dialog: 'wordCount' }),
+    pageSetup: () => dispatch({ type: 'dialog', dialog: 'page' }),
+    symbols: () => dispatch({ type: 'dialog', dialog: 'symbols' }),
+    insertDate: run(insertDateText),
     outline: () => dispatch({ type: 'toggleOutline' }),
+    tableGrid: () => undefined,
     link: () => dispatch({ type: 'dialog', dialog: 'link' }),
     image: () => dispatch({ type: 'dialog', dialog: 'image' }),
-    table: () => dispatch({ type: 'dialog', dialog: 'table' }),
     rulers: () => dispatch({ type: 'toggleRulers' }),
     zoomIn: () => dispatch({ type: 'zoom', zoom: clampZoom(ui.zoom + 0.1) }),
     zoomOut: () => dispatch({ type: 'zoom', zoom: clampZoom(ui.zoom - 0.1) }),

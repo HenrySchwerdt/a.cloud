@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Form } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
 import { tNow, useT } from '@/i18n'
@@ -6,6 +7,7 @@ import { Dialog, DialogActions } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
 import { notify } from '@/ui/hooks/snackbar'
 import { renameEntry } from './fileVisits'
+import { patchPaged } from './pagedEntries'
 import { idSet, patchEntries } from './propsPatch'
 import { extensionStart } from './names'
 import { serverError } from '@/i18n/serverErrors'
@@ -14,6 +16,7 @@ type Props = { entry: FileEntry; parentId: number; onClose: () => void }
 
 export function RenameDialog({ entry, parentId, onClose }: Props) {
   const t = useT()
+  const submitted = useRef(entry.name)
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('files.rename.title')}>
       <Form
@@ -21,11 +24,15 @@ export function RenameDialog({ entry, parentId, onClose }: Props) {
         method="post"
         style={{ display: 'contents' }}
         options={{ preserveScroll: true, preserveState: true, only: ['view', 'entries'] }}
-        transform={(data) => ({ parentId, name: String(data.name).trim() })}
+        transform={(data) => {
+          submitted.current = String(data.name).trim()
+          return { parentId, name: submitted.current }
+        }}
         optimistic={(props, data) =>
           patchEntries(props, idSet([entry]), (current) => ({ ...current, name: String(data.name).trim() }))
         }
         onSuccess={() => {
+          patchPaged(idSet([entry]), (current) => ({ ...current, name: submitted.current }))
           onClose()
           notify(tNow('toast.renamed'), {
             action: { label: tNow('common.undo'), run: () => renameEntry(entry, parentId, entry.name, false) },

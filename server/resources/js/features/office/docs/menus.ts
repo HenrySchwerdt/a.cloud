@@ -1,21 +1,21 @@
-import { SEP, cmd, cmds, sub } from '../shell/menuNodes'
+import { SEP, cmd, cmds, custom, subi } from '../shell/menuNodes'
 import type { MenuSpec } from '../shell/types'
 
 export const DOCS_MENUS: readonly MenuSpec[] = [
   { id: 'file', label: 'office.menu.file', entries: [cmd('new'), cmd('makeCopy'), SEP, cmd('save'), cmd('share'), cmd('download'), SEP, cmd('rename'), cmd('move'), cmd('trash'), SEP, cmd('history'), SEP, cmd('pageSetup'), cmd('print')] },
-  { id: 'edit', label: 'office.menu.edit', entries: [...cmds('undo', 'redo'), SEP, ...cmds('cut', 'copy', 'paste', 'pastePlain', 'delete'), SEP, cmd('selectAll'), SEP, cmd('find'), cmd('findReplace')] },
-  { id: 'view', label: 'office.menu.view', entries: [...cmds('rulers', 'outline'), SEP, cmd('fullscreen'), sub('office.cmd.zoom', ...cmds('zoomIn', 'zoomOut', 'zoomFit'))] },
-  { id: 'insert', label: 'office.menu.insert', entries: [...cmds('image', 'table', 'rule', 'link', 'pageBreak'), SEP, cmd('comment')] },
+  { id: 'edit', label: 'office.menu.edit', entries: [...cmds('undo', 'redo'), SEP, ...cmds('cut', 'copy', 'paste', 'pastePlain'), SEP, cmd('selectAll'), SEP, cmd('find'), cmd('findReplace')] },
+  { id: 'view', label: 'office.menu.view', entries: [...cmds('rulers', 'outline'), SEP, cmd('fullscreen'), subi('office.cmd.zoom', 'zoom_in', ...cmds('zoomIn', 'zoomOut', 'zoomFit'))] },
+  { id: 'insert', label: 'office.menu.insert', entries: [cmd('image'), subi('office.cmd.table', 'table_chart', custom('tableGrid')), ...cmds('rule', 'link', 'pageBreak'), SEP, ...cmds('insertDate', 'symbols'), SEP, cmd('comment')] },
   {
     id: 'format',
     label: 'office.menu.format',
     entries: [
-      sub('office.cmd.text', ...cmds('bold', 'italic', 'underline', 'strike', 'superscript', 'subscript')),
-      sub('office.cmd.paragraphStyle', ...cmds('styleNormal', 'styleTitle', 'styleSubtitle', 'styleH1', 'styleH2', 'styleH3')),
-      sub('office.cmd.align', ...cmds('alignLeft', 'alignCenter', 'alignRight', 'alignJustify'), SEP, ...cmds('indentMore', 'indentLess')),
-      sub('office.cmd.lineSpacing', ...cmds('spacingSingle', 'spacing115', 'spacing15', 'spacingDouble')),
-      sub('office.cmd.lists', ...cmds('bullets', 'numbering', 'checklist')),
-      sub('office.cmd.tableMenu', ...cmds('tRowAbove', 'tRowBelow', 'tColLeft', 'tColRight'), SEP, ...cmds('tRowDelete', 'tColDelete', 'tDelete'), SEP, ...cmds('tMerge', 'tSplit')),
+      subi('office.cmd.text', 'format_size', ...cmds('bold', 'italic', 'underline', 'strike', 'superscript', 'subscript')),
+      subi('office.cmd.paragraphStyle', 'title', ...cmds('styleNormal', 'styleTitle', 'styleSubtitle', 'styleH1', 'styleH2', 'styleH3')),
+      subi('office.cmd.align', 'format_align_left', ...cmds('alignLeft', 'alignCenter', 'alignRight', 'alignJustify'), SEP, ...cmds('indentMore', 'indentLess')),
+      subi('office.cmd.lineSpacing', 'format_line_spacing', ...cmds('spacingSingle', 'spacing115', 'spacing15', 'spacingDouble')),
+      subi('office.cmd.lists', 'format_list_bulleted', ...cmds('bullets', 'numbering', 'checklist')),
+      subi('office.cmd.tableMenu', 'table_chart', ...cmds('tRowAbove', 'tRowBelow', 'tColLeft', 'tColRight'), SEP, ...cmds('tRowDelete', 'tColDelete', 'tDelete'), SEP, ...cmds('tMerge', 'tSplit')),
       SEP,
       cmd('clearFormat'),
     ],

@@ -89,6 +89,7 @@ async fn write(
         .bind(prepared.is_recurring)
         .bind(&prepared.search_text)
         .bind(unix_now())
+        .bind(&prepared.class)
         .fetch_one(&mut **tx)
         .await?)
 }

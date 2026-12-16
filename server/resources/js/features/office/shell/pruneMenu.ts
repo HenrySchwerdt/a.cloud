@@ -6,6 +6,8 @@ export function pruneEntries(entries: readonly MenuNode[], commands: ReadonlyMap
   for (const entry of entries) {
     if (entry.kind === 'command') {
       if (commands.get(entry.id)?.visible) kept.push(entry)
+    } else if (entry.kind === 'custom') {
+      if (commands.get(entry.id)?.visible) kept.push(entry)
     } else if (entry.kind === 'submenu') {
       const inner = pruneEntries(entry.entries, commands)
       if (inner.length > 0) kept.push({ ...entry, entries: inner })

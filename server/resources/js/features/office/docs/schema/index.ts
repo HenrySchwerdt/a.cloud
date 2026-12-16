@@ -1,8 +1,14 @@
-import { Schema } from 'prosemirror-model'
+import { Schema, type MarkSpec, type NodeSpec } from 'prosemirror-model'
 import { MARKS } from './marks'
 import { buildNodes, type MediaUrl } from './nodes'
-import type { StyleResolver } from './styles'
 
-export function createSchema(resolver: StyleResolver, media: MediaUrl): Schema {
-  return new Schema({ nodes: buildNodes(resolver, media), marks: MARKS })
+const KEPT = { default: null } as const
+
+function withKept<Spec extends NodeSpec | MarkSpec>(specs: Record<string, Spec>): Record<string, Spec> {
+  return Object.fromEntries(Object.entries(specs).map(([name, spec]) => [name, { ...spec, attrs: { ...spec.attrs, kept: KEPT } }]))
+}
+
+export function createSchema(media: MediaUrl): Schema {
+  const { text, ...others } = buildNodes(media)
+  return new Schema({ nodes: { ...withKept(others), text: text ?? { group: 'inline' } }, marks: withKept(MARKS) })
 }

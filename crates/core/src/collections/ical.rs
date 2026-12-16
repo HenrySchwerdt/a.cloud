@@ -16,6 +16,7 @@ pub struct Extracted {
     pub first_start: Option<i64>,
     pub last_end: Option<i64>,
     pub is_recurring: bool,
+    pub class: String,
     pub search_text: String,
 }
 
@@ -68,6 +69,23 @@ fn identity(calendar: &ICalendar) -> Result<(String, &'static str)> {
         return Err(invalid("all components must share one type and one UID"));
     }
     Ok((uid.to_owned(), name))
+}
+
+fn class_of(calendar: &ICalendar) -> String {
+    let value = calendar
+        .components
+        .iter()
+        .filter(|component| main_component_name(&component.component_type).is_some())
+        .flat_map(|component| component.entries.iter())
+        .find(|entry| entry.name == ICalendarProperty::Class)
+        .and_then(|entry| entry.values.first())
+        .and_then(|value| value.as_text())
+        .map(str::to_ascii_uppercase);
+    match value.as_deref() {
+        Some("PRIVATE") => "PRIVATE".to_owned(),
+        Some("CONFIDENTIAL") => "CONFIDENTIAL".to_owned(),
+        _ => "PUBLIC".to_owned(),
+    }
 }
 
 fn is_recurring(calendar: &ICalendar) -> bool {
@@ -136,6 +154,7 @@ pub fn extract(data: &str) -> Result<Extracted> {
             last_end
         },
         is_recurring: recurring,
+        class: class_of(&calendar),
         search_text: search_text(&calendar),
     })
 }

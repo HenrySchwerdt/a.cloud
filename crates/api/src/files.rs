@@ -30,6 +30,27 @@ pub struct FileEntry {
     pub is_starred: bool,
     pub is_shared: bool,
     pub has_thumbnail: bool,
+    pub place: Option<FilePlace>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "lowercase")]
+pub enum PlaceKind {
+    Root,
+    Folder,
+    Team,
+    Shared,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct FilePlace {
+    pub kind: PlaceKind,
+    #[ts(type = "number | null")]
+    pub id: Option<i64>,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -48,6 +69,11 @@ pub struct FolderView {
     pub folder: FileEntry,
     pub crumbs: Vec<Crumb>,
     pub entries: Vec<FileEntry>,
+    #[ts(type = "number")]
+    pub total: i64,
+    #[ts(type = "number")]
+    pub folders: i64,
+    pub next: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -55,6 +81,15 @@ pub struct FolderView {
 #[serde(rename_all = "camelCase")]
 pub struct FileList {
     pub entries: Vec<FileEntry>,
+    pub next: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SelectedIds {
+    #[ts(type = "number[]")]
+    pub ids: Vec<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

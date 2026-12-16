@@ -2,7 +2,8 @@
 "GET /setup" = { page = "auth/Setup", props = "", access = "guest" }
 "GET /login" = { page = "auth/Login", props = "login: LoginOptions", access = "guest" }
 "GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
-"GET /" = { redirect = "/files", access = "session" }
+"GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
+"GET /home" = { page = "home/Home", props = "home: HomeView; ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
 "GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView", access = "session" }
@@ -10,7 +11,8 @@
 "GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
 "GET /files/trash" = { page = "files/Collection", props = "collection: 'trash', entries: FileEntry[]", access = "session" }
-"GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=", access = "session" }
+"GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=&place=root|shared|<folder id>", access = "session" }
+"GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
 "GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
 "GET /s/{token}/folders/{id}" = { page = "public/Share", props = "share: PublicShare, view: FolderView", access = "public" }
 "GET /account" = { page = "account/Profile", props = "", access = "session" }
@@ -40,6 +42,7 @@ me = "Me | null"
 "POST /logout" = { access = "session" }
 "POST /login/flow/{token}" = { access = "session" }
 "POST /s/{token}/unlock" = { input = "PublicPasswordRequest", access = "public" }
+"PUT /account/start-page" = { input = "StartPageRequest", access = "session" }
 "PUT /account/password" = { input = "ChangePasswordRequest", access = "session" }
 "DELETE /account/agents/{id}" = { access = "session" }
 "DELETE /account/apps/{id}" = { access = "session" }
@@ -66,6 +69,7 @@ me = "Me | null"
 "DELETE /admin/sso/providers/{id}" = { access = "admin" }
 "PUT /admin/sso/settings" = { input = "SsoSettings", access = "admin" }
 "POST /files/folders" = { input = "CreateFolderRequest", access = "session" }
+"POST /office" = { input = "CreateOfficeRequest", access = "session" }
 "POST /files/{id}/relocate" = { input = "RelocateRequest", access = "session" }
 "POST /files/{id}/copy" = { input = "RelocateRequest", access = "session" }
 "PUT /files/{id}/star" = { input = "StarRequest", access = "session" }
@@ -112,20 +116,37 @@ me = "Me | null"
 "POST /calendar/changes/{id}/undo" = { output = "EventChanges; 404 for another person or an expired change, 409 when an object changed since", access = "session" }
 "PUT /calendar/calendars/{calendar}/events/{uid}" = { input = "UpdateEventRequest", output = "EventChanges; 409 when expectedSequence is stale", access = "session" }
 "DELETE /calendar/calendars/{calendar}/events/{uid}" = { output = "EventChanges; ?scope=this|following|all&recurrenceId=", access = "session" }
-"GET /contacts/books" = { output = "AddressBookView[]", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/books" = { input = "AddressBookName", output = "AddressBookView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"PUT /contacts/books/{book}" = { input = "AddressBookName", output = "AddressBookView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"DELETE /contacts/books/{book}" = { output = "204; 403 for the default book", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"GET /contacts/cards" = { output = "ContactList; ?book=&q=&label=&offset=&limit= (at most 500)", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/books/{book}/cards" = { input = "CreateContactRequest", output = "ContactChanges", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"GET /contacts/books/{book}/cards/{uid}" = { output = "ContactView", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"GET /contacts/books/{book}/duplicates" = { output = "DuplicateGroup[]; a suggestion only, nothing is changed", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/books" = { output = "AddressBookView[]", access = "session" }
+"POST /contacts/books" = { input = "AddressBookName", output = "AddressBookView", access = "session" }
+"PUT /contacts/books/{book}" = { input = "AddressBookName", output = "AddressBookView", access = "session" }
+"DELETE /contacts/books/{book}" = { output = "204; 403 for the default book", access = "session" }
+"GET /contacts/cards" = { output = "ContactList; ?book=&q=&label=&offset=&limit= (at most 500); label=starred lists the favourites", access = "session" }
+"POST /contacts/books/{book}/cards" = { input = "CreateContactRequest", output = "ContactChanges", access = "session" }
+"GET /contacts/books/{book}/cards/{uid}" = { output = "ContactView", access = "session" }
+"PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session" }
+"DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session" }
+"POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
+"GET /contacts/books/{book}/duplicates" = { output = "DuplicateGroup[]; a suggestion only, nothing is changed", access = "session" }
+"POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
+"POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
+"GET /files/folders/{id}/entries" = { output = "FileList; ?sort&dir&kind&people&modified&after&limit", access = "session" }
+"POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
+"GET /calendar/calendars/{calendar}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
+"POST /calendar/calendars/{calendar}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
+"PUT /calendar/shares/{id}" = { input = "UpdateCollectionShare", output = "204", access = "session" }
+"DELETE /calendar/shares/{id}" = { output = "204; the person who has the access may remove it, too", access = "session" }
+"POST /calendar/calendars/{calendar}/events/{uid}/rsvp" = { input = "RsvpRequest", output = "EventChanges; the answer is written to the organiser's event, notNotified names addresses that got no message", access = "session" }
+"GET /calendar/search" = { output = "CalendarSearchAnswer; ?q=&limit= (at most 50); title, place, description and participants of own and shared events, masked and private events never found, one hit per event with the occurrence nearest to now, nearest first", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
+"GET /search" = { output = "SearchAnswer; ?q=&limit= (per part, at most 10); files, people and events in parallel, a part that is slow or fails is empty and named in late", access = "session", caller = "web start page (home), to be merged" }
+"GET /calendar/freebusy" = { output = "FreeBusyAnswer; ?people=1,2&from=&to= in milliseconds, only what the sharing role of each person allows", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
+"GET /contacts/books/{book}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
+"POST /contacts/books/{book}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
+"PUT /contacts/shares/{id}" = { input = "UpdateCollectionShare", output = "204", access = "session" }
+"DELETE /contacts/shares/{id}" = { output = "204", access = "session" }
 "GET /files/{id}" = { output = "FileEntry", access = "session" }
+"PUT /office/{id}" = { input = "SaveOfficeRequest", output = "SavedOffice; 409 revision_conflict, 422 unknown opaque reference, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
+"PATCH /office/{id}" = { input = "PatchOfficeRequest", output = "SavedOffice; spreadsheets only, same errors as PUT", access = "session" }
+"POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
 "GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
 "GET /files/{id}/versions" = { output = "FileVersion[]", access = "session" }
@@ -140,10 +161,12 @@ me = "Me | null"
 
 [streams]
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }
-"GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"POST /contacts/books/{book}/import" = { input = "raw body; vCard text, limited in size and count", output = "ImportResult", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
-"GET /contacts/books/{book}/export" = { output = "text/vcard attachment; ?uids=a,b", access = "session", caller = "web contacts interface (features/contacts), to be merged" }
+"GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session" }
+"POST /contacts/books/{book}/import" = { input = "raw body; vCard text, limited in size and count", output = "ImportResult", access = "session" }
+"GET /contacts/books/{book}/export" = { output = "text/vcard attachment; ?uids=a,b", access = "session" }
 "GET /files/{id}/content" = { output = "bytes; Range; ETag; ?download=1", access = "session" }
+"GET /office/{id}/model" = { output = "the model as json, gzip; ETag = revision; 304 when If-None-Match matches", access = "session" }
+"GET /office/{id}/media" = { output = "raster image bytes of one part of the file; ?part=word/media/image1.png", access = "session" }
 "GET /files/{id}/thumbnail" = { output = "image; ?size=256|1024&v=etag", access = "session" }
 "GET /s/{token}/files/{id}/content" = { output = "bytes; Range; ?download=1", access = "public" }
 "GET /s/{token}/files/{id}/thumbnail" = { output = "image; ?size=256|1024", access = "public" }

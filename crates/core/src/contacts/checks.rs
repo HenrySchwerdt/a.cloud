@@ -44,6 +44,8 @@ pub fn check_patch(patch: &ContactPatch) -> Result<()> {
         patch.emails.as_ref(),
         patch.phones.as_ref(),
         patch.urls.as_ref(),
+        patch.dates.as_ref(),
+        patch.custom.as_ref(),
     ]
     .into_iter()
     .flatten()

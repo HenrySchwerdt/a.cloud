@@ -1,9 +1,9 @@
 import type { DOMOutputSpec, NodeSpec } from 'prosemirror-model'
 import styles from '../docs.module.css'
+import { bordersCss } from './borders'
 import { asAlign, asIndent, asList, asSpacing } from './attrGuards'
 import { parsedImage, parsedParagraph } from './parseParagraph'
-import { paragraphCss, type ParagraphAttrsValue } from './paragraphStyle'
-import type { StyleResolver } from './styles'
+import { paragraphCss, styleClass, type ParagraphAttrsValue } from './paragraphStyle'
 
 const paragraphAttrs = {
   id: { default: null },
@@ -25,16 +25,16 @@ function readParagraph(attrs: Record<string, unknown>): ParagraphAttrsValue {
   }
 }
 
-function paragraphDom(tag: string, attrs: Record<string, unknown>, resolver: StyleResolver, level: number | null): DOMOutputSpec {
+function paragraphDom(tag: string, attrs: Record<string, unknown>, level: number | null): DOMOutputSpec {
   const value = readParagraph(attrs)
-  const dom: Record<string, string> = { style: paragraphCss(value, resolver, level) }
+  const dom: Record<string, string> = { class: styleClass(value.styleId, level), style: paragraphCss(value) }
   if (value.id) dom['data-id'] = value.id
   return [tag, dom, 0]
 }
 
 export type MediaUrl = (src: string) => string
 
-export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<string, NodeSpec> {
+export function buildNodes(media: MediaUrl): Record<string, NodeSpec> {
   return {
     doc: { content: 'block+' },
     paragraph: {
@@ -43,7 +43,7 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
       attrs: paragraphAttrs,
       defining: true,
       parseDOM: [{ tag: 'p', getAttrs: (dom) => parsedParagraph(dom) }],
-      toDOM: (node) => paragraphDom('p', node.attrs, resolver, null),
+      toDOM: (node) => paragraphDom('p', node.attrs, null),
     },
     heading: {
       group: 'block',
@@ -53,7 +53,7 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
       parseDOM: [1, 2, 3, 4, 5, 6].map((level) => ({ tag: `h${level}`, getAttrs: (dom: HTMLElement) => ({ ...parsedParagraph(dom), level }) })),
       toDOM: (node) => {
         const level = Math.min(6, Math.max(1, Number(node.attrs.level) || 1))
-        return paragraphDom(`h${level}`, node.attrs, resolver, level)
+        return paragraphDom(`h${level}`, node.attrs, level)
       },
     },
     pageBreak: {
@@ -76,13 +76,14 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
       content: 'tableRow+',
       tableRole: 'table',
       isolating: true,
-      attrs: { id: { default: null }, widths: { default: null }, styleId: { default: null } },
+      attrs: { id: { default: null }, widths: { default: null }, styleId: { default: null }, borders: { default: null } },
       parseDOM: [{ tag: 'table' }],
       toDOM: (node) => {
         const widths = Array.isArray(node.attrs.widths) ? node.attrs.widths.filter((value): value is number => typeof value === 'number' && value > 0) : []
-        if (widths.length === 0) return ['table', { style: 'width:100%' }, ['tbody', 0]]
+        const edges = bordersCss(node.attrs.borders).join(';')
+        if (widths.length === 0) return ['table', { style: `width:100%;${edges}` }, ['tbody', 0]]
         const total = widths.reduce((sum, value) => sum + value, 0)
-        return ['table', { style: `width:${total}pt` }, ['colgroup', ...widths.map((value): DOMOutputSpec => ['col', { style: `width:${value}pt` }])], ['tbody', 0]]
+        return ['table', { style: `width:${total}pt;${edges}` }, ['colgroup', ...widths.map((value): DOMOutputSpec => ['col', { style: `width:${value}pt` }])], ['tbody', 0]]
       },
     },
     tableRow: {
@@ -103,6 +104,7 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
         colwidth: { default: null },
         background: { default: null },
         vAlign: { default: null },
+        borders: { default: null },
       },
       parseDOM: [
         {
@@ -117,6 +119,7 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
       toDOM: (node) => {
         const style: string[] = []
         if (node.attrs.background) style.push(`background:${node.attrs.background}`)
+        style.push(...bordersCss(node.attrs.borders))
         if (node.attrs.vAlign) style.push(`vertical-align:${node.attrs.vAlign === 'center' ? 'middle' : node.attrs.vAlign}`)
         const dom: Record<string, string | number> = {}
         if (node.attrs.colspan !== 1) dom.colspan = node.attrs.colspan
@@ -142,7 +145,17 @@ export function buildNodes(resolver: StyleResolver, media: MediaUrl): Record<str
       atom: true,
       selectable: true,
       attrs: { label: { default: '' }, ref: { default: '' }, text: { default: null } },
-      toDOM: (node) => ['span', { class: styles.opaqueInline, contenteditable: 'false', 'data-ref': String(node.attrs.ref) }, String(node.attrs.text ?? node.attrs.label)],
+      toDOM: (node) => opaqueInlineDom(String(node.attrs.label), String(node.attrs.ref), node.attrs.text),
     },
   }
+}
+
+const SILENT_MARKERS = new Set(['bookmarkStart', 'bookmarkEnd', 'commentRangeStart', 'commentRangeEnd', 'commentReference', 'proofErr'])
+
+function opaqueInlineDom(label: string, ref: string, text: unknown): DOMOutputSpec {
+  const attrs = { contenteditable: 'false', 'data-ref': ref }
+  if (SILENT_MARKERS.has(label)) return ['span', { ...attrs, class: styles.silentMarker }]
+  if (label === 'footnoteReference') return ['sup', { ...attrs, class: styles.noteMarker }, '*']
+  if (label === 'AlternateContent') return ['span', { ...attrs, class: styles.opaqueInline, title: label }, '▣']
+  return ['span', { ...attrs, class: styles.opaqueInline }, String(text ?? label)]
 }

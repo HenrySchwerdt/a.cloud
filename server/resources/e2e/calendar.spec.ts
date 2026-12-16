@@ -6,7 +6,7 @@ test.use({ locale: 'en-US', timezoneId: 'Europe/Berlin' })
 
 const HOUR_HEIGHT = 48
 
-type Wire = { id: string; uid: string; calendarId: string; title: string; start: string; sequence: number; recurrenceRules: unknown[]; recurrenceOverrides: Record<string, unknown> }
+type Wire = { id: string; uid: string; calendarId: string; title: string; start: string; location: string; sequence: number; recurrenceRules: unknown[]; recurrenceOverrides: Record<string, unknown> }
 
 async function token(page: Page): Promise<string> {
   const cookie = (await page.context().cookies()).find((entry) => entry.name === 'XSRF-TOKEN')
@@ -35,6 +35,7 @@ function mondayOfThisWeek(): string {
 }
 
 async function createEvent(page: Page, title: string, day: string, repeat: boolean): Promise<void> {
+  titles.push(title)
   const fields = {
     title, description: '', location: '', start: `${day}T10:00:00`, timeZone: 'Europe/Berlin', duration: 'PT1H', showWithoutTime: false, status: 'confirmed', freeBusyStatus: 'busy', privacy: 'public', color: null,
     participants: {}, links: {}, alerts: [], kind: 'event', bufferBefore: 0, bufferAfter: 0,
@@ -55,6 +56,11 @@ async function openCalendar(page: Page): Promise<void> {
   await expect(page.locator('[role=gridcell][data-day]').first()).toBeVisible()
 }
 
+async function farWeek(page: Page): Promise<void> {
+  for (let step = 0; step < 4; step += 1) await page.getByRole('button', { name: 'Next period' }).first().click()
+  await expect(page.locator('[role=gridcell][data-day]').first()).toBeVisible()
+}
+
 async function dragEvent(page: Page, title: string, dayOffset: number, hours: number, index = 0): Promise<void> {
   const block = page.locator('[data-occ]', { hasText: title }).nth(index)
   const box = await block.boundingBox()
@@ -67,13 +73,26 @@ async function dragEvent(page: Page, title: string, dayOffset: number, hours: nu
   await page.mouse.up()
 }
 
+const titles: string[] = []
+
 test.beforeEach(async ({ page }) => {
+  titles.length = 0
   await signIn(page)
+})
+
+test.afterEach(async ({ page }) => {
+  for (const title of titles) {
+    for (const event of await stored(page, title)) {
+      await page.request.delete(`/calendar/calendars/${encodeURIComponent(event.calendarId)}/events/${encodeURIComponent(event.uid)}?scope=all`, { headers: await headers(page) })
+    }
+  }
 })
 
 test('create by dragging, then reload keeps it and a second browser sees it', async ({ page, browser }) => {
   const title = unique('Planung')
+  titles.push(title)
   await openCalendar(page)
+  await farWeek(page)
   const cell = page.locator('[role=gridcell][data-day]').nth(3)
   const box = await cell.boundingBox()
   if (!box) throw new Error('no day column')
@@ -89,6 +108,7 @@ test('create by dragging, then reload keeps it and a second browser sees it', as
   await expect(page.locator('[data-occ]', { hasText: title })).toBeVisible()
   await expect.poll(async () => (await stored(page, title)).length).toBe(1)
   await page.reload()
+  await farWeek(page)
   await expect(page.locator('[data-occ]', { hasText: title })).toBeVisible()
   await seenBySecondBrowser(browser, new URL(page.url()).origin, title)
 })
@@ -99,6 +119,7 @@ async function seenBySecondBrowser(browser: Browser, baseURL: string, title: str
   await other.goto('/files')
   await expect(other).toHaveURL(/\/files/)
   await openCalendar(other)
+  await farWeek(other)
   await expect(other.locator('[data-occ]', { hasText: title })).toBeVisible()
   await context.close()
 }
@@ -112,6 +133,7 @@ test('moving a single event, undo and redo', async ({ page }) => {
   await dragEvent(page, title, 1, 2)
   await expect.poll(async () => (await stored(page, title))[0]?.start).not.toBe(before.start)
   const moved = (await stored(page, title))[0]?.start
+  await expect(page.getByRole('button', { name: /Undo \(Ctrl/ })).toBeEnabled()
   await page.keyboard.press('Control+z')
   await expect.poll(async () => (await stored(page, title))[0]?.start).toBe(before.start)
   await page.keyboard.press('Control+Shift+z')
@@ -132,6 +154,7 @@ test('editing a series: this event, this and following, all events', async ({ pa
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await expect.poll(async () => (await stored(page, title)).length).toBe(2)
 
+  await expect(page.getByRole('button', { name: /Undo \(Ctrl/ })).toBeEnabled()
   await page.keyboard.press('Control+z')
   await expect.poll(async () => (await stored(page, title)).length).toBe(1)
 
@@ -159,6 +182,40 @@ test('an undo is refused when somebody else changed the event meanwhile', async 
   })
   expect(changed.ok()).toBe(true)
   await context.close()
+  await expect(page.getByRole('button', { name: /Undo \(Ctrl/ })).toBeEnabled()
   await page.keyboard.press('Control+z')
   await expect(page.getByText('Somebody changed this event meanwhile')).toBeVisible()
+})
+
+test('quick creation preserves details in the full page editor and after reload', async ({ page }) => {
+  const title = unique('Planning')
+  titles.push(title)
+  await openCalendar(page)
+  const cell = page.locator('[role=gridcell][data-day]').first()
+  const box = await cell.boundingBox()
+  if (!box) throw new Error('no day column')
+  await page.mouse.click(box.x + box.width / 2, box.y + 14 * HOUR_HEIGHT)
+  const quick = page.getByPlaceholder('Add title and time')
+  await quick.fill(`${title} tomorrow 1pm at Cafe Nord`)
+  await expect(page.getByText('Cafe Nord', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'More options' }).click()
+  const editor = page.locator('[data-full-page-editor]')
+  await expect(editor).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(editor.getByLabel('Add title', { exact: true })).toHaveValue(title)
+  await expect(editor.getByLabel('Location')).toHaveValue('Cafe Nord')
+  const tomorrow = await page.evaluate(() => {
+    const date = new Date()
+    date.setDate(date.getDate() + 1)
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date)
+  })
+  await expect(editor.getByRole('textbox', { name: 'Start', exact: true })).toHaveValue(tomorrow)
+  await expect(editor.getByRole('textbox', { name: 'Start · Time', exact: true })).toHaveValue('13:00')
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(async () => (await stored(page, title)).length).toBe(1)
+  expect((await stored(page, title))[0]?.location).toBe('Cafe Nord')
+  await page.reload()
+  await expect(page.locator('[role=gridcell][data-day]').first()).toBeVisible()
+  if (new Date().getDay() === 0) await page.getByRole('button', { name: 'Next period' }).first().click()
+  await expect(page.locator('[data-occ]', { hasText: title })).toBeVisible()
 })

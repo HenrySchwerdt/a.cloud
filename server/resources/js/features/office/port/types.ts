@@ -1,9 +1,11 @@
+export type BlockedReason = 'locked' | 'viewer' | 'too_large' | 'rejected'
+
 export type SaveRequest<Change> = { revision: string; change: Change; isCheckpoint: boolean }
 
 export type SaveOutcome =
   | { kind: 'saved'; revision: string }
   | { kind: 'conflict' }
-  | { kind: 'blocked'; reason: 'locked' | 'viewer' }
+  | { kind: 'blocked'; reason: BlockedReason }
   | { kind: 'failed' }
 
 export type OfficePort<Model, Change> = {
@@ -17,7 +19,7 @@ export type SaveStatus =
   | { kind: 'saving' }
   | { kind: 'retrying'; attempt: number }
   | { kind: 'conflict' }
-  | { kind: 'blocked'; reason: 'locked' | 'viewer' }
+  | { kind: 'blocked'; reason: BlockedReason }
 
 export type Scheduler = {
   later: (run: () => void, ms: number) => () => void

@@ -26,6 +26,7 @@ export type BoundCommand = {
 export type CommandState = {
   active?: ReadonlySet<string>
   disabled?: ReadonlySet<string>
+  hidden?: ReadonlySet<string>
 }
 
 export type CommandHandlers = Readonly<Record<string, () => void>>

@@ -28,7 +28,7 @@ export function CalendarApp({ calendars }: { calendars: CalendarView[] }) {
     <CalendarPage
       store={store}
       displayZone={zone}
-      myEmail={me?.email ?? ''}
+      myEmail={me?.email ?? me?.username ?? ''}
       people={[]}
       busy={new Map()}
       slots={{}}

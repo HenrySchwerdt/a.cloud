@@ -54,6 +54,13 @@ const ROUTER_BANS = ['@tanstack/react-router', '@tanstack/react-query', '@tansta
   message: 'No client router or query library. Pages get props from Inertia; changes are Inertia visits.',
 }))
 
+const MUI_BANNED = ['Button', 'IconButton', 'ButtonBase', 'Menu', 'MenuItem', 'Popover', 'Dialog', 'Tooltip', 'Select', 'TextField', 'InputBase', 'ToggleButton', 'ToggleButtonGroup', 'Chip', 'Switch']
+const UI_MESSAGE = 'Use the component system in @/ui (Button, IconButton, Menu, Dialog, Fields and @/ui/kit). Direct Material UI controls are only allowed in resources/js/ui.'
+const UI_BANS = [
+  ...MUI_BANNED.map((name) => ({ name: `@mui/material/${name}`, message: UI_MESSAGE })),
+  { name: '@mui/material', importNames: MUI_BANNED, message: UI_MESSAGE },
+]
+
 function patterns(extra) {
   return [
     { group: ['axios', 'axios/*'], message: HTTP_MESSAGE },
@@ -79,7 +86,7 @@ const base = {
 }
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'public/**', 'target/**', 'resources/js/types/api.ts', 'resources/js/ui/icons.generated.ts', 'eslint/fixtures/**', 'scripts/*.mjs'] },
+  { ignores: ['node_modules/**', 'public/**', 'target/**', 'gallery-dist/**', 'resources/js/types/api.ts', 'resources/js/ui/icons.generated.ts', 'eslint/fixtures/**', 'scripts/*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -124,11 +131,11 @@ export default tseslint.config(
   },
   {
     files: ['resources/js/features/**', 'resources/js/pages/**', 'resources/js/layouts/**', 'resources/js/apps/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: ROUTER_BANS, patterns: patterns([deepFeature, upward]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward]) }] },
   },
   {
     files: ['resources/js/features/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: ROUTER_BANS, patterns: patterns([deepFeature, upward, noPages]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages]) }] },
   },
   {
     files: ['resources/js/ui/**', 'resources/js/http/**'],

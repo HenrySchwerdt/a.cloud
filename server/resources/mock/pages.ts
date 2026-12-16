@@ -48,15 +48,17 @@ function collection(store: Store, user: User, kind: string, q: string): Node[] {
   }
 }
 
+const GERMAN: Record<string, string> = { Documents: 'Dokumente', Photos: 'Fotos', Projects: 'Projekte', Music: 'Musik', Contracts: 'Verträge', Invoices: 'Rechnungen', 'Holiday 2026': 'Urlaub 2026', 'Q3 report.pdf': 'Quartalsbericht Q3.pdf', 'Budget 2027.csv': 'Budget 2027.xlsx', 'Meeting notes.txt': 'Besprechungsnotizen.docx', 'Roadmap.pptx': 'Roadmap Kundentag.pptx', 'Cover.svg': 'Titelbild Sommerfest.jpg', 'Forecast.xlsx': 'Prognose 2027.xlsx', 'Handbook.md': 'Mitarbeiterhandbuch.pdf', 'NDA Acme.pdf': 'Vertraulichkeitsvereinbarung.pdf' }
+
 function homeOf(store: Store, user: User) {
   const visible = visibleTo(store, user)
-  const folders = visible.filter((node) => node.isDir && node.parentId !== null).sort((a, b) => b.modifiedAt - a.modifiedAt).slice(0, 8).map((node) => toEntry(store, user, node))
+  const folders = visible.filter((node) => node.isDir && node.parentId !== null).sort((a, b) => b.modifiedAt - a.modifiedAt)  .slice(0, 8).map((node) => ({ ...toEntry(store, user, node), name: GERMAN[node.name] ?? node.name }))
   const files = visible
-    .filter((node) => !node.isDir)
+    .filter((node) => !node.isDir && GERMAN[node.name] !== undefined)
     .sort((a, b) => b.modifiedAt - a.modifiedAt)
     .slice(0, 12)
     .map((node) => {
-      const entry = toEntry(store, user, node)
+      const entry = { ...toEntry(store, user, node), name: GERMAN[node.name] ?? node.name }
       const own = node.ownerId === user.id
       return { entry, reason: own ? 'modified_by_me' : 'shared_with_me', at: node.modifiedAt, by: own ? null : entry.owner }
     })

@@ -1,0 +1,146 @@
+import { useState, type ReactNode } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { useLocale } from '@/i18n'
+import { Menu, type MenuEntry } from '@/ui/Menu'
+import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton } from '@/ui/kit'
+
+function Cell({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Box component="section" aria-label={title} data-demo={title} sx={{ border: '1px solid', borderColor: 'outlineVariant', borderRadius: 2, p: 2, display: 'grid', gap: 1.5, alignContent: 'start' }}>
+      <Typography variant="subtitle2" component="h2">
+        {title}
+      </Typography>
+      {children}
+    </Box>
+  )
+}
+
+const noop = () => undefined
+
+const MENU: MenuEntry[] = [
+  { id: 'plain', label: 'Plain entry', onSelect: noop },
+  { id: 'icon', label: 'With icon', icon: 'edit', onSelect: noop },
+  { id: 'check', label: 'Checked entry', checked: true, onSelect: noop },
+  { id: 'unchecked', label: 'Unchecked entry', checked: false, onSelect: noop },
+  { id: 'shortcut', label: 'With shortcut', icon: 'content_copy', shortcut: 'Ctrl+C', onSelect: noop },
+  { id: 'selected', label: 'Selected entry', description: 'Shown with a light tint and readable text', icon: 'edit', selected: true, onSelect: noop },
+  { id: 'other', label: 'Describe it', description: 'A second line explains the entry', icon: 'visibility', onSelect: noop },
+  { id: 'preview', label: <span style={{ fontFamily: 'Georgia, serif', fontSize: 18 }}>Serif preview</span>, onSelect: noop },
+  { id: 'sub', label: 'Submenu', icon: 'folder', submenu: [{ id: 's1', label: 'First', onSelect: noop }, { id: 's2', label: 'Second', onSelect: noop }] },
+  { kind: 'separator', id: 'sep' },
+  { id: 'disabled', label: 'Disabled entry', disabled: true, onSelect: noop },
+  { id: 'danger', label: 'Delete', icon: 'delete', danger: true, onSelect: noop },
+]
+
+const FONTS = [
+  { value: 'sans', label: <span style={{ fontFamily: 'Roboto, sans-serif' }}>Roboto</span>, text: 'Roboto' },
+  { value: 'serif', label: <span style={{ fontFamily: 'Georgia, serif' }}>Georgia</span>, text: 'Georgia' },
+  { value: 'mono', label: <span style={{ fontFamily: 'Menlo, monospace' }}>Menlo</span>, text: 'Menlo' },
+]
+
+export function Showcase({ touch }: { touch: boolean }) {
+  const de = useLocale() === 'de'
+  const [align, setAlign] = useState('left')
+  const [font, setFont] = useState('sans')
+  const [pressed, setPressed] = useState(true)
+  const [color, setColor] = useState<string | null>('#4a86e8')
+  const [picked, setPicked] = useState<string | null>('b')
+  const [colorAnchor, setColorAnchor] = useState<HTMLElement | null>(null)
+  const [size, setSize] = useState(11)
+  const [family, setFamily] = useState('sans')
+  const [day, setDay] = useState<string | null>('2026-12-16')
+  const [minutes, setMinutes] = useState(570)
+  const [gridAnchor, setGridAnchor] = useState<HTMLElement | null>(null)
+  const [surfaceAnchor, setSurfaceAnchor] = useState<HTMLElement | null>(null)
+  const [title, setTitle] = useState('Document title')
+  const [description, setDescription] = useState('')
+  const [filter, setFilter] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  return (
+    <Box data-touch={touch} sx={{ p: 3, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
+      <Cell title="Menu">
+        <Menu trigger={<ToolbarButton label="Open menu" text="Menu" menu />} entries={MENU} />
+      </Cell>
+      <Cell title="Select">
+        <Select label="Font" value={font} options={FONTS} onChange={setFont} />
+      </Cell>
+      <Cell title="Inline inputs">
+        <InlineInput label="Title" variant="title" height={48} width="100%" value={title} onChange={(event) => setTitle(event.target.value)} />
+        <InlineInput label="Description" variant="filled" multiline height={120} width="100%" placeholder="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+      </Cell>
+      <Cell title="Rounded surface">
+        <ToolbarButton label="Open surface" text="Open surface" menu onClick={(event) => setSurfaceAnchor(event.currentTarget)} />
+        <Surface open={surfaceAnchor !== null} anchor={surfaceAnchor} onClose={() => setSurfaceAnchor(null)} label="Rounded surface" rounded padding={16}>
+          <Typography variant="body1">Surface content</Typography>
+        </Surface>
+      </Cell>
+      <Cell title="Filter and search">
+        <SearchInput aria-label="Search" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <FilterChip label="Type" value={filter} onClear={() => setFilter(null)} entries={[
+          { id: 'documents', label: 'Documents', onSelect: () => setFilter('Documents') },
+          { id: 'images', label: 'Images', onSelect: () => setFilter('Images') },
+        ]} />
+      </Cell>
+      <Cell title="Disclosure and tile">
+        <DisclosureSection title="Suggestions">
+          <TileButton onClick={noop}>Project folder</TileButton>
+        </DisclosureSection>
+      </Cell>
+      <Cell title="Segmented icons">
+        <SegmentedIcons
+          label="Alignment"
+          onPick={setAlign}
+          items={[
+            { id: 'left', icon: 'view_list', label: 'Left', selected: align === 'left' },
+            { id: 'center', icon: 'apps', label: 'Center', selected: align === 'center' },
+            { id: 'right', icon: 'menu', label: 'Right', selected: align === 'right' },
+            { id: 'justify', icon: 'grid_view', label: 'Justify', selected: align === 'justify', disabled: true },
+          ]}
+        />
+      </Cell>
+      <Cell title="Toolbar buttons">
+        <Box sx={{ display: 'flex', gap: 0.5 }}>
+          <ToolbarButton icon="edit" label="Normal" shortcut="Ctrl+E" onClick={noop} />
+          <ToolbarButton icon="star" label="Pressed" pressed={pressed} onClick={() => setPressed(!pressed)} />
+          <ToolbarButton icon="delete" label="Disabled" disabled />
+          <SplitButton icon="download" label="Split main" menuLabel="Split menu" entries={MENU.slice(0, 3)} onPress={noop} />
+        </Box>
+      </Cell>
+      <Cell title="Color picker">
+        <ToolbarButton icon="edit" label="Colours" menu onClick={(event) => setColorAnchor(event.currentTarget)} />
+        <Surface open={colorAnchor !== null} anchor={colorAnchor} onClose={() => setColorAnchor(null)} label="Colours" padding={12}>
+          <ColorPicker value={color} documentColors={['#1a73e8', '#d93025']} resetLabel={de ? 'Zurücksetzen' : 'Reset'} documentLabel={de ? 'Im Dokument' : 'Document'} customLabel={de ? 'Eigene Farbe' : 'Custom'} addLabel={de ? 'Hinzufügen' : 'Add'} onPick={(next) => { setColor(next); setColorAnchor(null) }} />
+        </Surface>
+      </Cell>
+      <Cell title="Grid picker">
+        <ToolbarButton icon="table_chart" label="Table size" menu onClick={(event) => setGridAnchor(event.currentTarget)} />
+        <Surface open={gridAnchor !== null} anchor={gridAnchor} onClose={() => setGridAnchor(null)} label="Table size" padding={12}>
+          <GridPicker caption={(rows, columns) => `${rows} × ${columns}`} onPick={() => setGridAnchor(null)} />
+        </Surface>
+      </Cell>
+      <Cell title="Inputs">
+        <InlineInput label="Find" placeholder="Find" variant="outlined" width={200} />
+        <InlineInput label="Title" defaultValue="Untitled" variant="plain" />
+        <Stepper label="Font size" value={size} decreaseLabel="Smaller" increaseLabel="Larger" onChange={setSize} />
+        <Combobox label="Font" value={family} onChange={setFamily} options={[{ value: 'sans', text: 'Roboto', label: <span style={{ fontFamily: 'Roboto' }}>Roboto</span> }, { value: 'serif', text: 'Georgia', label: <span style={{ fontFamily: 'Georgia' }}>Georgia</span> }]} />
+      </Cell>
+      <Cell title="Date and time">
+        <DateField locale={de ? 'de' : 'en'} label={de ? 'Datum' : 'Date'} openLabel={de ? 'Kalender öffnen' : 'Open calendar'} value={day} onChange={setDay} />
+        <TimeField label={de ? 'Zeit' : 'Time'} openLabel={de ? 'Zeiten' : 'Times'} value={minutes} onChange={setMinutes} />
+      </Cell>
+      <Cell title="Picture gallery">
+        <PicturePicker
+          selected={picked}
+          onPick={setPicked}
+          columns={3}
+          items={[
+            { id: 'a', label: de ? 'Überschrift' : 'Heading', preview: <Box sx={{ width: '100%' }}><Box sx={{ height: 8, width: '60%', bgcolor: 'text.primary', borderRadius: 1, mb: 0.5 }} /><Box sx={{ height: 4, width: '90%', bgcolor: 'outlineVariant', borderRadius: 1 }} /></Box> },
+            { id: 'b', label: de ? 'Tabelle' : 'Table', preview: <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px', width: '100%' }}>{Array.from({ length: 9 }, (_, index) => <Box key={index} sx={{ height: 8, bgcolor: index < 3 ? 'primary.main' : 'outlineVariant' }} />)}</Box> },
+            { id: 'c', label: de ? 'Zitat' : 'Quote', preview: <Box sx={{ borderLeft: '3px solid', borderColor: 'primary.main', pl: 0.75, width: '100%' }}><Box sx={{ height: 4, width: '80%', bgcolor: 'text.secondary', borderRadius: 1 }} /></Box> },
+          ]}
+        />
+      </Cell>
+    </Box>
+  )
+}

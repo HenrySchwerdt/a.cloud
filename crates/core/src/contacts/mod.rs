@@ -1,11 +1,15 @@
+mod books;
 mod card;
 mod checks;
+mod entries;
 mod import;
 pub mod model;
 mod service;
 mod tools;
 mod write;
 
+pub use books::BookEntry;
+pub use card::FAVORITES_LABEL;
 pub use import::ImportReport;
 pub use model::{
     Address, ContactFields, ContactPatch, ContactSummary, ContactView, DuplicateGroup, LabelCount,

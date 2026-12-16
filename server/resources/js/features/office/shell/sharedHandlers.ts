@@ -6,5 +6,6 @@ export function sharedHandlers(actions: SessionActions): CommandHandlers {
     share: actions.share,
     ...(actions.move ? { move: actions.move } : {}),
     ...(actions.showHistory ? { history: actions.showHistory } : {}),
+    ...(actions.download ? { download: actions.download } : {}),
   }
 }

@@ -179,6 +179,8 @@ export const deIdentity = {
   'audit.action.app_password.grant': 'App verbunden',
   'audit.action.app_password.revoke': 'App-Passwort widerrufen',
   'audit.action.app_password.revoke_all': 'Alle App-Passwörter widerrufen',
+  'audit.action.office.create': 'Dokument, Tabelle oder Präsentation erstellt',
+  'audit.action.office.copy': 'Office-Datei als Kopie gespeichert',
   'audit.action.share.create': 'Element freigegeben',
   'audit.action.share.update': 'Freigabe geändert',
   'audit.action.share.delete': 'Freigabe entfernt',

@@ -21,6 +21,12 @@ cand AS MATERIALIZED (
       AND lower(c.name COLLATE "und-x-icu") LIKE lower($3::text COLLATE "und-x-icu")
       AND c.parent_id IS NOT NULL
       AND c.trashed_at IS NULL
+      AND (
+          $6::text = 'any'
+          OR ($6::text = 'root' AND c.parent_id = (SELECT r.id FROM nodes r WHERE r.owner_id = $1 AND r.parent_id IS NULL))
+          OR ($6::text = 'folder' AND c.parent_id = $7::bigint)
+          OR ($6::text = 'shared' AND c.owner_id <> $1)
+      )
     ORDER BY c.mtime DESC, c.id
     LIMIT $5
 ),
@@ -51,5 +57,10 @@ FROM ok
 JOIN nodes n ON n.id = ok.cid
 JOIN users o ON o.id = n.owner_id
 WHERE ok.is_live AND (n.owner_id = $1 OR ok.granted > 0)
+  AND ($6::text <> 'shared' OR share_bits($1, n.parent_id, $2) = 0)
+  AND ($6::text <> 'folder' OR (
+        SELECT CASE WHEN f.owner_id = $1 THEN 31 ELSE share_bits($1, f.id, $2) END
+        FROM nodes f WHERE f.id = $7::bigint
+      ) > 0)
 ORDER BY n.mtime DESC, n.id
 LIMIT $4

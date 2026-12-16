@@ -1,5 +1,6 @@
 use acloud_api::{FolderView, PublicShare};
-use acloud_core::files::Entry;
+use acloud_core::files::paging::PageQuery;
+use acloud_core::files::{Entry, window_of_entries};
 use acloud_core::shares::Grantee;
 use acloud_core::{Cloud, Error};
 use laravel::hash::Password;
@@ -8,6 +9,7 @@ use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
 use crate::http::{Failure, Result};
+use crate::support::listing::Listing;
 use crate::support::{public_tree, views};
 
 const UNLOCKED: &str = "unlocked_shares";
@@ -35,6 +37,7 @@ pub async fn is_open(cloud: &Cloud, session: &Session, token: &str) -> acloud_co
 
 pub async fn show(
     Params(token): Params<String>,
+    Query(listing): Query<Listing>,
     session: Session,
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
@@ -50,7 +53,7 @@ pub async fn show(
     }
     let root = cloud.shares.link_entry(&token, &[]).await?;
     let view = if root.node.is_dir {
-        Some(folder_view(&cloud, &token, root.node.id).await?)
+        Some(folder_view(&cloud, &token, root.node.id, &listing.page()).await?)
     } else {
         None
     };
@@ -64,6 +67,7 @@ pub async fn show(
 
 pub async fn folder(
     Params((token, id)): Params<(String, i64)>,
+    Query(listing): Query<Listing>,
     session: Session,
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
@@ -71,7 +75,7 @@ pub async fn folder(
         return Err(Error::Forbidden.into());
     }
     let root = cloud.shares.link_entry(&token, &[]).await?;
-    let view = folder_view(&cloud, &token, id).await?;
+    let view = folder_view(&cloud, &token, id, &listing.page()).await?;
     let share = PublicShare {
         needs_password: false,
         entry: Some(views::file_entry(&root)),
@@ -110,12 +114,18 @@ pub async fn unlock(
     Ok(Redirect::to(format!("/s/{token}")))
 }
 
-async fn folder_view(cloud: &Cloud, token: &str, id: i64) -> acloud_core::Result<FolderView> {
+async fn folder_view(
+    cloud: &Cloud,
+    token: &str,
+    id: i64,
+    query: &PageQuery,
+) -> acloud_core::Result<FolderView> {
     let found = public_tree::find(cloud, token, id).await?;
     if !found.entry.node.is_dir {
         return Err(Error::NotFound);
     }
     let entries: Vec<Entry> = cloud.shares.link_children(token, id).await?;
+    let window = window_of_entries(entries, query)?;
 
     Ok(FolderView {
         folder: views::file_entry(&found.entry),
@@ -127,6 +137,9 @@ async fn folder_view(cloud: &Cloud, token: &str, id: i64) -> acloud_core::Result
                 name: crumb.name,
             })
             .collect(),
-        entries: views::file_entries(&entries),
+        entries: views::file_entries(&window.entries),
+        total: window.total,
+        folders: window.folders,
+        next: window.next,
     })
 }

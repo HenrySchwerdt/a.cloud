@@ -3,6 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
+use crate::support::listing::Listing;
 use crate::support::{Account, folder_view};
 
 #[laravel::input]
@@ -15,13 +16,14 @@ pub struct NewFolder {
     name: String,
 }
 
-#[laravel::auth::page(home)]
 pub async fn index(
     Authenticated(account): Authenticated<Account>,
+    Query(listing): Query<Listing>,
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
     let root = cloud.files.root(account.user.id).await?;
-    let view = folder_view::folder_view(&cloud, account.user.id, root.node.id).await?;
+    let view =
+        folder_view::folder_view(&cloud, account.user.id, root.node.id, &listing.page()).await?;
 
     Ok(inertia::render("files/Folder", props! { view }))
 }
@@ -29,9 +31,10 @@ pub async fn index(
 pub async fn show(
     Authenticated(account): Authenticated<Account>,
     Params(id): Params<i64>,
+    Query(listing): Query<Listing>,
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
-    let view = folder_view::folder_view(&cloud, account.user.id, id).await?;
+    let view = folder_view::folder_view(&cloud, account.user.id, id, &listing.page()).await?;
 
     Ok(inertia::render("files/Folder", props! { view }))
 }

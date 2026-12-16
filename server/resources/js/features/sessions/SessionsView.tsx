@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -27,7 +27,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
               disableGutters
               secondaryAction={
                 session.isCurrent ? (
-                  <Chip size="small" label={t('sessions.current')} sx={{ backgroundColor: 'primaryContainer.main' }} />
+                  <StatusChip label={t('sessions.current')} tone="primary" />
                 ) : (
                   <Button variant="text" onClick={() => router.delete(`/account/sessions/${session.id}`, { preserveScroll: true })}>
                     {t('sessions.end')}

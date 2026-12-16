@@ -24,6 +24,7 @@ export const deCore: Record<keyof typeof enCore, string> = {
   'theme.dark': 'Dunkel',
   'app.files': 'Dateien',
   'app.calendar': 'Kalender',
+  'app.contacts': 'Kontakte',
   'app.admin': 'Admin',
   'app.account': 'Konto',
   'app.settings': 'Einstellungen',
@@ -141,4 +142,6 @@ export const deCore: Record<keyof typeof enCore, string> = {
   'error.code.invalid': 'Dieser Wert ist ungültig',
   'nav.myFiles.short': 'Dateien',
   'nav.home.short': 'Start',
+  'field.showPassword': 'Anzeigen',
+  'field.hidePassword': 'Verbergen',
 }

@@ -15,7 +15,7 @@ export class HttpFailure extends Error {
   }
 }
 
-type Method = 'get' | 'post' | 'put' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 function failureOf(cause: unknown): HttpFailure {
   if (cause instanceof HttpResponseError) {

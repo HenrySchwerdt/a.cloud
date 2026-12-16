@@ -1,7 +1,8 @@
-import { usePage } from '@inertiajs/react'
+import { router, usePage } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Avatar } from '@/ui/Avatar'
+import { Select } from '@/ui/kit'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { AccountPage, Card } from './AccountPage'
 import { ThemeChoice } from './ThemeChoice'
@@ -41,6 +42,18 @@ export function ProfileView() {
         <div className={styles.setting}>
           <span>{t('account.appearance.theme')}</span>
           <ThemeChoice />
+        </div>
+        <div className={styles.setting}>
+          <span>{t('account.startPage')}</span>
+          <Select
+            label={t('account.startPage')}
+            value={me.startPage === 'files' ? 'files' : 'home'}
+            onChange={(page) => router.put('/account/start-page', { page }, { preserveScroll: true })}
+            options={[
+              { value: 'home', label: t('home.title'), text: t('home.title') },
+              { value: 'files', label: t('app.files'), text: t('app.files') },
+            ]}
+          />
         </div>
         <div className={styles.setting}>
           <span>{t('common.language')}</span>

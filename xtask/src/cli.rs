@@ -4,7 +4,7 @@ use crate::{bench, ci, drift, smoke, verify};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret>]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
+const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
 
 pub struct Args {
     pub positional: Vec<String>,
@@ -76,7 +76,13 @@ pub fn dispatch(raw: &[String], out: &mut impl Write) -> Result<bool> {
                 .positional
                 .first()
                 .ok_or_else(|| Error::new(format!("smoke needs the base url\n{USAGE}")))?;
-            smoke::run(url, args.value("user"), args.value("password"), out)
+            smoke::run(
+                url,
+                args.value("user"),
+                args.value("password"),
+                args.has("create-admin"),
+                out,
+            )
         }
         "bench" => {
             let url = args

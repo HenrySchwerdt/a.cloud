@@ -22,20 +22,28 @@ type Props = {
   prefetch?: boolean
 }
 
-export function NavItem({ href, icon, label, active, filledWhenActive = true, drop, prefetch = true }: Props) {
+export function NavItem({ href, icon, label, active, filledWhenActive = false, drop, prefetch = true }: Props) {
   return (
     <ListItemButton
       href={href}
       onPointerEnter={() => (prefetch ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
       selected={active}
       aria-current={active ? 'page' : undefined}
-      sx={drop?.isOver ? { outline: '2px solid var(--mui-palette-primary-main)' } : undefined}
+      sx={{
+        gap: 1.5,
+        '&.Mui-selected, &.Mui-selected:hover': {
+          bgcolor: 'primaryContainer.main',
+          color: 'primaryContainer.contrastText',
+          '& .MuiListItemIcon-root': { color: 'inherit' },
+        },
+        ...(drop?.isOver && { outline: '2px solid var(--mui-palette-primary-main)' }),
+      }}
       {...drop?.bind}
     >
-      <ListItemIcon>
+      <ListItemIcon sx={{ color: 'inherit' }}>
         <Icon name={icon} filled={active && filledWhenActive} size={20} />
       </ListItemIcon>
-      <ListItemText primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', sx: { fontWeight: active ? 500 : 400 } } }} />
+      <ListItemText sx={{ my: 0 }} primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', sx: { fontWeight: active ? 500 : 400 } } }} />
     </ListItemButton>
   )
 }

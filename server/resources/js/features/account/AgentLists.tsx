@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -37,7 +37,7 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
                       {t('account.agents.revoke', { name: token.name })}
                     </Button>
                   ) : (
-                    <Chip size="small" label={t('account.agents.revoked')} />
+                    <StatusChip label={t('account.agents.revoked')} />
                   )
                 }
               >
@@ -59,7 +59,7 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
             {t('account.agents.noCalls')}
           </Typography>
         ) : (
-          <Table size="small" aria-label={t('account.agents.calls')}>
+          <Table aria-label={t('account.agents.calls')}>
             <TableBody>
               {calls.map((call) => (
                 <TableRow key={call.id}>
@@ -67,7 +67,7 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
                   <TableCell>{call.agentName}</TableCell>
                   <TableCell>{call.summary || call.tool}</TableCell>
                   <TableCell>
-                    <Chip size="small" label={call.outcome} />
+                    <StatusChip label={call.outcome} />
                   </TableCell>
                 </TableRow>
               ))}

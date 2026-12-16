@@ -37,7 +37,7 @@ export const buttons: Components<Theme> = {
       root: ({ theme }) => ({
         textTransform: 'none',
         fontWeight: 500,
-        letterSpacing: '0.1px',
+        letterSpacing: 0,
         boxShadow: theme.shadows[1],
         transition: `box-shadow 200ms ${emphasized}, background-color 200ms ${emphasized}`,
         '&:hover': { boxShadow: theme.shadows[3] },
@@ -79,7 +79,7 @@ export const buttons: Components<Theme> = {
         height: 32,
         fontWeight: 500,
         fontSize: '0.875rem',
-        letterSpacing: '0.1px',
+        letterSpacing: 0,
         '&.MuiChip-outlined': { borderColor: v.outline, color: v.textVariant },
         '&.MuiChip-clickable:hover': { backgroundColor: v.hover },
       }),

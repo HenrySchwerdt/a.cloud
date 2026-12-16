@@ -2,16 +2,15 @@ import { Form, Link, router, usePage } from '@inertiajs/react'
 import { Suspense, type ReactNode } from 'react'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
-import MuiIconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import type { FileEntry, FolderView, PublicShare as PublicShareData } from '@/types/api'
 import { urls } from '@/http/url'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Viewer } from '@/features/viewer'
-import { Button } from '@/ui/Button'
+import { Button, IconLink } from '@/ui/Button'
+import { ListAction } from '@/ui/kit'
 import { EmptyState } from '@/ui/EmptyState'
 import { TextField } from '@/ui/Fields'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
@@ -104,28 +103,26 @@ export function PublicShare({ share, view }: Props) {
                 divider
                 secondaryAction={
                   row.isDir ? undefined : (
-                    <MuiIconButton component="a" href={urls.publicContent(token, row.id, true)} download aria-label={t('files.action.download')}>
-                      <Icon name="download" size={20} />
-                    </MuiIconButton>
+                    <IconLink href={urls.publicContent(token, row.id, true)} icon="download" label={t('files.action.download')} download />
                   )
                 }
               >
                 {row.isDir ? (
-                  <ListItemButton href={`/s/${token}/folders/${row.id}`} sx={{ minHeight: 56, borderRadius: 0, gap: 2 }}>
+                  <ListAction href={`/s/${token}/folders/${row.id}`}>
                   <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} />
                   <ListItemText primary={row.name} slotProps={{ primary: { noWrap: true } }} />
                   <Typography variant="body2" color="text.secondary" sx={{ pr: row.isDir ? 0 : 5 }}>
                     {row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)}
                   </Typography>
-                  </ListItemButton>
+                  </ListAction>
                 ) : (
-                  <ListItemButton onClick={() => router.replace({ url: withParams(page.url, row.id), preserveScroll: true, preserveState: true })} sx={{ minHeight: 56, borderRadius: 0, gap: 2 }}>
+                  <ListAction onClick={() => router.replace({ url: withParams(page.url, row.id), preserveScroll: true, preserveState: true })}>
                   <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} />
                   <ListItemText primary={row.name} slotProps={{ primary: { noWrap: true } }} />
                   <Typography variant="body2" color="text.secondary" sx={{ pr: row.isDir ? 0 : 5 }}>
                     {row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)}
                   </Typography>
-                  </ListItemButton>
+                  </ListAction>
                 )}
               </ListItem>
             ))}

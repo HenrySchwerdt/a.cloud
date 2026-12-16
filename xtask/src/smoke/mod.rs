@@ -19,6 +19,7 @@ pub struct Context {
     pub user: String,
     pub password: String,
     pub existing_account: bool,
+    pub may_create_admin: bool,
     pub payload: Vec<u8>,
     pub folder_name: String,
     pub root_id: i64,
@@ -56,6 +57,7 @@ impl Context {
             guest: Client::new(url),
             sync: Client::new(url),
             existing_account: user.is_some() && password.is_some(),
+            may_create_admin: false,
             user: user.map_or_else(|| format!("smoke-{unique}"), str::to_owned),
             password: password.map_or_else(|| format!("Sm0ke-{unique}-{unique}"), str::to_owned),
             payload: pattern(PAYLOAD_BYTES),
@@ -99,12 +101,19 @@ pub fn run(
     url: &str,
     user: Option<&str>,
     password: Option<&str>,
+    may_create_admin: bool,
     out: &mut impl Write,
 ) -> Result<bool> {
     if user.is_some() != password.is_some() {
         return Err(Error::new("--user and --password go together"));
     }
+    if user.is_none() && !may_create_admin {
+        return Err(Error::new(
+            "pass --user and --password of an existing account; --create-admin is only for an installation that has no people yet",
+        ));
+    }
     let mut context = Context::new(url, user, password);
+    context.may_create_admin = may_create_admin;
     run_steps(STEPS, &mut context, out)
 }
 
@@ -178,7 +187,20 @@ mod tests {
 
     #[test]
     fn credentials_must_come_as_a_pair() {
-        let result = run("http://127.0.0.1:1", Some("a"), None, &mut Vec::new());
+        let result = run(
+            "http://127.0.0.1:1",
+            Some("a"),
+            None,
+            false,
+            &mut Vec::new(),
+        );
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn without_an_account_the_smoke_test_refuses_to_create_one_unless_asked() {
+        let result = run("http://127.0.0.1:1", None, None, false, &mut Vec::new());
+
+        assert!(result.is_err_and(|error| error.to_string().contains("--create-admin")));
     }
 }

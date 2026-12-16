@@ -18,9 +18,11 @@ acloud-api.workspace = true
 acloud-core.workspace = true
 acloud-dav.workspace = true
 acloud-mcp.workspace = true
+acloud-office.workspace = true
 acloud-render.workspace = true
 axum.workspace = true
 bytes.workspace = true
+flate2 = "1"
 futures-util.workspace = true
 rlimit = "0.11"
 tokio-io-timeout = "1"
@@ -53,6 +55,7 @@ url = "2"
 webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation"] }
 
 [dev-dependencies]
+zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 p256 = { version = "0.13", features = ["pkcs8", "std"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
 acloud-core = { workspace = true, features = ["testing"] }

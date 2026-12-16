@@ -52,6 +52,9 @@ pub fn setup(context: &mut Context) -> Result<()> {
     expect(!context.existing_account, || {
         "the instance needs setup, so --user and --password cannot exist yet".to_owned()
     })?;
+    expect(context.may_create_admin, || {
+        "the instance has no people yet: pass --create-admin to let the smoke test create the first administrator".to_owned()
+    })?;
     let body = json!({"username": context.user, "displayName": "Smoke Test", "password": context.password});
     let reply = context.browser.visit("POST", "/setup", &body)?;
     expect(reply.is_success_or_redirect(), || {

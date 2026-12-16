@@ -8,9 +8,9 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/api` | JSON types and `routes.toml`, the contract between server and web | nothing of ours |
 | `crates/dav` | WebDAV under `/remote.php` | `core` |
 | `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | nothing of ours |
-| `crates/office` | Document model, bounded DOCX import and export, conversion CLI. No HTTP. | nothing of ours |
+| `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web) |
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
-| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `mcp`, `render` |
+| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `mcp`, `office`, `render` |
 | `server/resources` | Its frontend: Inertia pages in React, built with Vite | generated types from `api` |
 | `xtask` | `cargo xtask verify`: every rule below as a check | nothing of ours |
 | `deploy` | Docker, Traefik | |
@@ -21,9 +21,11 @@ Rules are enforced by `cargo xtask verify`, not by this file. If a correction is
 - SQL lives only in `crates/core`.
 - The frontend is part of the Laravel app. Pages get their data as Inertia props, changes are Inertia visits. No separate single page app, client router or server-state cache.
 - The interface looks like Google Workspace. Every control is a Material UI component, styled only through the one Material 3 theme. No handmade buttons, fields, menus or dialogs, no own visual style.
+- Features use the components of `server/resources/js/ui`. Menus, popovers, dialogs, buttons, fields and pickers exist there once, for every app and editor. Something missing is added there, not built locally.
 - Change `crates/api` first when the server and the web need something new.
 - Every user-visible feature is listed in `docs/feature-map.toml` with the test that proves it.
 - Tests run against a real PostgreSQL from `DATABASE_URL`. No mocks of our own code.
+- Never read the owner's personal files (Documents, Downloads, Desktop, Pictures, mail, browser data), also not for tests or measurements. Test data is generated or publicly licensed, with its source noted.
 - Work only in the paths you were given. Never delete, move or overwrite files elsewhere: report them instead.
 
 ## Framework first

@@ -1,25 +1,96 @@
 use laravel::http::header::{HeaderName, HeaderValue};
-use laravel::http::{Next, Request, Response, middleware};
+use laravel::http::{Method, Next, Request, Response, StatusCode, middleware};
 use laravel::view;
 
 const NONCE_LENGTH: usize = 32;
-const ASSET_PREFIX: &str = "/build/assets/";
+pub(super) const ASSET_PREFIX: &str = "/build/assets/";
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
+const OFFICE_PAGE_PREFIX: &str = "/office/";
+const WORKER_POLICY: &str =
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+const INERTIA_LOCATION: &str = "x-inertia-location";
+
+fn is_office_page(path: &str) -> bool {
+    path.strip_prefix(OFFICE_PAGE_PREFIX)
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn referer_path(referer: &str) -> &str {
+    let after_scheme = referer.split_once("://").map_or(referer, |(_, rest)| rest);
+    let path = after_scheme.find('/').map_or("/", |at| &after_scheme[at..]);
+
+    path.split(['?', '#']).next().unwrap_or("/")
+}
+
+fn needs_full_load(request: &Request) -> bool {
+    if request.method() != Method::GET || request.header("x-inertia").is_none() {
+        return false;
+    }
+    let from_office = request
+        .header("referer")
+        .is_some_and(|referer| is_office_page(referer_path(referer)));
+
+    from_office != is_office_page(request.path())
+}
+
+fn full_load(request: &Request) -> Response {
+    let target = request
+        .uri()
+        .path_and_query()
+        .map_or_else(|| request.path().to_owned(), ToString::to_string);
+    let mut response = Response::new((StatusCode::CONFLICT, ""));
+    if let Ok(value) = HeaderValue::from_str(&target) {
+        response
+            .headers_mut()
+            .insert(HeaderName::from_static(INERTIA_LOCATION), value);
+    }
+
+    response
+}
+
+fn page_policy(nonce: &str, path: &str) -> String {
+    let (eval, worker) = if is_office_page(path) {
+        (" 'wasm-unsafe-eval'", " worker-src 'self';")
+    } else {
+        ("", "")
+    };
+
+    format!(
+        "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'{eval}; style-src 'self' 'nonce-{nonce}'; \
+         style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; \
+         object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';{worker}"
+    )
+}
+
+fn is_script_asset(path: &str) -> bool {
+    path.starts_with(ASSET_PREFIX) && path.ends_with(".js")
+}
+
+fn is_wasm_asset(path: &str) -> bool {
+    path.starts_with(ASSET_PREFIX) && path.ends_with(".wasm")
+}
 
 #[middleware]
 pub async fn csp_headers(request: Request, next: Next) -> Response {
+    if needs_full_load(&request) {
+        return full_load(&request);
+    }
     let nonce = laravel::str::random(NONCE_LENGTH);
     view::use_csp_nonce(&nonce);
     let is_https = request.is_secure() || laravel::config().app.url.starts_with("https://");
+    let path = request.path().to_owned();
 
     let mut response = next.run(request).await;
-    let policy = format!(
-        "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; style-src 'self' 'nonce-{nonce}'; \
-         style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; \
-         object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-    );
+    let policy = if is_script_asset(&path) {
+        WORKER_POLICY.to_owned()
+    } else {
+        page_policy(&nonce, &path)
+    };
     set_default(&mut response, "content-security-policy", &policy);
+    if is_wasm_asset(&path) && response.status().is_success() {
+        replace(&mut response, "content-type", "application/wasm");
+    }
     set_default(&mut response, "referrer-policy", "same-origin");
     set_default(
         &mut response,
@@ -36,11 +107,21 @@ pub async fn csp_headers(request: Request, next: Next) -> Response {
 #[middleware]
 pub async fn cache_build_assets(request: Request, next: Next) -> Response {
     let is_asset = request.path().starts_with(ASSET_PREFIX);
+    if let Some(response) = super::precompressed::answer(&request).await {
+        return response;
+    }
     let mut response = next.run(request).await;
     if is_asset && response.status().is_success() {
         set_default(&mut response, "cache-control", IMMUTABLE);
     }
     response
+}
+
+fn replace(response: &mut Response, name: &'static str, value: &'static str) {
+    response.headers_mut().insert(
+        HeaderName::from_static(name),
+        HeaderValue::from_static(value),
+    );
 }
 
 fn set_default(response: &mut Response, name: &'static str, value: &str) {

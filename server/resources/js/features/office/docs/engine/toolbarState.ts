@@ -1,4 +1,5 @@
 import { undoDepth, redoDepth } from 'prosemirror-history'
+import { CellSelection } from 'prosemirror-tables'
 import type { Node as PmNode } from 'prosemirror-model'
 import type { EditorState } from 'prosemirror-state'
 import { currentStyle, type NamedStyle } from '../commands/styles'
@@ -9,7 +10,9 @@ import { selectionBlocks } from '../commands/paragraph'
 import { asAlign, asList } from '../schema/attrGuards'
 import type { StyleResolver } from '../schema/styles'
 import type { Align, Indent } from '../wire'
-import { asIndent } from '../schema/attrGuards'
+import { asIndent, asSpacing } from '../schema/attrGuards'
+import { tableAt } from '../table/tableOps'
+import { isPainting } from '../plugins/paintFormat'
 import { LIST_HANGING_PT, LIST_STEP_PT } from '../schema/paragraphStyle'
 
 export type ToolbarState = {
@@ -33,6 +36,9 @@ export type ToolbarState = {
   inTable: boolean
   linkOrSelection: boolean
   indent: Indent
+  cells: number
+  lineSpacing: number
+  painting: boolean
 }
 
 function linkAt(state: EditorState): string | null {
@@ -49,6 +55,11 @@ function highlightAt(state: EditorState): string | null {
   const marks = state.selection.empty ? (state.storedMarks ?? state.selection.$from.marks()) : state.selection.$from.marks()
   const mark = marks.find((candidate) => candidate.type === type)
   return typeof mark?.attrs.color === 'string' ? mark.attrs.color : null
+}
+
+function lineSpacingOf(block: PmNode | undefined, inherited: number | undefined): number {
+  const own = block ? asSpacing(block.attrs.spacing) : null
+  return own?.line ?? inherited ?? 1
 }
 
 function paragraphIndent(block: PmNode | undefined, list: ReturnType<typeof asList>): Indent {
@@ -83,9 +94,12 @@ export function computeToolbarState(state: EditorState, resolver: StyleResolver)
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
     hasSelection: !state.selection.empty,
-    inTable: state.selection.$from.node(-1)?.type.name === 'tableCell' || state.selection.$from.node(-2)?.type.name === 'tableCell',
+    inTable: tableAt(state) !== null,
     linkOrSelection: linkAt(state) !== null || !state.selection.empty,
     indent: paragraphIndent(first, listAttrs),
+    cells: state.selection instanceof CellSelection ? state.selection.ranges.length : 0,
+    lineSpacing: lineSpacingOf(first, base.spacing?.line),
+    painting: isPainting(state),
   }
 }
 

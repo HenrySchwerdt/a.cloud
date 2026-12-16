@@ -1,8 +1,9 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
-use super::card::{self, base_name, label_of, props};
-use super::model::{Address, ContactFields, ContactPatch, LabeledValue};
+use super::card::{self, base_name, props};
+use super::entries::{sync_addresses, sync_custom, sync_dates, sync_labeled};
+use super::model::{ContactFields, ContactPatch};
 use crate::calendar::ics::{Node, Prop, escape};
 use crate::{Error, Result};
 
@@ -14,7 +15,7 @@ const PHOTO_TYPES: [(&str, &str); 4] = [
     ("image/webp", "WEBP"),
 ];
 
-fn bad(field: &'static str, reason: &str) -> Error {
+pub(super) fn bad(field: &'static str, reason: &str) -> Error {
     Error::invalid(field, reason)
 }
 
@@ -26,7 +27,7 @@ fn set_text(node: &mut Node, name: &str, value: &str) {
     }
 }
 
-fn join_parts(parts: &[&str]) -> String {
+pub(super) fn join_parts(parts: &[&str]) -> String {
     parts
         .iter()
         .map(|part| escape(part))
@@ -92,91 +93,19 @@ fn apply_organization(node: &mut Node, value: &str) {
     ));
 }
 
-fn labeled_prop(name: &str, entry: &LabeledValue) -> Prop {
-    let value = if name == "URL" {
-        entry.value.replace(['\r', '\n'], "")
-    } else {
-        escape(&entry.value)
-    };
-    let prop = Prop::new(name, &[], &value);
-    if entry.label.is_empty() || entry.label == "other" {
-        prop
-    } else {
-        prop.with_param("TYPE", &entry.label.to_lowercase())
-    }
-}
-
-fn sync_labeled(node: &mut Node, name: &str, wanted: &[LabeledValue]) {
-    if card::labeled(node, name) == wanted {
-        return;
-    }
-    let mut remaining: Vec<&LabeledValue> = wanted.iter().collect();
-    node.retain_props(|prop| {
-        if base_name(prop) != name {
-            return true;
-        }
-        let current = LabeledValue {
-            label: label_of(prop),
-            value: card::labeled_value(prop),
-        };
-        remaining
-            .iter()
-            .position(|entry| **entry == current)
-            .map(|index| remaining.remove(index))
-            .is_some()
-    });
-    for entry in remaining {
-        node.push(labeled_prop(name, entry));
-    }
-}
-
-fn address_prop(entry: &Address) -> Prop {
-    let value = format!(
-        ";;{}",
-        join_parts(&[
-            &entry.street,
-            &entry.locality,
-            &entry.region,
-            &entry.postal_code,
-            &entry.country
-        ])
-    );
-    let prop = Prop::new("ADR", &[], &value);
-    if entry.label.is_empty() || entry.label == "other" {
-        prop
-    } else {
-        prop.with_param("TYPE", &entry.label.to_lowercase())
-    }
-}
-
-fn sync_addresses(node: &mut Node, wanted: &[Address]) {
-    if card::addresses(node) == wanted {
-        return;
-    }
-    let mut remaining: Vec<&Address> = wanted.iter().collect();
-    node.retain_props(|prop| {
-        if base_name(prop) != "ADR" {
-            return true;
-        }
-        let current = card::address_of(prop);
-        remaining
-            .iter()
-            .position(|entry| **entry == current)
-            .map(|index| remaining.remove(index))
-            .is_some()
-    });
-    for entry in remaining {
-        node.push(address_prop(entry));
-    }
-}
-
-fn apply_labels(node: &mut Node, wanted: &[String]) {
-    if card::labels(node) == wanted {
+fn apply_categories(node: &mut Node, patch: &ContactPatch) {
+    let labels = patch.labels.clone().unwrap_or_else(|| card::labels(node));
+    let favorite = patch.is_favorite.unwrap_or_else(|| card::is_favorite(node));
+    if card::labels(node) == labels && card::is_favorite(node) == favorite {
         return;
     }
     node.retain_props(|prop| base_name(prop) != "CATEGORIES");
-    if !wanted.is_empty() {
-        let value = wanted
+    let mut all = labels;
+    if favorite {
+        all.push(card::FAVORITES_LABEL.to_owned());
+    }
+    if !all.is_empty() {
+        let value = all
             .iter()
             .map(|label| escape(label))
             .collect::<Vec<_>>()
@@ -300,9 +229,13 @@ pub fn apply(node: &mut Node, patch: &ContactPatch, stamp: &str) -> Result<()> {
     if let Some(list) = &patch.addresses {
         sync_addresses(node, list);
     }
-    if let Some(list) = &patch.labels {
-        apply_labels(node, list);
+    if let Some(list) = &patch.dates {
+        sync_dates(node, list)?;
     }
+    if let Some(list) = &patch.custom {
+        sync_custom(node, list);
+    }
+    apply_categories(node, patch);
     if let Some(day) = &patch.birthday {
         apply_birthday(node, day)?;
     }
@@ -335,6 +268,9 @@ pub fn full_patch(fields: &ContactFields) -> ContactPatch {
         birthday: Some(fields.birthday.clone()),
         notes: Some(fields.notes.clone()),
         labels: Some(fields.labels.clone()),
+        dates: Some(fields.dates.clone()),
+        custom: Some(fields.custom.clone()),
+        is_favorite: Some(fields.is_favorite),
         photo: None,
     }
 }

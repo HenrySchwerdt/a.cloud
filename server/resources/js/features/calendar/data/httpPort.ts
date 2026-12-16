@@ -1,3 +1,5 @@
+import { getLocale } from '@/i18n/locale'
+import { notify } from '@/ui/hooks/snackbar'
 import { HttpFailure, call } from '@/http/client'
 import type { CreateEventRequest, EventChanges, UpdateEventRequest } from '@/types/api'
 import type { CalendarEvent } from '../engine/model'
@@ -12,7 +14,15 @@ function guarded<T>(run: Promise<T>): Promise<T> {
   })
 }
 
+function announce(wire: EventChanges): void {
+  const missing = wire.notNotified ?? []
+  if (missing.length === 0) return
+  const names = missing.join(', ')
+  notify(getLocale() === 'de' ? `${names} wurde nicht benachrichtigt, Einladungen per Mail kommen später.` : `${names} was not notified, invitations by mail come later.`)
+}
+
 function resultOf(wire: EventChanges): ServerResult {
+  announce(wire)
   return { changeId: wire.changeId, changes: wire.changes }
 }
 
@@ -38,10 +48,13 @@ function updateBody(intent: Extract<Intent, { kind: 'update' }>): UpdateEventReq
 export const httpCalendarPort: CalendarPort = {
   apply: (intent) => {
     if (intent.kind === 'create') {
-      return call<EventChanges>('post', '/calendar/events', createBody(intent.event)).then((wire) => ({
+      return call<EventChanges>('post', '/calendar/events', createBody(intent.event)).then((wire) => {
+        announce(wire)
+        return {
         changeId: wire.changeId,
         changes: [{ id: intent.event.id, after: null }, ...wire.changes],
-      }))
+      }
+      })
     }
     if (intent.kind === 'update') return guarded(call<EventChanges>('put', eventUrl(intent.event), updateBody(intent))).then(resultOf)
     const query = new URLSearchParams({ scope: intent.scope, ...(intent.recurrenceId === null ? {} : { recurrenceId: intent.recurrenceId }) })

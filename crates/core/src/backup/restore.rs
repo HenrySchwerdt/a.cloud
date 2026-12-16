@@ -231,6 +231,7 @@ impl Backups {
         guard(&mut conn, dir, &manifest).await?;
         self.restore_blobs(dir).await?;
         let rows = load_all(&mut conn, dir, &manifest).await?;
+        self.remember_restored_backup(&manifest).await;
         if let Some(value) = install {
             write_private(&self.data.join("app.key"), value.as_bytes())?;
         }

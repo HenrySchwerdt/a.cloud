@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { Button, IconButton } from '@/ui/Button'
+import { SegmentedIcons } from '@/ui/kit'
 import { useT } from '@/i18n'
-import { IconButton } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
 import { Menu } from '@/ui/Menu'
 import type { SortKey, Sorting } from './viewState'
 
@@ -31,22 +28,20 @@ export function Toolbar({ lead, layout, onLayout, sorting, onSort, panelOpen, on
         <Menu
             align="end"
             trigger={
-              <Button variant="outlined" size="small" color="inherit" endIcon={<Icon name={sorting.dir === 'asc' ? 'arrow_upward' : 'arrow_downward'} size={18} />} sx={{ display: layout === 'grid' ? 'inline-flex' : { xs: 'inline-flex', sm: 'none' }, borderColor: 'outline', color: 'text.secondary' }}>
-                {sortLabels[sorting.key]}
-              </Button>
+              <Box sx={{ display: layout === 'grid' ? 'inline-flex' : { xs: 'inline-flex', sm: 'none' } }}>
+                <Button variant="outlined" compact endIcon={sorting.dir === 'asc' ? 'arrow_upward' : 'arrow_downward'}>{sortLabels[sorting.key]}</Button>
+              </Box>
             }
             entries={(['name', 'modified', 'size'] as const).map((key) => ({ id: key, label: sortLabels[key], checked: sorting.key === key, onSelect: () => onSort(key) }))}
           />
-        <ToggleButtonGroup exclusive size="small" value={layout} aria-label={t('files.layout')} onChange={(_event, next: 'list' | 'grid' | null) => (next ? onLayout(next) : undefined)}>
-          <ToggleButton value="list" aria-label={t('files.layout.list')} sx={{ width: 52 }}>
-            {layout === 'list' ? <Icon name="check" size={18} /> : null}
-            <Icon name="view_list" size={20} />
-          </ToggleButton>
-          <ToggleButton value="grid" aria-label={t('files.layout.grid')} sx={{ width: 52 }}>
-            {layout === 'grid' ? <Icon name="check" size={18} /> : null}
-            <Icon name="grid_view" size={20} />
-          </ToggleButton>
-        </ToggleButtonGroup>
+        <SegmentedIcons
+          label={t('files.layout')}
+          items={[
+            { id: 'list', icon: 'view_list', label: t('files.layout.list'), selected: layout === 'list' },
+            { id: 'grid', icon: 'grid_view', label: t('files.layout.grid'), selected: layout === 'grid' },
+          ]}
+          onPick={(next) => { if (next === 'list' || next === 'grid') onLayout(next) }}
+        />
         <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
           <IconButton icon="info" filled={panelOpen} aria-pressed={panelOpen} label={t('files.action.details')} tipAlign="end" onClick={onTogglePanel} />
         </Box>

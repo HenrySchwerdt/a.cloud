@@ -143,6 +143,7 @@ pub struct EventChange {
 pub struct EventChanges {
     pub change_id: String,
     pub changes: Vec<EventChange>,
+    pub not_notified: Vec<String>,
 }
 
 pub fn export_calendar_types(config: &Config) -> Result<(), ExportError> {

@@ -6,7 +6,7 @@ use base64::engine::general_purpose::STANDARD;
 use super::card;
 use super::checks::check_fields;
 use super::model::{ContactFields, DuplicateGroup, LabeledValue};
-use super::service::{Changed, Contacts, changed, parse_card, remove_op, stamp};
+use super::service::{Changed, Contacts, parse_card, remove_op, stamp};
 use super::write;
 use crate::collections::{Action, Kind, Op};
 use crate::files::Condition;
@@ -124,6 +124,9 @@ fn suggestion(group: &[&ContactFields]) -> ContactFields {
             .collect::<Vec<_>>()
             .join("\n\n"),
         labels,
+        dates: union_list(group.iter().map(|fields| &fields.dates).collect()),
+        custom: union_list(group.iter().map(|fields| &fields.custom).collect()),
+        is_favorite: group.iter().any(|fields| fields.is_favorite),
     }
 }
 
@@ -152,7 +155,9 @@ impl Contacts {
     }
 
     pub async fn duplicates(&self, user: i64, book: &str) -> Result<Vec<DuplicateGroup>> {
-        let entries = self.entries(user, book).await?;
+        let target = self.target(user, book).await?;
+        target.require_details()?;
+        let entries = self.entries(target.owner, &target.uri).await?;
         let mut parents: Vec<usize> = (0..entries.len()).collect();
         let mut seen: BTreeMap<(&'static str, String), usize> = BTreeMap::new();
         let mut reasons: Vec<Vec<&'static str>> = vec![Vec::new(); entries.len()];
@@ -211,21 +216,23 @@ impl Contacts {
         if absorb.is_empty() || absorb.len() > 20 || absorb.iter().any(|uid| uid == keep) {
             return Err(Error::invalid("absorb", "choose 1 to 20 other contacts"));
         }
-        let (kept, mut node) = self.load(user, book, keep).await?;
+        let target = self.target(user, book).await?;
+        target.require_write()?;
+        let (kept, mut node) = self.load(target.owner, &target.uri, keep).await?;
         let mut patch = write::full_patch(fields);
         let mut ops = Vec::new();
         for uid in absorb {
-            let (object, other) = self.load(user, book, uid).await?;
+            let (object, other) = self.load(target.owner, &target.uri, uid).await?;
             if patch.photo.is_none() && !card::has_photo(&node) {
                 patch.photo = photo_url(&other).map(Some);
             }
-            ops.push(remove_op(book, &object.uri, &object.etag));
+            ops.push(remove_op(&target.uri, &object.uri, &object.etag));
         }
         write::apply(&mut node, &patch, &stamp())?;
         ops.insert(
             0,
             Op {
-                calendar: book.to_owned(),
+                calendar: target.uri.clone(),
                 uri: kept.uri.clone(),
                 action: Action::Put {
                     data: node.render(),
@@ -233,10 +240,6 @@ impl Contacts {
                 },
             },
         );
-        changed(
-            self.collections
-                .apply(user, Kind::AddressBook, &ops)
-                .await?,
-        )
+        self.commit(user, &target, &ops).await
     }
 }

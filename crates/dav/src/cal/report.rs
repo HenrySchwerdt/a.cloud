@@ -2,6 +2,7 @@ use acloud_core::collections::{Kind, Object, ical};
 use axum::body::Body;
 use axum::response::Response;
 
+use super::access::resolve;
 use super::filters::{self, Report, card_matches, search_term};
 use super::kind_of;
 use super::rows::{ObjectRow, parse_sync_token, sync_token};
@@ -94,11 +95,13 @@ async fn calendar_query(
     component: Option<String>,
     range: Option<(i64, i64)>,
 ) -> Result<Response, DavError> {
-    let candidates = call
-        .cloud()
-        .collections
-        .in_range(call.user_id(), uri, component.as_deref(), range)
-        .await?;
+    let access = resolve(call, uri).await?;
+    let candidates = access.objects(
+        call.cloud()
+            .collections
+            .in_range(access.owner, &access.uri, component.as_deref(), range)
+            .await?,
+    );
     let mut budget = ical::QUERY_BUDGET;
     let kept: Vec<&Object> = candidates
         .iter()
@@ -121,11 +124,18 @@ async fn card_query(
     limit: Option<usize>,
 ) -> Result<Response, DavError> {
     let term = search_term(filters, needs_all);
-    let candidates = call
-        .cloud()
-        .collections
-        .search(call.user_id(), Kind::AddressBook, uri, term.as_deref())
-        .await?;
+    let access = resolve(call, uri).await?;
+    let candidates = access.objects(
+        call.cloud()
+            .collections
+            .search(
+                access.owner,
+                Kind::AddressBook,
+                &access.uri,
+                term.as_deref(),
+            )
+            .await?,
+    );
     let kept: Vec<&Object> = candidates
         .iter()
         .filter(|object| card_matches(&object.data, filters, needs_all))
@@ -155,11 +165,13 @@ async fn multiget(
         .map(|href| (href.clone(), object_uri_of(call, uri, href)))
         .collect();
     let names: Vec<String> = wanted.iter().filter_map(|(_, name)| name.clone()).collect();
-    let found = call
-        .cloud()
-        .collections
-        .multiget(call.user_id(), kind, uri, &names)
-        .await?;
+    let access = resolve(call, uri).await?;
+    let found = access.objects(
+        call.cloud()
+            .collections
+            .multiget(access.owner, kind, &access.uri, &names)
+            .await?,
+    );
     let instance = call.dav.instance().await?;
     let prefix = super::collection_href(call, uri);
     let mut multistatus = plan.multistatus(Ctx::new(instance, None), hrefs.len());
@@ -191,10 +203,11 @@ async fn sync(
 ) -> Result<Response, DavError> {
     let since = parse_sync_token(token)
         .ok_or_else(|| DavError::forbidden("The sync token is not valid (valid-sync-token)"))?;
+    let access = resolve(call, uri).await?;
     let changes = call
         .cloud()
         .collections
-        .changes_since(call.user_id(), kind, uri, since)
+        .changes_since(access.owner, kind, &access.uri, since)
         .await
         .map_err(|error| match error {
             acloud_core::Error::Invalid { .. } => {
@@ -208,11 +221,12 @@ async fn sync(
         .filter(|change| !change.is_deleted)
         .map(|change| change.uri.clone())
         .collect();
-    let objects = call
-        .cloud()
-        .collections
-        .multiget(call.user_id(), kind, uri, &live)
-        .await?;
+    let objects = access.objects(
+        call.cloud()
+            .collections
+            .multiget(access.owner, kind, &access.uri, &live)
+            .await?,
+    );
     let instance = call.dav.instance().await?;
     let prefix = super::collection_href(call, uri);
     let mut multistatus = plan.multistatus(Ctx::new(instance, None), changes.changed.len());

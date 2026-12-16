@@ -1,12 +1,42 @@
-pub mod docx;
+mod align;
+mod blank;
+mod child;
+mod confine;
+mod content_types;
+mod docx;
+mod docx_ids;
+mod engine;
+mod error;
+mod limits;
+mod model;
+mod package;
+mod pptx;
+mod rels;
+mod xlsx;
+mod xml;
 
-pub use docx::{DocxError, create_docx};
+pub use align::{IdMap, align_ids};
+pub use child::{
+    CHILD_BINARY, UNCONFINED_NOTICE, blank_in_child, child_program, open_in_child, part_in_child,
+    run as run_child, save_in_child,
+};
+pub use confine::{Confinement, forbid_file_access};
+pub use docx::BlockReport;
+pub use engine::{
+    OpenMeta, Opened, blank as blank_file, document_report, frame_open, open, raster_part, save,
+    split_open,
+};
+pub use error::{OfficeError, Result};
+pub use limits::Limits;
+pub use model::*;
+pub use package::Package;
+pub use xlsx::apply_patch;
+pub use xml::{canonical, parse_xml};
 
-pub mod import;
-
-pub use import::{ImportError, read_docx};
-
-mod rich_read;
-mod rich_write;
-pub use rich_read::read_rich;
-pub use rich_write::write_rich;
+pub fn semantic_eq(left: &str, right: &str) -> bool {
+    let limits = Limits::STANDARD;
+    match (parse_xml(left, &limits), parse_xml(right, &limits)) {
+        (Ok(a), Ok(b)) => docx::normalized(&a) == docx::normalized(&b),
+        _ => false,
+    }
+}

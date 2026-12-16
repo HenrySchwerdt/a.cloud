@@ -1,93 +1,100 @@
-use std::ffi::OsStr;
-use std::io::{self, Read, Write};
-use std::path::Path;
+use std::io::{Read, Write};
 use std::process::ExitCode;
 
-const MAX_INPUT_BYTES: u64 = 4 * 1024 * 1024;
-const MAX_DOCX_BYTES: u64 = 8 * 1024 * 1024;
+use acloud_office::{
+    Limits, OfficeError, OfficeKind, Package, UNCONFINED_NOTICE, forbid_file_access, frame_open,
+    open, save,
+};
 
-fn read_input(limit: u64) -> Result<Vec<u8>, String> {
-    let mut input = Vec::new();
-    io::stdin()
+const CPU_SECONDS: u64 = 25;
+#[cfg(target_os = "linux")]
+const ADDRESS_SPACE_BYTES: u64 = 3 * 1024 * 1024 * 1024;
+
+fn limit_resources() {
+    let _ = rlimit::setrlimit(rlimit::Resource::CPU, CPU_SECONDS, CPU_SECONDS);
+    let _ = rlimit::setrlimit(rlimit::Resource::CORE, 0, 0);
+    #[cfg(target_os = "linux")]
+    let _ = rlimit::setrlimit(
+        rlimit::Resource::AS,
+        ADDRESS_SPACE_BYTES,
+        ADDRESS_SPACE_BYTES,
+    );
+}
+
+fn fail(error: &OfficeError) -> ExitCode {
+    let _ = writeln!(std::io::stderr(), "{}: {}", error.code(), error);
+    ExitCode::from(2)
+}
+
+fn read_all(limit: u64) -> Result<Vec<u8>, OfficeError> {
+    let mut bytes = Vec::new();
+    std::io::stdin()
+        .lock()
         .take(limit + 1)
-        .read_to_end(&mut input)
-        .map_err(|error| format!("cannot read stdin: {error}"))?;
-    if input.len() as u64 > limit {
-        return Err(format!(
-            "stdin exceeds the {} MiB limit",
-            limit / (1024 * 1024)
-        ));
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(OfficeError::Limit("the input is too large".into()));
     }
-    Ok(input)
+    Ok(bytes)
 }
 
-fn encode() -> Result<Vec<u8>, String> {
-    let input = read_input(MAX_INPUT_BYTES)?;
-    let text = String::from_utf8(input).map_err(|error| format!("stdin must be UTF-8: {error}"))?;
-    acloud_office::create_docx(&text).map_err(|error| format!("cannot create document: {error}"))
-}
-
-fn write_stdout(bytes: &[u8]) -> Result<(), String> {
-    let mut stdout = io::stdout().lock();
-    stdout
-        .write_all(bytes)
-        .and_then(|()| stdout.flush())
-        .map_err(|error| format!("cannot write stdout: {error}"))
-}
-
-fn create(output: &Path) -> Result<(), String> {
-    let document = encode()?;
-    let directory = output
-        .parent()
-        .filter(|path| !path.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let mut file = tempfile::NamedTempFile::new_in(directory).map_err(|error| {
-        format!(
-            "cannot create temporary file for {}: {error}",
-            output.display()
-        )
-    })?;
-    file.write_all(&document)
-        .and_then(|()| file.flush())
-        .map_err(|error| format!("cannot finish writing {}: {error}", output.display()))?;
-    file.persist_noclobber(output)
-        .map_err(|error| format!("cannot create {}: {error}", output.display()))?;
-    Ok(())
-}
-
-fn run() -> Result<(), String> {
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
-    match args.as_slice() {
-        [command, output] if command == OsStr::new("create") => create(Path::new(output)),
-        [command] if command == OsStr::new("encode") => write_stdout(&encode()?),
-        [command] if command == OsStr::new("extract") => {
-            let input = read_input(MAX_DOCX_BYTES)?;
-            let text = acloud_office::read_docx(&input)
-                .map_err(|error| format!("cannot read document: {error}"))?;
-            write_stdout(text.as_bytes())
+fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
+    let limits = Limits::STANDARD;
+    let [command, kind, rest @ ..] = arguments else {
+        return Err(OfficeError::Model(
+            "usage: acloud-office <open|save|blank|part> <kind>".into(),
+        ));
+    };
+    let kind =
+        OfficeKind::from_argument(kind).ok_or_else(|| OfficeError::Model("unknown kind".into()))?;
+    match command.as_str() {
+        "open" => {
+            let opened = open(kind, read_all(limits.max_source_bytes)?, &limits)?;
+            let framed = frame_open(opened)?;
+            if framed.len() as u64 > limits.max_model_bytes {
+                return Err(OfficeError::Limit("the model is too large".into()));
+            }
+            Ok(framed)
         }
-        [command] if command == OsStr::new("import-json") => {
-            let input = read_input(MAX_DOCX_BYTES)?;
-            let doc = acloud_office::read_rich(&input).map_err(|e|e.to_string())?;
-            let data = serde_json::to_vec(&doc).map_err(|e|e.to_string())?;
-            write_stdout(&data)
+        "save" => {
+            let input = read_all(limits.max_source_bytes + limits.max_model_bytes + 8)?;
+            let (head, body) = input
+                .split_at_checked(8)
+                .ok_or_else(|| OfficeError::Model("no header".into()))?;
+            let length = u64::from_be_bytes(
+                head.try_into()
+                    .map_err(|_| OfficeError::Model("header".into()))?,
+            ) as usize;
+            let (model, original) = body
+                .split_at_checked(length)
+                .ok_or_else(|| OfficeError::Model("short input".into()))?;
+            let model =
+                serde_json::from_slice(model).map_err(|e| OfficeError::Model(e.to_string()))?;
+            save(kind, original.to_vec(), &model, &limits)
         }
-        [command] if command == OsStr::new("export-json") => {
-            let input = read_input(MAX_INPUT_BYTES)?;
-            let doc = serde_json::from_slice(&input).map_err(|e|e.to_string())?;
-            let data = acloud_office::write_rich(&doc).map_err(|e|e.to_string())?;
-            write_stdout(&data)
+        "blank" => acloud_office::blank_file(kind),
+        "part" => {
+            let [name] = rest else {
+                return Err(OfficeError::Model("part name".into()));
+            };
+            let mut package = Package::open(read_all(limits.max_source_bytes)?, limits)?;
+            acloud_office::raster_part(&mut package, name)
         }
-        _ => Err("usage: acloud-office create <output.docx> | encode | extract | import-json | export-json".into()),
+        _ => Err(OfficeError::Model("unknown command".into())),
     }
 }
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            let _ = writeln!(io::stderr().lock(), "{error}");
-            ExitCode::FAILURE
-        }
+    limit_resources();
+    if let acloud_office::Confinement::Unavailable(reason) = forbid_file_access() {
+        let _ = writeln!(std::io::stderr(), "{UNCONFINED_NOTICE}{reason}");
+    }
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    match run(&arguments) {
+        Ok(bytes) => match std::io::stdout().write_all(&bytes) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => fail(&error.into()),
+        },
+        Err(error) => fail(&error),
     }
 }

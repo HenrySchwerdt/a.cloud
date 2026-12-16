@@ -237,11 +237,32 @@ pub(crate) async fn trashed(conn: &mut PgConnection, user_id: i64) -> Result<Vec
     Ok(entries)
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PlaceFilter {
+    #[default]
+    Any,
+    Root,
+    Shared,
+    Folder(i64),
+}
+
+impl PlaceFilter {
+    const fn parts(self) -> (&'static str, i64) {
+        match self {
+            Self::Any => ("any", 0),
+            Self::Root => ("root", 0),
+            Self::Shared => ("shared", 0),
+            Self::Folder(id) => ("folder", id),
+        }
+    }
+}
+
 pub(crate) async fn search(
     conn: &mut PgConnection,
     user_id: i64,
     query: &str,
     limit: i64,
+    place: PlaceFilter,
 ) -> Result<Vec<Entry>> {
     if query.trim().is_empty() {
         return Ok(Vec::new());
@@ -252,6 +273,8 @@ pub(crate) async fn search(
         .bind(like_pattern(&super::names::normalize(query.trim())))
         .bind(limit.clamp(0, MAX_LIMIT))
         .bind(SEARCH_CANDIDATES)
+        .bind(place.parts().0)
+        .bind(place.parts().1)
         .persistent(false)
         .fetch_all(&mut *conn)
         .await?;
@@ -305,7 +328,18 @@ impl Files {
     }
 
     pub async fn search(&self, user_id: i64, query: &str, limit: i64) -> Result<Vec<Entry>> {
-        search(&mut *self.db.acquire().await?, user_id, query, limit).await
+        self.search_in(user_id, query, limit, PlaceFilter::Any)
+            .await
+    }
+
+    pub async fn search_in(
+        &self,
+        user_id: i64,
+        query: &str,
+        limit: i64,
+        place: PlaceFilter,
+    ) -> Result<Vec<Entry>> {
+        search(&mut *self.db.acquire().await?, user_id, query, limit, place).await
     }
 
     pub async fn usage(&self, user_id: i64) -> Result<Usage> {

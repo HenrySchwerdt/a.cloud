@@ -274,6 +274,7 @@ async fn virtual_resource(call: &Call, plan: &Plan) -> Result<Response, DavError
         name: &call.user.username,
         kind,
         principal_href: &principal_href,
+        email: call.user.email.as_deref(),
     };
     let mut multistatus = plan.multistatus(Ctx::new(instance, None), 1);
     multistatus.push(&row);

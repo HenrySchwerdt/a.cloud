@@ -1,7 +1,9 @@
-import { useT } from '@/i18n'
+import { useT, type MessageKey } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import type { SaveStatus } from '../port/types'
+import type { BlockedReason, SaveStatus } from '../port/types'
+
+const BLOCKED_BODIES: Record<BlockedReason, MessageKey> = { locked: 'office.blocked.locked', viewer: 'office.blocked.viewer', too_large: 'office.blocked.tooLarge', rejected: 'office.blocked.rejected' }
 
 type Props = {
   status: SaveStatus
@@ -15,7 +17,7 @@ type Props = {
 export function ConflictDialog({ status, onCopy, onReload, onKeep, busy, canReload }: Props) {
   const t = useT()
   if (status.kind !== 'conflict' && status.kind !== 'blocked') return null
-  const body = status.kind === 'conflict' ? t('office.conflict.body') : status.reason === 'locked' ? t('office.blocked.locked') : t('office.blocked.viewer')
+  const body = status.kind === 'conflict' ? t('office.conflict.body') : t(BLOCKED_BODIES[status.reason])
   const title = status.kind === 'conflict' ? t('office.conflict.title') : t('office.blocked.title')
   return (
     <Dialog

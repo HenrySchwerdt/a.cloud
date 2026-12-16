@@ -9,7 +9,7 @@ import type { HomeEvent, HomeEvents } from './types'
 const JOIN_WINDOW_MS = 15 * 60_000
 
 function status(event: HomeEvent, now: number): 'past' | 'now' | 'next' | 'later' {
-  if (event.endMs <= now) return 'past'
+  if (event.finished || event.endMs <= now) return 'past'
   if (event.startMs <= now) return 'now'
   return 'later'
 }
@@ -24,7 +24,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
       <Typography id="home-next" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
         {t(events.day === 'today' ? 'home.next.today' : 'home.next.tomorrow')}
       </Typography>
-      {events.items.length === 0 ? (
+      {events.items.length === 0 && !events.tomorrow ? (
         <Typography variant="body1" color="text.secondary">
           {t('home.next.none')}
         </Typography>
@@ -37,7 +37,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
               <Box
                 component="li"
                 key={event.id}
-                sx={{ display: 'grid', gridTemplateColumns: '64px 1fr auto', alignItems: 'baseline', columnGap: 2, py: 1, borderTop: '1px solid', borderColor: 'divider', opacity: state === 'past' ? 0.55 : 1, '&:first-of-type': { borderTop: 0 } }}
+                sx={{ display: 'grid', gridTemplateColumns: '64px 1fr auto', alignItems: 'baseline', columnGap: 2, py: state === 'past' ? 0.5 : 1, borderTop: '1px solid', borderColor: 'divider', opacity: state === 'past' ? 0.55 : 1, '& .MuiTypography-root': state === 'past' ? { fontSize: 13 } : undefined, '&:first-of-type': { borderTop: 0 } }}
               >
                 <Typography variant="body1" sx={{ color: state === 'now' ? 'primary.main' : 'text.secondary', fontWeight: state === 'now' ? 500 : 400, fontVariantNumeric: 'tabular-nums' }}>
                   {event.allDay ? t('home.allDay') : clock(event.startMs, locale)}
@@ -73,6 +73,11 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
           })}
         </Box>
       )}
+      {events.tomorrow && upcoming.length === 0 ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {t('home.next.tomorrowAt', { time: clock(events.tomorrow.startMs, locale), title: events.tomorrow.title })}
+        </Typography>
+      ) : null}
       <Link href="/calendar" underline="hover" variant="body2" sx={{ display: 'inline-block', mt: 1 }}>
         {t('home.openCalendar')}
       </Link>

@@ -1,23 +1,17 @@
-import { useState } from 'react'
-import AppBar from '@mui/material/AppBar'
-import Button from '@mui/material/Button'
-import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
-import Select from '@mui/material/Select'
-import Toolbar from '@mui/material/Toolbar'
-import Tooltip from '@mui/material/Tooltip'
+import { createPortal } from 'react-dom'
 import Typography from '@mui/material/Typography'
-import { Icon } from '@/ui/Icon'
+import { Button, IconButton } from '@/ui/Button'
+import { Menu } from '@/ui/Menu'
+import { Select } from '@/ui/kit/Select'
+import { ToolbarButton } from '@/ui/kit/ToolbarButton'
+import { BAR_SLOT, useSlot } from '@/ui/hooks/slot'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
 import { CalendarIcon } from './CalendarIcon'
 
 type Props = {
+  hidden: boolean
   title: string
   view: ViewKind
   canUndo: boolean
@@ -37,104 +31,48 @@ type Props = {
 export function TopBar(props: Props) {
   const { t } = useEnv()
   const phone = useIsPhone()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  return (
-    <AppBar position="relative" color="transparent" elevation={0} sx={{ flex: 'none', bgcolor: 'background.default', color: 'text.primary' }}>
-      <Toolbar disableGutters sx={{ height: 64, minHeight: 64, px: { xs: 0.5, md: 1 }, gap: { xs: 0, md: 0.5 } }}>
-        {phone ? null : (
-          <Button variant="outlined" onClick={props.onToday} sx={{ ml: 1, borderColor: 'outline', color: 'text.primary', px: 2.5 }}>
-            {t('cal.today')}
-          </Button>
-        )}
-        <Tooltip title={t('cal.previous')}>
-          <IconButton onClick={props.onPrev} aria-label={t('cal.previous')} sx={{ ml: { md: 1 } }}>
-            <CalendarIcon name="chevron_left" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={t('cal.next')}>
-          <IconButton onClick={props.onNext} aria-label={t('cal.next')}>
-            <CalendarIcon name="chevron_right" />
-          </IconButton>
-        </Tooltip>
-        <Typography component="h1" variant="h6" noWrap sx={{ ml: { xs: 0.5, md: 1.5 }, flex: 1, fontSize: { xs: 20, md: 22 }, fontWeight: 400 }} aria-live="polite">
+  const slot = useSlot(BAR_SLOT)
+  if (!slot || props.hidden) return null
+  return createPortal(
+    <>
+        {phone ? null : <Button variant="neutral" onClick={props.onToday}>{t('cal.today')}</Button>}
+        <IconButton icon="chevron_left" label={t('cal.previous')} onClick={props.onPrev} />
+        <IconButton icon="chevron_right" label={t('cal.next')} onClick={props.onNext} />
+        <Typography component="h1" variant="h6" noWrap sx={{ ml: { xs: 0.5, md: 1.5 }, flex: 1, fontSize: { xs: 20, md: 22 }, fontWeight: 400, lineHeight: 1.25 }} aria-live="polite">
           {props.title}
         </Typography>
         {phone ? (
-          <Tooltip title={t('cal.today')}>
-            <IconButton onClick={props.onToday} aria-label={t('cal.today')}>
-              <CalendarIcon name="today" />
-            </IconButton>
-          </Tooltip>
+          <ToolbarButton icon={<CalendarIcon name="today" />} label={t('cal.today')} onClick={props.onToday} />
         ) : (
           <>
-            <Tooltip title={`${t('cal.undo')} (Ctrl+Z)`}>
-              <span>
-                <IconButton onClick={props.onUndo} disabled={!props.canUndo} aria-label={t('cal.undo')}>
-                  <CalendarIcon name="undo" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={`${t('cal.redo')} (Ctrl+Shift+Z)`}>
-              <span>
-                <IconButton onClick={props.onRedo} disabled={!props.canRedo} aria-label={t('cal.redo')}>
-                  <CalendarIcon name="redo" />
-                </IconButton>
-              </span>
-            </Tooltip>
+            <IconButton icon="undo" label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={props.onUndo} />
+            <ToolbarButton icon={<CalendarIcon name="redo" />} label={t('cal.redo')} shortcut="Ctrl+Shift+Z" disabled={!props.canRedo} onClick={props.onRedo} />
           </>
         )}
         <Select
-          size="small"
+          pill
+          label={t('cal.view.label')}
           value={props.view}
-          onChange={(event) => {
-            const next = VIEW_ORDER.find((view) => view === event.target.value)
-            if (next) props.onView(next)
-          }}
-          inputProps={{ 'aria-label': t('cal.view.label') }}
-          sx={{ ml: 1, minWidth: { xs: 96, md: 136 }, borderRadius: 25, '& .MuiSelect-select': { py: 1, pl: 2 } }}
-        >
-          {VIEW_ORDER.map((view) => (
-            <MenuItem key={view} value={view}>
-              {t(`cal.view.${view}`)}
-            </MenuItem>
-          ))}
-        </Select>
-        <Tooltip title={t('cal.settings')}>
-          <IconButton onClick={(event) => setAnchor(event.currentTarget)} aria-label={t('cal.settings')} sx={{ ml: 0.5 }}>
-            <Icon name="more_vert" />
-          </IconButton>
-        </Tooltip>
-        <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}>
-          <MenuItem
-            onClick={() => {
-              props.onShortcuts()
-              setAnchor(null)
-            }}
-          >
-            <ListItemIcon>
-              <CalendarIcon name="keyboard" />
-            </ListItemIcon>
-            <ListItemText>{t('cal.shortcuts')}</ListItemText>
-          </MenuItem>
-          <Divider />
-          <MenuItem disabled sx={{ opacity: '1 !important', fontSize: 12, color: 'text.secondary' }}>
-            {t('cal.zone.second')}
-          </MenuItem>
-          {[null, ...props.zones].map((zone) => (
-            <MenuItem
-              key={zone ?? 'none'}
-              selected={props.secondZone === zone}
-              onClick={() => {
-                props.onSecondZone(zone)
-                setAnchor(null)
-              }}
-            >
-              <ListItemIcon>{props.secondZone === zone ? <CalendarIcon name="check" /> : null}</ListItemIcon>
-              <ListItemText>{zone ?? t('cal.zone.none')}</ListItemText>
-            </MenuItem>
-          ))}
-        </Menu>
-      </Toolbar>
-    </AppBar>
+          options={VIEW_ORDER.map((view) => ({ value: view, label: t(`cal.view.${view}`) }))}
+          onChange={props.onView}
+          width={phone ? 80 : 112}
+        />
+        <Menu
+          align="end"
+          trigger={<IconButton icon="settings" label={t('cal.settings')} tipAlign="end" />}
+          entries={[
+            { id: 'shortcuts', label: t('cal.shortcuts'), icon: <CalendarIcon name="keyboard" size={20} />, onSelect: props.onShortcuts },
+            { kind: 'separator', id: 'separator' },
+            { kind: 'heading', id: 'zone', label: t('cal.zone.second') },
+            ...[null, ...props.zones].map((zone) => ({
+              id: zone ?? 'none',
+              label: zone ?? t('cal.zone.none'),
+              checked: props.secondZone === zone,
+              onSelect: () => props.onSecondZone(zone),
+            })),
+          ]}
+        />
+    </>,
+    slot,
   )
 }

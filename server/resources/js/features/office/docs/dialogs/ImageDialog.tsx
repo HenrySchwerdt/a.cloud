@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import InputBase from '@mui/material/InputBase'
 import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
+import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
+import { FilePicker } from '@/ui/FilePicker'
 import { MAX_IMAGE_BYTES, pickImage, type PickedImage } from './imageFile'
 
 type Props = { maxWidthPt: number; maxBytes?: number; onPick: (image: PickedImage) => void; onClose: () => void }
 
 export function ImageDialog({ maxWidthPt, maxBytes = MAX_IMAGE_BYTES, onPick, onClose }: Props) {
   const t = useT()
+  const input = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const choose = async (file: File | undefined) => {
+  const choose = async (files: FileList) => {
+    const file = files[0]
     if (!file) return
     const result = await pickImage(file, maxWidthPt, maxBytes)
     if (result.ok) return onPick(result.image)
@@ -21,10 +23,10 @@ export function ImageDialog({ maxWidthPt, maxBytes = MAX_IMAGE_BYTES, onPick, on
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('office.image.title')} width={420}>
       <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
-        <Button component="label" variant="outlined">
+        <Button variant="tonal" icon="upload_file" onClick={() => input.current?.click()}>
           {t('office.image.upload')}
-          <InputBase type="file" slotProps={{ input: { accept: 'image/png,image/jpeg,image/gif,image/webp' } }} sx={{ display: 'none' }} onChange={(event) => void choose((event.target instanceof HTMLInputElement ? event.target.files?.[0] : undefined) ?? undefined)} />
         </Button>
+        <FilePicker ref={input} onFiles={(files) => void choose(files)} />
         {problem ? (
           <Typography color="error" role="alert">
             {problem}

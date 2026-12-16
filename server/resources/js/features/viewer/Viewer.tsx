@@ -1,16 +1,12 @@
 import { Suspense, type KeyboardEvent } from 'react'
 import Box from '@mui/material/Box'
-import Dialog from '@mui/material/Dialog'
-import Fade from '@mui/material/Fade'
-import MuiIconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useT, useFormat } from '@/i18n'
 import { useResource } from '@/http/resource'
 import { textCache, loadText } from '@/http/text'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Button, IconButton } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
+import { Button, IconButton, IconLink } from '@/ui/Button'
+import { FullscreenDialog } from '@/ui/FullscreenDialog'
 import { Skeleton } from '@/ui/Skeleton'
 import { stepTo, targetFor, viewerKind, type ViewerItem } from './viewerState'
 import styles from './viewer.module.css'
@@ -82,13 +78,7 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
   }
   if (!item) return null
   return (
-    <Dialog
-      fullScreen
-      open
-      onClose={onClose}
-      slots={{ transition: Fade }}
-      slotProps={{ paper: { sx: { backgroundColor: 'rgb(18 18 18 / 0.98)', color: '#f2f2f2', backgroundImage: 'none' }, onKeyDown, 'aria-label': item.name } }}
-    >
+    <FullscreenDialog label={item.name} onClose={onClose} onKeyDown={onKeyDown}>
       <Box component="header" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 64, px: 1.5, background: 'linear-gradient(#000a, transparent)', '& .MuiIconButton-root': { color: '#f2f2f2' } }}>
         <IconButton icon="arrow_back" label={t('viewer.close')} onClick={onClose} />
         <FileTypeIcon mime={item.mime} name={item.name} isDir={false} />
@@ -99,11 +89,7 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
           {t('viewer.position', { index: index + 1, total: items.length })}
         </Typography>
         {onShare ? <IconButton icon="person_add" label={t('files.action.share')} onClick={() => onShare(item.id)} /> : null}
-        <Tooltip title={t('files.action.download')}>
-          <MuiIconButton component="a" href={downloadUrl(item.id)} download aria-label={t('files.action.download')}>
-            <Icon name="download" />
-          </MuiIconButton>
-        </Tooltip>
+        <IconLink href={downloadUrl(item.id)} icon="download" label={t('files.action.download')} download />
       </Box>
       <div className={styles.stage}>
         <Stage item={item} url={contentUrl(item.id)} downloadUrl={downloadUrl(item.id)} />
@@ -118,6 +104,6 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
           <IconButton icon="chevron_right" label={t('viewer.next')} onClick={() => onNavigate(next)} />
         </Box>
       ) : null}
-    </Dialog>
+    </FullscreenDialog>
   )
 }

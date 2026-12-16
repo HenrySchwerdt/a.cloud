@@ -1,10 +1,15 @@
-import { useId, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react'
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Typography from '@mui/material/Typography'
+import { IconButton } from './Button'
+import { Icon } from './Icon'
+import { Menu } from './Menu'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import InputAdornment from '@mui/material/InputAdornment'
 import MuiCheckbox from '@mui/material/Checkbox'
 import MuiSwitch from '@mui/material/Switch'
 import MuiTextField from '@mui/material/TextField'
-import NativeSelect from '@mui/material/NativeSelect'
 
 type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
 
@@ -14,15 +19,23 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'placeholder' 
   error?: string | null
   helper?: string
   trailing?: ReactNode
+  filled?: boolean
 }
 
-export function TextField({ label, error, helper, trailing, className, id, type, name, value, defaultValue, onChange, autoComplete, autoFocus, disabled, required, readOnly, ...rest }: TextFieldProps) {
+export const FieldLabels = createContext({ show: 'Show password', hide: 'Hide password' })
+
+export function TextField({ label, error, helper, trailing, filled, className, id, type: wanted, name, value, defaultValue, onChange, autoComplete, autoFocus, disabled, required, readOnly, ...rest }: TextFieldProps) {
   const generated = useId()
+  const [shown, setShown] = useState(false)
+  const reveal = use(FieldLabels)
+  const type = wanted === 'password' && shown ? 'text' : wanted
+  const eye = wanted === 'password' ? <IconButton small icon={shown ? 'visibility_off' : 'visibility'} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
   return (
     <MuiTextField
       id={id ?? generated}
       className={className}
-      label={label}
+      label={filled ? undefined : label}
+      hiddenLabel={filled}
       type={type}
       name={name}
       value={value}
@@ -34,60 +47,77 @@ export function TextField({ label, error, helper, trailing, className, id, type,
       error={Boolean(error)}
       helperText={error ?? helper}
       fullWidth
+      variant={filled ? 'filled' : 'outlined'}
+      sx={filled ? { '& .MuiFilledInput-root': { borderRadius: '8px', bgcolor: 'surfaceContainer', '&:hover, &.Mui-focused': { bgcolor: 'surfaceContainer' }, '&:before, &:after': { display: 'none' } }, '& .MuiFilledInput-input': { py: '10px', px: 1.5 } } : undefined}
       slotProps={{
-        htmlInput: { readOnly, required, ...rest },
+        htmlInput: { readOnly, required, ...(filled ? { 'aria-label': label } : {}), ...rest },
         formHelperText: { role: error ? 'alert' : undefined },
         inputLabel: type === 'date' ? { shrink: true } : undefined,
-        input: trailing ? { endAdornment: <InputAdornment position="end">{trailing}</InputAdornment> } : undefined,
+        input: trailing || eye ? { endAdornment: <InputAdornment position="end">{trailing}{eye}</InputAdornment> } : undefined,
       }}
     />
   )
 }
 
-type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
-  onChange?: AnyChange
+type SelectChange = (event: { target: { value: string } }) => void
+
+type SelectFieldProps = {
   label: string
   children: ReactNode
+  value?: string | number
+  defaultValue?: string | number
+  name?: string
+  disabled?: boolean
+  onChange?: SelectChange
 }
 
-export function SelectField({ label, children, className, id, ...rest }: SelectFieldProps) {
-  const generated = useId()
-  return (
-    <MuiTextField
-      id={id ?? generated}
-      className={className}
-      label={label}
-      select
-      fullWidth
-      value={rest.value}
-      defaultValue={rest.defaultValue}
-      onChange={rest.onChange}
-      name={rest.name}
-      disabled={rest.disabled}
-      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
-    >
-      {children}
-    </MuiTextField>
-  )
+type Choice = { value: string; label: ReactNode; disabled: boolean }
+
+function choicesOf(children: ReactNode): Choice[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>(child)) return []
+    const value = child.props.value === undefined ? '' : String(child.props.value)
+    return [{ value, label: child.props.children, disabled: child.props.disabled === true }]
+  })
 }
 
-type InlineSelectProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string }
-
-export function InlineSelect({ label, children, className, value, defaultValue, onChange, disabled, name }: InlineSelectProps) {
+export function SelectField({ label, children, value, defaultValue, name, disabled, onChange }: SelectFieldProps) {
+  const choices = choicesOf(children)
+  const [picked, setOwn] = useState<string | null>(null)
+  const own = picked ?? (defaultValue === undefined ? (choices[0]?.value ?? '') : String(defaultValue))
+  const current = value === undefined ? own : String(value)
+  const shown = choices.find((choice) => choice.value === current)
   return (
-    <NativeSelect
-      className={className}
-      value={value}
-      defaultValue={defaultValue}
-      onChange={onChange}
-      disabled={disabled}
-      name={name}
-      disableUnderline
-      inputProps={{ 'aria-label': label }}
-      sx={{ fontSize: '0.875rem', minWidth: 112 }}
-    >
-      {children}
-    </NativeSelect>
+    <Box sx={{ position: 'relative' }}>
+      {name ? <input type="hidden" name={name} value={current} /> : null}
+      <Menu
+        restoreFocus={false}
+        trigger={
+          <ButtonBase
+            disabled={disabled}
+            aria-label={label}
+            aria-haspopup="listbox"
+            sx={{ width: '100%', minHeight: 56, px: 1.5, borderRadius: '8px', bgcolor: 'surfaceContainer', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 16, color: 'text.primary', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}
+          >
+            <Box sx={{ display: 'grid', minWidth: 0 }}>
+              <Typography component="span" variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{label}</Typography>
+              <Typography component="span" noWrap>{shown?.label ?? '\u00a0'}</Typography>
+            </Box>
+            <Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary', flex: 'none' }} />
+          </ButtonBase>
+        }
+        entries={choices.map((choice) => ({
+          id: choice.value,
+          label: choice.label,
+          disabled: choice.disabled,
+          selected: choice.value === current,
+          onSelect: () => {
+            setOwn(choice.value)
+            onChange?.({ target: { value: choice.value } })
+          },
+        }))}
+      />
+    </Box>
   )
 }
 

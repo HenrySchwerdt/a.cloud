@@ -1,17 +1,18 @@
+import { usePage } from '@inertiajs/react'
 import type { Dispatch } from 'react'
 import Alert from '@mui/material/Alert'
-import Button from '@mui/material/Button'
+import { Button } from '@/ui/Button'
 import Snackbar from '@mui/material/Snackbar'
 import { useEnv } from '../state/env'
 import { calendarLabel } from '../ui/calendarNames'
-import { draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor, rulesFor } from '../state/editorDraft'
+import { choiceForRule, draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor, rulesFor } from '../state/editorDraft'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { Person } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { editOccurrence } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
 import type { Interval } from '../interaction/machine'
-import { EditorDialog } from '../ui/EditorDialog'
+import { EventEditor } from '../ui/EventEditor'
 import { EventPopover } from '../ui/EventPopover'
 import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
@@ -54,24 +55,25 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
     if (occurrence) actions.remove(occurrence, scope)
     dispatch({ type: 'deleting', value: null })
   }
+  const myName = usePage().props.me?.displayName ?? myEmail
   const saveEditor = () => {
     const draft = view.editor
     if (!draft) return
     const interval = intervalFromDraft(draft)
-    const participants = participantsFor(draft.guests, people, myEmail)
-    const common = { title: draft.title, location: draft.location, description: draft.description, freeBusyStatus: draft.busy, kind: draft.kind, participants }
+    const participants = participantsFor(draft.guests, editing?.source.participants ?? {}, myEmail, myName)
+    const rules = draft.recurrenceRule ? [draft.recurrenceRule] : rulesFor(draft.repeat)
+    const common = { title: draft.title, location: draft.location, description: draft.description, freeBusyStatus: draft.busy, kind: draft.kind, participants, alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })), color: draft.color, privacy: draft.privacy }
     if (editing) {
       const patch = { ...intervalToPatch(editing, interval, displayZone), ...common }
       if (editing.recurring || draft.repeat === 'none') actions.requestEdit('edited', editing, patch)
       else {
-        const rules = rulesFor(draft.repeat)
         store.commit('edited', editOccurrence(editing.source, null, patch, 'all', newId).map((change) => (change.after ? { ...change, after: { ...change.after, recurrenceRules: rules } } : change)), { kind: 'update', event: editing.source, recurrenceId: null, scope: 'all', patch, recurrenceRules: rules })
       }
     } else {
-      const event = newEventFromInterval(newId(), draft.calendarId, draft.title, interval, displayZone, { ...common, recurrenceRules: rulesFor(draft.repeat) })
+      const event = newEventFromInterval(newId(), draft.calendarId, draft.title, interval, displayZone, { ...common, recurrenceRules: rules })
       store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event })
     }
-    dispatch({ type: 'closeAll' })
+    dispatch({ type: 'editor', value: null })
   }
 
   return (
@@ -83,7 +85,7 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
         calendarColor={calendar?.color ?? '#039be5'}
         canEdit={popover ? model.editableCalendars.has(popover.calendarId) : false}
         onClose={() => dispatch({ type: 'popover', value: null })}
-        onEdit={() => popover && dispatch({ type: 'editor', value: draftFromOccurrence(popover, occurrenceInterval(popover, displayZone), people) })}
+        onEdit={() => popover && dispatch({ type: 'editor', value: draftFromOccurrence(popover, occurrenceInterval(popover, displayZone)) })}
         onDelete={() => popover && actions.requestDelete(popover)}
         onRsvp={(status) => popover && actions.rsvp(popover, status)}
       />
@@ -99,14 +101,17 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
           onMore={() => {
             const quick = view.quick
             if (!quick) return
-            const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, quick.people)
-            dispatch({ type: 'editor', value: { ...draft, location: parsedQuick?.location ?? '' } })
+            const names = parsedQuick?.participants.map((name) => name.toLowerCase()) ?? []
+            const guests = people.filter((person) => quick.people.includes(person.id) || names.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
+            const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guests)
+            const rule = parsedQuick?.recurrence
+            dispatch({ type: 'editor', value: { ...draft, location: parsedQuick?.location ?? '', ...(rule ? { repeat: choiceForRule(rule), recurrenceRule: rule } : {}) } })
           }}
           onClose={() => dispatch({ type: 'quick', value: null })}
         />
       ) : null}
       {view.editor ? (
-        <EditorDialog
+        <EventEditor
           draft={view.editor}
           calendars={model.state.calendars}
           people={people}
@@ -127,7 +132,7 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
         message={action ? (action.kind === 'commit' ? toastLabel(action.label, t) : t(action.kind === 'undo' ? 'cal.toast.undone' : 'cal.toast.redone', { what: toastLabel(action.label, t) })) : ''}
         action={
           action ? (
-            <Button size="small" onClick={() => (action.kind === 'undo' ? store.redo() : store.undo())} sx={{ color: 'inverse.primary' }}>
+            <Button compact onClick={() => (action.kind === 'undo' ? store.redo() : store.undo())}>
               {action.kind === 'undo' ? t('cal.redo') : t('cal.undo')}
             </Button>
           ) : undefined

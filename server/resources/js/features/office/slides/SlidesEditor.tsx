@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import InputBase from '@mui/material/InputBase'
 import { useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import slidesMark from '@/apps/marks/slides.svg'
@@ -17,7 +15,6 @@ import type { OfficeSession } from '../session'
 import type { SlidesChange, SlidesModel } from './model'
 import { Filmstrip } from './Filmstrip'
 import { SLIDES_MENUS } from './menus'
-import { PresentSplit } from './PresentSplit'
 import { SlideCanvas } from './SlideCanvas'
 import { slidesToolbar } from './toolbar'
 
@@ -51,30 +48,18 @@ export default function SlidesEditor({ session }: { session: OfficeSession<Slide
       status={status}
       readOnly={session.readOnly || mode === 'view'}
       showHistory={false}
-      headerExtra={<PresentSplit onPresent={() => undefined} />}
       mode={mode}
       onModeChange={setMode}
       onRename={session.actions.rename}
       onToggleStar={session.actions.toggleStar}
       onMove={session.actions.move}
       onShare={session.actions.share}
-      onCopyLink={session.actions.copyLink}
       onHistory={session.actions.showHistory}
-      onComments={() => undefined}
     >
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
         {view.filmstrip && !phone ? <Filmstrip count={1} active={view.active} onSelect={(active) => setView({ ...view, active })} onCollapse={() => setView({ ...view, filmstrip: false })} /> : null}
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: 2 }}>
           <SlideCanvas zoom={view.zoom} />
-          <Box sx={{ flex: 'none', height: 72, mb: 1.5, display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
-            <ButtonBase aria-label={t('office.slides.notesLabel')} sx={{ alignSelf: 'center', width: 36, height: 12, '&::after': { content: '""', width: 36, height: 2, bgcolor: 'outline', borderRadius: 1 } }} />
-            <InputBase
-              multiline
-              placeholder={t('office.slides.notes')}
-              slotProps={{ input: { 'aria-label': t('office.slides.notesLabel') } }}
-              sx={{ flex: 1, alignItems: 'flex-start', px: 2, py: 1.25, borderRadius: '8px', bgcolor: 'surfaceContainer', fontSize: 14, '& textarea::placeholder': { color: 'text.primary', opacity: 1 } }}
-            />
-          </Box>
         </Box>
       </Box>
       <ConflictHost key={status.kind} status={status} name={session.file.name} saveCopy={(name) => session.actions.saveCopy(name, null)} reload={session.actions.reload} />

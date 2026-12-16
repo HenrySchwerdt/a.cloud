@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import ListItemButton from '@mui/material/ListItemButton'
+import { Pressable } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import type { Occurrence } from '../engine/occurrence'
@@ -36,7 +36,7 @@ export function AgendaView({ fromDay, toDay, today, occurrences, colors, onOpen,
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {items.map((o) => (
-              <ListItemButton key={`${o.id}@${day}`} onClick={(event) => onOpen(o.id, { x: event.clientX, y: event.clientY })} sx={{ borderRadius: 2, gap: 2, py: 0.5, px: 1 }}>
+              <Pressable key={`${o.id}@${day}`} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); onOpen(o.id, { x: rect.left, y: rect.bottom }) }} sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', borderRadius: 2, gap: 2, py: 0.5, px: 1, '&:hover': { bgcolor: 'action.hover' } }}>
                 <Box sx={{ width: 12, height: 12, borderRadius: '50%', flex: 'none', bgcolor: swatchFor(o.color ?? colors.get(o.calendarId) ?? '#039be5').fill }} />
                 <Typography variant="body2" sx={{ width: { xs: 96, md: 140 }, flex: 'none', color: 'text.secondary' }}>
                   {o.allDay ? t('cal.allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}
@@ -49,7 +49,7 @@ export function AgendaView({ fromDay, toDay, today, occurrences, colors, onOpen,
                     {o.location}
                   </Typography>
                 ) : null}
-              </ListItemButton>
+              </Pressable>
             ))}
           </Box>
         </Box>

@@ -65,10 +65,13 @@ test('a link with an expiry date opens for a stranger', async ({ page, browser }
   await row(page, /notes\.txt/).click()
   await page.getByRole('button', { name: 'Share', exact: true }).first().click()
   const dialog = page.getByRole('dialog', { name: /Share “notes\.txt”/ })
-  await dialog.getByRole('combobox', { name: 'General access' }).selectOption('anyone')
-  const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
-  await dialog.getByLabel('Link expires').fill(tomorrow)
-  await expect(dialog.getByLabel('Link expires')).toHaveValue(tomorrow)
+  await dialog.getByRole('button', { name: 'General access' }).click()
+  await page.getByRole('menuitem', { name: 'Anyone with the link' }).click()
+  const later = new Date(Date.now() + 2 * 86_400_000)
+  const typed = `${String(later.getMonth() + 1).padStart(2, '0')}/${String(later.getDate()).padStart(2, '0')}/${later.getFullYear()}`
+  await dialog.getByLabel('Link expires').fill(typed)
+  await dialog.getByLabel('Link expires').press('Enter')
+  await expect(dialog.getByLabel('Link expires')).toHaveValue(typed)
   const listing: { entries: { id: number; name: string }[] } = await (await page.request.get(`/files/folders/${folderId}/children`, { headers: { Accept: 'application/json' } })).json()
   const id = listing.entries.find((entry) => entry.name === 'notes.txt')?.id
   await expect.poll(async () => {

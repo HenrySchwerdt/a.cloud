@@ -24,5 +24,7 @@ SET blob = $2,
     mtime = $5,
     etag = fresh_etag(),
     modified_by = $8,
+    draft_by = $9,
+    draft_at = $10,
     checksum = COALESCE($7, CASE WHEN blob = $2 THEN checksum END)
 WHERE id = $1

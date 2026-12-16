@@ -10,6 +10,7 @@ pub mod contacts;
 mod error;
 pub mod files;
 pub mod groups;
+pub mod home;
 pub mod identity;
 pub mod jobs;
 pub mod locks;
@@ -69,6 +70,7 @@ pub struct Cloud {
     pub contacts: Contacts,
     pub files: Files,
     pub groups: Groups,
+    pub home: home::Home,
     pub identity: Identity,
     pub jobs: Jobs,
     pub locks: Locks,
@@ -129,6 +131,12 @@ impl Cloud {
             collections: Collections::new(db.clone()),
             contacts: Contacts::new(Collections::new(db.clone())),
             groups: Groups::new(db.clone()),
+            home: home::Home::new(
+                db.clone(),
+                files.clone(),
+                Calendars::new(Collections::new(db.clone())),
+                identity.notices.clone(),
+            ),
             identity,
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),

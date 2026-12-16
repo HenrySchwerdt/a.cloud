@@ -18,6 +18,7 @@ const OBJECT_COUNT: &str = include_str!("../../sql/collections/object_count.sql"
 const MULTIGET: &str = include_str!("../../sql/collections/multiget.sql");
 const RANGE: &str = include_str!("../../sql/collections/range.sql");
 const SEARCH: &str = include_str!("../../sql/collections/search.sql");
+const TEXT_SEARCH: &str = include_str!("../../sql/collections/text_search.sql");
 const CHANGES: &str = include_str!("../../sql/collections/changes.sql");
 const BUMP: &str = include_str!("../../sql/collections/bump.sql");
 const LOG: &str = include_str!("../../sql/collections/log_change.sql");
@@ -29,6 +30,7 @@ pub struct Head {
     pub etag: String,
     pub size: i32,
     pub component: String,
+    pub class: String,
     pub modified_at: i64,
 }
 
@@ -45,6 +47,7 @@ pub struct Object {
     pub first_start: Option<i64>,
     pub last_end: Option<i64>,
     pub is_recurring: bool,
+    pub class: String,
     pub created_at: i64,
     pub modified_at: i64,
 }
@@ -74,6 +77,7 @@ pub(super) struct Prepared {
     pub(super) first_start: Option<i64>,
     pub(super) last_end: Option<i64>,
     pub(super) is_recurring: bool,
+    pub(super) class: String,
     pub(super) search_text: String,
 }
 
@@ -90,6 +94,7 @@ pub(super) fn prepare(kind: Kind, data: &str) -> Result<Prepared> {
                 first_start: found.first_start,
                 last_end: found.last_end,
                 is_recurring: found.is_recurring,
+                class: found.class,
                 search_text: found.search_text,
             })
         }
@@ -101,6 +106,7 @@ pub(super) fn prepare(kind: Kind, data: &str) -> Result<Prepared> {
                 first_start: None,
                 last_end: None,
                 is_recurring: false,
+                class: "PUBLIC".to_owned(),
                 search_text: found.search_text,
             })
         }
@@ -243,6 +249,7 @@ impl Collections {
             .bind(prepared.is_recurring)
             .bind(&prepared.search_text)
             .bind(unix_now())
+            .bind(&prepared.class)
             .fetch_one(&mut *tx)
             .await?;
         record(&mut tx, collection.id, object_uri, false).await?;
@@ -310,6 +317,24 @@ impl Collections {
             .bind(component)
             .bind(range.map(|(start, _)| start))
             .bind(range.map(|(_, end)| end))
+            .bind(MAX_QUERY_ROWS)
+            .fetch_all(self.pool())
+            .await?)
+    }
+
+    pub async fn text_search(
+        &self,
+        user_id: i64,
+        kind: Kind,
+        uri: &str,
+        component: &str,
+        term: &str,
+    ) -> Result<Vec<Object>> {
+        let collection = self.find(user_id, kind, uri).await?;
+        Ok(sqlx::query_as(TEXT_SEARCH)
+            .bind(collection.id)
+            .bind(component)
+            .bind(term.to_lowercase())
             .bind(MAX_QUERY_ROWS)
             .fetch_all(self.pool())
             .await?)

@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS = [
   'app_password.grant',
   'app_password.revoke',
   'app_password.revoke_all',
+  'office.create',
+  'office.copy',
   'share.create',
   'share.update',
   'share.delete',

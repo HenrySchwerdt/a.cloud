@@ -1,7 +1,6 @@
 import { useReducer } from 'react'
 import Box from '@mui/material/Box'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ChoiceGroup } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { HttpFailure } from '@/http/client'
 import { identityApi } from '@/http/identity'
@@ -56,11 +55,9 @@ export default function ConfirmBody() {
       <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
         {t('confirm.dialog.lead')}
       </Typography>
-      <ToggleButtonGroup exclusive fullWidth size="small" value={method} onChange={(_, next: Method | null) => (next ? patch({ method: next, secret: '', error: null }) : undefined)} aria-label={t('challenge.methods')} sx={{ mb: 2 }}>
-        <ToggleButton value="password">{t('auth.password')}</ToggleButton>
-        <ToggleButton value="code">{t('challenge.method.code')}</ToggleButton>
-        <ToggleButton value="passkey">{t('challenge.method.passkey')}</ToggleButton>
-      </ToggleButtonGroup>
+      <ChoiceGroup label={t('challenge.methods')} value={method}
+        onChange={(next) => { if (next === 'password' || next === 'code' || next === 'passkey') patch({ method: next, secret: '', error: null }) }}
+        options={[{ id: 'password', label: t('auth.password') }, { id: 'code', label: t('challenge.method.code') }, { id: 'passkey', label: t('challenge.method.passkey') }]} />
       <Box component="form" onSubmit={(event) => { event.preventDefault(); if (method !== 'passkey' && secret.trim() !== '') submit() }}>
         {method === 'passkey' ? (
           <Typography variant="body2" color="text.secondary">

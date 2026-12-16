@@ -4,7 +4,7 @@ import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemAvatar from '@mui/material/ListItemAvatar'
-import ListItemButton from '@mui/material/ListItemButton'
+import { ListAction } from '@/ui/kit'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
@@ -31,12 +31,12 @@ function Candidates({ q, members, group }: { q: string; members: readonly Person
     <List dense sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '12px', mb: 2 }}>
       {found.map((person) => (
         <ListItem key={person.id} disablePadding>
-          <ListItemButton onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
+          <ListAction onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
             <ListItemAvatar>
               <Avatar name={person.displayName} id={person.id} size={32} />
             </ListItemAvatar>
             <ListItemText primary={person.displayName} secondary={person.username} />
-          </ListItemButton>
+          </ListAction>
         </ListItem>
       ))}
     </List>

@@ -12,11 +12,11 @@ function entryList(value: unknown): FileEntry[] | undefined {
 }
 
 function folderView(value: unknown): FolderView | undefined {
-  if (typeof value !== 'object' || value === null || !('folder' in value) || !('entries' in value) || !('crumbs' in value)) return undefined
-  const { folder, entries, crumbs } = value
+  if (typeof value !== 'object' || value === null || !('folder' in value) || !('entries' in value) || !('crumbs' in value) || !('total' in value) || !('folders' in value) || !('next' in value)) return undefined
+  const { folder, entries, crumbs, total, folders, next } = value
   const list = entryList(entries)
-  if (!isEntry(folder) || !list || !Array.isArray(crumbs)) return undefined
-  return { folder, entries: list, crumbs }
+  if (!isEntry(folder) || !list || !Array.isArray(crumbs) || typeof total !== 'number' || typeof folders !== 'number' || (typeof next !== 'string' && next !== null)) return undefined
+  return { folder, entries: list, crumbs, total, folders, next }
 }
 
 export function patchEntries(source: Record<string, unknown>, ids: ReadonlySet<number>, update: EntryUpdate): FilesProps {

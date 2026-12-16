@@ -1,3 +1,4 @@
+import { tokens } from './tokens'
 import { v } from './vars'
 import type { Components, Theme } from '@mui/material/styles'
 
@@ -5,6 +6,7 @@ export const surfaces: Components<Theme> = {
   MuiCssBaseline: {
     styleOverrides: () => ({
       html: { height: '100%' },
+      '@media (pointer: fine)': { 'html:root': { '--topbar-height': '56px' } },
       body: { height: '100%', backgroundColor: v.background, overscrollBehavior: 'none' },
       '#app': { height: '100%' },
     }),
@@ -18,6 +20,9 @@ export const surfaces: Components<Theme> = {
   MuiAppBar: {
     defaultProps: { elevation: 0, color: 'inherit' },
     styleOverrides: { root: () => ({ backgroundColor: v.background, color: v.text }) },
+  },
+  MuiToolbar: {
+    styleOverrides: { root: { '&.MuiToolbar-regular': { minHeight: 'var(--topbar-height)' } } },
   },
   MuiDrawer: {
     styleOverrides: { paper: () => ({ backgroundColor: v.background, borderRight: 0 }) },
@@ -37,40 +42,60 @@ export const surfaces: Components<Theme> = {
     styleOverrides: {
       paper: ({ theme }) => ({
         borderRadius: 28,
-        backgroundColor: v.surfaceHigh,
+        backgroundColor: v.surface,
         boxShadow: theme.shadows[3],
+        ...theme.applyStyles('dark', { backgroundColor: v.surfaceHigh }),
         '&.MuiDialog-paperFullScreen': { borderRadius: 0 },
       }),
     },
   },
   MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.5rem', lineHeight: '2rem', fontWeight: 400, padding: '24px 24px 16px' } } },
-  MuiDialogContent: { styleOverrides: { root: { padding: '0 24px 8px' } } },
+  MuiDialogContent: { styleOverrides: { root: { padding: '8px 24px 8px' } } },
   MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px 24px', gap: 8 } } },
   MuiMenu: {
+    defaultProps: { transitionDuration: tokens.motion.open },
     styleOverrides: {
       paper: ({ theme }) => ({
-        borderRadius: 4,
-        backgroundColor: v.surfaceContainer,
-        boxShadow: theme.shadows[3],
-        minWidth: 200,
+        borderRadius: tokens.radius.surface,
+        backgroundColor: v.surface,
+        boxShadow: theme.shadows[tokens.elevation.surface],
+        minWidth: 160,
+        ...theme.applyStyles('dark', { backgroundColor: v.surfaceHigh }),
       }),
-      list: { padding: '8px 0' },
+      list: { padding: `${tokens.space.surfacePadding}px 0` },
     },
   },
   MuiMenuItem: {
     styleOverrides: {
       root: () => ({
-        minHeight: 40,
-        '@media (min-width: 600px)': { minHeight: 40 },
-        padding: '0 16px',
-        gap: 12,
+        minHeight: tokens.density.dense,
+        '@media (min-width: 600px)': { minHeight: tokens.density.dense },
+        '@media (pointer: coarse)': { minHeight: tokens.density.touch, '@media (min-width: 600px)': { minHeight: tokens.density.touch } },
+        padding: `0 ${tokens.space.itemInset}px`,
+        gap: tokens.space.itemInset,
+        '& .MuiListItemText-root': { marginBlock: 0 },
+        '& .MuiListItemText-primary': { fontWeight: 400, letterSpacing: 0 },
         fontSize: '0.875rem',
         color: v.text,
         '& .MuiListItemIcon-root': { minWidth: 0, color: v.textVariant },
+        '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: v.secondaryContainer, color: v.onSecondaryContainer },
+        '&.Mui-selected .MuiListItemIcon-root, &.Mui-selected .MuiTypography-root': { color: 'inherit' },
+        '&.Mui-focusVisible': { backgroundColor: v.hover },
+        '&.Mui-selected.Mui-focusVisible': { backgroundColor: v.secondaryContainer, outline: `2px solid ${v.primary}`, outlineOffset: -2 },
       }),
     },
   },
-  MuiPopover: { styleOverrides: { paper: { borderRadius: 4 } } },
+  MuiPopover: {
+    defaultProps: { transitionDuration: tokens.motion.open },
+    styleOverrides: {
+      paper: ({ theme }) => ({
+        borderRadius: tokens.radius.surface,
+        backgroundColor: v.surface,
+        boxShadow: theme.shadows[tokens.elevation.surface],
+        ...theme.applyStyles('dark', { backgroundColor: v.surfaceHigh }),
+      }),
+    },
+  },
   MuiDivider: { styleOverrides: { root: () => ({ borderColor: v.divider }) } },
   MuiListItemIcon: { styleOverrides: { root: { minWidth: 0 } } },
   MuiListItemButton: {

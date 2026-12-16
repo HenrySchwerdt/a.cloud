@@ -1,5 +1,6 @@
 import type { Node as PmNode } from 'prosemirror-model'
 import type { DocNode, DocStyle, DocumentModel, PageSetup, DocDefaults, JsonValue } from '../wire'
+import { restoreKept } from './kept'
 import type { LoadedDocument } from './load'
 
 type Json = { [key: string]: JsonValue }
@@ -23,5 +24,5 @@ export type DocumentParts = { styles: DocStyle[]; defaults: DocDefaults; page: P
 
 export function serializeDocument(doc: PmNode, parts: DocumentParts): DocumentModel {
   const root: Json = JSON.parse(JSON.stringify(doc.toJSON()))
-  return { ...parts.rest, kind: 'document', doc: clean(root), styles: parts.styles, defaults: parts.defaults, page: parts.page }
+  return { ...parts.rest, kind: 'document', doc: restoreKept(clean(root)), styles: parts.styles, defaults: parts.defaults, page: parts.page }
 }

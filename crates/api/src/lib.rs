@@ -3,6 +3,7 @@ mod admin;
 mod agents;
 mod calendar;
 mod calendar_requests;
+mod collection_sharing;
 mod contacts;
 mod contacts_requests;
 mod deletion;
@@ -10,7 +11,10 @@ mod error;
 mod files;
 mod home;
 mod identity;
+mod office;
+mod search;
 mod sharing;
+mod start;
 mod teams;
 
 pub use account::{
@@ -34,20 +38,25 @@ pub use calendar_requests::{
     EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
     UpdateEventRequest, export_calendar_types,
 };
+pub use collection_sharing::{
+    BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
+    FreeBusyAnswer, NewCollectionGrantee, PersonBusy, RsvpRequest, ShareRole,
+    UpdateCollectionShare, export_dav_types,
+};
 pub use contacts::{
     Address, ContactFields, ContactPatch, ContactSummary, ContactView, DuplicateGroup, LabelCount,
     LabeledValue,
 };
 pub use contacts_requests::{
-    AddressBookName, AddressBookView, ContactChange, ContactChanges, ContactList,
-    CreateContactRequest, ImportResult, MergeRequest, RelabelRequest, UpdateContactRequest,
-    export_contact_types,
+    AddressBookName, AddressBookRights, AddressBookView, ContactChange, ContactChanges,
+    ContactList, CreateContactRequest, ImportResult, MergeRequest, RelabelRequest,
+    UpdateContactRequest, export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;
 pub use files::{
-    CreateFolderRequest, Crumb, FileEntry, FileList, FileVersion, FolderView, RelocateRequest,
-    StarRequest,
+    CreateFolderRequest, Crumb, FileEntry, FileList, FilePlace, FileVersion, FolderView, PlaceKind,
+    RelocateRequest, SelectedIds, StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
 pub use identity::{
@@ -58,9 +67,15 @@ pub use identity::{
     SecurityOverview, SessionView, SsoButton, SsoConfirmView, SsoSettings, TotpSetup,
     export_identity_types,
 };
+pub use office::*;
+pub use search::{CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, export_search_types};
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
+};
+pub use start::{
+    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeView, StartPageRequest, WaitingItem,
+    export_start_types,
 };
 pub use teams::{
     CreateTeamFolderRequest, SetTeamGroupRequest, TeamFolderView, TeamGroupView, TeamRole,

@@ -100,7 +100,7 @@ impl Running {
         }
         head.push_str("\r\n");
         stream.write_all(head.as_bytes()).await?;
-        stream.write_all(request.body.as_bytes()).await?;
+        stream.write_all(&request.body).await?;
         let mut raw = Vec::new();
         stream.read_to_end(&mut raw).await?;
 
@@ -108,6 +108,12 @@ impl Running {
     }
 
     pub async fn send(&mut self, request: Request) -> (u16, String) {
+        let reply = self.send_reply(request).await;
+
+        (reply.status, reply.body)
+    }
+
+    pub async fn send_reply(&mut self, request: Request) -> Reply {
         let reply = self.exchange(request).await.expect("response");
         for value in &reply.cookies {
             if let Some((name, value)) = value.split(';').next().unwrap_or_default().split_once('=')
@@ -117,7 +123,7 @@ impl Running {
             }
         }
 
-        (reply.status, reply.body)
+        reply
     }
 }
 

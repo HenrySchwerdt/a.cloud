@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { HttpFailure } from '@/http/client'
 import { useT } from '@/i18n'
@@ -70,7 +70,7 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
         <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.error} />
         <Box role="radiogroup" aria-label={t('cal.manage.color')} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {EVENT_COLORS.map((color) => (
-            <ButtonBase
+            <Pressable
               key={color.id}
               role="radio"
               aria-checked={state.color === color.hex}

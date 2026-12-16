@@ -64,6 +64,14 @@ export class StyleResolver {
     return out
   }
 
+  styleIds(): string[] {
+    return [...this.byId.keys()]
+  }
+
+  styleById(id: string): DocStyle | null {
+    return this.byId.get(id) ?? null
+  }
+
   styleNamed(name: string): DocStyle | null {
     const wanted = name.toLowerCase()
     for (const style of this.byId.values()) if (style.name.toLowerCase() === wanted || style.id.toLowerCase() === wanted) return style

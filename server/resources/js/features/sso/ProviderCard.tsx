@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import type { ProviderView } from '@/types/api'
 import { useT } from '@/i18n'
@@ -22,7 +22,7 @@ export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onE
             {provider.issuer}
           </Typography>
         </Box>
-        <Chip size="small" label={provider.isEnabled ? t('admin.users.active') : t('admin.users.suspended')} sx={{ backgroundColor: provider.isEnabled ? 'primaryContainer.main' : 'surfaceContainerHigh' }} />
+        <StatusChip label={provider.isEnabled ? t('admin.users.active') : t('admin.users.suspended')} tone={provider.isEnabled ? 'primary' : 'neutral'} />
       </Box>
       <Box sx={{ display: 'grid', gap: 1.5, mb: 2 }}>
         <CopyField label={t('admin.sso.callbackLabel')} value={provider.callbackUrl} />

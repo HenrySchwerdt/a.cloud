@@ -22,6 +22,7 @@ export const enCore = {
   'theme.dark': 'Dark',
   'app.files': 'Files',
   'app.calendar': 'Calendar',
+  'app.contacts': 'Contacts',
   'app.admin': 'Admin',
   'app.account': 'Account',
   'app.settings': 'Settings',
@@ -139,4 +140,6 @@ export const enCore = {
   'error.code.invalid': 'This value is not valid',
   'nav.myFiles.short': 'Files',
   'nav.home.short': 'Home',
+  'field.showPassword': 'Show',
+  'field.hidePassword': 'Hide',
 } as const

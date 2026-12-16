@@ -1,6 +1,7 @@
 mod admin_only;
 mod csp;
 mod inertia;
+mod precompressed;
 mod recording;
 
 pub use admin_only::ensure_admin;

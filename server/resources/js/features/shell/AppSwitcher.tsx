@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
-import Popover from '@mui/material/Popover'
+import { Pressable, Surface } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
@@ -16,18 +15,11 @@ export function AppSwitcher({ apps, current }: Props) {
   return (
     <>
       <IconButton icon="apps" label={t('app.switcher')} tipAlign="end" onClick={(event) => setAnchor(event.currentTarget)} />
-      <Popover
-        open={anchor !== null}
-        anchorEl={anchor}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { role: 'dialog', 'aria-label': t('app.switcher'), sx: { mt: 1, p: 1.5, borderRadius: '28px', width: 328, backgroundColor: 'surfaceContainer' } } }}
-      >
+      <Surface open={anchor !== null} anchor={anchor} onClose={() => setAnchor(null)} placement="bottom-end" label={t('app.switcher')} width={328} padding={12} rounded>
         <ul aria-label={t('app.switcher')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, listStyle: 'none', margin: 0, padding: 0 }}>
           {apps.map((app) => (
             <li key={app.id}>
-              <ButtonBase
+              <Pressable
                                 href={app.href}
                 onClick={() => setAnchor(null)}
                 aria-current={app.id === current ? 'page' : undefined}
@@ -37,11 +29,11 @@ export function AppSwitcher({ apps, current }: Props) {
                 <Typography variant="body1" component="span">
                   {app.label}
                 </Typography>
-              </ButtonBase>
+              </Pressable>
             </li>
           ))}
         </ul>
-      </Popover>
+      </Surface>
     </>
   )
 }

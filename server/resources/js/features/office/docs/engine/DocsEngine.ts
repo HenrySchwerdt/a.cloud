@@ -2,7 +2,7 @@ import { dropCursor } from 'prosemirror-dropcursor'
 import { gapCursor } from 'prosemirror-gapcursor'
 import { history, redo, undo } from 'prosemirror-history'
 import type { Node as PmNode } from 'prosemirror-model'
-import { EditorState, TextSelection, type Command, type Plugin, type Transaction } from 'prosemirror-state'
+import { EditorState, type Command, type Plugin, type Transaction } from 'prosemirror-state'
 import { tableEditing } from 'prosemirror-tables'
 import { EditorView } from 'prosemirror-view'
 import { toggleCheckAt } from '../commands/lists'
@@ -10,14 +10,27 @@ import type { LoadedDocument } from '../model/load'
 import { serializeDocument } from '../model/serialize'
 import { listMarkers } from '../plugins/listMarkers'
 import { tableWidths } from '../plugins/tableWidths'
+import { paintFormat } from '../plugins/paintFormat'
 import { uniqueIds } from '../plugins/uniqueIds'
 import type { DocumentModel, PageSetup } from '../wire'
 import { sanitizePastedHtml } from '../paste/sanitize'
+import { StyleResolver } from '../schema/styles'
+import { replaceAllTr, selectMatchTr } from '../find/findOps'
+import { usedFonts } from './usedFonts'
+import { pageSheetText } from '../schema/styleSheet'
+import { StyleSheetHost } from './StyleSheetHost'
+import { defaultsFrom, replaceStyle, styleFromSelection } from './styleEdit'
+import type { DocDefaults, DocStyle } from '../wire'
 import { listInputRules } from './inputRules'
 import { EMPTY_FIND, findKey, findPlugin, type FindState } from '../find/findPlugin'
 import { currentIndex } from '../find/search'
 import { computeOutline, sameOutline, type OutlineEntry } from './outline'
 import { editingKeymaps } from './keymap'
+import { tableAt } from '../table/tableOps'
+import { measureTable, sameLayout, type TableLayout } from '../table/layout'
+import { measureImage, sameImageLayout, type ImageLayout } from '../image/layout'
+import { selectedImage } from '../image/imageOps'
+import { frame } from '@/ui/timers'
 import { pageGeometry } from '../pagination/geometry'
 import { paginationKey, paginationPlugin } from '../pagination/plugin'
 import { computeToolbarState, sameToolbar, type ToolbarState } from './toolbarState'
@@ -39,12 +52,22 @@ export class DocsEngine {
   private page: PageSetup
   private pages = 1
   private outline: OutlineEntry[]
+  private tableLayout: TableLayout | null = null
+  private imageLayout: ImageLayout | null = null
+  private cancelMeasure: (() => void) | null = null
+  private styles: DocStyle[]
+  private defaults: DocDefaults
+  private currentResolver: StyleResolver
+  private readonly sheet = new StyleSheetHost()
   private readOnly: boolean
   private readonly listeners = new Set<Listener>()
 
   constructor(private readonly options: EngineOptions) {
     const { loaded } = options
     this.page = loaded.page
+    this.styles = loaded.styles
+    this.defaults = loaded.defaults
+    this.currentResolver = loaded.resolver
     this.readOnly = options.readOnly
     this.state = EditorState.create({ doc: loaded.doc, plugins: this.plugins() })
     this.toolbar = computeToolbarState(this.state, loaded.resolver)
@@ -52,11 +75,11 @@ export class DocsEngine {
   }
 
   private plugins(): Plugin[] {
-    return [history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, listMarkers, findPlugin, paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) }), tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
+    return [history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, paintFormat, listMarkers, findPlugin, paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) }), tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
   }
 
-  get resolver() {
-    return this.options.loaded.resolver
+  get resolver(): StyleResolver {
+    return this.currentResolver
   }
 
   get loaded(): LoadedDocument {
@@ -75,6 +98,10 @@ export class DocsEngine {
   getPages = (): number => this.pages
 
   getOutline = (): OutlineEntry[] => this.outline
+
+  getTableLayout = (): TableLayout | null => this.tableLayout
+
+  getImageLayout = (): ImageLayout | null => this.imageLayout
 
   getFind = (): FindState => findKey.getState(this.state) ?? EMPTY_FIND
 
@@ -105,8 +132,10 @@ export class DocsEngine {
       },
     })
     this.view = view
+    this.sheet.install(element, this.sheetText())
     return () => {
       view.destroy()
+      this.sheet.remove()
       this.view = null
     }
   }
@@ -136,12 +165,30 @@ export class DocsEngine {
       }
     }
     if (tr.getMeta(findKey) || (tr.docChanged && this.getFind().query.length > 0)) notify = true
-    const toolbar = computeToolbarState(next, this.options.loaded.resolver)
+    const toolbar = computeToolbarState(next, this.currentResolver)
     if (!sameToolbar(toolbar, this.toolbar)) {
       this.toolbar = toolbar
       notify = true
     }
     if (notify) this.listeners.forEach((listener) => listener())
+    this.scheduleTableMeasure(next)
+  }
+
+  private scheduleTableMeasure(state: EditorState): void {
+    const inTable = tableAt(state) !== null
+    const onImage = selectedImage(state) !== null
+    if (!inTable && !onImage && this.tableLayout === null && this.imageLayout === null) return
+    this.cancelMeasure?.()
+    this.cancelMeasure = frame(() => {
+      this.cancelMeasure = null
+      const view = this.view
+      const layout = view ? measureTable(view) : null
+      const picture = view ? measureImage(view) : null
+      if (sameLayout(layout, this.tableLayout) && sameImageLayout(picture, this.imageLayout)) return
+      this.tableLayout = layout
+      this.imageLayout = picture
+      this.listeners.forEach((listener) => listener())
+    })
   }
 
   exec(command: Command): boolean {
@@ -166,6 +213,7 @@ export class DocsEngine {
 
   setPage(page: PageSetup): void {
     this.page = page
+    this.sheet.update(this.sheetText())
     this.apply(this.state.tr.setMeta(paginationKey, { refresh: true }).setMeta('addToHistory', false))
     this.listeners.forEach((listener) => listener())
     this.options.onChange()
@@ -183,11 +231,8 @@ export class DocsEngine {
   }
 
   selectMatch(index: number): void {
-    const find = this.getFind()
-    const match = find.matches[index]
-    if (!match) return
-    const tr = this.state.tr.setMeta(findKey, { query: find.query, matchCase: find.matchCase, current: index })
-    this.apply(tr.setSelection(TextSelection.create(tr.doc, match.from, match.to)).scrollIntoView())
+    const tr = selectMatchTr(this.state, this.getFind(), index)
+    if (tr) this.apply(tr)
   }
 
   stepFind(direction: 1 | -1): void {
@@ -207,11 +252,40 @@ export class DocsEngine {
 
   replaceAll(replacement: string): number {
     const { matches } = this.getFind()
-    if (matches.length === 0) return 0
-    const tr = this.state.tr
-    for (const match of [...matches].reverse()) tr.insertText(replacement, match.from, match.to)
-    this.apply(tr)
+    if (matches.length > 0) this.apply(replaceAllTr(this.state, matches, replacement))
     return matches.length
+  }
+
+  private sheetText(): string {
+    return pageSheetText(this.currentResolver, this.page)
+  }
+
+  private restyle(styles: DocStyle[], defaults: DocDefaults): void {
+    this.styles = styles
+    this.defaults = defaults
+    this.currentResolver = new StyleResolver(styles, defaults)
+    this.sheet.update(this.sheetText())
+    this.toolbar = computeToolbarState(this.state, this.currentResolver)
+    this.options.onChange()
+    this.listeners.forEach((listener) => listener())
+    this.apply(this.state.tr.setMeta(paginationKey, { refresh: true }).setMeta('addToHistory', false))
+  }
+
+  updateStyleFromSelection(styleId: string): void {
+    this.restyle(replaceStyle(this.styles, styleFromSelection(this.state, this.currentResolver, styleId)), this.defaults)
+  }
+
+  makeSelectionDefault(): void {
+    const normal = styleFromSelection(this.state, this.currentResolver, 'Normal')
+    this.restyle(replaceStyle(this.styles, normal), defaultsFrom(this.defaults, normal))
+  }
+
+  resetStyles(): void {
+    this.restyle(this.options.loaded.styles, this.options.loaded.defaults)
+  }
+
+  usedFonts(): string[] {
+    return usedFonts(this.state.doc)
   }
 
   currentDoc(): PmNode {
@@ -220,6 +294,6 @@ export class DocsEngine {
 
   model(): DocumentModel {
     const { loaded } = this.options
-    return serializeDocument(this.state.doc, { styles: loaded.styles, defaults: loaded.defaults, page: this.page, rest: loaded.rest })
+    return serializeDocument(this.state.doc, { styles: this.styles, defaults: this.defaults, page: this.page, rest: loaded.rest })
   }
 }

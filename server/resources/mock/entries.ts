@@ -19,6 +19,7 @@ export type ApiEntry = {
   isStarred: boolean
   isShared: boolean
   hasThumbnail: boolean
+  place: { kind: 'root' | 'folder' | 'team' | 'shared'; id: number | null; name: string } | null
 }
 
 export function personOf(store: Store, id: number) {
@@ -68,6 +69,7 @@ export function toEntry(store: Store, user: User | null, node: Node): ApiEntry {
     isStarred: user ? node.starredBy.has(user.id) : false,
     isShared: store.shares.some((share) => share.nodeId === node.id),
     hasThumbnail: isImage,
+    place: placeOf(store, node),
   }
 }
 
@@ -90,9 +92,16 @@ export function folderView(store: Store, user: User | null, folder: Node, stopAt
   const start = stopAt === null ? (user ? chain.findIndex((node) => roleOf(store, user, node) !== null) : 0) : chain.findIndex((node) => node.id === stopAt)
   const crumbs = chain.slice(Math.max(0, start)).map((node) => ({ id: node.id, name: node.name }))
   const entries = [...store.nodes.values()].filter((node) => node.parentId === folder.id && node.trashedAt === null).map((node) => toEntry(store, user, node))
-  return { folder: toEntry(store, user, folder), crumbs, entries }
+  return { folder: toEntry(store, user, folder), crumbs, entries, total: entries.length, folders: entries.filter((entry) => entry.isDir).length, next: null }
 }
 
 export function visibleTo(store: Store, user: User): Node[] {
   return [...store.nodes.values()].filter((node) => node.trashedAt === null && node.parentId !== null && roleOf(store, user, node) !== null)
+}
+
+function placeOf(store: Store, node: Node): ApiEntry['place'] {
+  const parent = node.parentId === null ? undefined : store.nodes.get(node.parentId)
+  if (!parent) return null
+  if (parent.parentId === null) return { kind: 'root', id: null, name: 'Meine Dateien' }
+  return { kind: 'folder', id: parent.id, name: parent.name }
 }

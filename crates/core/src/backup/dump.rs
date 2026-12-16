@@ -97,6 +97,12 @@ impl Backups {
             key_fingerprint: fingerprint(key.value),
             key_included: !key.from_environment,
         };
+        self.finish(dir, key, manifest).await
+    }
+}
+
+impl Backups {
+    async fn finish(&self, dir: &Path, key: AppKey<'_>, manifest: Manifest) -> Result<Manifest> {
         if !key.from_environment {
             write_private(&key_path(dir), key.value.as_bytes())?;
         }
@@ -104,6 +110,36 @@ impl Backups {
             .map_err(|error| Error::Io(std::io::Error::other(error)))?;
         write_private(&manifest_path(dir), &text)?;
         lock_down(dir)?;
+        self.record_run(&manifest).await;
+
         Ok(manifest)
+    }
+
+    pub(super) async fn remember_restored_backup(&self, manifest: &Manifest) {
+        if manifest
+            .tables
+            .iter()
+            .any(|table| table.name == "backup_runs")
+        {
+            self.record_at(manifest, manifest.created_at).await;
+        }
+    }
+
+    async fn record_run(&self, manifest: &Manifest) {
+        self.record_at(manifest, unix_now()).await;
+    }
+
+    async fn record_at(&self, manifest: &Manifest, finished_at: i64) {
+        let recorded = sqlx::query(
+            "INSERT INTO backup_runs (finished_at, blob_count, blob_bytes) VALUES ($1, $2, $3)",
+        )
+        .bind(finished_at)
+        .bind(i64::try_from(manifest.blob_count).unwrap_or(0))
+        .bind(i64::try_from(manifest.blob_bytes).unwrap_or(0))
+        .execute(&self.db)
+        .await;
+        if let Err(error) = recorded {
+            tracing::warn!(%error, "the backup was written but could not be recorded");
+        }
     }
 }

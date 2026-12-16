@@ -1,8 +1,8 @@
 use super::checks::check_calendar;
 use super::service::Calendars;
-use crate::Result;
 use crate::collections::{Collection, CollectionPatch, Kind, NewCollection};
 use crate::secret::random_token;
+use crate::{Error, Result};
 
 impl Calendars {
     pub async fn create_calendar(
@@ -33,6 +33,10 @@ impl Calendars {
         time_zone: Option<&str>,
     ) -> Result<Collection> {
         check_calendar(name, color, time_zone)?;
+        let access = self.collections.access(user, Kind::Calendar, uri).await?;
+        if !access.role.can_manage() {
+            return Err(Error::Forbidden);
+        }
         let patch = CollectionPatch {
             display_name: name.map(str::to_owned),
             description: None,
@@ -40,11 +44,19 @@ impl Calendars {
             timezone: time_zone.map(str::to_owned),
         };
         self.collections
-            .update(user, Kind::Calendar, uri, patch)
+            .update(
+                access.owner_id,
+                Kind::Calendar,
+                &access.collection.uri,
+                patch,
+            )
             .await
     }
 
     pub async fn delete_calendar(&self, user: i64, uri: &str) -> Result<()> {
+        if crate::collections::split_home_uri(uri).is_some() {
+            return self.collections.leave(user, Kind::Calendar, uri).await;
+        }
         self.collections.delete(user, Kind::Calendar, uri).await
     }
 }

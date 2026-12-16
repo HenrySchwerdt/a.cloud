@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::task;
 
 use crate::http::Result;
-use crate::support::{Account, views};
+use crate::support::{Account, places, views};
 
 const RECENT_FETCH: i64 = 40;
 const FILE_LIMIT: usize = 12;
@@ -26,7 +26,13 @@ pub async fn show(
     );
     let (recent, shared) = (recent?, shared?);
     let folders = folders_in_use(&cloud, me, &recent).await;
-    let files = suggestions(me, &recent, &shared);
+    let mut files = suggestions(me, &recent, &shared);
+    let mut entries: Vec<acloud_api::FileEntry> =
+        files.iter().map(|found| found.entry.clone()).collect();
+    places::fill(&cloud, me, &mut entries).await;
+    for (found, entry) in files.iter_mut().zip(entries) {
+        found.entry.place = entry.place;
+    }
     let home = FilesHome { folders, files };
 
     Ok(inertia::render("files/Home", props! { home }))

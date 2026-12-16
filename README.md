@@ -6,13 +6,20 @@ License: AGPL-3.0-or-later, see `LICENSE`.
 
 ## What works
 
-Files, folders, upload and download with ranges, move and copy, trash and restore, versions, search, starred and recent files, sharing with users and groups, public links with password and expiry, an image viewer, accounts and app passwords, administration of users and groups, and the Nextcloud client protocol: WebDAV under `/remote.php`, chunked uploads, login flow v2, `status.php` and the OCS endpoints the clients probe.
+- **Files**: folders, upload and download with ranges, versions, trash, search, starred and recent files, team folders, sharing with people and groups, public links with password and expiry, previews.
+- **Calendar**: day, week and month, repeating events, sharing, invitations between accounts. CalDAV for phones and Thunderbird.
+- **Contacts**: labels, merging, import and export, shared address books. CardDAV.
+- **Docs**: opens, edits and saves Word files and keeps what it does not know. In work: headers, footers and footnotes are kept in the file but not shown yet.
+- **Sheets**: opens, edits and saves Excel files, formulas in German and English. First version: filters, borders and sheet tabs are still missing.
+- **Accounts**: two-factor, passkeys, single sign-on through OpenID Connect, audit log, backup and restore.
+- **Nextcloud clients**: WebDAV, chunked uploads, login flow v2 and the OCS endpoints the desktop and phone programs need.
+- **AI agents**: a Model Context Protocol server, limited to chosen folders.
 
-`docs/feature-map.toml` lists every user-visible feature with the page where it lives, its endpoints and the test that proves it. `cargo xtask verify` fails when a named test or endpoint does not exist.
+This is the state of development, not a release. `docs/feature-map.toml` lists every user-visible feature with the page where it lives, its endpoints and the test that proves it. `cargo xtask verify` fails when a named test or endpoint does not exist.
 
 ## What does not work yet
 
-Mail, calendar and contacts come next, then S3 blob storage, document editing and calls. See `docs/ROADMAP.md`. Nothing here has been benchmarked against anything yet; `bench/` holds the method, and numbers will be published only from a recorded run.
+In work: the Slides editor, chat (Matrix inside a.cloud, `docs/chat.md`), a.cloud as sign-in provider for other programs. Planned: an own mail server (`docs/mail.md`), tasks, calls, S3 storage. See `docs/ROADMAP.md`.
 
 ## Quick start
 

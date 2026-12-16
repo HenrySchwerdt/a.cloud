@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
 import type { GroupView, TeamFolderView } from '@/types/api'
@@ -49,8 +49,8 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
         </Button>
       }
     >
-      {folders.length === 0 ? <Chip icon={<Icon name="info" size={18} />} label={t('admin.teams.empty')} /> : null}
-      {folders.some((folder) => folder.deletedAt !== null) ? <Chip icon={<Icon name="info" size={18} />} label={t('admin.teams.deletedNote')} sx={{ mb: 2 }} /> : null}
+      {folders.length === 0 ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.empty')} /> : null}
+      {folders.some((folder) => folder.deletedAt !== null) ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.deletedNote')} spaced /> : null}
       {folders.length > 0 ? (
         <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', maxWidth: 900, borderColor: 'divider' }}>
           <List disablePadding aria-label={t('admin.teams.title')}>

@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemAvatar from '@mui/material/ListItemAvatar'
-import ListItemButton from '@mui/material/ListItemButton'
+import { ListAction } from '@/ui/kit'
 import ListItemText from '@mui/material/ListItemText'
 import Typography from '@mui/material/Typography'
 import type { FileEntry, Role } from '@/types/api'
@@ -12,7 +12,8 @@ import { usePeek, useResource } from '@/http/resource'
 import { loaders, sharesCache, targetsCache } from '@/http/resources'
 import { useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
-import { InlineSelect, TextField } from '@/ui/Fields'
+import { TextField } from '@/ui/Fields'
+import { Select } from '@/ui/kit'
 import { Icon } from '@/ui/Icon'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useDebounced } from '@/ui/hooks/useDebounced'
@@ -49,24 +50,24 @@ function Suggestions({ entry, q, role, onDone }: { entry: FileEntry; q: string; 
     <List role="listbox" aria-label={t('share.suggestions')} dense sx={{ maxHeight: 220, overflow: 'auto' }}>
       {people.map((person) => (
         <ListItem key={`u${person.id}`} role="option" aria-selected={false} disablePadding>
-          <ListItemButton onClick={() => create({ kind: 'user', id: person.id })} sx={{ borderRadius: '12px', minHeight: 56 }}>
+          <ListAction onClick={() => create({ kind: 'user', id: person.id })} variant="rounded">
             <ListItemAvatar>
               <Avatar name={person.displayName} id={person.id} size={32} />
             </ListItemAvatar>
             <ListItemText primary={person.displayName} secondary={person.username} />
-          </ListItemButton>
+          </ListAction>
         </ListItem>
       ))}
       {groups.map((group) => (
         <ListItem key={`g${group.id}`} role="option" aria-selected={false} disablePadding>
-          <ListItemButton onClick={() => create({ kind: 'group', id: group.id })} sx={{ borderRadius: '12px', minHeight: 56 }}>
+          <ListAction onClick={() => create({ kind: 'group', id: group.id })} variant="rounded">
             <ListItemAvatar>
               <Box sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
                 <Icon name="groups" size={20} />
               </Box>
             </ListItemAvatar>
             <ListItemText primary={group.name} secondary={t.plural('share.members', group.memberCount)} />
-          </ListItemButton>
+          </ListAction>
         </ListItem>
       ))}
     </List>
@@ -90,12 +91,17 @@ export function AddPeople({ entry }: Props) {
           onChange={(event) => setQ(event.target.value)}
           trailing={<Icon name="person_add" size={20} />}
         />
-        <Box sx={{ pt: 1.5 }}>
-          <InlineSelect label={t('share.role')} value={role} onChange={(event) => setRole(event.target.value === 'editor' ? 'editor' : 'viewer')}>
-            <option value="viewer">{t('share.role.viewer')}</option>
-            <option value="editor">{t('share.role.editor')}</option>
-          </InlineSelect>
-        </Box>
+        {q.trim().length > 0 ? <Box sx={{ pt: 1.5 }}>
+          <Select
+            label={t('share.role')}
+            value={role}
+            onChange={(next) => setRole(next === 'editor' ? 'editor' : 'viewer')}
+            options={[
+              { value: 'viewer', label: t('share.role.viewer'), text: t('share.role.viewer'), description: t('share.role.viewerHint') },
+              { value: 'editor', label: t('share.role.editor'), text: t('share.role.editor'), description: t('share.role.editorHint') },
+            ]}
+          />
+        </Box> : null}
       </Box>
       {debounced.length > 0 ? (
         <Suspense

@@ -1,6 +1,8 @@
 mod batch;
 pub mod ical;
 mod objects;
+mod roles;
+mod sharing;
 mod transfer;
 pub mod vcard;
 
@@ -11,6 +13,8 @@ use crate::{Error, Result};
 
 pub use batch::{Action, Batch, Done, Op};
 pub use objects::{Change, Changes, Head, Object, Stored};
+pub use roles::{Role, Target, home_uri, split_home_uri};
+pub use sharing::{Access, Grantee, ShareEntry, SharedWith};
 pub use transfer::Transfer;
 
 const LIST: &str = include_str!("../../sql/collections/list.sql");
@@ -121,6 +125,7 @@ pub(crate) fn validate_uri(uri: &str) -> Result<()> {
         || uri == "."
         || uri == ".."
         || uri.contains('/')
+        || uri.contains("_shared_by_")
         || uri.chars().any(char::is_control);
     if is_bad {
         return Err(Error::invalid(

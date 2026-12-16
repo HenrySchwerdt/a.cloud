@@ -13,6 +13,18 @@ pub struct AddressBookView {
     pub id: String,
     pub name: String,
     pub is_default: bool,
+    pub owner: Option<String>,
+    pub rights: AddressBookRights,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct AddressBookRights {
+    pub may_read: bool,
+    pub may_write: bool,
+    pub may_admin: bool,
+    pub may_delete: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -106,6 +118,7 @@ pub fn export_contact_types(config: &Config) -> Result<(), ExportError> {
     LabelCount::export_all(config)?;
     DuplicateGroup::export_all(config)?;
     AddressBookView::export_all(config)?;
+    AddressBookRights::export_all(config)?;
     AddressBookName::export_all(config)?;
     ContactList::export_all(config)?;
     CreateContactRequest::export_all(config)?;

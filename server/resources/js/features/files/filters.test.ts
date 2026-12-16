@@ -29,7 +29,7 @@ describe('applyFilters', () => {
   })
 
   test('filters combine', () => {
-    expect(applyFilters(all, { kind: 'sheet', owner: 1, modified: 'month' }, NOW).map((entry) => entry.id)).toEqual([2])
+    expect(applyFilters(all, { kind: 'sheet', owner: 1, modified: 'month', place: null }, NOW).map((entry) => entry.id)).toEqual([2])
   })
 
   test('owners are unique and sorted by name', () => {

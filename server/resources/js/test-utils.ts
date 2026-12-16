@@ -23,6 +23,7 @@ export function entryOf(overrides: Partial<FileEntry> = {}): FileEntry {
     isStarred: false,
     isShared: false,
     hasThumbnail: false,
+    place: null,
     ...overrides,
   }
 }

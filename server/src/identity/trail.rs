@@ -27,6 +27,8 @@ const fn rule(
 }
 
 pub const RULES: &[Rule] = &[
+    rule("POST", "/office", "office.create", "file"),
+    rule("POST", "/office/{id}/copy", "office.copy", "file"),
     rule("POST", "/files/{id}/shares", "share.create", "file"),
     rule("PUT", "/shares/{id}", "share.update", "share"),
     rule("DELETE", "/shares/{id}", "share.delete", "share"),
@@ -47,6 +49,30 @@ pub const RULES: &[Rule] = &[
         "/contacts/books/{book}/import",
         "contacts.import",
         "address_book",
+    ),
+    rule(
+        "POST",
+        "/calendar/calendars/{calendar}/shares",
+        "calendar.share",
+        "calendar",
+    ),
+    rule(
+        "DELETE",
+        "/calendar/shares/{id}",
+        "calendar.unshare",
+        "share",
+    ),
+    rule(
+        "POST",
+        "/contacts/books/{book}/shares",
+        "address_book.share",
+        "address_book",
+    ),
+    rule(
+        "DELETE",
+        "/contacts/shares/{id}",
+        "address_book.unshare",
+        "share",
     ),
     rule("POST", "/calendar/calendars", "calendar.create", "calendar"),
     rule(

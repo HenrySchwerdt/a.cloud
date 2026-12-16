@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Form, router } from '@inertiajs/react'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import { ChoiceGroup } from '@/ui/kit'
 import type { ChallengeView } from '@/types/api'
 import { identityApi } from '@/http/identity'
 import { useT } from '@/i18n'
@@ -29,11 +28,12 @@ export function ChallengeForm({ challenge }: { challenge: ChallengeView }) {
   }
   return (
     <AuthLayout title={t('challenge.title')} subtitle={t(method === 'passkey' ? 'challenge.subtitle.passkey' : method === 'recovery' ? 'challenge.subtitle.recovery' : 'challenge.subtitle.code')}>
-      <ToggleButtonGroup exclusive fullWidth size="small" value={method} onChange={(_, next: Method | null) => (next ? setMethod(next) : undefined)} aria-label={t('challenge.methods')} sx={{ mb: 3 }}>
-        {challenge.hasTotp ? <ToggleButton value="code">{t('challenge.method.code')}</ToggleButton> : null}
-        {challenge.hasPasskey ? <ToggleButton value="passkey">{t('challenge.method.passkey')}</ToggleButton> : null}
-        <ToggleButton value="recovery">{t('challenge.method.recovery')}</ToggleButton>
-      </ToggleButtonGroup>
+      <ChoiceGroup label={t('challenge.methods')} value={method} onChange={(next) => { if (next === 'code' || next === 'passkey' || next === 'recovery') setMethod(next) }}
+        options={[
+          ...(challenge.hasTotp ? [{ id: 'code', label: t('challenge.method.code') }] : []),
+          ...(challenge.hasPasskey ? [{ id: 'passkey', label: t('challenge.method.passkey') }] : []),
+          { id: 'recovery', label: t('challenge.method.recovery') },
+        ]} />
       {method === 'passkey' ? (
         <div className={authStyles.form}>
           {failed ? (

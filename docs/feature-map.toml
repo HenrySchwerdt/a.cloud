@@ -356,7 +356,7 @@ area = "files"
 title = "Start page with folders in use and recent or shared files"
 status = "done"
 endpoints = ["GET /files/home"]
-tests = ["server/tests/pages.rs::the_files_home_lists_folders_in_use_and_recent_and_shared_files"]
+tests = ["server/tests/pages.rs::the_files_home_lists_folders_in_use_and_recent_and_shared_files", "server/resources/js/features/files/home/filterSuggestions.test.ts::preserves suggestions and their reasons without filters; filters folders and files together"]
 [feature.ui]
 route = "/files/home"
 control = "Home page"
@@ -591,8 +591,8 @@ id = "calendar.web"
 area = "calendar"
 title = "See, create, move and delete events, also single occurrences or following ones of a series, in the web calendar"
 status = "done"
-endpoints = ["GET /calendar", "GET /calendar/calendars", "POST /calendar/calendars", "PUT /calendar/calendars/{calendar}", "DELETE /calendar/calendars/{calendar}", "GET /calendar/events", "POST /calendar/events", "POST /calendar/changes/{id}/undo", "PUT /calendar/calendars/{calendar}/events/{uid}", "DELETE /calendar/calendars/{calendar}/events/{uid}"]
-tests = ["server/resources/e2e/calendar.spec.ts::create by dragging, then reload keeps it and a second browser sees it", "server/resources/e2e/calendar.spec.ts::moving a single event, undo and redo", "server/resources/e2e/calendar.spec.ts::editing a series: this event, this and following, all events", "server/resources/e2e/calendar.spec.ts::an undo is refused when somebody else changed the event meanwhile"]
+endpoints = ["GET /calendar/search", "GET /calendar", "GET /calendar/calendars", "POST /calendar/calendars", "PUT /calendar/calendars/{calendar}", "DELETE /calendar/calendars/{calendar}", "GET /calendar/events", "POST /calendar/events", "POST /calendar/changes/{id}/undo", "PUT /calendar/calendars/{calendar}/events/{uid}", "DELETE /calendar/calendars/{calendar}/events/{uid}", "POST /calendar/calendars/{calendar}/events/{uid}/rsvp", "GET /calendar/freebusy", "GET /calendar/calendars/{calendar}/shares", "POST /calendar/calendars/{calendar}/shares", "PUT /calendar/shares/{id}", "DELETE /calendar/shares/{id}"]
+tests = ["crates/core/tests/it/calendar_search.rs::shared_calendars_are_searched_by_their_rights_and_masked_events_are_never_found", "crates/core/tests/it/calendar_search.rs::a_series_answers_with_the_occurrence_nearest_to_today", "server/tests/search.rs::the_calendar_search_names_the_occurrence_and_never_shows_a_strangers_events", "server/resources/e2e/calendar.spec.ts::quick creation preserves details in the full page editor and after reload", "server/resources/e2e/calendar.spec.ts::create by dragging, then reload keeps it and a second browser sees it", "server/resources/e2e/calendar.spec.ts::moving a single event, undo and redo", "server/resources/e2e/calendar.spec.ts::editing a series: this event, this and following, all events", "server/resources/e2e/calendar.spec.ts::an undo is refused when somebody else changed the event meanwhile", "server/tests/calendar_sharing/roles.rs::a_viewer_sees_masked_events_and_cannot_write", "server/tests/calendar_sharing/invites.rs::invitations_are_answered_in_the_web"]
 [feature.ui]
 route = "/calendar"
 control = "Calendar grid, event popover, series dialog"
@@ -601,9 +601,174 @@ control = "Calendar grid, event popover, series dialog"
 id = "contacts.web"
 area = "contacts"
 title = "Find, edit, label, merge, import and export contacts in the web, with undo"
-status = "planned"
-endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "GET /contacts/books/{book}/duplicates", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
-tests = []
+status = "done"
+endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "GET /contacts/books/{book}/duplicates", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
+tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: only visible rows exist and the end is reachable", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/index.test.ts::loads only the pages near the window of a long list", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out"]
 [feature.ui]
 route = "/contacts"
-control = "Contact list, editor, label sidebar, merge suggestions"
+control = "Contact list, detail and edit pages, label sidebar, merge suggestions, import and export"
+
+[[feature]]
+id = "office.sheet-navigation"
+area = "office"
+title = "Select cells like Google Sheets: click, shift, cmd-click, whole rows and columns, select all, arrows, cmd-arrows to the data edge, tab, enter, home, end, page keys and the name box"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/selection.test.ts::shift extends from the anchor and keeps the active cell; cmd-click adds ranges; edge jump follows blocks of data like Sheets; enter and tab move inside a multi cell range; steps stop at the sheet edge and columns select whole", "server/resources/js/features/office/sheets/engine/navigation.test.ts::cell, range and whole column", "server/resources/e2e/office.spec.ts::selection works like Google Sheets: click, shift, ctrl, headers, name box"]
+[feature.ui]
+route = "/office/{id}"
+control = "Spreadsheet grid and name box"
+
+[[feature]]
+id = "office.sheet-editing"
+area = "office"
+title = "Edit cells like Google Sheets: type to overwrite, F2, escape, tab and enter, delete, undo and redo, with the saved file true to what is shown"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/resources/js/features/office/sheets/engine/cellInput.test.ts::types; edit text round trips; german numbers"]
+[feature.ui]
+route = "/office/{id}"
+control = "Cell editor and formula bar"
+
+[[feature]]
+id = "office.sheet-fill"
+area = "office"
+title = "Fill handle, Ctrl+D and Ctrl+R continue series and adjust formulas"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/fill.test.ts::a single number is copied, two numbers continue the series; weekdays and numbered text; formulas adjust references; filling upwards reverses the series; style is kept on filled cells", "server/resources/e2e/office.spec.ts::fill handle and Ctrl+D continue series and adjust formulas"]
+[feature.ui]
+route = "/office/{id}"
+control = "Fill handle on the selection"
+
+[[feature]]
+id = "office.sheet-clipboard"
+area = "office"
+title = "Copy, cut and paste cells as text and html between a.cloud, Excel and Google Sheets, paste values only"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/clipboardText.test.ts::quoted cells with tabs, quotes and newlines survive a round trip; trailing newline does not add a row; windows line endings", "server/resources/e2e/office.spec.ts::copy and paste carry values, formulas and text through the clipboard"]
+[feature.ui]
+route = "/office/{id}"
+control = "Edit menu and keyboard"
+
+[[feature]]
+id = "office.sheet-formulas"
+area = "office"
+title = "Formulas calculate in a worker with the IronCalc engine, German and English function names and separators, references shift on fill and paste"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/formula.test.ts::german input becomes canonical; english names are accepted in a german sheet; canonical shows in the locale; sheet references and whole columns are refs; relative parts move, absolute stay; leaving the sheet gives #REF!; F4 cycles through the four forms", "server/resources/js/features/office/sheets/calc/engine.test.ts::formulas calculate and report changes once; text that looks like a number stays text and errors are reported; precision is kept for formula results; inserting rows moves references and formula positions; a hundred thousand cells load in under a second", "server/resources/e2e/office.spec.ts::German formula names and separators are accepted"]
+[feature.ui]
+route = "/office/{id}"
+control = "Cells and formula bar"
+
+[[feature]]
+id = "office.sheet-autocomplete"
+area = "office"
+title = "Function autocomplete with German descriptions while typing a formula, Tab takes the suggestion, signature help highlights the current argument"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/suggest.test.ts::=SU lists german names with the shortest first; english prefixes find german names in a german sheet; cell references and plain text give nothing; tab inserts name and parenthesis; signature help follows the argument"]
+[feature.ui]
+route = "/office/{id}"
+control = "Suggestion list under the cell or formula bar"
+
+[[feature]]
+id = "office.sheet-formats"
+area = "office"
+title = "Number formats (automatic, number, percent, currency, date, time), decimals buttons, font, size, bold, italic, strike, colours, alignment and wrap from the toolbar"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::examples render in the locale; currency follows the locale; decimal buttons change the code", "server/resources/js/features/office/sheets/engine/numberFormat.test.ts::general; fixed decimals and grouping; percent and currency; dates"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar of the spreadsheet editor"
+
+[[feature]]
+id = "office.sheet-structure"
+area = "office"
+title = "Insert and delete rows and columns with references that follow, sort a range, freeze rows and columns"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/structure.test.ts::insert shifts references at or below the new row; insert inside a range grows it; deleting rows shrinks ranges and breaks references to deleted cells; columns work the same and whole rows ignore column deletes; formulas change only references to the edited sheet", "server/resources/js/features/office/sheets/engine/sort.test.ts::numbers before text before booleans, blanks last in both directions; text sorts without case and numbers inside text count as numbers"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert, Data and View menus"
+
+[[feature]]
+id = "office.open"
+area = "office"
+title = "Open a document or spreadsheet from Files in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
+status = "done"
+endpoints = ["GET /office/{id}", "GET /office/{id}/model", "GET /office/{id}/media"]
+tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office.rs::shares_decide_who_may_save_and_unknown_references_save_nothing", "server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor page"
+
+[[feature]]
+id = "office.save"
+area = "office"
+title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
+status = "done"
+endpoints = ["PUT /office/{id}", "PATCH /office/{id}"]
+tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell"]
+[feature.ui]
+route = "/office/{id}"
+control = "Saved state in the editor title bar"
+
+[[feature]]
+id = "office.create"
+area = "office"
+title = "Create a blank document or spreadsheet in a folder and save any open file as a copy"
+status = "done"
+endpoints = ["POST /office", "POST /office/{id}/copy"]
+tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+[feature.ui]
+route = "/files"
+control = "New document and New spreadsheet in the New menu"
+
+[[feature]]
+id = "office.hostile-files"
+area = "office"
+title = "Zip bombs, huge or nested xml, entity expansion, path traversal and external relationships in office files are refused or kept inert"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/office/tests/hostile.rs::a_zip_bomb_is_refused_without_being_inflated", "crates/office/tests/hostile.rs::entity_expansion_and_doctypes_are_refused", "crates/office/tests/hostile.rs::part_names_that_escape_the_package_are_refused", "crates/office/tests/hostile.rs::external_relationships_are_never_followed_and_stay_in_the_file", "crates/office/tests/hostile.rs::the_child_process_reports_limits_and_refuses_hostile_input"]
+[feature.ui]
+route = "/office/{id}"
+control = "Read-only notice of the editor"
+
+[[feature]]
+id = "home.search"
+area = "account"
+title = "One search for the start page: files, people and events together, a few of each, in parallel, a slow part never blocks the others"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["server/tests/search.rs::one_search_answers_files_people_and_events_for_the_signed_in_person"]
+[feature.ui]
+route = "/home"
+control = "Search field of the start page"
+
+[[feature]]
+id = "home.start"
+area = "account"
+title = "The start page Today: next events, what is waiting, files to continue with, and the backup note for administrators, with a personal choice of start page"
+status = "done"
+endpoints = ["GET /", "GET /home", "PUT /account/start-page"]
+tests = ["server/tests/home.rs::the_start_page_has_every_part_and_none_for_other_people", "server/tests/home.rs::the_front_door_follows_the_personal_start_page", "crates/core/tests/it/home.rs::the_start_page_reads_ten_thousand_files_and_a_thousand_events_within_the_budget", "crates/core/tests/it/home.rs::a_part_that_fails_leaves_the_others_intact"]
+[feature.ui]
+route = "/home"
+control = "Today page"
+
+[[feature]]
+id = "files.paging"
+area = "files"
+title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
+status = "done"
+endpoints = ["GET /files/folders/{id}/entries", "POST /files/select"]
+tests = ["server/tests/paging.rs::a_folder_page_carries_totals_and_a_cursor_for_the_rest", "crates/core/tests/it/paging.rs::the_first_page_of_a_folder_with_eight_thousand_entries_beats_loading_everything", "crates/core/tests/it/paging.rs::walking_the_cursor_visits_every_entry_once_even_while_files_arrive"]
+[feature.ui]
+route = "/files"
+control = "File list while scrolling"

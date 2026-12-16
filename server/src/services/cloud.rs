@@ -2,7 +2,7 @@ use acloud_core::transfers::Transfers;
 use acloud_core::{Cloud, CloudConfig as CoreConfig};
 use laravel::container::Registrar;
 
-use super::{Accounts, Avatars, Thumbnails};
+use super::{Accounts, Avatars, Office, Thumbnails};
 use crate::config::CloudConfig;
 use crate::http::guards::AppPasswords;
 
@@ -26,6 +26,13 @@ pub fn register(app: &mut Registrar) {
     app.singleton(async |app| {
         let config = app.config().section::<CloudConfig>();
         Ok(Thumbnails::new(config.data_dir.join("thumbnails")))
+    });
+    app.singleton(async |app| {
+        let config = app.config().section::<CloudConfig>();
+        Ok(Office::new(
+            config.office_binary.clone(),
+            config.data_dir.join("office"),
+        ))
     });
     app.singleton(async |app| Ok(Accounts::new(app.resolve::<Cloud>().await?)));
     app.singleton(async |app| Ok(AppPasswords::new(app.resolve::<Cloud>().await?)));

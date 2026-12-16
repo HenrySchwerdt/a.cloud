@@ -62,8 +62,8 @@ async fn a_client_can_discover_homes_and_the_default_collections(pool: PgPool) {
     let home = harness.propfind(CAL, "1", props).await.text();
     assert_eq!(
         count(&home, "<d:response>"),
-        2,
-        "the home and the default calendar: {home}"
+        4,
+        "the home, the default calendar, the inbox and the outbox: {home}"
     );
     assert!(home.contains("<d:href>/remote.php/dav/calendars/alice/personal/</d:href>"));
     assert!(home.contains("<d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>"));

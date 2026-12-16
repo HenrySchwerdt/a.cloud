@@ -166,6 +166,19 @@ pub fn local_of(name: Option<&str>, seconds: i64) -> NaiveDateTime {
     }
 }
 
+pub fn day_span(name: Option<&str>, now_seconds: i64) -> (i64, i64, i64) {
+    let date = local_of(name, now_seconds).date();
+    let at = |day: NaiveDate| {
+        When::build(day.and_hms_opt(0, 0, 0).unwrap_or_default(), name, false).instant()
+    };
+
+    (
+        at(date),
+        at(date + Duration::days(1)),
+        at(date + Duration::days(2)),
+    )
+}
+
 pub fn parse_duration(text: &str) -> Option<i64> {
     let (sign, rest) = match text.strip_prefix('-') {
         Some(rest) => (-1, rest),

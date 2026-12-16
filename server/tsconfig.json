@@ -17,5 +17,5 @@
     "types": ["vite/client", "node"],
     "paths": { "@/*": ["./resources/js/*"] }
   },
-  "include": ["resources/js", "resources/mock", "resources/e2e", "eslint", "scripts", "*.ts"]
+  "include": ["resources/js", "resources/dev", "resources/mock", "resources/e2e", "eslint", "scripts", "*.ts"]
 }

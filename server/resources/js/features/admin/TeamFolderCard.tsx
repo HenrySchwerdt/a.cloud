@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
+import { StatusChip } from '@/ui/kit'
 import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
+import { ListAction } from '@/ui/kit'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import type { GroupView, TeamFolderView } from '@/types/api'
@@ -43,7 +43,7 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
         )
       }
     >
-      <ListItemButton component="div" disableRipple={isDeleted} onClick={isDeleted ? undefined : () => setDialog('edit')} sx={{ py: 1.5, pr: isDeleted ? 30 : 16, alignItems: 'flex-start' }}>
+      <ListAction variant="card" trailingSpace={isDeleted} onClick={isDeleted ? undefined : () => setDialog('edit')}>
         <ListItemIcon sx={{ mt: 0.5 }}>
           <Icon name="folder_shared" size={24} />
         </ListItemIcon>
@@ -53,16 +53,16 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
             <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mt: 0.5 }}>
               <span>{quota}</span>
               <span aria-hidden>·</span>
-              {isDeleted ? <Chip size="small" label={t('admin.teams.deleted')} /> : null}
+              {isDeleted ? <StatusChip label={t('admin.teams.deleted')} /> : null}
               {folder.groups.map((granted) => (
-                <Chip key={granted.groupId} size="small" variant="outlined" label={`${granted.name} · ${t(`admin.teams.role.${granted.role}`)}`} />
+                <StatusChip key={granted.groupId} outlined label={`${granted.name} · ${t(`admin.teams.role.${granted.role}`)}`} />
               ))}
               {!isDeleted && folder.groups.length === 0 ? <span>{t('admin.teams.noGroups')}</span> : null}
             </Box>
           }
           slotProps={{ primary: { sx: { fontWeight: 450 } }, secondary: { component: 'div' } }}
         />
-      </ListItemButton>
+      </ListAction>
       {dialog === 'edit' ? <TeamFolderDialog folder={folder} groups={groups} onClose={() => setDialog(null)} /> : null}
       {dialog === 'purge' ? (
         <Dialog

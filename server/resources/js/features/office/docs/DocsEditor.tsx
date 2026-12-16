@@ -9,9 +9,17 @@ import { useEditorChrome } from '../shell/useEditorChrome'
 import { EditorShell } from '../shell/EditorShell'
 import { ConflictHost } from '../shell/ConflictHost'
 import { useLeaveFlush } from '../port/useLeaveFlush'
+import { useSessionFile } from '../shell/useSessionFile'
 import { useSaveStatus } from '../port/useSaveController'
 import type { OfficeSession } from '../session'
+import { mergeCells, splitCell } from 'prosemirror-tables'
+import { DOCS_CONTEXT_MENU } from './contextMenu'
+import { menuEntries } from '../shell/menuEntries'
+import { pruneEntries } from '../shell/pruneMenu'
+import { useShortcutStyle } from '../shell/shortcutStyle'
+import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { DocsPage } from './DocsPage'
+import { TableMenu } from './TableMenu'
 import { DocsDialogs } from './DocsDialogs'
 import { FindBar } from './FindBar'
 import { OutlinePanel } from './OutlinePanel'
@@ -22,6 +30,13 @@ import { DOCS_MENUS } from './menus'
 import type { DocsChange, DocsModel } from './model'
 import { docsToolbar } from './toolbar'
 import { INITIAL_UI, uiReducer } from './uiState'
+
+const SPACINGS: readonly (readonly [string, number])[] = [['spacingSingle', 1], ['spacing115', 1.15], ['spacing15', 1.5], ['spacingDouble', 2]]
+
+function spacingActive(line: number): string[] {
+  const hit = SPACINGS.find(([, value]) => Math.abs(value - line) < 0.03)
+  return hit ? [hit[0]] : []
+}
 
 type Props = { session: OfficeSession<DocsModel, DocsChange> }
 
@@ -44,23 +59,32 @@ export default function DocsEditor({ session }: Props) {
 function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
   const t = useT()
   const [ui, dispatch] = useReducer(uiReducer, INITIAL_UI)
+  const file = useSessionFile(session)
   const status = useSaveStatus(session.controller)
   useLeaveFlush(session.controller)
   const toolbarState = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
-  const handlers = docsHandlers(engine, ui, dispatch, () => session.controller.flush())
+  const makeCopy = () => {
+    session.actions.saveCopy(t('office.copy.name', { name: session.file.name }), engine.model()).then(
+      (name) => notify(t('office.copy.created', { name })),
+      () => notifyError(t('office.copy.failed')),
+    )
+  }
+  const handlers = { ...docsHandlers(engine, ui, dispatch, () => session.controller.flush()), makeCopy }
   const { commands, context } = useEditorChrome(
     DOCS_COMMANDS,
     session.actions,
     handlers,
     {
-      active: new Set([...(ui.rulers ? ['rulers'] : []), ...(toolbarState.bold ? ['bold'] : []), ...(toolbarState.italic ? ['italic'] : []), ...(toolbarState.underline ? ['underline'] : []), ...(toolbarState.strike ? ['strike'] : []), ...(toolbarState.superscript ? ['superscript'] : []), ...(toolbarState.subscript ? ['subscript'] : []), ...(toolbarState.list === 'bullet' ? ['bullets'] : []), ...(toolbarState.list === 'ordered' ? ['numbering'] : []), ...(toolbarState.list === 'check' ? ['checklist'] : []), ...(toolbarState.link ? ['link'] : [])]),
-      disabled: new Set([...(toolbarState.canUndo ? [] : ['undo']), ...(toolbarState.canRedo ? [] : ['redo']), ...(toolbarState.inTable ? [] : ['tRowAbove', 'tRowBelow', 'tColLeft', 'tColRight', 'tRowDelete', 'tColDelete', 'tDelete', 'tMerge', 'tSplit'])]),
+      active: new Set([...(ui.rulers ? ['rulers'] : []), ...(toolbarState.bold ? ['bold'] : []), ...(toolbarState.italic ? ['italic'] : []), ...(toolbarState.underline ? ['underline'] : []), ...(toolbarState.strike ? ['strike'] : []), ...(toolbarState.superscript ? ['superscript'] : []), ...(toolbarState.subscript ? ['subscript'] : []), ...(toolbarState.list === 'bullet' ? ['bullets'] : []), ...(toolbarState.list === 'ordered' ? ['numbering'] : []), ...(toolbarState.list === 'check' ? ['checklist'] : []), ...(toolbarState.link ? ['link'] : []), ...(toolbarState.painting ? ['paintFormat'] : []), ...spacingActive(toolbarState.lineSpacing)]),
+      disabled: new Set([...(toolbarState.canUndo ? [] : ['undo']), ...(toolbarState.canRedo ? [] : ['redo']), ...(engine.can(mergeCells) ? [] : ['tMerge']), ...(engine.can(splitCell) ? [] : ['tSplit'])]),
+      hidden: new Set(toolbarState.inTable ? [] : ['tRowAbove', 'tRowBelow', 'tColLeft', 'tColRight', 'tRowDelete', 'tColDelete', 'tDelete', 'tMerge', 'tSplit']),
     },
   )
   const toolbar = docsToolbar(context, engine, toolbarState, ui, dispatch)
+  const shortcutStyle = useShortcutStyle()
   return (
     <EditorShell
-      file={session.file}
+      file={file}
       user={session.user}
       mark={docsMark}
       markLabel={t('office.header.back')}
@@ -80,10 +104,10 @@ function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
       onToggleStar={session.actions.toggleStar}
       onMove={session.actions.move}
       onShare={session.actions.share}
-      onCopyLink={session.actions.copyLink}
+      custom={{ tableGrid: (close) => <TableMenu engine={engine} close={close} /> }}
       onHistory={session.actions.showHistory}
     >
-      <DocsPage engine={engine} zoom={ui.zoom} showRulers={ui.rulers} onOutline={() => dispatch({ type: 'toggleOutline' })}>
+      <DocsPage engine={engine} zoom={ui.zoom} showRulers={ui.rulers} onOutline={() => dispatch({ type: 'toggleOutline' })} dispatch={dispatch} contextEntries={menuEntries(pruneEntries(DOCS_CONTEXT_MENU, commands), { t, commands, style: shortcutStyle, custom: {}, close: () => undefined }, 'ctx')}>
         {ui.outline ? <OutlinePanel engine={engine} onClose={() => dispatch({ type: 'toggleOutline' })} /> : null}
         {ui.find ? <FindBar engine={engine} mode={ui.find} onMode={(mode) => dispatch({ type: 'find', mode })} /> : null}
       </DocsPage>

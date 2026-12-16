@@ -47,6 +47,7 @@ pub struct Done {
 #[derive(Clone, Debug)]
 pub struct Batch {
     pub token: String,
+    pub owner_id: i64,
     pub done: Vec<Done>,
 }
 
@@ -54,6 +55,8 @@ pub struct Batch {
 struct Item {
     calendar: String,
     kind: String,
+    owner_id: i64,
+    collection_id: i64,
     uri: String,
     before_data: Option<String>,
     after_etag: Option<String>,
@@ -122,6 +125,7 @@ pub(super) async fn write_in(
         .bind(prepared.is_recurring)
         .bind(&prepared.search_text)
         .bind(unix_now())
+        .bind(&prepared.class)
         .fetch_one(&mut **tx)
         .await?;
     record(tx, collection.id, uri, false).await?;
@@ -278,19 +282,37 @@ async fn plan_undo(
 }
 
 impl Collections {
-    pub async fn apply(&self, user: i64, kind: Kind, ops: &[Op]) -> Result<Batch> {
+    pub async fn apply(&self, actor: i64, owner: i64, kind: Kind, ops: &[Op]) -> Result<Batch> {
         let mut names: Vec<String> = ops.iter().map(|op| op.calendar.clone()).collect();
         names.sort();
         names.dedup();
         for name in &names {
-            self.ensure_if_default(user, kind, name).await?;
+            self.ensure_if_default(owner, kind, name).await?;
         }
         let mut tx = self.pool().begin().await?;
-        let all = lock_all(&mut tx, user, kind, &names).await?;
+        let all = lock_all(&mut tx, owner, kind, &names).await?;
         let done = run(&mut tx, kind, &all, ops).await?;
-        let token = remember(&mut tx, user, &all, &done).await?;
+        let token = remember(&mut tx, actor, &all, &done).await?;
         tx.commit().await?;
-        Ok(Batch { token, done })
+        Ok(Batch {
+            token,
+            owner_id: owner,
+            done,
+        })
+    }
+
+    pub async fn deliver(&self, owner: i64, kind: Kind, ops: &[Op]) -> Result<Vec<Done>> {
+        let mut names: Vec<String> = ops.iter().map(|op| op.calendar.clone()).collect();
+        names.sort();
+        names.dedup();
+        for name in &names {
+            self.ensure_if_default(owner, kind, name).await?;
+        }
+        let mut tx = self.pool().begin().await?;
+        let all = lock_all(&mut tx, owner, kind, &names).await?;
+        let done = run(&mut tx, kind, &all, ops).await?;
+        tx.commit().await?;
+        Ok(done)
     }
 
     pub async fn undo(&self, user: i64, token: &str) -> Result<Batch> {
@@ -311,7 +333,14 @@ impl Collections {
         let kind = items
             .first()
             .map_or(Kind::Calendar, |item| Kind::parse(&item.kind));
-        let all = lock_all(&mut tx, user, kind, &names)
+        let owner = items.first().map_or(user, |item| item.owner_id);
+        if owner != user {
+            let allowed = self.role_allows_write(&items, user).await?;
+            if !allowed {
+                return Err(Error::NotFound);
+            }
+        }
+        let all = lock_all(&mut tx, owner, kind, &names)
             .await
             .map_err(|error| match error {
                 Error::NotFound => Error::Changed,
@@ -330,7 +359,21 @@ impl Collections {
             .await?;
         let fresh = remember(&mut tx, user, &all, &done).await?;
         tx.commit().await?;
-        Ok(Batch { token: fresh, done })
+        Ok(Batch {
+            token: fresh,
+            owner_id: owner,
+            done,
+        })
+    }
+
+    async fn role_allows_write(&self, items: &[Item], user: i64) -> Result<bool> {
+        for item in items {
+            let role = self.role_on_collection(item.collection_id, user).await?;
+            if !role.is_some_and(|role| role.can_write()) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     pub async fn prune_undo(&self) -> Result<u64> {

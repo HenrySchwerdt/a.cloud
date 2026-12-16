@@ -1,9 +1,6 @@
+import { Button } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import type { CalendarMessageKey } from '../messages'
@@ -26,9 +23,8 @@ const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useEnv()
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="shortcuts-title">
-      <DialogTitle id="shortcuts-title">{t('cal.shortcuts')}</DialogTitle>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')}
+      actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(150px, auto) 1fr', gap: 1.25, columnGap: 3 }}>
           {ROWS.map(([keys, label], index) => (
             <Box key={`${keys}${index}`} sx={{ display: 'contents' }}>
@@ -39,10 +35,6 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
             </Box>
           ))}
         </Box>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('cal.close')}</Button>
-      </DialogActions>
     </Dialog>
   )
 }

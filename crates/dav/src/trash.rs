@@ -70,6 +70,7 @@ fn collection<'a>(href: &'a str, name: &'a str) -> VirtualRow<'a> {
         name,
         kind: Kind::Collection,
         principal_href: "",
+        email: None,
     }
 }
 

@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '@/ui/kit'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useEnv } from '../state/env'
 import type { Cell, Emit, MachineState } from '../interaction/machine'
@@ -102,9 +102,9 @@ export function MonthView(props: Props) {
                       aria-label={t('cal.gridCell', { day: fmt.dayLong(day), count: week.totals[column] ?? 0 })}
                       className={`${styles.cell} ${isoWeekday(day) >= 6 ? styles.weekend : ''} ${ymd.month !== month ? styles.otherMonth : ''}`}
                     >
-                      <ButtonBase className={`${styles.dayLabel} ${day === today ? styles.todayLabel : ''}`} sx={{ borderRadius: '13px', ...(day === today ? { borderRadius: '50%', minWidth: 26, width: 26, p: 0, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 500, '&:hover': { bgcolor: 'primary.main' } } : {}) }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
+                      <Pressable className={`${styles.dayLabel} ${day === today ? styles.todayLabel : ''}`} sx={{ borderRadius: '13px', ...(day === today ? { borderRadius: '50%', minWidth: 26, width: 26, p: 0, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 500, '&:hover': { bgcolor: 'primary.main' } } : {}) }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
                         {ymd.day === 1 ? `${ymd.day}. ${fmt.monthShort(day)}` : ymd.day}
-                      </ButtonBase>
+                      </Pressable>
                       {week.bars
                         .filter((bar) => bar.fromColumn === column)
                         .map((bar) => {
@@ -158,13 +158,13 @@ export function MonthView(props: Props) {
                           )
                         })}
                       {!props.compact && (week.more[column] ?? 0) > 0 ? (
-                        <ButtonBase
+                        <Pressable
                           className={styles.more}
                           style={{ position: 'absolute', top: itemTop + (capacity - 1) * lineHeight, left: `calc(${(column / 7) * 100}% + 2px)`, width: `calc(${100 / 7}% - 4px)`, justifyContent: 'flex-start' }}
                           onClick={() => props.onGotoDay(weekFirst + column)}
                         >
                           {t('cal.moreCount', { n: week.more[column] ?? 0 })}
-                        </ButtonBase>
+                        </Pressable>
                       ) : null}
                     </div>
                   )

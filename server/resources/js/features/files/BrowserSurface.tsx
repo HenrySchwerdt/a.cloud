@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import Box from '@mui/material/Box'
 import type { FileEntry } from '@/types/api'
+import { useNearEnd } from '@/ui/hooks/useNearEnd'
 import { useT } from '@/i18n'
 import { ContextMenu, type MenuEntry } from '@/ui/Menu'
 import { beginEntryDrag, endEntryDrag, useDropTarget } from '@/ui/hooks/dnd'
@@ -36,6 +37,8 @@ type Props = {
   onFilesDropped: (transfer: DataTransfer, folder: FileEntry | null) => void
   onEntriesDropped: (ids: readonly number[], folder: FileEntry) => void
   entryMenu: (entry: FileEntry) => MenuEntry[]
+  hasMore: boolean
+  onMore: () => void
 }
 
 export function BrowserSurface(props: Props) {
@@ -122,6 +125,8 @@ export function BrowserSurface(props: Props) {
   const surfaceDrop = useDropTarget({ enabled: props.canDropFiles, onFiles: (transfer) => props.onFilesDropped(transfer, null) })
   const marqueeRect = !isGrid && marquee.box ? normalizeRect(marquee.box.from.x, marquee.box.from.y, marquee.box.to.x, marquee.box.to.y) : null
   const visible = new Set(virtualizer.getVirtualItems().map((item) => item.index))
+  const lastRow = virtualizer.getVirtualItems().at(-1)?.index ?? -1
+  useNearEnd(props.hasMore && lastRow >= virtualizer.options.count - 12, props.onMore, entries.length)
 
   return (
     <ContextMenu entries={props.menu} disabled={entries.length === 0}>

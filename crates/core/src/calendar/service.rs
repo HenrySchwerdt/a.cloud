@@ -1,24 +1,21 @@
 use chrono::NaiveDateTime;
 
-use super::checks::{check_patch, check_rules};
-use super::finish::finish;
-use super::ics::{self, Item, Node, Prop};
+use super::ics::{self, Node};
 
-use super::model::{EventFields, EventPatch, EventView, Occurrence, RecurrenceRule, Scope};
+use super::model::{EventPatch, EventView, Occurrence, RecurrenceRule, Scope};
 
 use super::read::view;
 
-use super::scope::{self, Edit};
+use super::range;
 
-use super::time::{When, parse_local};
-
-use super::{range, write};
-
-use crate::collections::{Action, Batch, Collection, Collections, Done, Kind, Object, Op};
+use super::mask::{Visibility, mask, mask_text, visibility};
+use crate::collections::{
+    Action, Batch, Collection, Collections, Done, Kind, Object, Op, Role, Target, home_uri,
+};
 
 use crate::files::Condition;
 
-use crate::secret::{random_token, unix_now};
+use crate::secret::unix_now;
 
 use crate::{Error, Result};
 
@@ -44,6 +41,7 @@ pub struct Range {
 pub struct Changed {
     pub change_id: String,
     pub changes: Vec<Change>,
+    pub not_notified: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -61,13 +59,13 @@ pub struct Update<'a> {
     pub expected_sequence: i64,
 }
 
-fn now() -> NaiveDateTime {
+pub(super) fn now() -> NaiveDateTime {
     chrono::DateTime::from_timestamp(unix_now(), 0)
         .unwrap_or_default()
         .naive_utc()
 }
 
-fn put_op(calendar: &str, uri: &str, data: String, condition: Condition) -> Op {
+pub(super) fn put_op(calendar: &str, uri: &str, data: String, condition: Condition) -> Op {
     Op {
         calendar: calendar.to_owned(),
         uri: uri.to_owned(),
@@ -75,10 +73,15 @@ fn put_op(calendar: &str, uri: &str, data: String, condition: Condition) -> Op {
     }
 }
 
-fn change_of(done: &Done) -> Result<Change> {
+pub(super) fn calendar_id(uri: &str, owner_name: Option<&str>) -> String {
+    owner_name.map_or_else(|| uri.to_owned(), |name| home_uri(uri, name))
+}
+
+fn change_of(done: &Done, owner_name: Option<&str>) -> Result<Change> {
+    let calendar = calendar_id(&done.calendar, owner_name);
     match &done.after {
         Some(object) => {
-            let event = view(&ics::parse(&object.data)?, &done.calendar)?;
+            let event = view(&ics::parse(&object.data)?, &calendar)?;
             Ok(Change {
                 id: event.id.clone(),
                 after: Some(event),
@@ -86,7 +89,7 @@ fn change_of(done: &Done) -> Result<Change> {
         }
         None => {
             let root = ics::parse(done.before.as_deref().unwrap_or_default())?;
-            let event = view(&root, &done.calendar)?;
+            let event = view(&root, &calendar)?;
             Ok(Change {
                 id: event.id,
                 after: None,
@@ -95,10 +98,10 @@ fn change_of(done: &Done) -> Result<Change> {
     }
 }
 
-fn changed(batch: Batch) -> Result<Changed> {
+pub(super) fn changed(batch: Batch, owner_name: Option<&str>) -> Result<Changed> {
     let mut changes: Vec<Change> = Vec::new();
     for done in &batch.done {
-        let change = change_of(done)?;
+        let change = change_of(done, owner_name)?;
         match changes.iter_mut().find(|found| found.id == change.id) {
             Some(existing) => *existing = change,
             None => changes.push(change),
@@ -107,7 +110,17 @@ fn changed(batch: Batch) -> Result<Changed> {
     Ok(Changed {
         change_id: batch.token,
         changes,
+        not_notified: Vec::new(),
     })
+}
+
+#[derive(Clone, Debug)]
+pub struct CalendarEntry {
+    pub collection: Collection,
+    pub home_uri: String,
+    pub role: Role,
+    pub owner_name: Option<String>,
+    pub owner_display_name: Option<String>,
 }
 
 impl Calendars {
@@ -115,17 +128,49 @@ impl Calendars {
         Self { collections }
     }
 
-    async fn load(&self, user: i64, calendar: &str, uid: &str) -> Result<(Object, Node)> {
+    pub(super) async fn load(
+        &self,
+        target: &Target,
+        uid: &str,
+        writing: bool,
+    ) -> Result<(Object, Node)> {
         let object = self
             .collections
-            .object_by_uid(user, Kind::Calendar, calendar, uid)
+            .object_by_uid(target.owner, Kind::Calendar, &target.uri, uid)
             .await?;
         let root = ics::parse(&object.data)?;
-        Ok((object, root))
+        match visibility(target.role, &object.class) {
+            Visibility::Hidden => Err(Error::NotFound),
+            Visibility::Masked if writing => Err(Error::Forbidden),
+            Visibility::Masked => Ok((object, mask(&root))),
+            Visibility::Full => Ok((object, root)),
+        }
     }
 
-    pub async fn calendars(&self, user: i64) -> Result<Vec<Collection>> {
-        self.collections.list(user, Kind::Calendar).await
+    pub async fn calendars(&self, user: i64) -> Result<Vec<CalendarEntry>> {
+        let mut entries: Vec<CalendarEntry> = self
+            .collections
+            .list(user, Kind::Calendar)
+            .await?
+            .into_iter()
+            .map(|collection| CalendarEntry {
+                home_uri: collection.uri.clone(),
+                collection,
+                role: Role::Owner,
+                owner_name: None,
+                owner_display_name: None,
+            })
+            .collect();
+        for shared in self.collections.shared_with(user, Kind::Calendar).await? {
+            entries.push(CalendarEntry {
+                collection: shared.collection,
+                home_uri: shared.home_uri,
+                role: shared.role,
+                owner_name: Some(shared.owner_username),
+                owner_display_name: Some(shared.owner_display_name),
+            });
+        }
+        Ok(entries)
     }
 
     fn collect_object(
@@ -184,10 +229,6 @@ impl Calendars {
             ));
         }
         let all = self.calendars(user).await?;
-        let chosen: Vec<&Collection> = all
-            .iter()
-            .filter(|found| only.is_none_or(|wanted| wanted.contains(&found.uri)))
-            .collect();
         let mut answer = Range {
             events: Vec::new(),
             occurrences: Vec::new(),
@@ -195,18 +236,35 @@ impl Calendars {
             truncated_events: Vec::new(),
         };
         let mut budget = crate::collections::ical::QUERY_BUDGET;
-        for collection in chosen {
+        for entry in all
+            .iter()
+            .filter(|found| only.is_none_or(|wanted| wanted.contains(&found.home_uri)))
+        {
+            let owner = entry.collection.owner_id;
             let rows = self
                 .collections
-                .in_range(user, &collection.uri, Some("VEVENT"), Some((from, to)))
+                .in_range(
+                    owner,
+                    &entry.collection.uri,
+                    Some("VEVENT"),
+                    Some((from, to)),
+                )
                 .await?;
             answer.is_truncated |=
                 i64::try_from(rows.len()).unwrap_or(i64::MAX) >= crate::collections::MAX_QUERY_ROWS;
-            for object in rows {
+            for mut object in rows {
+                match visibility(entry.role, &object.class) {
+                    Visibility::Hidden => continue,
+                    Visibility::Masked => match mask_text(&object.data) {
+                        Ok(text) => object.data = text,
+                        Err(_) => continue,
+                    },
+                    Visibility::Full => {}
+                }
                 if !self.collect_object(
                     &mut answer,
                     &mut budget,
-                    &collection.uri,
+                    &entry.home_uri,
                     &object,
                     (from, to),
                 )? {
@@ -218,149 +276,8 @@ impl Calendars {
     }
 
     pub async fn event(&self, user: i64, calendar: &str, uid: &str) -> Result<EventView> {
-        let (_, root) = self.load(user, calendar, uid).await?;
+        let target = self.target(user, calendar).await?;
+        let (_, root) = self.load(&target, uid, false).await?;
         view(&root, calendar)
-    }
-
-    pub async fn create(
-        &self,
-        user: i64,
-        calendar: &str,
-        fields: &EventFields,
-        rules: &[RecurrenceRule],
-    ) -> Result<Changed> {
-        let patch = write::full_patch(fields);
-        check_patch(&patch)?;
-        check_rules(rules)?;
-        let uid = random_token(32).to_lowercase();
-        let start = When::build(
-            parse_local(&fields.start)?,
-            fields.time_zone.as_deref(),
-            fields.show_without_time,
-        );
-        let mut event = Node::new("VEVENT");
-        event.push(Prop::new("UID", &[], &uid));
-        event.push(Prop::new("SEQUENCE", &[], "0"));
-        event.push(start.prop("DTSTART"));
-        write::apply(&mut event, &patch)?;
-        for rule in rules {
-            event.push(Prop::new(
-                "RRULE",
-                &[],
-                &super::rrule::format(rule, &start)?,
-            ));
-        }
-        scope::stamp(&mut event, now());
-        let mut root = Node::new("VCALENDAR");
-        root.push(Prop::new("VERSION", &[], "2.0"));
-        root.push(Prop::new("PRODID", &[], "-//a.cloud//Calendar//EN"));
-        root.items.push(Item::Node(event));
-        let op = put_op(
-            calendar,
-            &format!("{uid}.ics"),
-            finish(root),
-            Condition::MustNotExist,
-        );
-        self.commit(user, &[op]).await
-    }
-
-    async fn commit(&self, user: i64, ops: &[Op]) -> Result<Changed> {
-        changed(self.collections.apply(user, Kind::Calendar, ops).await?)
-    }
-
-    pub async fn undo(&self, user: i64, token: &str) -> Result<Changed> {
-        changed(self.collections.undo(user, token).await?)
-    }
-
-    pub async fn update(
-        &self,
-        user: i64,
-        calendar: &str,
-        uid: &str,
-        change: Update<'_>,
-    ) -> Result<Changed> {
-        check_patch(change.patch)?;
-        check_rules(change.rules.unwrap_or_default())?;
-        let (object, root) = self.load(user, calendar, uid).await?;
-        if view(&root, calendar)?.sequence != change.expected_sequence {
-            return Err(Error::Changed);
-        }
-        let new_uid = random_token(32).to_lowercase();
-        let edit = Edit {
-            scope: change.scope,
-            recurrence_id: change.recurrence_id,
-            patch: change.patch,
-            rules: change.rules,
-        };
-        let outcome = scope::apply(root, &edit, &new_uid, now())?;
-        let target = change.move_to.unwrap_or(calendar);
-        let mut ops = Vec::new();
-        let Some(head) = outcome.head else {
-            return Err(Error::NotFound);
-        };
-        if target == calendar {
-            ops.push(put_op(
-                calendar,
-                &object.uri,
-                finish(head),
-                Condition::EtagIs(object.etag),
-            ));
-        } else {
-            ops.push(Op {
-                calendar: calendar.to_owned(),
-                uri: object.uri.clone(),
-                action: Action::Remove {
-                    if_match: Some(object.etag),
-                },
-            });
-            ops.push(put_op(
-                target,
-                &object.uri,
-                finish(head),
-                Condition::MustNotExist,
-            ));
-        }
-        if let Some(tail) = outcome.tail {
-            ops.push(put_op(
-                target,
-                &format!("{new_uid}.ics"),
-                finish(tail),
-                Condition::MustNotExist,
-            ));
-        }
-        self.commit(user, &ops).await
-    }
-
-    pub async fn delete(
-        &self,
-        user: i64,
-        calendar: &str,
-        uid: &str,
-        scope: Scope,
-        recurrence_id: Option<&str>,
-        expected: Option<i64>,
-    ) -> Result<Changed> {
-        let (object, root) = self.load(user, calendar, uid).await?;
-        if expected.is_some_and(|sequence| {
-            sequence != view(&root, calendar).map_or(-1, |found| found.sequence)
-        }) {
-            return Err(Error::Changed);
-        }
-        let op = match scope::remove(root, scope, recurrence_id, now())? {
-            Some(head) => put_op(
-                calendar,
-                &object.uri,
-                finish(head),
-                Condition::EtagIs(object.etag),
-            ),
-            None => Op {
-                calendar: calendar.to_owned(),
-                uri: object.uri,
-                action: Action::Remove {
-                    if_match: Some(object.etag),
-                },
-            },
-        };
-        self.commit(user, &[op]).await
     }
 }

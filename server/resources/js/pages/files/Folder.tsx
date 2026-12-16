@@ -11,7 +11,7 @@ export default function Folder({ view }: { view: FolderView }) {
   return (
     <>
       <Head title={isRoot ? t('nav.myFiles') : view.folder.name} />
-      <FilesBrowser key={view.folder.id} source={{ view: 'my', entries: view.entries, folder: view.folder, crumbs: view.crumbs, query: '' }} />
+      <FilesBrowser key={view.folder.id} source={{ view: 'my', entries: view.entries, folder: view.folder, crumbs: view.crumbs, query: '', next: view.next }} />
     </>
   )
 }

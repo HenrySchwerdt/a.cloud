@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Switch from '@mui/material/Switch'
+import { Switch } from '@/ui/Fields'
 import Typography from '@mui/material/Typography'
 import type { EnrolledUser, ProviderView, SsoSettings } from '@/types/api'
 import { useT } from '@/i18n'
@@ -57,8 +57,8 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
           </Box>
           <Switch
             checked={settings.ssoOnly}
-            slotProps={{ input: { 'aria-label': t('admin.sso.only') } }}
-            onChange={(event) => router.put('/admin/sso/settings', { ssoOnly: event.target.checked, twoFactorPolicy: settings.twoFactorPolicy }, { preserveScroll: true })}
+            label={t('admin.sso.only')}
+            onChange={(checked) => router.put('/admin/sso/settings', { ssoOnly: checked, twoFactorPolicy: settings.twoFactorPolicy }, { preserveScroll: true })}
           />
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>

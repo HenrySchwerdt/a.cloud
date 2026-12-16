@@ -12,6 +12,7 @@ pub struct Me {
     pub email: Option<String>,
     pub is_admin: bool,
     pub usage: Usage,
+    pub start_page: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

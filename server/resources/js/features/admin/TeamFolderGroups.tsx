@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Button from '@mui/material/Button'
-import FormControl from '@mui/material/FormControl'
-import InputLabel from '@mui/material/InputLabel'
-import MenuItem from '@mui/material/MenuItem'
-import Select from '@mui/material/Select'
+import { Button } from '@/ui/Button'
+import { SelectField } from '@/ui/Fields'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { GroupView, TeamFolderView, TeamRole } from '@/types/api'
@@ -27,21 +24,10 @@ const LABELS = {
 function RoleSelect({ value, label, onChange }: { value: TeamRole; label: string; onChange: (role: TeamRole) => void }) {
   const t = useT()
   return (
-    <FormControl size="small" sx={{ minWidth: 150 }}>
-      <InputLabel>{label}</InputLabel>
-      <Select value={value} label={label} onChange={(event) => (isRole(event.target.value) ? onChange(event.target.value) : undefined)}>
-        {value === 'custom' ? (
-          <MenuItem value="custom" disabled>
-            {t('admin.teams.role.custom')}
-          </MenuItem>
-        ) : null}
-        {ROLES.map((role) => (
-          <MenuItem key={role} value={role}>
-            {t(LABELS[role])}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <SelectField label={label} value={value} onChange={(event) => { if (isRole(event.target.value)) onChange(event.target.value) }}>
+      {value === 'custom' ? <option value="custom" disabled>{t('admin.teams.role.custom')}</option> : null}
+      {ROLES.map((role) => <option key={role} value={role}>{t(LABELS[role])}</option>)}
+    </SelectField>
   )
 }
 
@@ -60,22 +46,16 @@ export function TeamFolderGroups({ folder, groups }: { folder: TeamFolderView; g
         <Stack key={granted.groupId} direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography sx={{ minWidth: 160 }}>{granted.name}</Typography>
           <RoleSelect value={granted.role} label={t('admin.teams.role')} onChange={(next) => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId: granted.groupId, role: next }, keep)} />
-          <Button color="error" onClick={() => router.delete(`/admin/team-folders/${folder.id}/groups/${granted.groupId}`, keep)}>
+          <Button variant="danger" onClick={() => router.delete(`/admin/team-folders/${folder.id}/groups/${granted.groupId}`, keep)}>
             {t('admin.teams.removeGroup', { name: granted.name })}
           </Button>
         </Stack>
       ))}
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <FormControl size="small" sx={{ minWidth: 200 }}>
-          <InputLabel>{t('admin.teams.addGroup')}</InputLabel>
-          <Select value={groupId} label={t('admin.teams.addGroup')} onChange={(event) => setGroupId(Number(event.target.value))}>
-            {free.map((group) => (
-              <MenuItem key={group.id} value={group.id}>
-                {group.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <SelectField label={t('admin.teams.addGroup')} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
+          <option value="" disabled>—</option>
+          {free.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        </SelectField>
         <RoleSelect value={role} label={t('admin.teams.role')} onChange={setRole} />
         <Button
           variant="outlined"

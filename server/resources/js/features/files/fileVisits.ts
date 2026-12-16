@@ -3,6 +3,7 @@ import type { Errors } from '@inertiajs/core'
 import type { FileEntry } from '@/types/api'
 import { tNow, tNowPlural } from '@/i18n'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { patchPaged } from './pagedEntries'
 import { idSet, patchEntries, type EntryUpdate } from './propsPatch'
 
 const RELOAD = ['view', 'entries', 'me']
@@ -24,6 +25,7 @@ function firstError(errors: Errors): string {
 
 function visitStep(step: Step, onSuccess: () => void, onFailure: () => void): void {
   const { ids, update } = step
+  const revert = update ? patchPaged(ids, update) : () => undefined
   router.visit(step.url, {
     method: step.method,
     data: step.data,
@@ -34,15 +36,18 @@ function visitStep(step: Step, onSuccess: () => void, onFailure: () => void): vo
     optimistic: update ? (props) => patchEntries(props, ids, update) : undefined,
     onSuccess,
     onError: (errors) => {
+      revert()
       notifyError(firstError(errors))
       onFailure()
     },
     onHttpException: () => {
+      revert()
       notifyError(tNow('error.generic'))
       onFailure()
       return false
     },
     onNetworkError: () => {
+      revert()
       notifyError(tNow('error.network'))
       onFailure()
       return false

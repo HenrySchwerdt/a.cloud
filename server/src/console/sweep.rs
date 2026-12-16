@@ -3,23 +3,28 @@ use acloud_core::jobs::Job;
 use acloud_core::secret::unix_now;
 use laravel::prelude::Inject;
 
+use crate::services::Office;
+
 const AGENT_CALL_DAYS: i64 = 90;
 const SECONDS_PER_DAY: i64 = 86_400;
 
-pub async fn sweep(cloud: Inject<Cloud>) -> laravel::Result<()> {
+pub async fn sweep(cloud: Inject<Cloud>, office: Inject<Office>) -> laravel::Result<()> {
     let swept = cloud
         .jobs
         .exclusive(Job::StorageSweep, false, async || {
             let blobs = cloud.files.sweep_blobs().await?;
             let uploads = cloud.uploads.sweep_stale().await?;
             let locks = cloud.locks.sweep().await?;
-            let changes = cloud.collections.prune_changes().await?;
+            let changes =
+                cloud.collections.prune_changes().await? + cloud.calendars.prune_inbox().await?;
             Ok((blobs, uploads, locks, changes))
         })
         .await?;
     if let Some((blobs, uploads, locks, changes)) = swept {
         tracing::info!(blobs, uploads, locks, changes, "storage swept");
     }
+    let cached = office.sweep(cloud.files.blobs()).await;
+    tracing::info!(cached, "office cache swept");
     prune_records(&cloud).await?;
     Ok(())
 }

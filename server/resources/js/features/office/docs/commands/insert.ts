@@ -56,3 +56,15 @@ export function insertPageBreak(): Command {
     return true
   }
 }
+
+export function insertText(text: string): Command {
+  return (state, dispatch) => {
+    if (dispatch) dispatch(state.tr.insertText(text).scrollIntoView())
+    return true
+  }
+}
+
+export const insertDateText: Command = (state, dispatch) => {
+  const text = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date())
+  return insertText(text)(state, dispatch)
+}

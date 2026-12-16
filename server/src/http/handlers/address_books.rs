@@ -26,7 +26,7 @@ pub async fn store(
         .create_book(account.user.id, &input.name)
         .await?;
 
-    Ok((StatusCode::CREATED, Json(contact_views::book(&created))).into_response())
+    Ok((StatusCode::CREATED, Json(contact_views::owned(&created))).into_response())
 }
 
 pub async fn update(
@@ -41,7 +41,7 @@ pub async fn update(
         .rename_book(account.user.id, &book, &input.name)
         .await?;
 
-    Ok(Json(contact_views::book(&renamed)))
+    Ok(Json(contact_views::owned(&renamed)))
 }
 
 pub async fn destroy(

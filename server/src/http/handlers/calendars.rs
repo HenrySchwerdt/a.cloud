@@ -33,11 +33,7 @@ pub async fn store(
         )
         .await?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(calendar_views::calendar(&created)),
-    )
-        .into_response())
+    Ok((StatusCode::CREATED, Json(calendar_views::owned(&created))).into_response())
 }
 
 pub async fn update(
@@ -58,7 +54,7 @@ pub async fn update(
         )
         .await?;
 
-    Ok(Json(calendar_views::calendar(&updated)))
+    Ok(Json(calendar_views::owned(&updated)))
 }
 
 pub async fn destroy(

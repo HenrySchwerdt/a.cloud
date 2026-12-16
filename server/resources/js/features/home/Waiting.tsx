@@ -30,7 +30,10 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
   const t = useT()
   const locale = useLocale()
   const format = useFormat()
-  const answer = (eventId: string, status: 'accepted' | 'declined') => call<null>('post', `/calendar/events/${encodeURIComponent(eventId)}/rsvp`, { status }).then(() => router.reload({ only: ['home'] }), () => notifyError(t('error.generic')))
+  const answer = (eventId: string, status: 'accepted' | 'declined') => {
+    const [calendar = '', ...rest] = eventId.split('/')
+    return call<null>('post', `/calendar/calendars/${encodeURIComponent(calendar)}/events/${encodeURIComponent(rest.join('/'))}/rsvp`, { status }).then(() => router.reload({ only: ['home'] }), () => notifyError(t('error.generic')))
+  }
   return (
     <Box component="section" aria-labelledby="home-waiting">
       <Typography id="home-waiting" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>

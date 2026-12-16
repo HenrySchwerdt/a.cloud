@@ -2,7 +2,7 @@ import { Suspense, startTransition, useState } from 'react'
 import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
+import { ListAction } from '@/ui/kit'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Typography from '@mui/material/Typography'
@@ -45,12 +45,12 @@ function Browser({ folderId, moving, disableAt, onOpen, onChoose }: BrowserProps
           const disabled = moving.has(folder.id)
           return (
             <ListItem key={folder.id} disablePadding>
-              <ListItemButton disabled={disabled} onClick={() => onOpen(folder.id)} sx={{ borderRadius: 0 }}>
+              <ListAction disabled={disabled} onClick={() => onOpen(folder.id)} variant="compact">
                 <ListItemIcon>
                   <FileTypeIcon mime={folder.mime} name={folder.name} isDir />
                 </ListItemIcon>
                 <ListItemText primary={folder.name} />
-              </ListItemButton>
+              </ListAction>
             </ListItem>
           )
         })}

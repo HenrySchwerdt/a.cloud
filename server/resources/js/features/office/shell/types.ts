@@ -11,7 +11,8 @@ export type OfficeFileInfo = { id: string; name: string; kind: EditorKind; starr
 export type MenuNode =
   | { kind: 'command'; id: string }
   | { kind: 'separator' }
-  | { kind: 'submenu'; label: MessageKey; entries: readonly MenuNode[] }
+  | { kind: 'submenu'; label: MessageKey; icon?: OfficeIconName; entries: readonly MenuNode[] }
+  | { kind: 'custom'; id: string }
 
 export type MenuSpec = { id: string; label: MessageKey; entries: readonly MenuNode[] }
 
@@ -23,7 +24,8 @@ export type ToolItem =
   | { kind: 'text'; id: string; label: string; disabled?: boolean; onPress: () => void }
   | { kind: 'dropdown'; id: string; icon: OfficeIconName; label: string; options: readonly ToolOption[]; disabled?: boolean; editing?: boolean }
   | { kind: 'select'; id: string; label: string; value: string; width: number; options: readonly ToolOption[]; disabled?: boolean; editing?: boolean }
-  | { kind: 'color'; id: string; icon: OfficeIconName; label: string; value: string | null; resetLabel: string; onPick: (color: string | null) => void; editing?: boolean }
+  | { kind: 'custom'; id: string; width: number; render: () => ReactNode; editing?: boolean }
+  | { kind: 'color'; id: string; icon: OfficeIconName; label: string; value: string | null; resetLabel: string; documentColors?: () => string[]; onPick: (color: string | null) => void; editing?: boolean }
   | { kind: 'stepper'; id: string; label: string; value: number; min: number; max: number; onChange: (value: number) => void; editing?: boolean }
 
 export type ModeId = 'edit' | 'view'

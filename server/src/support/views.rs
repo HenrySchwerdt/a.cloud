@@ -24,7 +24,7 @@ pub const fn usage(usage: Usage) -> api::Usage {
     }
 }
 
-pub fn me(user: &User, used: Usage) -> api::Me {
+pub fn me(user: &User, used: Usage, start_page: String) -> api::Me {
     api::Me {
         id: user.id,
         username: user.username.clone(),
@@ -32,6 +32,7 @@ pub fn me(user: &User, used: Usage) -> api::Me {
         email: user.email.clone(),
         is_admin: user.is_admin,
         usage: usage(used),
+        start_page,
     }
 }
 
@@ -73,6 +74,7 @@ pub fn file_entry(entry: &Entry) -> api::FileEntry {
         is_starred: entry.is_starred,
         is_shared: entry.is_shared,
         has_thumbnail: !node.is_dir && can_thumbnail(&node.mime, node.size),
+        place: None,
     }
 }
 

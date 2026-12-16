@@ -37,7 +37,7 @@
 .brand {
   display: flex;
   align-items: center;
-  width: calc(var(--sidebar-width) - var(--space-4));
+  width: calc(var(--sidebar-width) - var(--space-4) - 56px);
   height: 48px;
   padding-left: var(--space-2);
   text-decoration: none;
@@ -64,6 +64,22 @@
   display: flex;
   min-width: 0;
   max-width: 720px;
+}
+
+.search:empty {
+  display: none;
+}
+
+.bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.bar:empty {
+  display: none;
 }
 
 .end {
@@ -110,6 +126,10 @@
   padding: 0;
 }
 
+.shell[data-app='files'] .action {
+  padding: 8px 4px 12px;
+}
+
 .content {
   flex: 1;
   min-width: 0;
@@ -142,4 +162,13 @@
     margin: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
+}
+
+.body:has([data-full-page-editor]) .drawer {
+  display: none;
+}
+
+.body:has([data-full-page-editor]) .content {
+  margin: 0;
+  border-radius: 0;
 }

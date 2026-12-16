@@ -16,10 +16,12 @@ dependencies = [
  "acloud-core",
  "acloud-dav",
  "acloud-mcp",
+ "acloud-office",
  "acloud-render",
  "axum",
  "base64 0.22.1",
  "bytes",
+ "flate2",
  "futures-util",
  "http-body-util",
  "hyper",
@@ -54,6 +56,7 @@ dependencies = [
  "url",
  "webauthn-authenticator-rs",
  "webauthn-rs",
+ "zip",
 ]
 
 [[package]]
@@ -96,6 +99,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "bytes",
+ "chrono",
  "futures-util",
  "http-body-util",
  "httpdate",
@@ -133,10 +137,17 @@ dependencies = [
 name = "acloud-office"
 version = "0.1.0"
 dependencies = [
+ "acloud-api",
+ "base64 0.22.1",
+ "landlock",
  "quick-xml",
+ "rlimit",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tokio",
+ "tracing",
  "zip",
 ]
 

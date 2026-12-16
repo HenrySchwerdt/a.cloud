@@ -1,8 +1,8 @@
 import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
-import InputBase from '@mui/material/InputBase'
+import { StatusChip } from '@/ui/kit'
+import { SearchInput } from '@/ui/kit'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -51,10 +51,10 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
       </TableCell>
       <TableCell sx={{ ...cellSx, ...narrow }}>{user.username}</TableCell>
       <TableCell sx={cellSx}>
-        <Chip size="small" label={user.isAdmin ? t('admin.users.admin') : t('admin.users.member')} sx={{ height: 24, ...(user.isAdmin ? { backgroundColor: 'primaryContainer.main', color: 'primaryContainer.contrastText' } : { backgroundColor: 'surfaceContainer' }) }} />
+        <StatusChip label={user.isAdmin ? t('admin.users.admin') : t('admin.users.member')} tone={user.isAdmin ? 'primary' : 'neutral'} />
       </TableCell>
       <TableCell sx={cellSx}>
-        <Chip size="small" label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} sx={{ height: 24, backgroundColor: user.isDisabled ? 'errorContainer.main' : 'surfaceContainer', color: user.isDisabled ? 'errorContainer.contrastText' : 'success.main' }} />
+        <StatusChip label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} tone={user.isDisabled ? 'error' : 'success'} />
       </TableCell>
       <TableCell sx={{ ...cellSx, ...narrow }}>
         <Box sx={{ width: 160 }}>
@@ -100,7 +100,7 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
     >
       <Paper elevation={0} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 48, px: 2, mb: 2, maxWidth: 420, borderRadius: '24px', backgroundColor: 'surfaceContainerHigh' }}>
         <Icon name="search" size={20} sx={{ color: 'text.secondary' }} />
-        <InputBase fullWidth type="search" defaultValue={query} placeholder={t('admin.users.search')} slotProps={{ input: { 'aria-label': t('admin.users.search') } }} onChange={(event) => search(event.target.value)} />
+        <SearchInput fullWidth type="search" defaultValue={query} placeholder={t('admin.users.search')} slotProps={{ input: { 'aria-label': t('admin.users.search') } }} onChange={(event) => search(event.target.value)} />
       </Paper>
       {users.length === 0 ? (
         <EmptyState illustration="users" title={t('admin.users.empty.title')} body={query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')} />

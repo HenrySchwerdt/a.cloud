@@ -11,6 +11,7 @@ acloud-core.workspace = true
 axum.workspace = true
 base64 = "0.22"
 bytes.workspace = true
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 futures-util.workspace = true
 httpdate = "1"
 percent-encoding.workspace = true

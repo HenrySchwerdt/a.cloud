@@ -41,6 +41,12 @@ pub struct ContactFields {
     pub birthday: Option<String>,
     pub notes: String,
     pub labels: Vec<String>,
+    #[serde(default)]
+    pub dates: Vec<LabeledValue>,
+    #[serde(default)]
+    pub custom: Vec<LabeledValue>,
+    #[serde(default)]
+    pub is_favorite: bool,
 }
 
 mod nullable {
@@ -103,6 +109,12 @@ pub struct ContactPatch {
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dates: Option<Vec<LabeledValue>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom: Option<Vec<LabeledValue>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_favorite: Option<bool>,
     #[serde(default, with = "nullable", skip_serializing_if = "Option::is_none")]
     #[ts(type = "string | null")]
     pub photo: Option<Option<String>>,
@@ -136,6 +148,7 @@ pub struct ContactSummary {
     pub email: Option<String>,
     pub phone: Option<String>,
     pub labels: Vec<String>,
+    pub is_favorite: bool,
     pub has_photo: bool,
 }
 

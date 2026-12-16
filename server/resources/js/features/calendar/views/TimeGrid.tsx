@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
+import { Pressable } from '@/ui/kit'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useInitialScroll } from '@/ui/hooks/useInitialScroll'
 import { useEnv } from '../state/env'
@@ -123,9 +123,9 @@ export function TimeGrid(props: TimeGridProps) {
                 return (
                   <div key={day} role="columnheader" aria-label={fmt.dayLong(day)} className={`${styles.dayHead} ${day === todayDay ? styles.today : ''}`}>
                     <span className={styles.dayName}>{fmt.weekdayShort(day)}</span>
-                    <ButtonBase className={styles.dayNumber} sx={{ borderRadius: '50%' }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
+                    <Pressable className={styles.dayNumber} sx={{ borderRadius: '50%' }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
                       {fmt.dayNumber(day)}
-                    </ButtonBase>
+                    </Pressable>
                     {shape.lengthMinutes !== 1440 ? <span className={styles.dstChip}>{shape.lengthMinutes < 1440 ? t('cal.dstShort') : t('cal.dstLong')}</span> : null}
                   </div>
                 )

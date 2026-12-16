@@ -9,6 +9,7 @@ export type SessionActions = {
   move?: () => void
   share: () => void
   copyLink: () => void
+  download?: () => void
   showHistory?: () => void
   saveCopy: (name: string, model: unknown) => Promise<string>
   reload: () => void
@@ -23,6 +24,9 @@ export type OfficeSession<Model, Change> = {
   actions: SessionActions
   model: () => Promise<Model>
   mediaUrl: (part: string) => string
+  getFile: () => OfficeFileInfo
+  subscribeFile: (listener: () => void) => () => void
+  setFile: (patch: Partial<OfficeFileInfo>) => void
 }
 
 export type SessionInput<Model, Change> = {
@@ -46,5 +50,26 @@ export function createSession<Model, Change>(input: SessionInput<Model, Change>,
   })
   let pending: Promise<Model> | null = null
   const model = () => (pending ??= input.port.loadModel())
-  return { file: input.file, user: input.user, readOnly: input.readOnly, port: input.port, controller, actions: input.actions, model, mediaUrl: input.mediaUrl }
+  let file = input.file
+  const listeners = new Set<() => void>()
+  return {
+    get file() {
+      return file
+    },
+    getFile: () => file,
+    subscribeFile: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    setFile: (patch) => {
+      file = { ...file, ...patch }
+      listeners.forEach((listener) => listener())
+    },
+    user: input.user, readOnly: input.readOnly,
+    port: input.port,
+    controller,
+    actions: input.actions,
+    model,
+    mediaUrl: input.mediaUrl,
+  }
 }

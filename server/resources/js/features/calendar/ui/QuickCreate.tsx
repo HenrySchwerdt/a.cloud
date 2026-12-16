@@ -1,11 +1,8 @@
+import { useState } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
-import IconButton from '@mui/material/IconButton'
-import MenuItem from '@mui/material/MenuItem'
-import Popover from '@mui/material/Popover'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { Button, IconButton } from '@/ui/Button'
+import { InlineInput, Select, Surface } from '@/ui/kit'
 import { calendarLabel } from './calendarNames'
 import { useEnv } from '../state/env'
 import type { CalendarInfo, RecurrenceRule } from '../engine/model'
@@ -35,85 +32,60 @@ function ruleText(rule: RecurrenceRule, t: ReturnType<typeof useEnv>['t']): stri
 
 export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
   const { t, fmt } = useEnv()
+  const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null)
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
   return (
-    <Popover
-      open
-      onClose={onClose}
-      anchorReference="anchorPosition"
-      anchorPosition={{ top: quick.y, left: quick.x }}
-      transformOrigin={{ vertical: 'top', horizontal: quick.side === 'left' ? 'right' : 'left' }}
-      marginThreshold={8}
-      slotProps={{ paper: { sx: { width: 448, maxWidth: 'calc(100vw - 16px)', borderRadius: 3, p: 2, pt: 1 } } }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mx: -0.5 }}>
-        <IconButton size="small" onClick={onClose} aria-label={t('cal.close')}>
-          <CalendarIcon name="close" size={20} />
-        </IconButton>
-      </Box>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          onSave()
-        }}
-      >
-        <TextField
-          autoFocus
-          fullWidth
-          variant="standard"
-          value={quick.title}
-          onChange={(event) => onTitle(event.target.value)}
-          placeholder={t('cal.add.title')}
-          slotProps={{ htmlInput: { 'aria-label': t('cal.add.title'), style: { fontSize: 22 } } }}
-          helperText={quick.title ? ' ' : t('cal.quick.hint')}
-        />
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-            <CalendarIcon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
-            <Typography variant="body1">{when}</Typography>
+    <>
+      <Box
+        component="span"
+        ref={setAnchor}
+        sx={{ position: 'fixed', top: quick.y, left: quick.x, width: 0, height: 0, pointerEvents: 'none' }}
+      />
+      <Surface open anchor={anchor} onClose={onClose} placement={quick.side === 'left' ? 'left-start' : 'right-start'} padding={0} restoreFocus={false} rounded label={t('cal.add.title')}>
+        <Box sx={{ width: 448, maxWidth: 'calc(100vw - 16px)', p: 2.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1, mr: -1 }}>
+            <IconButton icon="close" label={t('cal.close')} small tip={false} onClick={onClose} />
           </Box>
-          {parsed?.recurrence ? (
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-              <CalendarIcon name="repeat" size={20} sx={{ color: 'text.secondary' }} />
-              <Typography variant="body1">{ruleText(parsed.recurrence, t)}</Typography>
+          <form onSubmit={(event) => { event.preventDefault(); onSave() }}>
+            <Box sx={{ pl: { xs: 0, sm: 5 }, mb: 2 }}>
+              <InlineInput autoFocus variant="title" width="100%" height={44} label={t('cal.add.title')} placeholder={t('cal.add.title')} value={quick.title} onChange={(event) => onTitle(event.target.value)} />
             </Box>
-          ) : null}
-          {parsed?.location ? (
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-              <CalendarIcon name="location_on" size={20} sx={{ color: 'text.secondary' }} />
-              <Typography variant="body1">{parsed.location}</Typography>
-            </Box>
-          ) : null}
-          {parsed && parsed.participants.length > 0 ? (
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-              <CalendarIcon name="group" size={20} sx={{ color: 'text.secondary' }} />
-              <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                {parsed.participants.map((name) => (
-                  <Chip key={name} size="small" label={name} />
-                ))}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                <CalendarIcon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
+                <Typography variant="body1">{when}</Typography>
+              </Box>
+              {parsed?.recurrence ? (
+                <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                  <CalendarIcon name="repeat" size={20} sx={{ color: 'text.secondary' }} />
+                  <Typography variant="body1">{ruleText(parsed.recurrence, t)}</Typography>
+                </Box>
+              ) : null}
+              {parsed?.location ? (
+                <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                  <CalendarIcon name="location_on" size={20} sx={{ color: 'text.secondary' }} />
+                  <Typography variant="body1">{parsed.location}</Typography>
+                </Box>
+              ) : null}
+              {parsed && parsed.participants.length > 0 ? (
+                <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                  <CalendarIcon name="group" size={20} sx={{ color: 'text.secondary' }} />
+                  <Typography variant="body1">{parsed.participants.join(', ')}</Typography>
+                </Box>
+              ) : null}
+              <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+                <CalendarIcon name="calendar_month" size={20} sx={{ color: 'text.secondary' }} />
+                <Select label={t('cal.calendar')} value={quick.calendarId} onChange={onCalendar} options={writable.map((calendar) => ({ value: calendar.id, label: calendarLabel(calendar, t), text: calendarLabel(calendar, t) }))} />
               </Box>
             </Box>
-          ) : null}
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-            <CalendarIcon name="calendar_month" size={20} sx={{ color: 'text.secondary' }} />
-            <TextField select size="small" variant="standard" value={quick.calendarId} onChange={(event) => onCalendar(event.target.value)} slotProps={{ htmlInput: { 'aria-label': t('cal.calendar') } }} sx={{ minWidth: 200 }}>
-              {writable.map((calendar) => (
-                <MenuItem key={calendar.id} value={calendar.id}>
-                  <Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, borderRadius: '3px', bgcolor: calendar.color, mr: 1.5 }} />
-                  {calendarLabel(calendar, t)}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mt: 2.5 }}>
+              <Button onClick={onMore}>{t('cal.moreOptions')}</Button>
+              <Button type="submit" variant="filled">{t('cal.save')}</Button>
+            </Box>
+          </form>
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
-          <Button onClick={onMore}>{t('cal.moreOptions')}</Button>
-          <Button type="submit" variant="contained">
-            {t('cal.save')}
-          </Button>
-        </Box>
-      </form>
-    </Popover>
+      </Surface>
+    </>
   )
 }

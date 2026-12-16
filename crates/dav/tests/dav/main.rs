@@ -6,6 +6,8 @@ mod body_limits;
 mod caldav;
 #[cfg(test)]
 mod caldav_reports;
+mod caldav_scheduling;
+mod caldav_sharing;
 #[cfg(test)]
 mod checksum_trust;
 #[cfg(test)]

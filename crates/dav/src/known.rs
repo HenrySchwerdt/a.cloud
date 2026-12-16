@@ -53,6 +53,13 @@ pub(crate) enum Known {
     CalendarColor,
     Owner,
     CurrentUserPrivilegeSet,
+    OwnerPrincipal,
+    ReadOnly,
+    Invite,
+    AllowedSharingModes,
+    ScheduleInboxUrl,
+    ScheduleOutboxUrl,
+    ScheduleDefaultCalendarUrl,
 }
 
 pub(crate) struct Entry {
@@ -292,5 +299,37 @@ pub(crate) const TABLE: &[Entry] = &[
         NS_NC,
         "trashbin-deletion-time",
         "nc:trashbin-deletion-time",
+    ),
+    entry(
+        Known::OwnerPrincipal,
+        NS_OC,
+        "owner-principal",
+        "oc:owner-principal",
+    ),
+    entry(Known::ReadOnly, NS_OC, "read-only", "oc:read-only"),
+    entry(Known::Invite, NS_OC, "invite", "oc:invite"),
+    entry(
+        Known::AllowedSharingModes,
+        NS_CS,
+        "allowed-sharing-modes",
+        "cs:allowed-sharing-modes",
+    ),
+    entry(
+        Known::ScheduleInboxUrl,
+        NS_CAL,
+        "schedule-inbox-URL",
+        "cal:schedule-inbox-URL",
+    ),
+    entry(
+        Known::ScheduleOutboxUrl,
+        NS_CAL,
+        "schedule-outbox-URL",
+        "cal:schedule-outbox-URL",
+    ),
+    entry(
+        Known::ScheduleDefaultCalendarUrl,
+        NS_CAL,
+        "schedule-default-calendar-URL",
+        "cal:schedule-default-calendar-URL",
     ),
 ];

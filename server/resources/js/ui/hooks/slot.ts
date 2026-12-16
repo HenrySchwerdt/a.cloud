@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export const NAV_SLOT = 'nav'
+export const BAR_SLOT = 'bar'
 
 const targets = new Map<string, HTMLElement>()
 const listeners = new Set<() => void>()

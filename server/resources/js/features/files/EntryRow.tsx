@@ -10,15 +10,15 @@ import { Avatar } from '@/ui/Avatar'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
 import { IconButton } from '@/ui/Button'
-import { Menu, type MenuEntry } from '@/ui/Menu'
+import { Menu, type MenuEntry, type MenuItemEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
 import { prefetchFolder, type EntryBinding } from './binding'
 
 const QUICK_ORDER = ['share', 'download', 'rename', 'star', 'unstar'] as const
 const QUICK_ICONS = { share: 'person_add', download: 'download', rename: 'drive_file_rename', star: 'star', unstar: 'star' } as const
 
-function isQuick(entry: MenuEntry): entry is Extract<MenuEntry, { onSelect: () => void }> & { id: keyof typeof QUICK_ICONS } {
-  return entry.kind !== 'separator' && entry.kind !== 'heading' && entry.id in QUICK_ICONS
+function isQuick(entry: MenuEntry): entry is MenuItemEntry & { id: keyof typeof QUICK_ICONS; onSelect: () => void } {
+  return (entry.kind === undefined || entry.kind === 'item') && entry.id in QUICK_ICONS && entry.onSelect !== undefined
 }
 
 export type Columns = { compact: boolean; owner: boolean; modified: boolean; size: boolean; quick: boolean }
@@ -62,7 +62,7 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
       }}
       onPointerLeave={() => setHovered(false)}
       {...drop.bind}
-      sx={{ cursor: 'default', outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', outlineOffset: -2, '&:hover .row-actions, &.Mui-selected .row-actions, &:focus-within .row-actions': { opacity: 1 } }}
+      sx={{ cursor: 'default', outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', outlineOffset: -2, '&:hover .row-actions, &:focus-within .row-actions': { opacity: 1 } }}
     >
       <TableCell role="gridcell">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
@@ -109,7 +109,7 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
           <Box className="row-actions" sx={{ display: 'flex', opacity: 0, transition: 'opacity 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
             {quick.map((item) => (
-              <IconButton key={item.id} small icon={QUICK_ICONS[item.id]} filled={item.id === 'unstar'} label={item.label} onClick={item.onSelect} />
+              <IconButton key={item.id} small icon={QUICK_ICONS[item.id]} filled={item.id === 'unstar'} label={typeof item.label === 'string' ? item.label : item.id} onClick={item.onSelect} />
             ))}
           </Box>
           {showActions ? <Menu align="end" trigger={<IconButton small icon="more_vert" label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} /> : <Box sx={{ width: 40, height: 40 }} />}

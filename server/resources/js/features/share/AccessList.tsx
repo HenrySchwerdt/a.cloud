@@ -10,7 +10,7 @@ import { useResource } from '@/http/resource'
 import { loaders, sharesCache } from '@/http/resources'
 import { useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
-import { InlineSelect } from '@/ui/Fields'
+import { Select } from '@/ui/kit'
 import { Icon } from '@/ui/Icon'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { removeShare, replaceShare } from './shareCache'
@@ -32,11 +32,16 @@ function Row({ nodeId, share }: { nodeId: number; share: ShareView }) {
   }
   return (
     <ListItem sx={{ px: 0, minHeight: 56 }} secondaryAction={
-      <InlineSelect label={t('share.roleFor', { name })} value={share.role} onChange={(event) => change(event.target.value)}>
-        <option value="viewer">{t('share.role.viewer')}</option>
-        <option value="editor">{t('share.role.editor')}</option>
-        <option value="remove">{t('share.remove')}</option>
-      </InlineSelect>
+      <Select
+        label={t('share.roleFor', { name })}
+        value={share.role}
+        onChange={change}
+        options={[
+          { value: 'viewer', label: t('share.role.viewer'), text: t('share.role.viewer'), description: t('share.role.viewerHint') },
+          { value: 'editor', label: t('share.role.editor'), text: t('share.role.editor'), description: t('share.role.editorHint') },
+          { value: 'remove', label: t('share.remove'), text: t('share.remove') },
+        ]}
+      />
     }>
       <ListItemAvatar>
         {grantee.kind === 'user' ? (

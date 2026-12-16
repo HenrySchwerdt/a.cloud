@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
-import InputBase from '@mui/material/InputBase'
+import { SearchInput } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { useLocale, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
@@ -36,7 +36,7 @@ export function Greeting({ name, now }: { name: string; now: number }) {
         sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, height: 52, borderRadius: 28, backgroundColor: 'surfaceContainerHigh', '&:focus-within': { boxShadow: 1, backgroundColor: 'background.paper' } }}
       >
         <Icon name="search" size={24} sx={{ color: 'text.secondary' }} />
-        <InputBase name="q" fullWidth placeholder={t('home.search')} slotProps={{ input: { 'aria-label': t('home.search') } }} sx={{ fontSize: 16 }} />
+        <SearchInput name="q" fullWidth placeholder={t('home.search')} slotProps={{ input: { 'aria-label': t('home.search') } }} sx={{ fontSize: 16 }} />
       </Box>
     </Box>
   )

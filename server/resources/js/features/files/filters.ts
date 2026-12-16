@@ -8,9 +8,10 @@ export type Filters = {
   kind: KindFilter | null
   owner: number | null
   modified: ModifiedFilter | null
+  place: string | null
 }
 
-export const noFilters: Filters = { kind: null, owner: null, modified: null }
+export const noFilters: Filters = { kind: null, owner: null, modified: null, place: null }
 
 export const KIND_OPTIONS: readonly KindFilter[] = ['folder', 'doc', 'sheet', 'slides', 'pdf', 'image', 'video', 'audio', 'archive']
 export const MODIFIED_OPTIONS: readonly ModifiedFilter[] = ['today', 'week', 'month', 'year']
@@ -19,7 +20,7 @@ const DAY = 86_400
 const WINDOW: Record<ModifiedFilter, number> = { today: DAY, week: 7 * DAY, month: 30 * DAY, year: 365 * DAY }
 
 export function isFiltering(filters: Filters): boolean {
-  return filters.kind !== null || filters.owner !== null || filters.modified !== null
+  return filters.kind !== null || filters.owner !== null || filters.modified !== null || filters.place !== null
 }
 
 function matchesKind(entry: FileEntry, kind: KindFilter): boolean {
@@ -32,9 +33,25 @@ export function applyFilters(entries: readonly FileEntry[], filters: Filters, no
   return entries.filter((entry) => {
     if (filters.kind !== null && !matchesKind(entry, filters.kind)) return false
     if (filters.owner !== null && entry.owner.id !== filters.owner) return false
+    if (filters.place !== null && placeKey(entry) !== filters.place) return false
     if (filters.modified !== null && now - entry.modifiedAt > WINDOW[filters.modified]) return false
     return true
   })
+}
+
+export function placeKey(entry: FileEntry): string | null {
+  const place = entry.place
+  if (!place) return null
+  return place.kind === 'folder' || place.kind === 'team' ? `${place.kind}:${place.id ?? ''}` : place.kind
+}
+
+export function placesOf(entries: readonly FileEntry[]): { key: string; name: string }[] {
+  const seen = new Map<string, string>()
+  for (const entry of entries) {
+    const key = placeKey(entry)
+    if (key !== null && entry.place) seen.set(key, entry.place.name)
+  }
+  return [...seen].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function ownersOf(entries: readonly FileEntry[]): { id: number; name: string }[] {

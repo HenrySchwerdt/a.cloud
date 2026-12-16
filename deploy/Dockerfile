@@ -38,13 +38,13 @@ ARG JOBS
 ENV CARGO_BUILD_JOBS=${JOBS}
 COPY --from=planner /src/recipe.json recipe.json
 RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
-    cargo chef cook --profile ${PROFILE} --locked --package acloud --package acloud-render --recipe-path recipe.json
+    cargo chef cook --profile ${PROFILE} --locked --package acloud --package acloud-render --package acloud-office --recipe-path recipe.json
 COPY Cargo.toml Cargo.lock clippy.toml ./
 COPY crates crates
 COPY server server
 COPY xtask xtask
 RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
-    cargo build --profile ${PROFILE} --locked --package acloud --package acloud-render
+    cargo build --profile ${PROFILE} --locked --package acloud --package acloud-render --package acloud-office
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS layout
 RUN mkdir -p /layout/app/storage /layout/data \
@@ -60,6 +60,7 @@ LABEL org.opencontainers.image.title="a.cloud" \
 WORKDIR /app
 COPY --from=builder /src/target/${PROFILE}/acloud /app/acloud
 COPY --from=builder /src/target/${PROFILE}/acloud-render /app/acloud-render
+COPY --from=builder /src/target/${PROFILE}/acloud-office /app/acloud-office
 COPY --from=web /src/server/public /app/public
 COPY server/resources/views /app/resources/views
 COPY --from=layout --chown=65532:65532 /layout/app/storage /app/storage

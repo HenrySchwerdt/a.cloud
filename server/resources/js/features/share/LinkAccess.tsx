@@ -5,14 +5,16 @@ import type { FileEntry, Role, ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { useResource } from '@/http/resource'
 import { loaders, sharesCache } from '@/http/resources'
-import { currentTranslator, toApiTime, useT } from '@/i18n'
+import { currentTranslator, useT } from '@/i18n'
+import { useLocale } from '@/i18n/locale'
 import { Button } from '@/ui/Button'
-import { InlineSelect, TextField } from '@/ui/Fields'
+import { Switch, TextField } from '@/ui/Fields'
+import { DateField, Select } from '@/ui/kit'
 import { Icon } from '@/ui/Icon'
-import { copyLink } from '@/ui/hooks/clipboard'
-import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { notifyError } from '@/ui/hooks/snackbar'
 import { addShare, removeShare, replaceShare } from './shareCache'
 import { dateInputValue, expiryFromInput } from './expiry'
+import { toApiTime } from '@/i18n/format'
 import { failureText } from '@/i18n/serverErrors'
 
 function fail(failure: unknown): void {
@@ -21,8 +23,9 @@ function fail(failure: unknown): void {
 
 type Changes = Partial<{ role: Role; expiresAt: number | null; password: { kind: 'set'; password: string } | { kind: 'clear' } }>
 
-function LinkSettings({ nodeId, share, url }: { nodeId: number; share: ShareView; url: string }) {
+function LinkSettings({ nodeId, share }: { nodeId: number; share: ShareView }) {
   const t = useT()
+  const locale = useLocale()
   const [editing, setEditing] = useState(false)
   const hasPassword = share.grantee.kind === 'link' && share.grantee.hasPassword
   const save = (changes: Changes) =>
@@ -36,32 +39,30 @@ function LinkSettings({ nodeId, share, url }: { nodeId: number; share: ShareView
   return (
     <Box sx={{ mt: 1.5, display: 'grid', gap: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <InlineSelect label={t('share.role')} value={share.role} onChange={(event) => save({ role: event.target.value === 'editor' ? 'editor' : 'viewer' })}>
-          <option value="viewer">{t('share.role.viewer')}</option>
-          <option value="editor">{t('share.role.editor')}</option>
-        </InlineSelect>
-        <Box sx={{ flex: 1 }} />
-        <Button variant="outlined" icon="link" onClick={() => copyLink(url).then((ok) => (ok ? notify(t('share.linkCopied')) : notifyError(t('error.generic'))))}>
-          {t('share.copyLink')}
-        </Button>
+        <Select
+          label={t('share.role')}
+          value={share.role}
+          onChange={(next) => save({ role: next === 'editor' ? 'editor' : 'viewer' })}
+          options={[
+            { value: 'viewer', label: t('share.role.viewer'), text: t('share.role.viewer'), description: t('share.role.viewerHint') },
+            { value: 'editor', label: t('share.role.editor'), text: t('share.role.editor'), description: t('share.role.editorHint') },
+          ]}
+        />
       </Box>
-      <TextField
-        type="date"
+      <DateField
+        locale={locale}
         label={t('share.expires')}
-        defaultValue={dateInputValue(share.expiresAt)}
+        openLabel={t('share.expires')}
+        value={dateInputValue(share.expiresAt) || null}
         min={dateInputValue(toApiTime(new Date()))}
-        onChange={(event) => save({ expiresAt: expiryFromInput(event.target.value) })}
+        onChange={(iso) => save({ expiresAt: iso === null ? null : expiryFromInput(iso) })}
       />
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Icon name="lock" size={20} />
-        <Typography variant="body1" sx={{ flex: 1 }}>
-          {hasPassword ? t('share.passwordSet') : t('share.noPassword')}
-        </Typography>
-        <Button compact onClick={() => setEditing(!editing)}>
-          {editing ? t('common.cancel') : t('share.passwordChange')}
-        </Button>
+        <Typography variant="body1" sx={{ flex: 1 }}>{t('share.passwordProtect')}</Typography>
+        <Switch checked={hasPassword || editing} label={t('share.passwordProtect')} onChange={(on) => (on ? setEditing(true) : save({ password: { kind: 'clear' } }).then(() => setEditing(false)))} />
       </Box>
-      {editing ? (
+      {editing || hasPassword ? (
         <Box
           component="form"
           sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
@@ -71,11 +72,10 @@ function LinkSettings({ nodeId, share, url }: { nodeId: number; share: ShareView
             if (typeof value === 'string' && value.length > 0) save({ password: { kind: 'set', password: value } }).then(() => setEditing(false))
           }}
         >
-          <TextField name="password" type="password" label={t('share.newPassword')} autoComplete="new-password" autoFocus />
+          <TextField filled name="password" type="password" label={hasPassword ? t('share.passwordChange') : t('share.newPassword')} autoComplete="new-password" autoFocus={editing} />
           <Button type="submit" variant="tonal">
             {t('common.save')}
           </Button>
-          {hasPassword ? <Button onClick={() => save({ password: { kind: 'clear' } }).then(() => setEditing(false))}>{t('share.passwordRemove')}</Button> : null}
         </Box>
       ) : null}
     </Box>
@@ -104,16 +104,21 @@ export function LinkAccess({ entry }: { entry: FileEntry }) {
           <Icon name={enabled ? 'public' : 'lock'} size={20} />
         </Box>
         <Box>
-          <InlineSelect label={t('share.generalAccess')} value={enabled ? 'anyone' : 'restricted'} onChange={(event) => toggle(event.target.value)}>
-            <option value="restricted">{t('share.restricted')}</option>
-            <option value="anyone">{t('share.anyoneWithLink')}</option>
-          </InlineSelect>
+          <Select
+            label={t('share.generalAccess')}
+            value={enabled ? 'anyone' : 'restricted'}
+            onChange={toggle}
+            options={[
+              { value: 'restricted', label: t('share.restricted'), text: t('share.restricted') },
+              { value: 'anyone', label: t('share.anyoneWithLink'), text: t('share.anyoneWithLink') },
+            ]}
+          />
           <Typography variant="body2" color="text.secondary">
             {enabled ? t('share.anyoneHint') : t('share.restrictedHint')}
           </Typography>
         </Box>
       </Box>
-      {link && link.grantee.kind === 'link' ? <LinkSettings nodeId={entry.id} share={link} url={link.grantee.url} /> : null}
+      {link && link.grantee.kind === 'link' ? <LinkSettings nodeId={entry.id} share={link} /> : null}
     </section>
   )
 }

@@ -1,8 +1,10 @@
 import Box from '@mui/material/Box'
-import Tooltip from '@mui/material/Tooltip'
 import { useT, type MessageKey } from '@/i18n'
+import { Tooltip } from '@/ui/kit'
 import { OfficeIcon, type OfficeIconName } from '../icons/OfficeIcon'
-import type { SaveStatus } from '../port/types'
+import type { BlockedReason, SaveStatus } from '../port/types'
+
+const BLOCKED_LABELS: Record<BlockedReason, MessageKey> = { locked: 'office.save.locked', viewer: 'office.save.viewer', too_large: 'office.save.tooLarge', rejected: 'office.save.rejected' }
 
 type Look = { icon: OfficeIconName; label: MessageKey; warn: boolean }
 
@@ -18,7 +20,7 @@ function lookOf(status: SaveStatus): Look {
     case 'conflict':
       return { icon: 'cloud_off', label: 'office.save.conflict', warn: true }
     case 'blocked':
-      return { icon: 'cloud_off', label: status.reason === 'locked' ? 'office.save.locked' : 'office.save.viewer', warn: true }
+      return { icon: 'cloud_off', label: BLOCKED_LABELS[status.reason], warn: true }
   }
 }
 
@@ -27,7 +29,7 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
   const look = lookOf(status)
   const text = t(look.label)
   return (
-    <Tooltip title={text}>
+    <Tooltip label={text}>
       <Box
         role="status"
         aria-label={text}

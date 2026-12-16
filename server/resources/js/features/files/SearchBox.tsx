@@ -1,9 +1,9 @@
 import { Suspense, useReducer, useRef, type FormEvent } from 'react'
 import { router, usePage } from '@inertiajs/react'
-import InputBase from '@mui/material/InputBase'
+import { SearchInput } from '@/ui/kit'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
+import { ListAction } from '@/ui/kit'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
@@ -40,19 +40,19 @@ function Results({ q, active }: { q: string; active: number }) {
     <List role="listbox" aria-label={t('search.suggestions')} disablePadding>
       {results.map((entry, index) => (
         <ListItem key={entry.id} id={`suggest-${entry.id}`} role="option" aria-selected={active === index} disablePadding>
-          <ListItemButton selected={active === index} onClick={() => openEntry(entry)} tabIndex={-1} sx={{ borderRadius: 0, minHeight: 48, px: 2 }}>
+          <ListAction selected={active === index} onClick={() => openEntry(entry)} tabIndex={-1} variant="compact">
             <ListItemIcon>
               <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} />
             </ListItemIcon>
             <ListItemText primary={entry.name} secondary={entry.owner.displayName} slotProps={{ primary: { noWrap: true, variant: 'subtitle2' }, secondary: { noWrap: true } }} />
-          </ListItemButton>
+          </ListAction>
         </ListItem>
       ))}
     </List>
   )
 }
 
-export function SearchBox() {
+export function SearchBox({ home = false }: { home?: boolean }) {
   const t = useT()
   const { props } = usePage<{ query?: string }>()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -97,11 +97,11 @@ export function SearchBox() {
         sx={{
           display: 'flex',
           alignItems: 'center',
-          height: 48,
+          height: home ? 50 : 48,
           pl: 2,
           pr: 1,
           gap: 1.5,
-          borderRadius: showResults ? '24px 24px 0 0' : '24px',
+          borderRadius: showResults ? '25px 25px 0 0' : '25px',
           backgroundColor: 'surfaceContainerHigh',
           transition: 'background-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1)',
           '&:hover': { boxShadow: 1 },
@@ -109,7 +109,7 @@ export function SearchBox() {
         }}
       >
         <Icon name="search" sx={{ color: 'text.secondary' }} />
-        <InputBase
+        <SearchInput
           inputRef={inputRef}
           type="search"
           fullWidth
@@ -119,15 +119,18 @@ export function SearchBox() {
           onFocus={() => dispatch({ type: 'open' })}
           onChange={(event) => dispatch({ type: 'type', value: event.target.value })}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') dispatch({ type: 'step', delta: 1, count: known.length })
-            else if (event.key === 'ArrowUp') dispatch({ type: 'step', delta: -1, count: known.length })
+            if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+              event.preventDefault()
+              dispatch({ type: 'step', delta: event.key === 'ArrowDown' ? 1 : -1, count: known.length })
+            }
             else if (event.key === 'Escape') dispatch({ type: 'close' })
           }}
           slotProps={{
             input: {
               role: 'combobox',
               'aria-expanded': showResults,
-              'aria-controls': 'search-results',
+              'aria-controls': showResults ? 'search-results' : undefined,
+              'aria-activedescendant': showResults && known[state.active] ? `suggest-${known[state.active].id}` : undefined,
               'aria-autocomplete': 'list',
               'aria-label': t('search.label'),
               className: styles.input,
