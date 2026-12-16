@@ -32,7 +32,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
             const isNext = next?.id === event.id
             const joinable = event.joinUrl && (state === 'now' || (event.startMs > now && event.startMs - now <= JOIN_WINDOW_MS))
             return (
-              <li key={event.id} className={cn('flex min-h-row items-center gap-3 py-1', state === 'past' && 'text-muted-foreground')}>
+              <li key={event.id} className={cn('flex min-h-row items-center gap-3 -mx-2 px-2 py-1 hover:bg-sidebar', state === 'past' && 'text-muted-foreground')}>
                 <span className={cn('w-16 shrink-0 text-sm tabular-nums', state === 'now' ? 'font-medium text-primary' : 'text-muted-foreground')}>{event.allDay ? t('home.allDay') : clock(event.startMs, locale)}</span>
                 <span className="min-w-0 flex-1">
                   <span className={cn('block truncate text-sm', (state === 'now' || isNext) && 'font-medium')}>{event.title}</span>
