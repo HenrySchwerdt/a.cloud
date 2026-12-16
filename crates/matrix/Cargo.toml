@@ -9,7 +9,6 @@ publish.workspace = true
 [dependencies]
 acloud-core.workspace = true
 axum.workspace = true
-base64 = "0.22"
 bytes.workspace = true
 futures-util.workspace = true
 ruma = { version = "0.18", default-features = false, features = ["signatures", "rand"] }

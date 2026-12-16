@@ -14,18 +14,14 @@ name = "acloud-render"
 path = "src/main.rs"
 
 [dependencies]
+acloud-sandbox.workspace = true
 hayro = "0.10"
 image.workspace = true
-rlimit = "0.11"
 thiserror.workspace = true
-tokio = { workspace = true, features = ["process"] }
-tracing.workspace = true
-
-[target.'cfg(target_os = "linux")'.dependencies]
-landlock = "0.4"
 
 [dev-dependencies]
 flate2 = "1"
+tokio.workspace = true
 
 [lints]
 workspace = true

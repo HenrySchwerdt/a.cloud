@@ -6,7 +6,8 @@ use acloud_core::Cloud;
 use acloud_core::users::NewUser;
 use acloud_mail::smtp::{Config, Limits, Role, Server, Shutdown, shutdown_channel};
 use acloud_mail::{Dns, Records};
-use rustls::pki_types::CertificateDer;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use tempfile::TempDir;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -299,9 +300,7 @@ pub fn sign(
     use mail_auth::crypto::{RsaKey, Sha256};
     use mail_auth::dkim::DkimSigner;
     use mail_auth::headers::HeaderWriter;
-    let der = rustls_pemfile::private_key(&mut fixture.pem.as_bytes())
-        .unwrap()
-        .unwrap();
+    let der = PrivateKeyDer::from_pem_slice(fixture.pem.as_bytes()).unwrap();
     let key = RsaKey::<Sha256>::from_key_der(der).unwrap();
     let signature = DkimSigner::from_key(key)
         .domain(domain)

@@ -40,6 +40,12 @@ pub const STEPS: &[Step] = &[
         needs: None,
     },
     Step {
+        name: "deny",
+        program: "cargo",
+        args: &["deny", "check"],
+        needs: Some("deny.toml"),
+    },
+    Step {
         name: "web install",
         program: "pnpm",
         args: &["--dir", "server", "install", "--frozen-lockfile"],

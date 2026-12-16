@@ -4,6 +4,8 @@ use acloud_core::Cloud;
 use mail_auth::crypto::{RsaKey, Sha256};
 use mail_auth::dkim::DkimSigner;
 use mail_auth::headers::HeaderWriter;
+use rustls::pki_types::PrivateKeyDer;
+use rustls::pki_types::pem::{self, PemObject};
 
 use crate::smtp::KeyOpener;
 
@@ -60,9 +62,10 @@ pub async fn sign(cloud: &Cloud, keys: &KeyOpener, domain: &str, raw: &[u8]) -> 
 }
 
 fn signature(pem: &str, domain: &str, selector: &str, raw: &[u8]) -> Result<String, String> {
-    let der = rustls_pemfile::private_key(&mut pem.as_bytes())
-        .map_err(|error| error.to_string())?
-        .ok_or_else(|| "the DKIM key file holds no key".to_owned())?;
+    let der = PrivateKeyDer::from_pem_slice(pem.as_bytes()).map_err(|error| match error {
+        pem::Error::NoItemsFound => "the DKIM key file holds no key".to_owned(),
+        other => other.to_string(),
+    })?;
     let key = RsaKey::<Sha256>::from_key_der(der).map_err(|error| error.to_string())?;
     let signature = DkimSigner::from_key(key)
         .domain(domain)

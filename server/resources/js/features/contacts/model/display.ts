@@ -1,4 +1,5 @@
 import type { ContactSummary } from '@/types/api'
+import { normalizeHref } from '@/http/href'
 
 export const STARRED = 'starred'
 
@@ -25,8 +26,8 @@ export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^+\d]/g, '')}`
 }
 
-export function websiteHref(value: string): string {
-  return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`
+export function websiteHref(value: string): string | undefined {
+  return normalizeHref(value) ?? undefined
 }
 
 export function addressLines(address: { street: string; locality: string; region: string; postalCode: string; country: string }): string[] {

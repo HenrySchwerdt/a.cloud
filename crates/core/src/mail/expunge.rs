@@ -135,12 +135,4 @@ impl Mail {
         tx.commit().await?;
         Ok(removed.rows_affected())
     }
-
-    pub async fn trim_expunged_log(&self, older_than: i64) -> Result<u64> {
-        let done = sqlx::query("DELETE FROM mail_expunged WHERE expunged_at < $1")
-            .bind(older_than)
-            .execute(&self.db)
-            .await?;
-        Ok(done.rows_affected())
-    }
 }

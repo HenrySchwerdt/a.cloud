@@ -1,25 +1,13 @@
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
-use acloud_office::{
-    Limits, OfficeError, OfficeKind, Package, UNCONFINED_NOTICE, forbid_file_access, frame_open,
-    open, save,
+use acloud_office::{Limits, OfficeError, OfficeKind, Package, frame_open, open, save};
+use acloud_sandbox::enter;
+
+const SANDBOX: acloud_sandbox::Limits = acloud_sandbox::Limits {
+    cpu_seconds: 25,
+    address_space_bytes: 3 * 1024 * 1024 * 1024,
 };
-
-const CPU_SECONDS: u64 = 25;
-#[cfg(target_os = "linux")]
-const ADDRESS_SPACE_BYTES: u64 = 3 * 1024 * 1024 * 1024;
-
-fn limit_resources() {
-    let _ = rlimit::setrlimit(rlimit::Resource::CPU, CPU_SECONDS, CPU_SECONDS);
-    let _ = rlimit::setrlimit(rlimit::Resource::CORE, 0, 0);
-    #[cfg(target_os = "linux")]
-    let _ = rlimit::setrlimit(
-        rlimit::Resource::AS,
-        ADDRESS_SPACE_BYTES,
-        ADDRESS_SPACE_BYTES,
-    );
-}
 
 fn fail(error: &OfficeError) -> ExitCode {
     let _ = writeln!(std::io::stderr(), "{}: {}", error.code(), error);
@@ -85,9 +73,15 @@ fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
 }
 
 fn main() -> ExitCode {
-    limit_resources();
-    if let acloud_office::Confinement::Unavailable(reason) = forbid_file_access() {
-        let _ = writeln!(std::io::stderr(), "{UNCONFINED_NOTICE}{reason}");
+    match enter(SANDBOX) {
+        Ok(Some(notice)) => {
+            let _ = writeln!(std::io::stderr(), "{notice}");
+        }
+        Ok(None) => {}
+        Err(refusal) => {
+            let _ = writeln!(std::io::stderr(), "{refusal}");
+            return ExitCode::from(2);
+        }
     }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match run(&arguments) {

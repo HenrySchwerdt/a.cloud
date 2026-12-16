@@ -70,10 +70,6 @@ impl TwoFactorPolicy {
             _ => None,
         }
     }
-
-    pub const fn offers_enrollment(self) -> bool {
-        !matches!(self, Self::Off)
-    }
 }
 
 impl Policy {

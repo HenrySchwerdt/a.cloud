@@ -1,7 +1,7 @@
 import type { MarkSpec } from 'prosemirror-model'
 import styles from '../docs.module.css'
 import { fontStack } from './fonts'
-import { isActiveHref } from './links'
+import { isActiveHref } from '@/http/href'
 
 function readStyle(dom: HTMLElement) {
   const { color, fontFamily, fontSize } = dom.style

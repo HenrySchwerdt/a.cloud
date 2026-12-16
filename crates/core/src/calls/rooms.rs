@@ -80,17 +80,4 @@ impl Calls {
             .await?;
         Ok(Room { chat, ..room })
     }
-
-    pub async fn set_lobby(&self, owner_id: i64, code: &str, lobby: bool) -> Result<Room> {
-        let room = self.room(code).await?;
-        if room.owner_id != owner_id {
-            return Err(Error::Forbidden);
-        }
-        sqlx::query("UPDATE call_rooms SET lobby = $2 WHERE id = $1")
-            .bind(room.id)
-            .bind(lobby)
-            .execute(&self.db)
-            .await?;
-        Ok(Room { lobby, ..room })
-    }
 }

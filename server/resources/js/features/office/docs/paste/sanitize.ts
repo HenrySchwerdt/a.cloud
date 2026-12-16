@@ -1,4 +1,4 @@
-import { isActiveHref } from '../schema/links'
+import { isActiveHref } from '@/http/href'
 import { dataImageAllowed, filterStyle, msoList } from './styleFilter'
 
 const DROP = new Set(['SCRIPT', 'STYLE', 'META', 'LINK', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'BUTTON', 'SELECT', 'TEXTAREA', 'SVG', 'MATH', 'CANVAS', 'VIDEO', 'AUDIO', 'TITLE', 'HEAD', 'NOSCRIPT', 'TEMPLATE'])

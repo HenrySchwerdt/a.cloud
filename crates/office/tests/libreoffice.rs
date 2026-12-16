@@ -93,8 +93,20 @@ fn libreoffice_reads_every_edited_document_with_the_same_text_as_the_original() 
     }
     assert!(originals.len() > 15);
     let profile = work.path().join("profile");
-    convert(&program, &profile, &before, "txt:Text", &originals);
-    convert(&program, &profile, &after, "txt:Text", &edited);
+    convert(
+        &program,
+        &profile,
+        &before,
+        "txt:Text (encoded):UTF8",
+        &originals,
+    );
+    convert(
+        &program,
+        &profile,
+        &after,
+        "txt:Text (encoded):UTF8",
+        &edited,
+    );
     let mut failures = Vec::new();
     for original in &originals {
         let txt = original.with_extension("txt");

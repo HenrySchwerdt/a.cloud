@@ -7,8 +7,9 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/core` | Domain, PostgreSQL, blobs. No HTTP. | nothing of ours |
 | `crates/api` | JSON types and `routes.toml`, the contract between server and web | nothing of ours |
 | `crates/dav` | WebDAV under `/remote.php` | `core` |
-| `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | nothing of ours |
-| `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web) |
+| `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | `sandbox` |
+| `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox` |
+| `crates/sandbox` | Landlock confinement, resource limits and running a child process with a timeout and an output cap, shared by `render` and `office`. No HTTP, no database. | nothing of ours |
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
 | `crates/mail` | The mail protocols: receiving SMTP, submission, IMAP, delivery to other servers. Speaks to hostile input, so limits everywhere. No HTTP, no SQL. | `core` |
 | `crates/mail/fuzz` | cargo-fuzz targets for the SMTP and IMAP parsing paths, run on nightly and outside the workspace | `mail` |

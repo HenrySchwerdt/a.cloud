@@ -1,5 +1,3 @@
-use serde_json::Value;
-
 use super::Wiki;
 use super::model::{Comment, NewComment, Role};
 use crate::secret::unix_now;
@@ -160,9 +158,5 @@ impl Wiki {
             .execute(&self.db)
             .await?;
         Ok(())
-    }
-
-    pub fn anchor_text(anchor: &Value) -> Option<&str> {
-        anchor.get("quote").and_then(Value::as_str)
     }
 }

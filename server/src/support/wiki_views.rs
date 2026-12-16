@@ -25,15 +25,6 @@ pub fn role(rank: i32) -> api::WikiRole {
     }
 }
 
-pub const fn core_role(role: api::WikiRole) -> Role {
-    match role {
-        api::WikiRole::View => Role::View,
-        api::WikiRole::Comment => Role::Comment,
-        api::WikiRole::Edit => Role::Edit,
-        api::WikiRole::Admin => Role::Admin,
-    }
-}
-
 pub fn grantee(user: Option<i64>, group: Option<i64>) -> Result<Grantee> {
     match (user, group) {
         (Some(id), None) => Ok(Grantee::User(id)),

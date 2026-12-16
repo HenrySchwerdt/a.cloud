@@ -22,6 +22,15 @@ pub enum OfficeError {
     Io(#[from] std::io::Error),
 }
 
+impl From<acloud_sandbox::Error> for OfficeError {
+    fn from(error: acloud_sandbox::Error) -> Self {
+        match error {
+            acloud_sandbox::Error::TimedOut => Self::TimedOut,
+            acloud_sandbox::Error::Io(error) => Self::Io(error),
+        }
+    }
+}
+
 pub type Result<T> = std::result::Result<T, OfficeError>;
 
 impl OfficeError {

@@ -1,17 +1,14 @@
-mod confine;
 mod pdf;
 mod sandbox;
 mod text;
 
 use std::io::Read;
 
-pub use confine::{Confinement, forbid_file_access};
 pub use pdf::render_pdf;
 pub use sandbox::{render_in_child, render_with};
 pub use text::pdf_from_text;
 
 pub const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
-pub const UNCONFINED_NOTICE: &str = "unconfined: ";
 pub const CHILD_BINARY: &str = "acloud-render";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +68,15 @@ pub fn render_stream(kind: Kind, input: impl Read, size: u32) -> Result<Vec<u8>,
             let mut head = Vec::new();
             input.take(text::HEAD_BYTES).read_to_end(&mut head)?;
             render_pdf(pdf_from_text(&head), size)
+        }
+    }
+}
+
+impl From<acloud_sandbox::Error> for RenderError {
+    fn from(error: acloud_sandbox::Error) -> Self {
+        match error {
+            acloud_sandbox::Error::TimedOut => Self::TimedOut,
+            acloud_sandbox::Error::Io(error) => Self::Io(error),
         }
     }
 }

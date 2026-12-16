@@ -62,18 +62,6 @@ impl Chat {
 }
 
 impl Chat {
-    pub async fn event_position(&self, room_id: &str, event_id: &str) -> Result<(i64, i64)> {
-        Ok(sqlx::query_as(
-            "SELECT stream_pos, depth FROM chat_events WHERE room_id = $1 AND event_id = $2",
-        )
-        .bind(room_id)
-        .bind(event_id)
-        .fetch_one(&self.db)
-        .await?)
-    }
-}
-
-impl Chat {
     pub async fn block_user(&self, user_id: i64, blocked_id: i64) -> Result<()> {
         sqlx::query(
             "INSERT INTO chat_blocks (user_id, blocked_id, created_at) VALUES ($1, $2, $3) \

@@ -15,7 +15,7 @@ area = "account"
 title = "Sign in with a username and password"
 status = "done"
 endpoints = ["GET /login", "POST /login", "GET /"]
-tests = ["server/tests/accounts.rs::members_log_in_with_a_username_and_wrong_passwords_are_refused", "server/tests/accounts.rs::repeated_failed_logins_are_throttled_even_for_the_right_password"]
+tests = ["server/tests/accounts.rs::members_log_in_with_a_username_and_wrong_passwords_are_refused", "server/tests/accounts.rs::repeated_failed_logins_are_throttled_even_for_the_right_password", "server/tests/hardening/throttling.rs::many_addresses_cannot_guess_the_password_of_one_name"]
 [feature.ui]
 route = "/login"
 control = "Sign-in form"
@@ -345,7 +345,7 @@ area = "files"
 title = "Thumbnails for PDF first pages, plain text and Markdown files"
 status = "done"
 endpoints = ["GET /files/{id}/thumbnail"]
-tests = ["server/tests/files.rs::pdf_text_and_markdown_files_get_thumbnails", "crates/render/tests/render.rs::broken_and_hostile_pdfs_fail_cleanly_without_hurting_the_caller"]
+tests = ["server/tests/files.rs::pdf_text_and_markdown_files_get_thumbnails", "crates/render/tests/render.rs::broken_and_hostile_pdfs_fail_cleanly_without_hurting_the_caller", "crates/sandbox/tests/confinement.rs::a_confined_process_cannot_open_any_file_or_connect"]
 [feature.ui]
 route = "/files"
 control = "File list thumbnails"
