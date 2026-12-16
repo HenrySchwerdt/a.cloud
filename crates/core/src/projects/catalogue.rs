@@ -71,20 +71,8 @@ impl Projects {
     async fn apply_releases(&self, project: i64, change: &ConfigChange) -> Result<()> {
         match change {
             ConfigChange::AddVersion { name, release_date } => {
-                if release_date
-                    .as_deref()
-                    .is_some_and(|d| !super::issue_write::valid_date(d))
-                {
-                    return Err(Error::invalid("releaseDate", "use YYYY-MM-DD"));
-                }
-                sqlx::query(
-                    "INSERT INTO fix_versions (project_id, name, release_date) VALUES ($1, $2, $3)",
-                )
-                .bind(project)
-                .bind(name_of(name)?)
-                .bind(release_date)
-                .execute(&self.db)
-                .await?;
+                self.add_version(project, name, release_date.as_deref())
+                    .await?;
             }
             ConfigChange::ReleaseVersion { id, released } => {
                 sqlx::query(
@@ -107,22 +95,7 @@ impl Projects {
                 name,
                 kind,
                 options,
-            } => {
-                if !matches!(
-                    kind.as_str(),
-                    "text" | "number" | "date" | "select" | "multiselect" | "user"
-                ) {
-                    return Err(Error::invalid("kind", "unknown field kind"));
-                }
-                let options: Vec<&str> = options.iter().map(String::as_str).take(50).collect();
-                sqlx::query("INSERT INTO custom_fields (project_id, name, kind, options) VALUES ($1, $2, $3, $4::jsonb)")
-                    .bind(project)
-                    .bind(name_of(name)?)
-                    .bind(kind)
-                    .bind(serde_json::to_string(&options).unwrap_or_else(|_| "[]".to_owned()))
-                    .execute(&self.db)
-                    .await?;
-            }
+            } => self.add_field(project, name, kind, options).await?,
             ConfigChange::DeleteField { id } => {
                 sqlx::query("DELETE FROM custom_fields WHERE id = $1 AND project_id = $2")
                     .bind(id)
@@ -132,6 +105,50 @@ impl Projects {
             }
             _ => {}
         }
+        Ok(())
+    }
+
+    async fn add_version(
+        &self,
+        project: i64,
+        name: &str,
+        release_date: Option<&str>,
+    ) -> Result<()> {
+        if release_date.is_some_and(|d| !super::issue_write::valid_date(d)) {
+            return Err(Error::invalid("releaseDate", "use YYYY-MM-DD"));
+        }
+        sqlx::query(
+            "INSERT INTO fix_versions (project_id, name, release_date) VALUES ($1, $2, $3)",
+        )
+        .bind(project)
+        .bind(name_of(name)?)
+        .bind(release_date)
+        .execute(&self.db)
+        .await?;
+        Ok(())
+    }
+
+    async fn add_field(
+        &self,
+        project: i64,
+        name: &str,
+        kind: &str,
+        options: &[String],
+    ) -> Result<()> {
+        if !matches!(
+            kind,
+            "text" | "number" | "date" | "select" | "multiselect" | "user"
+        ) {
+            return Err(Error::invalid("kind", "unknown field kind"));
+        }
+        let options: Vec<&str> = options.iter().map(String::as_str).take(50).collect();
+        sqlx::query("INSERT INTO custom_fields (project_id, name, kind, options) VALUES ($1, $2, $3, $4::jsonb)")
+            .bind(project)
+            .bind(name_of(name)?)
+            .bind(kind)
+            .bind(serde_json::to_string(&options).unwrap_or_else(|_| "[]".to_owned()))
+            .execute(&self.db)
+            .await?;
         Ok(())
     }
 }

@@ -32,20 +32,8 @@ impl Projects {
                 .bind(id)
                 .fetch_one(&self.db)
                 .await?;
-        let transitions = sqlx::query_as::<_, Transition>(
-            "SELECT t.id, t.name, t.from_status_id, t.to_status_id FROM transitions t
-             WHERE t.project_id = $1 AND (t.from_status_id IS NULL OR t.from_status_id = $2) AND t.to_status_id <> $2 ORDER BY t.id",
-        )
-        .bind(project)
-        .bind(issue.status_id)
-        .fetch_all(&self.db)
-        .await?;
-        let watchers = sqlx::query_as::<_, PersonRef>(
-            "SELECT u.id, u.display_name AS name FROM issue_watchers w JOIN users u ON u.id = w.user_id WHERE w.issue_id = $1 ORDER BY lower(u.display_name)",
-        )
-        .bind(id)
-        .fetch_all(&self.db)
-        .await?;
+        let transitions = self.transitions_from(project, issue.status_id).await?;
+        let watchers = self.watchers(id).await?;
         let subtasks = sqlx::query_as(&format!(
             "{ROW_SELECT} WHERE i.parent_id = $1 ORDER BY i.rank, i.id"
         ))
@@ -90,6 +78,26 @@ impl Projects {
         };
         detail.comments.truncate(500);
         Ok(detail)
+    }
+
+    async fn transitions_from(&self, project: i64, status: i64) -> Result<Vec<Transition>> {
+        Ok(sqlx::query_as::<_, Transition>(
+            "SELECT t.id, t.name, t.from_status_id, t.to_status_id FROM transitions t
+             WHERE t.project_id = $1 AND (t.from_status_id IS NULL OR t.from_status_id = $2) AND t.to_status_id <> $2 ORDER BY t.id",
+        )
+        .bind(project)
+        .bind(status)
+        .fetch_all(&self.db)
+        .await?)
+    }
+
+    async fn watchers(&self, id: i64) -> Result<Vec<PersonRef>> {
+        Ok(sqlx::query_as::<_, PersonRef>(
+            "SELECT u.id, u.display_name AS name FROM issue_watchers w JOIN users u ON u.id = w.user_id WHERE w.issue_id = $1 ORDER BY lower(u.display_name)",
+        )
+        .bind(id)
+        .fetch_all(&self.db)
+        .await?)
     }
 
     async fn ids(&self, sql: &str, id: i64) -> Result<Vec<i64>> {

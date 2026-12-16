@@ -23,7 +23,7 @@ async fn project(app: &Application, who: &Account, key: &str, kind: &str) -> Val
 
 async fn task_type(app: &Application, who: &Account, key: &str) -> i64 {
     let config = app
-        .get(&format!("/projects/{key}/config"))
+        .get(format!("/projects/{key}/config"))
         .acting_as(who)
         .await;
     config.assert_ok();
@@ -37,7 +37,7 @@ async fn task_type(app: &Application, who: &Account, key: &str) -> i64 {
 async fn issue(app: &Application, who: &Account, key: &str, summary: &str) -> Value {
     let type_id = task_type(app, who, key).await;
     let response = app
-        .post(&format!("/projects/{key}/issues"))
+        .post(format!("/projects/{key}/issues"))
         .acting_as(who)
         .from("/projects")
         .json(json!({"typeId": type_id, "summary": summary, "labels": [], "componentIds": [], "versionIds": []}))
@@ -58,14 +58,14 @@ async fn a_project_goes_from_creation_to_a_commented_issue_on_the_board(app: App
     assert_eq!(second["key"], "WEB-2");
     let id = first["id"].as_i64().expect("id");
 
-    app.patch(&format!("/projects/issue/{id}"))
+    app.patch(format!("/projects/issue/{id}"))
         .acting_as(&alice)
         .from("/projects")
         .json(json!({"summary": "Build the sign-in", "priority": 5, "description": doc("Details")}))
         .await
         .assert_ok()
         .assert_json(json!({"issue": {"summary": "Build the sign-in", "priority": 5}}));
-    app.post(&format!("/projects/issue/{id}/comments"))
+    app.post(format!("/projects/issue/{id}/comments"))
         .acting_as(&alice)
         .from("/projects")
         .json(json!({"body": doc("Looks good")}))
@@ -114,7 +114,7 @@ async fn viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists(app
         .acting_as(&bob)
         .await
         .assert_ok();
-    app.patch(&format!("/projects/issue/{id}"))
+    app.patch(format!("/projects/issue/{id}"))
         .acting_as(&bob)
         .from("/projects")
         .json(json!({"summary": "Hacked"}))
@@ -158,13 +158,13 @@ async fn hostile_queries_are_answered_with_a_message_and_never_reach_sql(app: Ap
         "((((((((((((((((((((((((((((((((project = HOS))))))))))))))))))))))))))))))))",
     ] {
         let response = app
-            .get(&format!("/projects/search?q={}", urlencoding(query)))
+            .get(format!("/projects/search?q={}", urlencoding(query)))
             .acting_as(&alice)
             .await;
         response.assert_ok();
     }
     let long = "a".repeat(5000);
-    app.get(&format!("/projects/search?q=summary%20~%20{long}"))
+    app.get(format!("/projects/search?q=summary%20~%20{long}"))
         .acting_as(&alice)
         .await
         .assert_inertia()
