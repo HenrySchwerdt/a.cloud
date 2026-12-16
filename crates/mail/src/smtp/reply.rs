@@ -23,13 +23,7 @@ impl Reply {
         out.extend_from_slice(format!("{} {} {}\r\n", self.code, self.status, text).as_bytes());
     }
 
-    pub const fn closes(&self) -> bool {
-        self.code == 221 || self.code == 421
-    }
 
-    pub const fn is_positive(&self) -> bool {
-        self.code < 400
-    }
 }
 
 pub fn write_multiline(out: &mut Vec<u8>, code: u16, lines: &[String]) {
@@ -55,9 +49,6 @@ pub fn unknown() -> Reply {
     Reply::new(500, "5.5.1", "Command not recognized")
 }
 
-pub fn not_implemented() -> Reply {
-    Reply::new(502, "5.5.1", "Command not implemented")
-}
 
 pub fn shutting_down() -> Reply {
     Reply::new(421, "4.3.2", "Service shutting down")

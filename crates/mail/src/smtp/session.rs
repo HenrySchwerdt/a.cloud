@@ -148,7 +148,15 @@ impl Session {
                 self.say(&Reply::new(421, "4.4.2", "Session time limit reached"));
                 return Next::Gone;
             }
-            match self.conn.fill(wait).await {
+            let mut shutdown = self.server.shutdown.clone();
+            let filled = tokio::select! {
+                () = shutdown.wait() => {
+                    self.say(&reply::shutting_down());
+                    return Next::Gone;
+                }
+                filled = self.conn.fill(wait) => filled,
+            };
+            match filled {
                 Fill::Data => {}
                 Fill::TimedOut => {
                     self.say(&Reply::new(421, "4.4.2", "Timeout waiting for a command"));

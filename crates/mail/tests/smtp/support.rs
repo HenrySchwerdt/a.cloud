@@ -19,7 +19,7 @@ pub const TOKEN_NAME: &str = "mail client";
 pub struct World {
     pub cloud: Cloud,
     pub url: String,
-    pub database: acloud_core::testing::TestDatabase,
+    pub _database: acloud_core::testing::TestDatabase,
     pub records: Arc<Records>,
     pub dir: TempDir,
     pub alice: i64,
@@ -86,7 +86,7 @@ pub async fn world_named(domain_name: &str, first: &str, second: &str) -> World 
     World {
         cloud,
         url,
-        database,
+        _database: database,
         records: Arc::new(Records::closed()),
         dir,
         alice: ids[0].0,

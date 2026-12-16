@@ -101,3 +101,19 @@ async fn sm_26_a_missing_certificate_never_produces_a_plaintext_listener() {
     std::fs::write(&empty, "").unwrap();
     assert!(acloud_mail::tls::acceptor(&empty, &empty).is_err());
 }
+
+#[tokio::test]
+async fn shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners() {
+    let world = world().await;
+    let running = start(&world, Tuning::default()).await;
+    let mut idle = Client::greeting(running.inbound).await;
+    idle.ehlo().await;
+    running.stop.send(true).unwrap();
+    let (code, text) = idle.reply().await;
+    assert_eq!(code, 421, "{text}");
+    assert!(idle.closed().await);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(running.shutdown.is_requested());
+    assert!(tokio::net::TcpStream::connect(running.inbound).await.is_err());
+    drop(running.server);
+}

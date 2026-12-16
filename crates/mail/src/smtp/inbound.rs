@@ -6,7 +6,8 @@ use mail_auth::dmarc::verify::DmarcParameters;
 use mail_auth::headers::HeaderWriter;
 use mail_auth::spf::verify::SpfParameters;
 use mail_auth::{
-    AuthenticatedMessage, AuthenticationResults, DmarcResult, Parameters, ReceivedSpf,
+    AuthenticatedMessage, AuthenticationResults, DmarcOutput, DmarcResult, Parameters,
+    ReceivedSpf,
 };
 
 use super::headers::{prepend, strip};
@@ -36,6 +37,37 @@ fn partial_signature(output: &DkimOutput<'_>, body_len: usize) -> bool {
         .is_some_and(|signature| signature.l != 0 && signature.l < body_len as u64)
 }
 
+fn invalid_from() -> Reply {
+    Reply::new(550, "5.7.1", "The From header is missing or not acceptable")
+}
+
+fn decide(dmarc: &DmarcOutput) -> Result<bool, Reply> {
+    if dmarc.domain().is_empty() {
+        return Err(invalid_from());
+    }
+    let passed = matches!(dmarc.dkim_result(), DmarcResult::Pass)
+        || matches!(dmarc.spf_result(), DmarcResult::Pass);
+    if passed {
+        return Ok(false);
+    }
+    let is_temporary = matches!(dmarc.dkim_result(), DmarcResult::TempError(_))
+        || matches!(dmarc.spf_result(), DmarcResult::TempError(_));
+    match dmarc.policy() {
+        Policy::Reject if is_temporary => Err(Reply::new(
+            451,
+            "4.7.0",
+            "DMARC could not be evaluated, try again later",
+        )),
+        Policy::Reject => Err(Reply::new(
+            550,
+            "5.7.1",
+            "Rejected by the DMARC policy of the sender domain",
+        )),
+        Policy::Quarantine => Ok(true),
+        _ => Ok(false),
+    }
+}
+
 impl Session {
     pub(super) async fn inbound(&mut self, tx: Transaction, raw: Vec<u8>) -> Reply {
         let cleaned = strip(&raw, internal_header);
@@ -63,14 +95,13 @@ impl Session {
         let dns = &self.server.config.dns;
         let records = &*dns.records;
         let auth = &dns.authenticator;
-        let invalid = || Reply::new(550, "5.7.1", "The From header is missing or not acceptable");
-        let message = AuthenticatedMessage::parse(raw).ok_or_else(invalid)?;
+        let message = AuthenticatedMessage::parse(raw).ok_or_else(invalid_from)?;
         let helo = self.helo.clone().unwrap_or_default();
         let hostname = self.server.config.hostname.as_str();
         let ip = self.peer.ip();
-        let spf_parameters = SpfParameters::helo_and_mail_from(ip, &helo, hostname, sender);
+        let parameters = SpfParameters::helo_and_mail_from(ip, &helo, hostname, sender);
         let spf = auth
-            .verify_spf(Parameters::new(spf_parameters.clone()).with_cache(records))
+            .verify_spf(Parameters::new(parameters).with_cache(records))
             .await;
         let mut dkim = auth
             .verify_dkim(Parameters::new(&message).with_cache(records))
@@ -80,41 +111,21 @@ impl Session {
         let arc = auth
             .verify_arc(Parameters::new(&message).with_cache(records))
             .await;
-        let spf_domain = sender
-            .rsplit_once('@')
-            .map_or(helo.as_str(), |(_, domain)| domain);
+        let spf_domain = sender.rsplit_once('@').map_or(helo.as_str(), |(_, d)| d);
         let dmarc = auth
             .verify_dmarc(
                 Parameters::new(DmarcParameters::new(&message, &dkim, spf_domain, &spf))
                     .with_cache(records),
             )
             .await;
-        if dmarc.domain().is_empty() {
-            return Err(invalid());
-        }
-        let passed = matches!(dmarc.dkim_result(), DmarcResult::Pass)
-            || matches!(dmarc.spf_result(), DmarcResult::Pass);
-        let failed = !passed;
-        let is_temporary = matches!(dmarc.dkim_result(), DmarcResult::TempError(_))
-            || matches!(dmarc.spf_result(), DmarcResult::TempError(_));
-        let mut quarantine = false;
-        if failed && dmarc.policy() == Policy::Reject {
-            return Err(if is_temporary {
-                Reply::new(451, "4.7.0", "DMARC could not be evaluated, try again later")
-            } else {
-                Reply::new(550, "5.7.1", "Rejected by the DMARC policy of the sender domain")
-            });
-        }
-        if failed && dmarc.policy() == Policy::Quarantine {
-            quarantine = true;
-        }
+        let quarantine = decide(&dmarc)?;
         let results = AuthenticationResults::new(hostname)
             .with_dkim_results(&dkim, message.first_from_address())
-            .with_spf_result(&spf, &spf_parameters)
+            .with_spf_result(&spf, &parameters)
             .with_arc_result(&arc, ip)
             .with_dmarc_result(&dmarc)
             .to_header();
-        let received_spf = ReceivedSpf::new(&spf, &spf_parameters).to_header();
+        let received_spf = ReceivedSpf::new(&spf, &parameters).to_header();
         Ok(Verdict {
             headers: vec![results, received_spf],
             quarantine,
