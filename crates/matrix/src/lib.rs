@@ -1,14 +1,23 @@
 mod audit;
 mod config;
+mod create;
 mod devices;
+mod directory;
 mod discovery;
+mod engine;
 mod error;
 mod extract;
 mod ids;
 mod limits;
 mod login;
+mod membership;
 mod profile;
+mod render;
+mod room_api;
 mod routes;
+mod rules;
+mod send;
+mod signer;
 mod state;
 mod uia;
 

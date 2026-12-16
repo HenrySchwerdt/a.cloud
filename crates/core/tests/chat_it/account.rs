@@ -275,7 +275,7 @@ async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     .fetch_all(&s.db)
     .await
     .unwrap();
-    assert_eq!(tables.len(), 25);
+    assert_eq!(tables.len(), 26);
     for table in &tables {
         assert!(manifest.tables.iter().any(|entry| &entry.name == table), "{table} missing from the backup");
     }
@@ -341,4 +341,20 @@ async fn usernames_resolve_in_both_directions(db: PgPool) {
     assert_eq!(names, vec![(alice, "alice".to_owned())]);
     let ids = s.cloud.chat.user_ids_of(&["alice".to_owned()]).await.unwrap();
     assert_eq!(ids, vec![(alice, "alice".to_owned())]);
+}
+
+#[sqlx::test]
+async fn blocking_hides_people_in_both_directions(db: PgPool) {
+    let s = setup(db).await;
+    let alice = user(&s, "alice").await;
+    let bob = user(&s, "bob").await;
+    let carol = user(&s, "carol").await;
+    assert!(!s.cloud.chat.is_blocked_between(alice, bob).await.unwrap());
+    s.cloud.chat.block_user(alice, bob).await.unwrap();
+    assert!(s.cloud.chat.is_blocked_between(bob, alice).await.unwrap());
+    let seen: Vec<String> = s.cloud.chat.search_people(bob, "", 10).await.unwrap().into_iter().map(|row| row.1).collect();
+    assert_eq!(seen, vec!["carol".to_owned()]);
+    s.cloud.chat.unblock_user(alice, bob).await.unwrap();
+    assert!(!s.cloud.chat.is_blocked_between(alice, bob).await.unwrap());
+    let _ = carol;
 }

@@ -116,6 +116,7 @@ impl From<acloud_core::Error> for ApiError {
             Error::Forbidden => Self::forbidden("You are not allowed to do that"),
             Error::Unauthorized => Self::forbidden("Invalid username or password"),
             Error::Throttled => Self::limited(2000),
+            Error::Invalid { field: "event", reason } => Self::too_large(reason),
             Error::Invalid { field, reason } => {
                 Self::invalid_param(format!("{field}: {reason}"))
             }

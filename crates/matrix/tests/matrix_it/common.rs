@@ -65,6 +65,17 @@ impl Harness {
             .unwrap();
     }
 
+    pub fn replica(&self) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let cloud = Cloud::with_pool(self.db.clone(), dir.path()).unwrap();
+        Self {
+            app: acloud_matrix::router(cloud.clone(), config(None)),
+            cloud,
+            db: self.db.clone(),
+            _dir: dir,
+        }
+    }
+
     pub async fn member(&self, name: &str) -> i64 {
         self.cloud
             .users
@@ -91,6 +102,42 @@ impl Harness {
             .await;
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
         reply.body["access_token"].as_str().unwrap().to_owned()
+    }
+
+    pub async fn dm(&self, token: &str, invite: &str) -> String {
+        let reply = self
+            .call("POST", "/_matrix/client/v3/createRoom", Some(token), Some(serde_json::json!({
+                "is_direct": true, "invite": [invite], "preset": "trusted_private_chat",
+            })))
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        reply.body["room_id"].as_str().unwrap().to_owned()
+    }
+
+    pub async fn group(&self, token: &str, name: &str, invite: &[&str]) -> String {
+        let reply = self
+            .call("POST", "/_matrix/client/v3/createRoom", Some(token), Some(serde_json::json!({
+                "name": name, "invite": invite,
+            })))
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        reply.body["room_id"].as_str().unwrap().to_owned()
+    }
+
+    pub async fn join(&self, token: &str, room: &str) {
+        let path = format!("/_matrix/client/v3/rooms/{room}/join");
+        let reply = self.call("POST", &path, Some(token), Some(serde_json::json!({}))).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    }
+
+    pub async fn say(&self, token: &str, room: &str, text: &str) -> String {
+        let txn = acloud_core::secret::random_token(12);
+        let path = format!("/_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}");
+        let reply = self
+            .call("PUT", &path, Some(token), Some(serde_json::json!({ "msgtype": "m.text", "body": text })))
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        reply.body["event_id"].as_str().unwrap().to_owned()
     }
 
     pub async fn call(

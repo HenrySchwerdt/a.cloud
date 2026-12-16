@@ -60,3 +60,71 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn event_position(&self, room_id: &str, event_id: &str) -> Result<(i64, i64)> {
+        Ok(sqlx::query_as(
+            "SELECT stream_pos, depth FROM chat_events WHERE room_id = $1 AND event_id = $2",
+        )
+        .bind(room_id)
+        .bind(event_id)
+        .fetch_one(&self.db)
+        .await?)
+    }
+}
+
+impl Chat {
+    pub async fn block_user(&self, user_id: i64, blocked_id: i64) -> Result<()> {
+        sqlx::query(
+            "INSERT INTO chat_blocks (user_id, blocked_id, created_at) VALUES ($1, $2, $3) \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(user_id)
+        .bind(blocked_id)
+        .bind(unix_now())
+        .execute(&self.db)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn unblock_user(&self, user_id: i64, blocked_id: i64) -> Result<()> {
+        sqlx::query("DELETE FROM chat_blocks WHERE user_id = $1 AND blocked_id = $2")
+            .bind(user_id)
+            .bind(blocked_id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn is_blocked_between(&self, user_id: i64, other_id: i64) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM chat_blocks WHERE \
+             (user_id = $1 AND blocked_id = $2) OR (user_id = $2 AND blocked_id = $1))",
+        )
+        .bind(user_id)
+        .bind(other_id)
+        .fetch_one(&self.db)
+        .await?)
+    }
+
+    pub async fn search_people(
+        &self,
+        viewer_id: i64,
+        term: &str,
+        limit: i64,
+    ) -> Result<Vec<(i64, String, String)>> {
+        Ok(sqlx::query_as(
+            "SELECT u.id, u.username, u.display_name FROM users u \
+             WHERE NOT u.is_team AND NOT u.is_disabled AND u.deleted_at IS NULL AND u.id <> $1 \
+             AND strpos(lower(concat_ws(' ', u.username, u.display_name)), lower($2)) > 0 \
+             AND NOT EXISTS (SELECT 1 FROM chat_blocks b WHERE \
+               (b.user_id = $1 AND b.blocked_id = u.id) OR (b.user_id = u.id AND b.blocked_id = $1)) \
+             ORDER BY lower(u.display_name), u.id LIMIT $3",
+        )
+        .bind(viewer_id)
+        .bind(term)
+        .bind(limit.clamp(1, 100))
+        .fetch_all(&self.db)
+        .await?)
+    }
+}

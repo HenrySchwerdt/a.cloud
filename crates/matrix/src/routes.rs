@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{devices, discovery, login, profile};
+use crate::{create, devices, directory, discovery, login, membership, profile, room_api, send};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -29,6 +29,33 @@ fn client() -> Router<Matrix> {
             "/presence/{user_id}/status",
             get(profile::presence).put(profile::set_presence),
         )
+        .route("/createRoom", post(create::create))
+        .route("/user_directory/search", post(directory::search))
+        .route("/joined_rooms", get(room_api::joined_rooms))
+        .route("/join/{room}", post(membership::join))
+        .route("/rooms/{room}/join", post(membership::join_room))
+        .route("/rooms/{room}/leave", post(membership::leave))
+        .route("/rooms/{room}/forget", post(membership::forget))
+        .route("/rooms/{room}/invite", post(membership::invite))
+        .route("/rooms/{room}/kick", post(membership::kick))
+        .route("/rooms/{room}/ban", post(membership::ban))
+        .route("/rooms/{room}/unban", post(membership::unban))
+        .route("/rooms/{room}/state", get(room_api::state))
+        .route(
+            "/rooms/{room}/state/{kind}",
+            get(room_api::state_event_keyless).put(room_api::set_state_keyless),
+        )
+        .route(
+            "/rooms/{room}/state/{kind}/{key}",
+            get(room_api::state_event).put(room_api::set_state),
+        )
+        .route("/rooms/{room}/members", get(room_api::members))
+        .route("/rooms/{room}/joined_members", get(room_api::joined_members))
+        .route("/rooms/{room}/send/{kind}/{txn}", put(send::send))
+        .route("/rooms/{room}/redact/{event}/{txn}", put(send::redact))
+        .route("/rooms/{room}/messages", get(send::messages))
+        .route("/rooms/{room}/event/{event}", get(send::event))
+        .route("/rooms/{room}/context/{event}", get(send::context))
         .route("/devices", get(devices::list))
         .route("/delete_devices", post(devices::remove_many))
         .route(

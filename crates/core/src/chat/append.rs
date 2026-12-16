@@ -142,6 +142,16 @@ impl RoomTx {
         })
     }
 
+    pub async fn replay(&mut self, txn: &Txn) -> Result<Option<Appended>> {
+        match self
+            .find_txn(txn.user_id, &txn.device_id, &txn.txn_id)
+            .await?
+        {
+            Some(existing) => Ok(Some(self.existing(existing).await?)),
+            None => Ok(None),
+        }
+    }
+
     async fn existing(&mut self, event_id: String) -> Result<Appended> {
         let (stream_pos, depth): (i64, i64) =
             sqlx::query_as("SELECT stream_pos, depth FROM chat_events WHERE event_id = $1")

@@ -2,6 +2,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use acloud_core::Cloud;
+use tokio::sync::OnceCell;
+
+use crate::signer::Signer;
 
 use crate::config::MatrixConfig;
 use crate::error::{ApiError, ApiResult};
@@ -15,6 +18,7 @@ pub struct Matrix {
     pub config: Arc<MatrixConfig>,
     pub limits: Limits,
     name: Arc<Mutex<Option<(Instant, bool, String)>>>,
+    signer: Arc<OnceCell<Arc<Signer>>>,
 }
 
 impl Matrix {
@@ -24,7 +28,18 @@ impl Matrix {
             config: Arc::new(config),
             limits: Limits::new(),
             name: Arc::default(),
+            signer: Arc::default(),
         }
+    }
+
+    pub async fn signer(&self) -> ApiResult<Arc<Signer>> {
+        self.signer
+            .get_or_try_init(|| async {
+                let key = self.cloud.chat.signing_key().await?;
+                Signer::from_seed(&key.key_id, &key.seed).map(Arc::new)
+            })
+            .await
+            .cloned()
     }
 
     pub async fn server_name(&self) -> ApiResult<String> {
