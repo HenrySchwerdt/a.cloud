@@ -5,6 +5,7 @@ mod auth_events;
 pub mod backup;
 mod blobs;
 pub mod calendar;
+pub mod chat;
 pub mod collections;
 pub mod contacts;
 mod error;
@@ -45,6 +46,7 @@ use properties::Properties;
 use agents::Agents;
 use backup::Backups;
 use calendar::Calendars;
+use chat::Chat;
 use collections::Collections;
 use contacts::Contacts;
 use files::Files;
@@ -66,6 +68,7 @@ pub struct Cloud {
     pub agents: Agents,
     pub backups: Backups,
     pub calendars: Calendars,
+    pub chat: Chat,
     pub collections: Collections,
     pub contacts: Contacts,
     pub files: Files,
@@ -118,6 +121,7 @@ impl Cloud {
         let blobs = Arc::new(Blobs::open(data)?.with_registry(db.clone()));
         let files = Files::new(db.clone(), Arc::clone(&blobs));
         let backups = Backups::new(db.clone(), Arc::clone(&blobs), data.to_path_buf());
+        let chat = Chat::new(db.clone(), Arc::clone(&blobs));
         let users = Users::new(db.clone(), files.gate().clone());
         auth_events::listen(db.clone(), users.clone());
 
@@ -128,6 +132,7 @@ impl Cloud {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
             calendars: Calendars::new(Collections::new(db.clone())),
+            chat,
             collections: Collections::new(db.clone()),
             contacts: Contacts::new(Collections::new(db.clone())),
             groups: Groups::new(db.clone()),
