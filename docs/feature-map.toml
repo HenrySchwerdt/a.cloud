@@ -1267,3 +1267,47 @@ tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
+
+[[feature]]
+id = "chat.matrix-sign-in"
+area = "chat"
+title = "Sign in to a Matrix client such as Element with an a.cloud account"
+status = "done"
+endpoints = ["GET /.well-known/matrix/client"]
+tests = ["crates/matrix/tests/matrix_it/discovery.rs::versions_announce_simplified_sliding_sync", "crates/matrix/tests/matrix_it/sign_in.rs::password_login_returns_a_working_token", "crates/matrix/tests/matrix_it/sign_in.rs::accounts_with_a_second_factor_cannot_use_the_password", "crates/matrix/tests/matrix_it/sign_in.rs::login_tokens_work_once", "crates/matrix/tests/matrix_it/sign_in.rs::logout_and_device_delete_kill_the_token_at_once", "crates/matrix/tests/matrix_it/sign_in.rs::wrong_passwords_are_refused_and_throttled"]
+[feature.ui]
+route = "/account"
+control = "Account page, signing in with Element"
+
+[[feature]]
+id = "chat.matrix-rooms"
+area = "chat"
+title = "Create direct and group chats, invite, join, leave, kick and ban"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-sync"
+area = "chat"
+title = "Receive chats live with long-polling sync and simplified sliding sync"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/syncing.rs::two_users_create_a_dm_send_sync_and_read", "crates/matrix/tests/matrix_it/syncing.rs::sync_never_leaks_events_outside_membership_spans", "crates/matrix/tests/matrix_it/syncing.rs::resuming_from_tokens_loses_and_repeats_nothing_under_concurrent_senders", "crates/matrix/tests/matrix_it/sliding.rs::the_first_request_lists_rooms_and_later_ones_only_changes"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-keys"
+area = "chat"
+title = "End-to-end encrypted chats: device keys, one-time keys, cross-signing and key backup"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_hands_a_one_time_key_out_twice", "crates/matrix/tests/matrix_it/e2ee.rs::cross_signing_needs_the_password_to_be_replaced_and_signatures_show_up", "crates/matrix/tests/matrix_it/e2ee.rs::key_backup_versions_store_and_return_sessions", "crates/matrix/tests/matrix_it/e2ee.rs::to_device_messages_arrive_once_and_device_changes_show_in_sync"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"

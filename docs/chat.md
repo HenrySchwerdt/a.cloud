@@ -89,3 +89,33 @@ All against real PostgreSQL and two server processes where marked (2P).
 ## 8. Calls
 
 Element X uses MatrixRTC with LiveKit; Element Call needs a LiveKit SFU and a small JWT service [A]. `str0m` 0.26.0 (MIT or Apache-2.0, sans-IO WebRTC) [V] gives ICE, DTLS, SRTP and RTCP, but not an SFU, signalling, TURN, simulcast layer choice or bandwidth estimation policy [A]. A built-in SFU for up to 20 people is possible in principle (one upstream and up to 19 forwarded streams per person; audio and a few videos), but it would speak our own protocol, so Element X could not join; speaking LiveKit's signalling to stay compatible is a large separate project. Honest estimate: 3 to 5 months for a robust audio-first SFU in our web only, plus TURN for people behind strict firewalls, plus ongoing work on jitter and congestion [A]. Recommendation: no built-in SFU; ship calls as an optional LiveKit container behind a.cloud-issued tokens (a second process, off by default). Revisit when users ask for a one-binary install.
+
+## 9. Status of step 1 (crates/matrix)
+
+Spike result, 2026-12-16 (read from branch heads, no commit SHAs: element-x-android `develop`, matrix-rust-sdk `main`; element-x-ios not read):
+
+- **Element X still accepts password login without OAuth.** `features/login/impl/.../LoginModePresenter.kt` tries OAuth first, then `supportsPasswordLogin -> LoginMode.PasswordLogin`. `RustHomeServerLoginCompatibilityChecker.kt` accepts a server if it supports OAuth or password. matrix-rust-sdk `bindings/matrix-sdk-ffi/src/client.rs` (`homeserver_login_details`) sets `supports_password_login` from `GET /login` flows containing `m.login.password`; a missing `/auth_metadata` only logs and sets OAuth to false. So the OAuth provider is not needed for the first version; it stays the next step for accounts with a second factor.
+- **Sliding sync must be advertised**: the SDK's `DiscoverUnstable` needs `org.matrix.simplified_msc3575: true` in `/versions` `unstable_features`, endpoint `/_matrix/client/unstable/org.matrix.simplified_msc3575/sync`. The old `org.matrix.msc3575.proxy` well-known is no longer used.
+- Not verified: whether sign-in fails or only sync fails without the flag; which `/keys/*` endpoints Element X calls after login (it enables backups and cross-signing automatically); iOS.
+- Accounts with a second factor cannot use the password on `/login` (refused with the reason). They sign in on the web and exchange a one-time login token (`m.login.token`, `Chat::issue_login_token`, ten minutes at most, single use).
+
+Done and tested: discovery (`versions`, `.well-known/matrix/client` with the LiveKit focus from `LIVEKIT_URL`, `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
+
+Done and tested since (branch `claude/matrix-api`, crate `crates/matrix`, mounted by `server` next to `dav` and `mcp`):
+
+- Profile (`profile`, `displayname`, `avatar_url` empty, presence stub), user directory search with blocking applied.
+- Rooms in room version 12 (room id is the create event's reference hash, creators have infinite power, no creator in power levels, create event not in `auth_events`), events hashed and signed with the server key from `Chat::signing_key`: `createRoom` (DM with `is_direct`, private groups, spaces, presets, initial state, encryption policy), invite, join, leave, kick, ban, unban, forget, `joined_rooms`, `state`, `state/{type}/{key}` GET and PUT, `members`, `joined_members`. Event auth against current state and power levels, 64 KiB limit, encryption policy.
+- `send/{type}/{txn}` (idempotent per device and transaction), `redact`, `messages`, `context`, `event/{id}`. Edits, replies, reactions are plain events. Not done: `relations` and `threads` endpoints (phase 2 in section 1).
+- `/v3/sync` and MSC4186 sliding sync (`/_matrix/client/unstable/org.matrix.simplified_msc3575/sync`, also `org.matrix.msc4186`): lists with ranges, filters (`is_dm`, `is_invite`, `room_types`), `required_state` with `$ME` and `$LAZY`, room subscriptions, to-device, e2ee, account data, receipts and typing extensions. Long-poll requests park per replica and are woken by `Chat::listen()` through one SQL query per notice that names only the parked users; nothing is read while parked; the poll ends after 30 s.
+- Receipts, read markers, typing, account data (global and per room), tags, filters.
+- Keys: `keys/upload`, `query`, `claim`, `changes`, `sendToDevice`, `device_signing/upload` (password UIA when replacing), `signatures/upload`, `room_keys/*` (backup versions and sessions).
+- Rate limits for login, send, invite, key claim, key upload, typing, receipts, `sendToDevice`, `createRoom`. Audit of logins, logouts, device changes, room creation, membership changes, key uploads.
+- Account lifecycle: a disabled or deleted account loses its tokens at once (token lookup joins the user); the scheduled `chat-upkeep` tick (every minute on the scheduler host) posts its leave events and prunes notifications and device list changes.
+
+Known limits: the sliding sync connection state (sticky lists and subscriptions, rooms already sent) lives in memory of one replica; a request on another replica gets `M_UNKNOWN_POS` and the client starts a new connection. Typing is in memory per replica (no cross-replica fan-out yet). Signatures uploaded for cross-signing are stored, not verified by the server. No media, push gateway, search, `relations`, `threads`, room aliases or public directory. Pushers and push rules are stubs. Chat is not switched off by an administrator setting yet.
+
+## 10. Ported from Tuwunel
+
+Checked 2026-12-16: Tuwunel commit `a5cef0cbd84a516c4cc4275891abbadfd352ee6b`, `LICENSE` is Apache-2.0 (copyright 2023 June and contributors), `Cargo.toml` says `license = "Apache-2.0"`. Not every file carries a header, so each file taken must be checked before it is copied.
+
+Nothing has been copied yet. `crates/matrix` so far was written against the spec, with Tuwunel read for behaviour only. Its handlers (`src/api/client/*`, sync in `src/api/client/sync/v3.rs` and `v5.rs`) call its RocksDB service layer, so porting means rewriting each handler against `cloud.chat`; the next candidates are `relations`, `threads`, push rule evaluation and client quirks in `sync/v5.rs`. A `NOTICE` file is created together with the first ported file.

@@ -52,6 +52,9 @@ pub async fn stamp_client_address(
         request
             .extensions_mut()
             .insert(acloud_dav::ClientAddress(address.to_string()));
+        request
+            .extensions_mut()
+            .insert(acloud_matrix::ClientAddress(address.to_string()));
     }
     next.run(request).await
 }

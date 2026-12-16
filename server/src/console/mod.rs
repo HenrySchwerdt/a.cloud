@@ -1,4 +1,5 @@
 mod backup;
+mod chat_upkeep;
 mod create_user;
 mod healthcheck;
 mod mail_healthcheck;
@@ -9,6 +10,7 @@ mod sweep;
 
 use laravel::console::Commands;
 
+pub use chat_upkeep::chat_upkeep;
 pub use meetings::expire_requests;
 pub use sweep::sweep;
 
