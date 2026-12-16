@@ -1,9 +1,11 @@
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use acloud_core::Cloud;
 use acloud_core::mail::{QueueItem, parse_address};
 use futures_util::TryStreamExt;
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 
 use super::Outcome;
 use super::config::DeliveryConfig;
@@ -16,15 +18,23 @@ pub struct Worker {
     pub(super) cloud: Cloud,
     pub(super) config: Arc<DeliveryConfig>,
     shutdown: Shutdown,
+    global: Arc<Semaphore>,
+    domains: Arc<Mutex<HashMap<String, Arc<Semaphore>>>>,
 }
 
 impl Worker {
     pub fn new(cloud: Cloud, config: Arc<DeliveryConfig>, shutdown: Shutdown) -> Self {
         Self {
+            global: Arc::new(Semaphore::new(config.max_concurrent.max(1))),
+            domains: Arc::default(),
             cloud,
             config,
             shutdown,
         }
+    }
+
+    pub fn config(&self) -> Arc<DeliveryConfig> {
+        Arc::clone(&self.config)
     }
 
     pub async fn run(&self) {
@@ -49,9 +59,12 @@ impl Worker {
             }
         };
         let handled = items.len();
+        let mut running = JoinSet::new();
         for item in items {
-            self.deliver_item(item).await;
+            let worker = self.clone();
+            running.spawn(async move { worker.deliver_item(item).await });
         }
+        while running.join_next().await.is_some() {}
         self.send_notices().await;
         handled
     }
@@ -114,6 +127,9 @@ impl Worker {
             Ok(targets) => targets,
             Err(outcome) => return recipients.iter().map(|_| outcome.clone()).collect(),
         };
+        let lane = self.lane(domain);
+        let _domain_slot = lane.acquire().await;
+        let _global_slot = self.global.acquire().await;
         let delivery = Delivery {
             sender,
             recipients,
@@ -129,6 +145,15 @@ impl Worker {
             }
         }
         recipients.iter().map(|_| last.clone()).collect()
+    }
+
+    fn lane(&self, domain: &str) -> Arc<Semaphore> {
+        let mut lanes = self.domains.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(
+            lanes
+                .entry(domain.to_owned())
+                .or_insert_with(|| Arc::new(Semaphore::new(self.config.per_domain.max(1)))),
+        )
     }
 
     async fn record(&self, queue_id: i64, address: &str, outcome: &Outcome) {

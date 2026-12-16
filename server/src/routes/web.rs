@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, address_books, admin, admin_audit, admin_second_factors, admin_sso,
-    agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page, calendar_search,
+    admin_mail, agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page, calendar_search,
     calendar_shares, calendars, contact_shares, contact_transfers, contacts, contacts_page,
     file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
     file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
@@ -284,6 +284,14 @@ fn administration(route: &mut Router) {
     route.post("/users/{id}/restore", user_deletions::restore);
     route.delete("/users/{id}/purge", user_deletions::purge);
     route.put("/users/{id}/password", user_passwords::update);
+    route.get("/mail/domains", admin_mail::index);
+    route.post("/mail/domains", admin_mail::store);
+    route.put("/mail/domains/{id}", admin_mail::update);
+    route.delete("/mail/domains/{id}", admin_mail::destroy);
+    route.post("/mail/domains/{id}/dkim", admin_mail::generate_key);
+    route.delete("/mail/domains/{id}/dkim", admin_mail::remove_key);
+    route.get("/mail/domains/{id}/records", admin_mail::records);
+    route.get("/mail/domains/{id}/check", admin_mail::check);
     route.get("/groups", groups::index);
     route.post("/groups", groups::store);
     route.get("/groups/{id}", groups::show);
