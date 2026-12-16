@@ -2049,3 +2049,25 @@ tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step thro
 [feature.ui]
 route = "/mail"
 control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "search.open-file-hit"
+area = "search"
+title = "A file hit opens its parent folder with the file selected and scrolled into view; the folder page starts at the entry when it is not on the first page"
+status = "done"
+endpoints = ["GET /files/folders/{id}"]
+tests = ["crates/core/tests/it/paging.rs::a_page_can_start_at_a_chosen_entry_when_it_is_not_on_the_first_page", "server/resources/js/features/files/selectParam.test.ts::reads the entry id of a search hit from the url"]
+[feature.ui]
+route = "/files/folders/{id}"
+control = "File list, selected row"
+
+[[feature]]
+id = "search.rerank"
+area = "search"
+title = "An optional cross-encoder reranks the top 30 verified hits of the full search; off by default, switched on by the administrator, never adds a hit and skips mail and chat for remote endpoints unless allowed"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits_only_when_the_administrator_switched_it_on", "crates/core/tests/search/rerank.rs::reranking_never_adds_or_reveals_anything_and_instant_mode_skips_it", "crates/embed/tests/client.rs::scores_come_back_aligned_with_the_documents"]
+[feature.ui]
+route = "/home"
+control = "Administration, Search, to be built"

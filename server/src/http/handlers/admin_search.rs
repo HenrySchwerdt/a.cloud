@@ -18,6 +18,8 @@ pub struct Embeddings {
     #[serde(default)]
     model: Option<String>,
     #[serde(default)]
+    rerank: bool,
+    #[serde(default)]
     confirm_remote: bool,
     #[serde(default)]
     kinds: Option<Vec<String>>,
@@ -29,6 +31,7 @@ fn settings_view(found: &EmbeddingSettings) -> SearchEmbeddingSettings {
         remote: found.remote,
         endpoint: found.endpoint.clone(),
         model: found.model.clone(),
+        rerank: found.rerank,
         confirmed_by: found.confirmed_by,
         kinds: found
             .kinds
@@ -78,6 +81,7 @@ pub async fn update(
                 remote: input.remote,
                 endpoint: input.endpoint.unwrap_or_default(),
                 model: input.model.unwrap_or_default(),
+                rerank: input.rerank,
                 confirm_remote: input.confirm_remote,
                 kinds,
             },

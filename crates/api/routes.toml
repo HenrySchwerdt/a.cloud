@@ -311,7 +311,7 @@ me = "Me | null"
 "GET /wiki/pages/{id}/attachments" = { output = "WikiAttachment[]; readers of the page", access = "session" }
 "DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
-"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds", access = "admin" }
+"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds; rerank switches the reranker", access = "admin" }
 
 [streams]
 "GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }

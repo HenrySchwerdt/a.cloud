@@ -14,7 +14,7 @@ import { openOverlay, useOverlay } from './overlays'
 import { useRecent } from '@/ui/hooks/recentItems'
 import { HistoryIcon, SearchIcon } from 'lucide-react'
 
-const EMPTY: SearchAnswer = { files: [], people: [], events: [], pages: [], issues: [], late: [], groups: [], facets: { kinds: [], people: [], dates: [] }, parsed: [], semantic: false, tookMs: 0, nextCursor: null }
+const EMPTY: SearchAnswer = { files: [], people: [], events: [], pages: [], issues: [], late: [], groups: [], facets: { kinds: [], people: [], dates: [] }, parsed: [], semantic: false, reranked: false, tookMs: 0, nextCursor: null }
 const MIN_QUERY = 2
 
 function matching<T extends { label: string }>(items: T[], query: string): T[] {

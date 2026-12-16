@@ -38,6 +38,7 @@ pub struct SearchAnswer {
     pub facets: SearchFacets,
     pub parsed: Vec<SearchChip>,
     pub semantic: bool,
+    pub reranked: bool,
     #[ts(type = "number")]
     pub took_ms: u64,
     pub next_cursor: Option<String>,
@@ -145,6 +146,7 @@ pub struct SearchEmbeddingSettings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     #[ts(type = "number | null")]
     pub confirmed_by: Option<i64>,
     pub kinds: Vec<SearchKind>,
@@ -180,6 +182,7 @@ pub struct UpdateSearchEmbeddings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     pub confirm_remote: bool,
     pub kinds: Option<Vec<SearchKind>>,
 }
