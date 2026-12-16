@@ -61,7 +61,7 @@ test('creates a contact on the edit page, finds it by search and keeps it after 
   await page.getByLabel('Phone', { exact: true }).fill('+49 170 1234567')
   await page.getByLabel('Company').fill('Hyrule GmbH')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
   await expect(page.getByRole('link', { name: 'zelda@example.org' })).toHaveAttribute('href', 'mailto:zelda@example.org')
   await page.getByRole('button', { name: 'Back to contacts' }).click()
   await page.getByRole('searchbox', { name: 'Search contacts' }).fill(name)
@@ -82,8 +82,9 @@ async function dav(page: Page, uid: string, method: 'PUT' | 'GET', body?: string
 async function openContact(page: Page, name: string): Promise<void> {
   await page.goto('/contacts')
   await page.getByRole('searchbox', { name: 'Search contacts' }).fill(name)
+  await expect(page.getByRole('heading', { level: 1, name: '1 result' })).toBeVisible()
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('link', { name }).click()
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
 }
 
 test('a card written by a phone with unknown properties is edited in the web and keeps them', async ({ page }) => {
@@ -228,7 +229,7 @@ test('a photo is cropped and stored with the contact', async ({ page }) => {
   expect((await page.request.get(src ?? '')).status()).toBe(200)
 })
 
-test('thousands of contacts stay fast: only visible rows exist and the end is reachable', async ({ page }) => {
+test('thousands of contacts stay fast: the list is one page of 100 rows with a pager that reaches the end', async ({ page }) => {
   const total = 4_000
   for (let from = 0; from < total; from += 2000) {
     const cards = Array.from({ length: 2000 }, (_, at) => from + at).map((n) => card(`bulk-${n}`, `Bulk${String(n).padStart(5, '0')} Zed`)).join('')
@@ -238,13 +239,16 @@ test('thousands of contacts stay fast: only visible rows exist and the end is re
   const started = Date.now()
   await page.goto('/contacts')
   await expect(rowOf(page, 'Bulk00000')).toBeVisible()
-  const firstPaint = Date.now() - started
-  expect(await page.getByRole('listitem').count()).toBeLessThan(60)
-  await page.getByRole('list', { name: 'Contacts' }).evaluate((element) => element.scrollTo(0, element.scrollHeight))
-  await expect(page.getByRole('listitem').last()).toContainText(/\w/)
-  const timing = await page.evaluate(async () => (await fetch('/contacts/cards?limit=100&offset=5000', { headers: { Accept: 'application/json' } })).status)
-  expect(timing).toBe(200)
-  test.info().annotations.push({ type: 'first-paint-ms', description: String(firstPaint) })
+  test.info().annotations.push({ type: 'first-paint-ms', description: String(Date.now() - started) })
+  expect(await page.getByRole('listitem').count()).toBe(100)
+  await expect(page.getByText(/^1–100 of \d/)).toBeVisible()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page).toHaveURL(/offset=100/)
+  await expect(rowOf(page, 'Bulk00100')).toBeVisible()
+  expect(await page.getByRole('listitem').count()).toBe(100)
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  await expect(rowOf(page, 'Bulk00000')).toBeVisible()
   await search(page).fill('Bulk03999')
   await expect(rowOf(page, 'Bulk03999')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toHaveCount(1)
 })

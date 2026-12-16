@@ -56,7 +56,7 @@ test('sharing an address book with a second account: read only, then write, then
   await guest.goto('/contacts')
   await expect(bookLink).toBeVisible()
   await open()
-  await expect(guest.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(guest.getByRole('heading', { level: 2, name })).toBeVisible()
   await expect(guest.getByText('You can view this contact but not change it.')).toBeVisible()
   await expect(guest.getByRole('button', { name: 'Edit' })).toHaveCount(0)
 

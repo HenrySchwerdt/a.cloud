@@ -6,7 +6,7 @@
 "GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see); ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
-"GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after&select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }
+"GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }
 "GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
 "GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }

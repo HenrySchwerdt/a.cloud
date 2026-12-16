@@ -18,16 +18,38 @@ pub fn key_of(value: &str) -> Option<String> {
     None
 }
 
+pub fn plain(value: &str) -> String {
+    let text = value.trim();
+    if text
+        .get(..7)
+        .is_some_and(|head| head.eq_ignore_ascii_case("mailto:"))
+    {
+        return text[7..].to_owned();
+    }
+    key_of(text)
+        .and_then(|key| key.strip_prefix("user:").map(str::to_owned))
+        .unwrap_or_else(|| text.to_owned())
+}
+
+pub fn full(plain: &str) -> String {
+    let text = plain.trim();
+    if text.contains(['@', ':', '/']) {
+        format!("mailto:{text}")
+    } else {
+        format!("principal:principals/users/{text}")
+    }
+}
+
+pub fn is_one_of(plain: &str, keys: &[String]) -> bool {
+    key_of(&full(plain)).is_some_and(|key| keys.contains(&key))
+}
+
 pub fn keys_of_user(user: &User) -> Vec<String> {
     let mut keys = vec![format!("user:{}", user.username.to_lowercase())];
     if let Some(email) = user.email.as_deref().filter(|email| !email.is_empty()) {
         keys.push(format!("mailto:{}", email.to_lowercase()));
     }
     keys
-}
-
-pub fn email_of(value: &str) -> Option<String> {
-    key_of(value).and_then(|key| key.strip_prefix("mailto:").map(str::to_owned))
 }
 
 pub fn organizer(node: &Node) -> Option<&Prop> {

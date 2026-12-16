@@ -55,7 +55,7 @@ export function MailView({ domains }: { domains: MailDomainView[] }) {
   return (
     <Page title={t('admin.mail.title')} lead={t('admin.mail.lead')}>
       <Toolbar label={t('admin.mail.title')} end={add}>
-        <span className="text-sm text-muted-foreground">{t('admin.mail.count', { n: domains.length })}</span>
+        <span className="text-sm text-muted-foreground">{t.plural('admin.mail.count', domains.length)}</span>
       </Toolbar>
       <div className="grid gap-4">
         {domains.length === 0 ? (

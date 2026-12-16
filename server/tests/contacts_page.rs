@@ -2,6 +2,7 @@
 
 mod support;
 
+use acloud_core::Cloud;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -88,4 +89,84 @@ async fn the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_pro
         .assert_inertia()
         .equals("list.total", 3)
         .has_count("list.contacts", 1);
+}
+
+fn bulk_cards(from: usize, to: usize) -> String {
+    (from..to)
+        .map(|number| {
+            format!(
+                "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:bulk-{number}\r\nFN:Bulk{number:05} Zed\r\nN:Zed;Bulk{number:05};;;\r\nEMAIL:bulk{number}@example.org\r\nEND:VCARD\r\n"
+            )
+        })
+        .collect()
+}
+
+async fn seed_bulk(app: &Application, user: i64) {
+    let cloud = app.resolve::<Cloud>().await;
+    for from in [0, 2000, 4000] {
+        let report = cloud
+            .contacts
+            .import(user, "contacts", &bulk_cards(from, (from + 2000).min(5000)))
+            .await
+            .expect("import");
+        assert!(report.failed.is_empty());
+    }
+}
+
+async fn pages_of_bulk(app: &Application, alice: &TestResponse) {
+    let at = async |query: &str| {
+        app.get(format!("/contacts?{query}"))
+            .with_cookies_from(alice)
+            .await
+            .assert_inertia()
+    };
+    at("offset=100")
+        .await
+        .has_count("list.contacts", 100)
+        .equals("list.contacts.0.fullName", "Bulk00100 Zed");
+    at("offset=4950")
+        .await
+        .equals("list.total", 5000)
+        .has_count("list.contacts", 50)
+        .equals("list.contacts.49.fullName", "Bulk04999 Zed");
+    at("offset=5000").await.has_count("list.contacts", 0);
+    at("q=Bulk03999")
+        .await
+        .equals("list.total", 1)
+        .equals("list.contacts.0.fullName", "Bulk03999 Zed");
+}
+
+#[laravel::test(app = support::app)]
+async fn thousands_of_contacts_stay_fast_and_the_list_prop_carries_only_one_page(app: Application) {
+    let account = support::member(&app, "alice", false).await;
+    seed_bulk(&app, account.user.id).await;
+    let alice = sign_in(&app, "alice").await;
+
+    let started = std::time::Instant::now();
+    let page = app
+        .get("/contacts")
+        .with_cookies_from(&alice)
+        .await
+        .assert_inertia();
+    let first_visit = started.elapsed();
+    page.equals("list.total", 5000)
+        .equals("counts.total", 5000)
+        .has_count("list.contacts", 100)
+        .equals("list.contacts.0.fullName", "Bulk00000 Zed")
+        .equals("list.contacts.99.fullName", "Bulk00099 Zed");
+
+    let started = std::time::Instant::now();
+    let partial = page.reload_only(&["list"]).await;
+    let reload = started.elapsed();
+    partial
+        .equals("list.total", 5000)
+        .has_count("list.contacts", 100)
+        .missing("counts")
+        .missing("books");
+
+    pages_of_bulk(&app, &alice).await;
+
+    let budget = std::time::Duration::from_secs(3);
+    assert!(first_visit < budget, "first visit took {first_visit:?}");
+    assert!(reload < budget, "partial reload took {reload:?}");
 }
