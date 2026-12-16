@@ -46,6 +46,7 @@ export function IssuePanel({ detail, panel }: Props) {
       </Box>
       <InlineInput key={issue.summary} label={t('prj.field.summary')} variant="title" defaultValue={issue.summary} readOnly={!editable} onBlur={(event) => { const value = (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ? event.target.value : issue.summary).trim(); if (value && value !== issue.summary) void act(() => projectsApi.patch(issue.id, { summary: value })) }} />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: panel ? '1fr' : { xs: '1fr', md: 'minmax(0, 1fr) 340px' }, alignItems: 'start' }}>
+        {panel ? <IssueFields detail={detail} /> : null}
         <Box sx={{ display: 'grid', gap: 2.5, minWidth: 0 }}>
           <Box>
             <Typography component="h3" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.3px', mb: 0.5 }}>{t('prj.description')}</Typography>
@@ -58,7 +59,7 @@ export function IssuePanel({ detail, panel }: Props) {
           </Tabs>
           <IssueComments issueId={issue.id} comments={detail.comments} activity={detail.activity} mode={tab === 'activity' ? 'activity' : 'comments'} />
         </Box>
-        <IssueFields detail={detail} />
+        {panel ? null : <IssueFields detail={detail} />}
       </Box>
     </Box>
   )

@@ -25,7 +25,7 @@ export function SettingsWorkflow() {
             <StatusChip label={t.by(`prj.cat.${status.category}`)} tone={categoryTone(status.category)} />
           </ItemRow>
         ))}
-        <AddName label={t('prj.settings.statusName')} extra={<Select label={t('prj.settings.category')} value={category} width={170} options={CATEGORIES.map((c) => ({ value: c, label: t.by(`prj.cat.${c}`), text: c }))} onChange={(value) => setPick({ ...pick, category: value })} />} onAdd={(name) => change({ action: 'addStatus', name, category })} />
+        <AddName label={t('prj.settings.statusName')} extra={<Select label={t('prj.settings.category')} value={category} width={170} options={CATEGORIES.map((c) => ({ value: c, label: t.by(`prj.cat.${c}`), text: t.by(`prj.cat.${c}`) }))} onChange={(value) => setPick({ ...pick, category: value })} />} onAdd={(name) => change({ action: 'addStatus', name, category })} />
       </Block>
       <Block title={t('prj.settings.transitions')} hint={t('prj.settings.transitionsHint')}>
         {config.transitions.map((transition) => (
@@ -36,7 +36,7 @@ export function SettingsWorkflow() {
           </ItemRow>
         ))}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pt: 1 }}>
-          <Select label={t('prj.settings.from')} value={from} width={170} options={[{ value: 'any', label: t('prj.settings.anyStatus'), text: '' }, ...options]} onChange={(value) => setPick({ ...pick, from: value })} />
+          <Select label={t('prj.settings.from')} value={from} width={170} options={[{ value: 'any', label: t('prj.settings.anyStatus'), text: t('prj.settings.anyStatus') }, ...options]} onChange={(value) => setPick({ ...pick, from: value })} />
           <Select label={t('prj.settings.to')} value={to} width={170} options={options} onChange={(value) => setPick({ ...pick, to: value })} />
           <Button variant="tonal" onClick={() => change({ action: 'addTransition', name: lookup.status(Number(to))?.name ?? '', fromStatusId: from === 'any' ? null : Number(from), toStatusId: Number(to) })}>{t('prj.add')}</Button>
         </Box>

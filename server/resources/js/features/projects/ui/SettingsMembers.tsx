@@ -19,7 +19,7 @@ export function SettingsMembers() {
   const [pick, setPick] = useState({ person: '', role: 'member' })
   const { person, role } = pick
   useLoadOnChange(String(project.id), () => void attempt(() => projectsApi.people(project.id, '')).then((found) => setPeople(found ?? [])))
-  const roles = ROLES.map((r) => ({ value: r, label: t.by(`prj.role.${r}`), text: r }))
+  const roles = ROLES.map((r) => ({ value: r, label: t.by(`prj.role.${r}`), text: t.by(`prj.role.${r}`) }))
   return (
     <Block title={t('prj.settings.members')} hint={t('prj.settings.membersHint')}>
       {config.members.map((member) => (
@@ -30,7 +30,7 @@ export function SettingsMembers() {
         </ItemRow>
       ))}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pt: 1 }}>
-        <Select label={t('prj.member.add')} value={person} width={260} options={[{ value: '', label: t('prj.member.choose'), text: '' }, ...people.map((p) => ({ value: String(p.id), label: p.displayName, text: p.displayName }))]} onChange={(value) => setPick({ ...pick, person: value })} />
+        <Select label={t('prj.member.add')} value={person} width={260} options={[{ value: '', label: t('prj.member.choose'), text: t('prj.member.choose') }, ...people.map((p) => ({ value: String(p.id), label: p.displayName, text: p.displayName }))]} onChange={(value) => setPick({ ...pick, person: value })} />
         <Select label={t('prj.member.role')} value={role} width={150} options={roles} onChange={(value) => setPick({ ...pick, role: value })} />
         <Button variant="tonal" disabled={person === ''} onClick={() => void act(() => projectsApi.setMember(project.id, { userId: Number(person), role })).then(() => setPick({ ...pick, person: '' }))}>{t('prj.add')}</Button>
       </Box>

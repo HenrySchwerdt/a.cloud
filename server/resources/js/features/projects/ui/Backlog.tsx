@@ -36,7 +36,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25, bgcolor: 'action.hover' }}>
         <Typography component="h2" sx={{ fontWeight: 500, fontSize: 15 }}>{title}</Typography>
         {sprint ? <StatusChip label={t.by(`prj.sprint.${sprint.state}`)} tone={sprint.state === 'active' ? 'primary' : 'neutral'} /> : null}
-        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{t('prj.backlog.count', { n: issues.length, points })}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{`${t.plural('prj.backlog.issues', issues.length)} · ${t('prj.backlog.points', { points })}`}</Typography>
         <Box sx={{ flex: 1 }} />
         {extra}
       </Box>

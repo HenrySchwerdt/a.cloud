@@ -25,7 +25,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Commit({ label, value, disabled, onCommit }: { label: string; value: string; disabled: boolean; onCommit: (text: string) => void }) {
-  return <TextField label={label} defaultValue={value} key={value} disabled={disabled} onBlur={(event) => { if (event.target.value !== value) onCommit(event.target.value) }} />
+  return <TextField filled label={label} defaultValue={value} key={value} disabled={disabled} onBlur={(event) => { if (event.target.value !== value) onCommit(event.target.value) }} />
 }
 
 export function IssueFields({ detail }: Props) {

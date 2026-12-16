@@ -21,7 +21,7 @@ export function SettingsLists() {
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{t.by(`prj.level.${type.level}`)}</Typography>
           </ItemRow>
         ))}
-        <AddName label={t('prj.settings.typeName')} extra={<Select label={t('prj.settings.level')} value={level} width={150} options={[0, 1, 2].map((n) => ({ value: String(n), label: t.by(`prj.level.${n}`), text: String(n) }))} onChange={(value) => setPick({ ...pick, level: value })} />} onAdd={(name) => change({ action: 'addType', name, icon: 'task_alt', color: '#1a73e8', level: Number(level) })} />
+        <AddName label={t('prj.settings.typeName')} extra={<Select label={t('prj.settings.level')} value={level} width={150} options={[0, 1, 2].map((n) => ({ value: String(n), label: t.by(`prj.level.${n}`), text: t.by(`prj.level.${n}`) }))} onChange={(value) => setPick({ ...pick, level: value })} />} onAdd={(name) => change({ action: 'addType', name, icon: 'task_alt', color: '#1a73e8', level: Number(level) })} />
       </Block>
       <Block title={t('prj.settings.components')}>
         {config.components.map((item) => <ItemRow key={item.id} removeLabel={t('prj.delete')} onRemove={() => change({ action: 'deleteComponent', id: item.id })}><Typography sx={{ fontSize: 14 }}>{item.name}</Typography></ItemRow>)}
