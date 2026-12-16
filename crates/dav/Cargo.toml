@@ -9,7 +9,7 @@ publish.workspace = true
 [dependencies]
 acloud-core.workspace = true
 axum.workspace = true
-base64 = "0.22"
+base64.workspace = true
 bytes.workspace = true
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 futures-util.workspace = true
@@ -19,12 +19,10 @@ quick-xml.workspace = true
 rand.workspace = true
 sha1 = "0.10"
 tokio.workspace = true
-tokio-util.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
 acloud-core = { workspace = true, features = ["testing"] }
-base64 = "0.22"
 bytes.workspace = true
 http-body-util.workspace = true
 sqlx.workspace = true

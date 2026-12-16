@@ -327,17 +327,6 @@ impl Wiki {
         Ok(done.rows_affected())
     }
 
-    pub async fn set_title(&self, user: i64, page: i64, title: &str) -> Result<()> {
-        self.require_editable(page, user).await?;
-        let title = clean_title(title)?;
-        sqlx::query("UPDATE wiki_pages SET title = $2 WHERE id = $1")
-            .bind(page)
-            .bind(title)
-            .execute(&self.db)
-            .await?;
-        Ok(())
-    }
-
     pub(super) fn check_document(doc: &Value) -> Result<()> {
         if is_valid_document(doc) {
             Ok(())

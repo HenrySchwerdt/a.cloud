@@ -254,22 +254,4 @@ impl Chat {
         }
         Ok(())
     }
-
-    pub async fn room_for_group(&self, group_id: i64) -> Result<Option<String>> {
-        Ok(
-            sqlx::query_scalar("SELECT room_id FROM chat_rooms WHERE group_id = $1")
-                .bind(group_id)
-                .fetch_optional(&self.db)
-                .await?,
-        )
-    }
-
-    pub async fn room_for_team_folder(&self, team_folder_id: i64) -> Result<Option<String>> {
-        Ok(
-            sqlx::query_scalar("SELECT room_id FROM chat_rooms WHERE team_folder_id = $1")
-                .bind(team_folder_id)
-                .fetch_optional(&self.db)
-                .await?,
-        )
-    }
 }

@@ -52,6 +52,26 @@ async fn one_address_cannot_spray_passwords_across_many_names(app: Application) 
 }
 
 #[laravel::test(app = support::app)]
+async fn many_addresses_cannot_guess_the_password_of_one_name(app: Application) {
+    let _clock = app.freeze_time();
+    support::member(&app, "alice", false).await;
+    for number in 0..30u8 {
+        app.post("/login")
+            .with_ip([203, 0, 113, number + 1])
+            .form([("login", "Alice"), ("password", "guess")])
+            .await
+            .assert_invalid_messages(&[("login", "credentials_invalid")]);
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 1])
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("login", "login_throttled")])
+        .assert_guest();
+}
+
+#[laravel::test(app = support::app)]
 async fn one_address_cannot_fill_the_open_login_flows(app: Application) {
     let mut statuses = Vec::new();
     for _ in 0..25 {

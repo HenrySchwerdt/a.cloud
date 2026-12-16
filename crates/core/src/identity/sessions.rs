@@ -189,17 +189,6 @@ impl LoginSessions {
         .flatten())
     }
 
-    pub async fn provider_for(&self, user_id: i64, id: i64) -> Result<Option<i64>> {
-        Ok(sqlx::query_scalar(
-            "SELECT provider_id FROM login_sessions WHERE id = $1 AND user_id = $2",
-        )
-        .bind(id)
-        .bind(user_id)
-        .fetch_optional(&self.db)
-        .await?
-        .flatten())
-    }
-
     pub async fn apps(&self, user_id: i64) -> Result<Vec<ConnectedApp>> {
         Ok(sqlx::query_as(
             "SELECT id, name, created_at, last_used_at, last_ip FROM app_tokens

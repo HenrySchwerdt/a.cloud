@@ -7,6 +7,7 @@ mod contract_types;
 mod css;
 mod escapes;
 mod feature_map;
+mod hygiene;
 mod inertia;
 mod laravel;
 mod laravel_extractors;
@@ -74,6 +75,10 @@ pub const ALL: &[Check] = &[
     Check {
         name: "secrets",
         run: secrets::run,
+    },
+    Check {
+        name: "hygiene",
+        run: hygiene::run,
     },
 ];
 

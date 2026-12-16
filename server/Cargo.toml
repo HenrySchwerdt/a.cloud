@@ -28,19 +28,16 @@ flate2 = "1"
 futures-util.workspace = true
 rlimit = "0.11"
 tokio-io-timeout = "1"
-hyper = { version = "1", features = ["http1", "http2", "server"] }
 hyper-util = { version = "0.1", features = ["server-auto", "server-graceful", "tokio", "service"] }
-base64 = "0.22"
+base64.workspace = true
 http-body-util.workspace = true
 image.workspace = true
 ipnet = "2"
 jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 laravel-rust = { version = "0.3", features = ["database-postgres"] }
-mime_guess.workspace = true
 mimalloc = "0.1"
 percent-encoding.workspace = true
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
-quick-xml.workspace = true
 rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -57,14 +54,12 @@ url = "2"
 webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation"] }
 
 [dev-dependencies]
-zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-p256 = { version = "0.13", features = ["pkcs8", "std"] }
-rand_core = { version = "0.6", features = ["getrandom"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+p256 = { version = "0.14", features = ["pkcs8", "std", "getrandom"] }
 acloud-core = { workspace = true, features = ["testing"] }
 acloud-dav.workspace = true
 tower.workspace = true
 http-body-util.workspace = true
-base64 = "0.22"
 tempfile.workspace = true
 rcgen = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }

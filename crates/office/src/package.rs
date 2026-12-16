@@ -55,9 +55,12 @@ impl Package {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name().to_owned();
+            let name = entry
+                .name()
+                .map_err(|error| OfficeError::Package(error.to_string()))?
+                .into_owned();
             check_part_name(&name, &limits)?;
-            check_sizes(&entry, &limits, &mut declared)?;
+            check_sizes(&name, &entry, &limits, &mut declared)?;
             if indexes.insert(name.clone(), index).is_some() {
                 return Err(OfficeError::Unsafe(format!("duplicate part {name:?}")));
             }
@@ -194,22 +197,19 @@ fn put(
 }
 
 fn check_sizes(
+    name: &str,
     entry: &zip::read::ZipFile<'_, Cursor<Vec<u8>>>,
     limits: &Limits,
     declared: &mut u64,
 ) -> Result<()> {
     if entry.size() > limits.max_part_bytes {
-        return Err(OfficeError::Limit(format!(
-            "part {} is too large",
-            entry.name()
-        )));
+        return Err(OfficeError::Limit(format!("part {name} is too large")));
     }
     if entry.size() > 1024 * 1024
         && entry.size() / entry.compressed_size().max(1) > limits.max_ratio
     {
         return Err(OfficeError::Limit(format!(
-            "part {} is compressed suspiciously well",
-            entry.name()
+            "part {name} is compressed suspiciously well"
         )));
     }
     *declared += entry.size();

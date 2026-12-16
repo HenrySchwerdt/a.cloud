@@ -13,7 +13,6 @@ const MAX_PIXELS: u64 = 50_000_000;
 const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_DECODE_ALLOCATION: u64 = 1024 * 1024 * 1024;
 const MAX_SIDE: u32 = 20_000;
-pub const SIZES: [u32; 2] = [256, 1024];
 
 #[derive(Debug, thiserror::Error)]
 pub enum ThumbnailError {

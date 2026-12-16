@@ -16,6 +16,7 @@ use crate::support::Account;
 
 const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 const ADDRESS_LIMIT: Limit = Limit::per_minute(40);
+const NAME_LIMIT: Limit = Limit::per_hour(30);
 
 #[laravel::input]
 #[validate(anyone)]
@@ -59,28 +60,7 @@ pub async fn store(
     cloud: Inject<Cloud>,
     input: ValidRequest<Login>,
 ) -> Result<Redirect> {
-    let key = format!(
-        "login:{}|{}",
-        input.login.to_lowercase(),
-        input.request().ip()
-    );
-    let spraying = format!(
-        "login-address:{}",
-        acloud_core::address_key(&input.request().ip().to_string())
-    );
-    if rate_limit::attempt(&spraying, ADDRESS_LIMIT)
-        .await?
-        .is_err()
-    {
-        return Err(Failure::invalid("login", "login_throttled:60"));
-    }
-    if let Err(blocked) = rate_limit::attempt(&key, LOGIN_LIMIT).await? {
-        let seconds = blocked.retry_after().as_secs().max(1);
-        return Err(Failure::invalid(
-            "login",
-            format!("login_throttled:{seconds}"),
-        ));
-    }
+    let key = throttle(&input).await?;
 
     let Some(account) = auth.validate(&input.login, &input.password).await? else {
         refuse(&cloud, &input, "credentials_invalid").await;
@@ -106,6 +86,34 @@ pub async fn store(
     login::sign_in(&auth, &session, &cloud, &arrival, sign_in).await?;
 
     Ok(login::landing(&session))
+}
+
+async fn throttle(input: &ValidRequest<Login>) -> Result<String> {
+    let name = input.login.to_lowercase();
+    let ip = input.request().ip();
+    let key = format!("login:{name}|{ip}");
+    let spraying = format!(
+        "login-address:{}",
+        acloud_core::address_key(&ip.to_string())
+    );
+    let guessing = format!("login-name:{name}");
+    if rate_limit::attempt(&spraying, ADDRESS_LIMIT)
+        .await?
+        .is_err()
+    {
+        return Err(Failure::invalid("login", "login_throttled:60"));
+    }
+    for (bucket, limit) in [(&key, LOGIN_LIMIT), (&guessing, NAME_LIMIT)] {
+        if let Err(blocked) = rate_limit::attempt(bucket, limit).await? {
+            let seconds = blocked.retry_after().as_secs().max(1);
+            return Err(Failure::invalid(
+                "login",
+                format!("login_throttled:{seconds}"),
+            ));
+        }
+    }
+
+    Ok(key)
 }
 
 async fn refuse(cloud: &Cloud, input: &ValidRequest<Login>, reason: &str) {

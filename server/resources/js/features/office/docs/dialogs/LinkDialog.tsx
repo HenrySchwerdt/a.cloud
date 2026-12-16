@@ -3,7 +3,7 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { normalizeHref } from '../schema/links'
+import { normalizeHref } from '@/http/href'
 
 type Props = { initial: string; canRemove: boolean; onApply: (href: string) => void; onRemove: () => void; onClose: () => void }
 

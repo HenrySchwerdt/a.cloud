@@ -75,6 +75,25 @@ impl Repo {
         }
     }
 
+    pub fn tracked(&self) -> Option<Vec<String>> {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&self.root)
+            .args(["ls-files", "-z"])
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        Some(
+            String::from_utf8_lossy(&output.stdout)
+                .split('\0')
+                .filter(|rel| !rel.is_empty())
+                .map(str::to_owned)
+                .collect(),
+        )
+    }
+
     pub fn list(&self, dir: &str, extensions: &[&str]) -> Result<Vec<String>> {
         let all = self
             .index

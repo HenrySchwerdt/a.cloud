@@ -27,6 +27,8 @@ describe('display helpers', () => {
     expect(telHref('+49 (170) 123-45')).toBe('tel:+4917012345')
     expect(websiteHref('example.com')).toBe('https://example.com')
     expect(websiteHref('http://x.de')).toBe('http://x.de')
+    expect(websiteHref('javascript:alert(1)')).toBeUndefined()
+    expect(websiteHref('data:text/html,x')).toBeUndefined()
   })
 
   it('writes an address as lines', () => {

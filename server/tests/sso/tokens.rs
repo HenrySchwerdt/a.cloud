@@ -11,6 +11,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use laravel::testing::prelude::*;
 use p256::SecretKey;
+use p256::elliptic_curve::Generate;
 use p256::pkcs8::EncodePrivateKey;
 use serde_json::{Value, json};
 
@@ -27,7 +28,7 @@ struct Signer {
 
 impl Signer {
     fn new(kid: &str) -> Self {
-        let secret = SecretKey::random(&mut rand_core::OsRng);
+        let secret = SecretKey::generate();
         let der = secret.to_pkcs8_der().expect("der").as_bytes().to_vec();
         let point = secret.public_key().to_sec1_bytes();
         let jwk = json!({

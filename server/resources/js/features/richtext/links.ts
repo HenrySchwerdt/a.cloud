@@ -1,4 +1,9 @@
 import { Plugin, PluginKey } from 'prosemirror-state'
+import { isActiveHref } from '@/http/href'
+
+export function navigableHref(href: string | null | undefined, wanted: boolean): string | null {
+  return wanted && href && isActiveHref(href) ? href : null
+}
 
 export function linkNavigation(navigate: (href: string) => void): Plugin {
   return new Plugin({
@@ -8,8 +13,8 @@ export function linkNavigation(navigate: (href: string) => void): Plugin {
         const target = event.target
         if (!(target instanceof HTMLElement)) return false
         const anchor = target.closest('a')
-        const href = anchor?.getAttribute('href')
-        if (!href || !(event.ctrlKey || event.metaKey || !view.editable)) return false
+        const href = navigableHref(anchor?.getAttribute('href'), event.ctrlKey || event.metaKey || !view.editable)
+        if (href === null) return false
         event.preventDefault()
         navigate(href)
         return true

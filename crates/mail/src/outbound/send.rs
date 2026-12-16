@@ -2,7 +2,6 @@ use std::net::{IpAddr, SocketAddr};
 
 use mail_send::SmtpClient;
 use mail_send::smtp::message::Parameters;
-use mail_send::smtp::tls::build_tls_connector;
 use smtp_proto::{EXT_START_TLS, Response};
 use tokio::io::{AsyncRead, AsyncWrite};
 
@@ -119,7 +118,8 @@ pub async fn attempt(
         let _ = client.quit().await;
         return Ok(outcomes);
     }
-    let connector = build_tls_connector(true).map_err(Outcome::Temporary)?;
+    let connector = crate::tls::opportunistic_connector()
+        .map_err(|error| Outcome::Temporary(error.to_string()))?;
     let mut secure = client
         .start_tls(&connector, host)
         .await
