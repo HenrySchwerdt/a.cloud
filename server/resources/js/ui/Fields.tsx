@@ -140,7 +140,7 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
           defaultChecked={defaultChecked}
           onChange={onChange}
           disabled={disabled}
-          className="peer size-4 cursor-pointer appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+          className="peer size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
         />
         <CheckIcon className="pointer-events-none absolute inset-0.5 size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} />
       </span>
