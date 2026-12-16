@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use serde_json::{Value, json};
+use serde_json::json;
 use sqlx::PgPool;
 
 use crate::common::Harness;
@@ -15,13 +15,6 @@ async fn pair(db: PgPool) -> (Harness, String, String) {
     let alice = h.login("alice").await;
     let bob = h.login("bob").await;
     (h, alice, bob)
-}
-
-fn state_of<'a>(state: &'a Value, kind: &str, key: &str) -> Option<&'a Value> {
-    state
-        .as_array()?
-        .iter()
-        .find(|event| event["type"] == kind && event["state_key"] == key)
 }
 
 #[sqlx::test(migrations = "../core/migrations")]

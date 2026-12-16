@@ -79,24 +79,6 @@ fn membership_state(event: Option<&StoredEvent>) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn mentions(content: &Value, localpart: &str) -> bool {
-    let named = content
-        .get("m.mentions")
-        .and_then(|found| found.get("user_ids"))
-        .and_then(Value::as_array)
-        .is_some_and(|ids| {
-            ids.iter().any(|id| {
-                id.as_str()
-                    .is_some_and(|id| id.starts_with(&format!("@{localpart}:")))
-            })
-        });
-    named
-        || content
-            .get("body")
-            .and_then(Value::as_str)
-            .is_some_and(|body| body.to_lowercase().contains(&format!("@{localpart}")))
-}
-
 impl Matrix {
     async fn notifications(&self, room_id: &str, out: &Outgoing) -> ApiResult<Vec<Notification>> {
         let is_edit = out
@@ -135,19 +117,25 @@ impl Matrix {
             })
             .unwrap_or("main")
             .to_owned();
-        Ok(names
-            .into_iter()
-            .filter(|(_, name)| {
-                !out.draft
-                    .sender
-                    .starts_with(&format!("@{}:", name.to_lowercase()))
-            })
-            .map(|(user_id, name)| Notification {
-                user_id,
-                highlight: mentions(&out.draft.content, &name.to_lowercase()),
-                thread_id: thread.clone(),
-            })
-            .collect())
+        let evaluation = crate::push::Evaluation {
+            room_id,
+            version: &head.room_version,
+            sender: &out.draft.sender,
+            event: json!({
+                "type": out.draft.event_type,
+                "sender": out.draft.sender,
+                "room_id": room_id,
+                "content": out.draft.content,
+            }),
+            power_levels: levels.as_ref().map(|event| &event.content),
+            creators: create
+                .as_ref()
+                .map(crate::rules::creators)
+                .unwrap_or_default(),
+            members,
+            thread,
+        };
+        self.decide(&evaluation).await
     }
 
     async fn check_policy(&self, tx: &mut RoomTx, draft: &Draft) -> ApiResult<()> {

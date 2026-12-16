@@ -1296,7 +1296,7 @@ area = "chat"
 title = "Create direct and group chats, invite, join, leave, kick and ban"
 status = "done"
 endpoints = []
-tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_events.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
+tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_more.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
@@ -1509,3 +1509,25 @@ tests = []
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
+
+[[feature]]
+id = "chat.matrix-relations"
+area = "chat"
+title = "Threads, edits and reactions: list related events and thread roots"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/relations.rs::relations_filter_by_type_page_and_direction", "crates/matrix/tests/matrix_it/relations.rs::recursion_reaches_children_of_children_and_outsiders_are_refused", "crates/matrix/tests/matrix_it/relations.rs::threads_list_roots_with_a_summary_and_honour_participation"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-push-rules"
+area = "chat"
+title = "Notification rules: defaults, mentions, muting a room, custom rules"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/push.rs::the_server_default_rules_are_served_stored_and_synced", "crates/matrix/tests/matrix_it/push.rs::mentions_highlight_only_the_mentioned_member", "crates/matrix/tests/matrix_it/push.rs::custom_rules_mute_a_room_and_disabling_a_default_rule_stops_notifications", "crates/matrix/tests/matrix_it/push.rs::default_rules_cannot_be_replaced_or_deleted_and_placement_is_honoured"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
