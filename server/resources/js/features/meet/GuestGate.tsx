@@ -1,0 +1,60 @@
+import { Form, router } from '@inertiajs/react'
+import type { JoinState, MeetAccess, RoomView } from '@/types/api'
+import { useT } from '@/i18n'
+import { serverError } from '@/i18n/serverErrors'
+import { AuthLayout } from '@/features/auth'
+import { Button } from '@/ui/Button'
+import { TextField } from '@/ui/Fields'
+import { Icon } from '@/ui/Icon'
+import { openMeetStream } from '@/http/meetStream'
+import { useSubscription } from '@/ui/hooks/useSubscription'
+import { useMeetT } from './messages'
+import styles from './meet.module.css'
+
+export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess }) {
+  const t = useMeetT()
+  const core = useT()
+  const state: JoinState = access.state
+  useSubscription((notify) => openMeetStream(room.code, notify), () => router.reload({ only: ['access'] }), state === 'waiting')
+  const title = room.title || t('meet.untitled')
+  if (state === 'waiting') {
+    return (
+      <AuthLayout title={t('meet.waiting.title')} subtitle={t('meet.waiting.lead')}>
+        <div className={styles.gate}>
+          <p className={styles.gateText}>{title}</p>
+        </div>
+      </AuthLayout>
+    )
+  }
+  if (state === 'denied') {
+    return (
+      <AuthLayout title={t('meet.denied.title')} subtitle={t('meet.denied.lead')}>
+        <div className={styles.gate}>
+          <Button variant="tonal" onClick={() => router.visit(room.link)}>
+            {t('meet.denied.back')}
+          </Button>
+        </div>
+      </AuthLayout>
+    )
+  }
+  return (
+    <AuthLayout title={t('meet.guest.title')} subtitle={`${title} · ${t('meet.guest.lead')}`}>
+      <Form action={`/meet/${room.code}/guest`} method="post" className={styles.gate} transform={(data) => ({ name: String(data.name ?? '').trim() })}>
+        {({ errors, processing }) => (
+          <>
+            <TextField name="name" label={t('meet.guest.name')} autoComplete="name" autoFocus required error={serverError(core, errors.name)} />
+            <Button type="submit" variant="filled" icon="video_call" disabled={processing}>
+              {t('meet.guest.ask')}
+            </Button>
+            <p className={styles.gateText}>
+              <Icon name="person" size={16} /> {t('meet.guest.or')}{' '}
+              <Button variant="text" compact href={`/login`}>
+                {t('meet.guest.signIn')}
+              </Button>
+            </p>
+          </>
+        )}
+      </Form>
+    </AuthLayout>
+  )
+}

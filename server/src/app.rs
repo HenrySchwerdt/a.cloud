@@ -3,7 +3,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::foundation::Host;
 use laravel::inertia;
 
-use crate::config::CloudConfig;
+use crate::config::{CallsConfig, CloudConfig};
 use crate::http::errors;
 use crate::http::middleware::{
     HandleInertiaRequests, audit_trail, audit_trail_stateless, cache_build_assets, csp_headers,
@@ -12,6 +12,7 @@ use crate::{app_key, routes, services};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
+const EXPIRE_REQUESTS_SECONDS: u64 = 300;
 const SESSION_LIFETIME_MINUTES: &str = "10080";
 
 pub fn configure() -> ApplicationBuilder {
@@ -49,6 +50,15 @@ pub fn configure() -> ApplicationBuilder {
             ticks
                 .every(interval, crate::console::sweep)
                 .name("sweep-storage")
+                .when(|host| matches!(host, Host::Command(_)));
+            ticks
+                .every(
+                    laravel::time::ExactDuration::from(std::time::Duration::from_secs(
+                        EXPIRE_REQUESTS_SECONDS,
+                    )),
+                    crate::console::expire_requests,
+                )
+                .name("expire-meeting-requests")
                 .when(|host| matches!(host, Host::Command(_)));
         })
         .booted(|container| async move { validate(&container).await })
@@ -93,6 +103,7 @@ async fn validate(container: &laravel::container::Container) -> laravel::Result<
     let config = container.config();
     let cloud = config.section::<CloudConfig>();
     let mut problems = cloud.problems(&config.app.url);
+    problems.extend(config.section::<CallsConfig>().problems());
     if let Some(key) = &config.app.key {
         if let Err(error) = app_key::resolve(Some(key), &cloud.data_dir) {
             problems.push(error.to_string());

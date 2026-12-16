@@ -1,0 +1,59 @@
+import Badge from '@mui/material/Badge'
+import type { LiveControls } from '@/ui/hooks/useLiveRoom'
+import type { LiveTile } from '@/ui/hooks/liveSnapshot'
+import { IconButton } from '@/ui/Button'
+import { RoundButton } from '@/ui/kit'
+import { notify } from '@/ui/hooks/snackbar'
+import { copyLink } from '@/ui/hooks/clipboard'
+import type { RoomView } from '@/types/api'
+import { useMeetT } from './messages'
+import styles from './call.module.css'
+
+type Props = {
+  room: RoomView
+  me: LiveTile | undefined
+  controls: LiveControls | null
+  peopleOpen: boolean
+  chatOpen: boolean
+  unread: number
+  onChat: () => void
+  onPeople: () => void
+  onSettings: () => void
+  onLeave: () => void
+}
+
+export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, onChat, onPeople, onSettings, onLeave }: Props) {
+  const t = useMeetT()
+  const micOn = me?.micOn ?? false
+  const camOn = me?.camOn ?? false
+  const sharing = me?.screen != null
+  const hand = me?.handRaised ?? false
+  const run = (action: Promise<void> | undefined) => {
+    action?.catch(() => notify(t('meet.status.failed')))
+  }
+  const copy = async () => {
+    if (await copyLink(room.link)) notify(t('meet.linkCopied'))
+  }
+  return (
+    <footer className={styles.bar}>
+      <div className={styles.barInfo}>
+        <span className={styles.barTitle}>{room.title || room.code}</span>
+        <IconButton icon="content_copy" label={t('meet.copyLink')} onClick={() => void copy()} />
+      </div>
+      <div className={styles.barControls}>
+        <RoundButton icon={micOn ? 'mic' : 'mic_off'} tone={micOn ? 'neutral' : 'alert'} label={micOn ? t('meet.mic.on') : t('meet.mic.off')} pressed={micOn} onClick={() => run(controls?.setMic(!micOn))} />
+        <RoundButton icon={camOn ? 'videocam' : 'videocam_off'} tone={camOn ? 'neutral' : 'alert'} label={camOn ? t('meet.camera.on') : t('meet.camera.off')} pressed={camOn} onClick={() => run(controls?.setCamera(!camOn))} />
+        <RoundButton icon={sharing ? 'stop_screen_share' : 'present_to_all'} tone={sharing ? 'active' : 'neutral'} label={sharing ? t('meet.screen.on') : t('meet.screen.off')} pressed={sharing} onClick={() => run(controls?.setScreen(!sharing))} />
+        <RoundButton icon="front_hand" tone={hand ? 'active' : 'neutral'} label={hand ? t('meet.hand.on') : t('meet.hand.off')} pressed={hand} onClick={() => run(controls?.setHand(!hand))} />
+        <RoundButton icon="call_end" tone="danger" wide label={t('meet.leave')} onClick={onLeave} />
+      </div>
+      <div className={styles.barEnd}>
+        <Badge color="primary" badgeContent={unread} max={99}>
+          <RoundButton icon="chat" tone={chatOpen ? 'active' : 'neutral'} label={t('meet.chat')} pressed={chatOpen} onClick={onChat} />
+        </Badge>
+        <RoundButton icon="groups" tone={peopleOpen ? 'active' : 'neutral'} label={t('meet.people')} pressed={peopleOpen} onClick={onPeople} />
+        <RoundButton icon="settings" label={t('meet.settings')} onClick={onSettings} />
+      </div>
+    </footer>
+  )
+}

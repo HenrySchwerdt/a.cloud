@@ -12,6 +12,8 @@ export type AdminNote = { kind: string, details: { [key in string]: string }, };
 
 export type AdminUser = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, isDisabled: boolean, usage: Usage, createdAt: number, };
 
+export type AdmissionDecision = { admit: boolean, };
+
 export type AgentCallView = { id: number, agentName: string, tool: string, summary: string, outcome: string, createdAt: number, };
 
 export type AgentFolderOption = { id: number, name: string, };
@@ -50,6 +52,8 @@ export type CalendarSearchHit = { event: CalendarEventView, occurrence: Occurren
 
 export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, };
 
+export type CallToken = { token: string, url: string, identity: string, name: string, expiresAt: number, };
+
 export type Cell = { v?: string | number | boolean, e?: string, f?: string, s?: number, rich?: Array<RichRun>, };
 
 export type CellAlign = { horizontal?: string, vertical?: string, wrap?: boolean, indent?: number, };
@@ -65,6 +69,8 @@ export type CellStyle = { numFmt: string | null, font: CellFont | null, fill: st
 export type ChallengeView = { hasTotp: boolean, hasPasskey: boolean, };
 
 export type ChangePasswordRequest = { currentPassword: string, newPassword: string, };
+
+export type ChatSetting = { chat: boolean, };
 
 export type CodeRequest = { code: string, };
 
@@ -107,6 +113,8 @@ export type CreateEventRequest = { calendarId: string, fields: EventFields, recu
 export type CreateFolderRequest = { parentId: number, name: string, };
 
 export type CreateGroupRequest = { name: string, };
+
+export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
 export type CreateOfficeRequest = { parentId: number, kind: OfficeKind, name: string | null, };
 
@@ -190,6 +198,10 @@ export type Geometry = { x: number, y: number, cx: number, cy: number, rotation?
 
 export type GroupView = { id: number, name: string, memberCount: number, };
 
+export type GuestNameRequest = { name: string, };
+
+export type GuestRequestView = { id: number, name: string, requestedAt: number, };
+
 export type HeaderFooter = { id: string, kind: string, variant: string, doc: DocNode, };
 
 export type HomeDay = "today" | "tomorrow";
@@ -203,6 +215,10 @@ export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> 
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
 export type ImportResult = { created: number, skipped: number, failed: Array<string>, changeId: string | null, };
+
+export type JoinMeetingRequest = { code: string, };
+
+export type JoinState = "needsName" | "waiting" | "ready" | "denied";
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -229,6 +245,10 @@ export type Margins = { top: number, right: number, bottom: number, left: number
 export type Me = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, usage: Usage, startPage: string, };
 
 export type MediaRef = { part: string, mime: string, size: number, };
+
+export type MeetAccess = { state: JoinState, name: string, signedIn: boolean, requests: Array<GuestRequestView>, };
+
+export type MeetHome = { rooms: Array<RoomView>, };
 
 export type Merge = { from: CellRef, to: CellRef, };
 
@@ -329,6 +349,8 @@ export type ResetPasswordRequest = { password: string, };
 export type RichRun = { text: string, bold?: boolean, italic?: boolean, underline?: boolean, strike?: boolean, color?: string, fontFamily?: string, fontSize?: number, };
 
 export type Role = "viewer" | "editor";
+
+export type RoomView = { code: string, title: string, lobby: boolean, chat: boolean, link: string, host: boolean, eventUid: string | null, createdAt: number, };
 
 export type RowInfo = { height?: number, hidden?: boolean, s?: number, };
 

@@ -60,6 +60,7 @@
     "@mui/material": "^9.6.0",
     "@tanstack/react-virtual": "^3.15.0",
     "chrono-node": "^2.10.3",
+    "livekit-client": "^2.26.3",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-dropcursor": "^1.8.4",
     "prosemirror-gapcursor": "^1.4.1",

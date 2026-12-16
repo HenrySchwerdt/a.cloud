@@ -2,6 +2,8 @@ use laravel::http::header::{HeaderName, HeaderValue};
 use laravel::http::{Method, Next, Request, Response, StatusCode, middleware};
 use laravel::view;
 
+use crate::config::CallsConfig;
+
 const NONCE_LENGTH: usize = 32;
 pub(super) const ASSET_PREFIX: &str = "/build/assets/";
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
@@ -9,11 +11,17 @@ const HSTS: &str = "max-age=31536000; includeSubDomains";
 const OFFICE_PAGE_PREFIX: &str = "/office/";
 const WORKER_POLICY: &str =
     "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+const MEET_PAGE_PREFIX: &str = "/meet/";
 const INERTIA_LOCATION: &str = "x-inertia-location";
 
 fn is_office_page(path: &str) -> bool {
     path.strip_prefix(OFFICE_PAGE_PREFIX)
         .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn is_meet_page(path: &str) -> bool {
+    path.strip_prefix(MEET_PAGE_PREFIX)
+        .is_some_and(|rest| !rest.is_empty() && !rest.contains('/'))
 }
 
 fn referer_path(referer: &str) -> &str {
@@ -56,10 +64,20 @@ fn page_policy(nonce: &str, path: &str) -> String {
         ("", "")
     };
 
+    let (connect, media) = if is_meet_page(path) {
+        let sources = laravel::config().section::<CallsConfig>().connect_sources();
+        (
+            format!("'self' {}", sources.join(" ")),
+            " media-src 'self' blob: mediastream:;",
+        )
+    } else {
+        ("'self'".to_owned(), "")
+    };
+
     format!(
         "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'{eval}; style-src 'self' 'nonce-{nonce}'; \
-         style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; \
-         object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';{worker}"
+         style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src {connect}; \
+         object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';{worker}{media}"
     )
 }
 
@@ -92,11 +110,12 @@ pub async fn csp_headers(request: Request, next: Next) -> Response {
         replace(&mut response, "content-type", "application/wasm");
     }
     set_default(&mut response, "referrer-policy", "same-origin");
-    set_default(
-        &mut response,
-        "permissions-policy",
-        "camera=(), microphone=(), geolocation=()",
-    );
+    let devices = if is_meet_page(&path) {
+        "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+    } else {
+        "camera=(), microphone=(), geolocation=()"
+    };
+    set_default(&mut response, "permissions-policy", devices);
     set_default(&mut response, "cross-origin-opener-policy", "same-origin");
     if is_https {
         set_default(&mut response, "strict-transport-security", HSTS);

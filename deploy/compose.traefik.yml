@@ -26,7 +26,6 @@ services:
       traefik.http.middlewares.acloud-security.headers.contentTypeNosniff: "true"
       traefik.http.middlewares.acloud-security.headers.frameDeny: "true"
       traefik.http.middlewares.acloud-security.headers.referrerPolicy: strict-origin-when-cross-origin
-      traefik.http.middlewares.acloud-security.headers.permissionsPolicy: camera=(), microphone=(), geolocation=()
       traefik.http.middlewares.acloud-security.headers.customResponseHeaders.X-Robots-Tag: noindex, nofollow
 
 networks:

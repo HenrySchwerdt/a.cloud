@@ -11,7 +11,7 @@ import { Waiting } from './Waiting'
 import type { HomeView } from './types'
 
 export function HomePage({ home }: { home: HomeView }) {
-  const me = usePage().props.me
+  const { me, calls } = usePage().props
   const now = useMinuteClock()
   const waiting = home.waiting ?? []
   const recent = home.recent ?? []
@@ -38,7 +38,7 @@ export function HomePage({ home }: { home: HomeView }) {
           </>
         )}
         <Box sx={{ mt: empty ? 10 : 0 }}>
-          <AppsRow isAdmin={me?.isAdmin === true} />
+          <AppsRow isAdmin={me?.isAdmin === true} calls={calls} />
         </Box>
       </Box>
     </Box>

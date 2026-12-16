@@ -3,6 +3,7 @@ mod admin;
 mod agents;
 mod calendar;
 mod calendar_requests;
+mod calls;
 mod collection_sharing;
 mod contacts;
 mod contacts_requests;
@@ -37,6 +38,11 @@ pub use calendar_requests::{
     CalendarKind, CalendarRights, CalendarView, CreateCalendarRequest, CreateEventRequest,
     EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
     UpdateEventRequest, export_calendar_types,
+};
+pub use calls::{
+    AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
+    GuestRequestView, JoinMeetingRequest, JoinState, MeetAccess, MeetHome, RoomView,
+    export_calls_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
