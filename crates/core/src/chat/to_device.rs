@@ -27,18 +27,10 @@ pub struct ToDeviceMessage {
 }
 
 impl Chat {
-    pub async fn send_to_device(
+    async fn expand_targets(
         &self,
-        sender: &str,
-        event_type: &str,
         deliveries: &[ToDeviceDelivery],
-    ) -> Result<u64> {
-        if deliveries.len() > MAX_DELIVERIES {
-            return Err(Error::invalid(
-                "messages",
-                "too many recipients in one request",
-            ));
-        }
+    ) -> Result<(Vec<i64>, Vec<String>, Vec<String>)> {
         let mut users = Vec::new();
         let mut devices = Vec::new();
         let mut contents = Vec::new();
@@ -65,6 +57,22 @@ impl Chat {
                 contents.push(content.clone());
             }
         }
+        Ok((users, devices, contents))
+    }
+
+    pub async fn send_to_device(
+        &self,
+        sender: &str,
+        event_type: &str,
+        deliveries: &[ToDeviceDelivery],
+    ) -> Result<u64> {
+        if deliveries.len() > MAX_DELIVERIES {
+            return Err(Error::invalid(
+                "messages",
+                "too many recipients in one request",
+            ));
+        }
+        let (users, devices, contents) = self.expand_targets(deliveries).await?;
         if users.is_empty() {
             return Ok(0);
         }
