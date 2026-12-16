@@ -172,3 +172,24 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn first_pos_since(
+        &self,
+        room_id: &str,
+        user_id: i64,
+        since_ms: i64,
+    ) -> Result<Option<i64>> {
+        Ok(sqlx::query_scalar(
+            "SELECT min(e.stream_pos) FROM chat_events e \
+             JOIN chat_visibility_spans s ON s.room_id = e.room_id AND s.user_id = $2 \
+               AND e.stream_pos >= s.from_pos AND (s.to_pos IS NULL OR e.stream_pos <= s.to_pos) \
+             WHERE e.room_id = $1 AND e.origin_server_ts >= $3",
+        )
+        .bind(room_id)
+        .bind(user_id)
+        .bind(since_ms)
+        .fetch_one(&self.db)
+        .await?)
+    }
+}

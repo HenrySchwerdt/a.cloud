@@ -59,7 +59,8 @@ pub use chat::{
     ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
     ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
     ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
-    ReadChatRoom, SendChatMessage, TypingChatRoom, export_chat_types,
+    ReadChatRoom, SendChatMessage, SetChatNotifications, SetChatRole, TypingChatRoom,
+    UpdateChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,

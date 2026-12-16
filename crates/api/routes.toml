@@ -50,7 +50,7 @@
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
 "GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
-"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; 404 for a room the member is not in", access = "session" }
+"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; ?window= widens the history to that many events (at most 1000); ?around= loads everything from that event on; ?since= everything from that time on (unix milliseconds); 404 for a room the member is not in", access = "session" }
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
 "GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
 
@@ -140,6 +140,12 @@ me = "Me | null"
 "POST /chat/rooms/{room}/messages/{event}/reactions" = { input = "ReactChatMessage", access = "session" }
 "POST /chat/rooms/{room}/read" = { input = "ReadChatRoom", access = "session" }
 "POST /chat/rooms/{room}/members" = { input = "InviteChatMember", access = "session" }
+"PUT /chat/rooms/{room}" = { input = "UpdateChatRoom", access = "session" }
+"PUT /chat/rooms/{room}/members/{username}" = { input = "SetChatRole", access = "session" }
+"DELETE /chat/rooms/{room}/members/{username}" = { access = "session" }
+"POST /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"DELETE /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"PUT /chat/rooms/{room}/notifications" = { input = "SetChatNotifications", access = "session" }
 "POST /chat/rooms/{room}/join" = { access = "session" }
 "POST /chat/rooms/{room}/leave" = { access = "session" }
 

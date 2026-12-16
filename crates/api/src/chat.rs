@@ -18,6 +18,7 @@ pub struct ChatRoomView {
     #[ts(type = "number")]
     pub latest_at: i64,
     pub peer: Option<String>,
+    pub avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -25,6 +26,7 @@ pub struct ChatRoomView {
 #[serde(rename_all = "camelCase")]
 pub struct ChatMember {
     pub user_id: String,
+    pub role: String,
     pub username: String,
     pub name: String,
     pub membership: String,
@@ -117,9 +119,14 @@ pub struct ChatRoomDetail {
     pub encrypted: bool,
     pub can_send: bool,
     pub can_invite: bool,
+    pub avatar: Option<String>,
+    pub notifications: String,
+    pub can_manage: bool,
     pub members: Vec<ChatMember>,
     pub messages: Vec<ChatMessage>,
     pub has_more: bool,
+    #[ts(type = "number")]
+    pub window: i64,
     pub thread: Option<ChatThread>,
     pub typing: Vec<String>,
     pub seen_by: Vec<String>,
@@ -248,6 +255,9 @@ pub struct ChatCallJoin {
 }
 
 pub fn export_chat_types(config: &Config) -> Result<(), ExportError> {
+    UpdateChatRoom::export_all(config)?;
+    SetChatRole::export_all(config)?;
+    SetChatNotifications::export_all(config)?;
     ChatRoomView::export_all(config)?;
     ChatMember::export_all(config)?;
     ChatReaction::export_all(config)?;
@@ -270,4 +280,30 @@ pub fn export_chat_types(config: &Config) -> Result<(), ExportError> {
     ChatUpload::export_all(config)?;
     ChatCallJoin::export_all(config)?;
     Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateChatRoom {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub topic: Option<String>,
+    #[serde(default)]
+    pub avatar_id: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SetChatRole {
+    pub role: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SetChatNotifications {
+    pub mode: String,
 }

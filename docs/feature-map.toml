@@ -2049,3 +2049,25 @@ tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step thro
 [feature.ui]
 route = "/mail"
 control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "chat.web-history"
+area = "chat"
+title = "Page back beyond the latest 80 events, jump to the first unread message or to a date"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/tests/chat_rooms_admin.rs::older_history_is_reached_by_widening_the_window_or_jumping"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Load earlier messages, jump to unread, date jump"
+
+[[feature]]
+id = "chat.web-room-settings"
+area = "chat"
+title = "Room settings: name, topic, members with plain roles, invite, remove, ban and unban, leave, notifications per room (all, mentions, muted)"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}", "PUT /chat/rooms/{room}/members/{username}", "DELETE /chat/rooms/{room}/members/{username}", "POST /chat/rooms/{room}/bans/{username}", "DELETE /chat/rooms/{room}/bans/{username}", "PUT /chat/rooms/{room}/notifications"]
+tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_topic_and_members_cannot", "server/tests/chat_rooms_admin.rs::roles_change_what_a_member_may_do", "server/tests/chat_rooms_admin.rs::kicked_and_banned_people_lose_the_room", "server/tests/chat_rooms_admin.rs::notification_modes_silence_a_room_per_person"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Settings tab of the right panel"
