@@ -313,8 +313,10 @@ async fn invitations_wait_in_the_list_until_accepted(app: Application) {
         .to_owned();
     let list = app.get("/chat").acting_as(&bob).await;
     list.assert_inertia().equals("chat.rooms.0.invited", true);
-    app.get(format!("/chat/{room}"))
-        .acting_as(&bob)
-        .await
-        .assert_not_found();
+    let preview = app.get(format!("/chat/{room}")).acting_as(&bob).await;
+    preview
+        .assert_inertia()
+        .equals("chat.room.name", "Ops")
+        .equals("chat.room.canSend", false)
+        .has_count("chat.room.messages", 0);
 }

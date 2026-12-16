@@ -173,8 +173,10 @@ pub struct Open<'a> {
 
 pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoomDetail> {
     let cloud = &open.matrix.cloud;
-    if cloud.chat.view(room, open.user_id).await? != View::Joined {
-        return Err(acloud_core::Error::NotFound);
+    match cloud.chat.view(room, open.user_id).await? {
+        View::Joined => {}
+        View::Invited => return invitation(open, room).await,
+        _ => return Err(acloud_core::Error::NotFound),
     }
     let state = cloud.chat.state(room, open.user_id).await?;
     let window = cloud
@@ -326,4 +328,31 @@ async fn thread_of(
             replies: built,
         }
     }))
+}
+
+async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoomDetail> {
+    let cloud = &open.matrix.cloud;
+    let state = cloud.chat.stripped_state(room, open.user_id).await?;
+    let names = Names::load(cloud, senders(&state)).await?;
+    Ok(ChatRoomDetail {
+        id: room.to_owned(),
+        name: title_for_detail(&state, &names, open.viewer),
+        topic: text_in(&state, "m.room.topic", "topic"),
+        kind: cloud.chat.room(room).await?.kind.as_str().to_owned(),
+        encrypted: state_content(&state, "m.room.encryption").is_some(),
+        can_send: false,
+        can_invite: false,
+        members: Vec::new(),
+        messages: Vec::new(),
+        has_more: false,
+        thread: None,
+        typing: Vec::new(),
+        seen_by: Vec::new(),
+        first_unread: None,
+        call: ChatCallState {
+            available: false,
+            active: false,
+            code: None,
+        },
+    })
 }
