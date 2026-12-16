@@ -22,6 +22,14 @@ pub fn to_flags(list: &[String]) -> Flags {
     flags
 }
 
+fn flag_op(mode: StoreMode, flags: Flags) -> FlagOp {
+    match mode {
+        StoreMode::Replace => FlagOp::Replace(flags),
+        StoreMode::Add => FlagOp::Add(flags),
+        StoreMode::Remove => FlagOp::Remove(flags),
+    }
+}
+
 impl Connection {
     pub async fn cmd_store(
         &mut self,
@@ -55,12 +63,7 @@ impl Connection {
         };
         let (user, mailbox_id) = (self.uid(), selected.mailbox.id);
         let uids: Vec<i64> = targets.iter().map(|&(_, uid)| uid).collect();
-        let parsed = to_flags(flags);
-        let op = match mode {
-            StoreMode::Replace => FlagOp::Replace(parsed),
-            StoreMode::Add => FlagOp::Add(parsed),
-            StoreMode::Remove => FlagOp::Remove(parsed),
-        };
+        let op = flag_op(mode, to_flags(flags));
         let since = unchanged_since.map(|value| i64::try_from(value).unwrap_or(i64::MAX));
         let outcome = match self
             .ctx
@@ -80,24 +83,26 @@ impl Connection {
         if outcome.modified.is_empty() {
             return Ok(Reply::ok("STORE completed"));
         }
-        let shown: Vec<i64> = if uid {
-            outcome.modified.clone()
-        } else {
-            let selected = self.selected.as_ref();
-            outcome
-                .modified
-                .iter()
-                .filter_map(|&u| {
-                    selected
-                        .and_then(|s| s.seq_of(u))
-                        .and_then(|seq| i64::try_from(seq).ok())
-                })
-                .collect()
-        };
+        let shown = self.modified_numbers(&outcome.modified, uid);
         Ok(Reply::ok_code(
             format!("MODIFIED {}", uid_set_text(&shown)),
             "conditional STORE failed",
         ))
+    }
+
+    fn modified_numbers(&self, modified: &[i64], uid: bool) -> Vec<i64> {
+        if uid {
+            return modified.to_vec();
+        }
+        let selected = self.selected.as_ref();
+        modified
+            .iter()
+            .filter_map(|&u| {
+                selected
+                    .and_then(|s| s.seq_of(u))
+                    .and_then(|seq| i64::try_from(seq).ok())
+            })
+            .collect()
     }
 
     async fn report_store(&mut self, updated: &[i64], uid: bool, silent: bool) {

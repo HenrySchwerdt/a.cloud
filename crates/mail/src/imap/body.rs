@@ -197,6 +197,45 @@ fn generic(out: &mut Vec<u8>) {
     out.extend_from_slice(b"(\"application\" \"octet-stream\" NIL NIL NIL \"7bit\" 0)");
 }
 
+fn default_subtype(ctype: &str) -> &'static str {
+    if ctype == "text" {
+        "plain"
+    } else {
+        "octet-stream"
+    }
+}
+
+fn multipart_structure(
+    out: &mut Vec<u8>,
+    part: MessagePart<'_>,
+    subtype: &str,
+    extended: bool,
+    depth: usize,
+) {
+    out.push(b'(');
+    let mut any = false;
+    for child in part.children() {
+        structure(out, child, extended, depth + 1);
+        any = true;
+    }
+    if !any {
+        generic(out);
+    }
+    out.push(b' ');
+    string(out, subtype.as_bytes());
+    if extended {
+        out.push(b' ');
+        params(
+            out,
+            part.content_type()
+                .map(|c| c.attributes().collect())
+                .unwrap_or_default(),
+        );
+        extension(out, part, false);
+    }
+    out.push(b')');
+}
+
 pub fn structure(out: &mut Vec<u8>, part: MessagePart<'_>, extended: bool, depth: usize) {
     if depth > MAX_DEPTH {
         generic(out);
@@ -208,38 +247,11 @@ pub fn structure(out: &mut Vec<u8>, part: MessagePart<'_>, extended: bool, depth
         .map_or("text", |c| c.ctype())
         .to_ascii_lowercase();
     let subtype = content.as_ref().and_then(|c| c.subtype()).map_or_else(
-        || {
-            if ctype == "text" {
-                "plain".to_owned()
-            } else {
-                "octet-stream".to_owned()
-            }
-        },
+        || default_subtype(&ctype).to_owned(),
         str::to_ascii_lowercase,
     );
     if part.is_multipart() {
-        out.push(b'(');
-        let mut any = false;
-        for child in part.children() {
-            structure(out, child, extended, depth + 1);
-            any = true;
-        }
-        if !any {
-            generic(out);
-        }
-        out.push(b' ');
-        string(out, subtype.as_bytes());
-        if extended {
-            out.push(b' ');
-            params(
-                out,
-                content
-                    .map(|c| c.attributes().collect())
-                    .unwrap_or_default(),
-            );
-            extension(out, part, false);
-        }
-        out.push(b')');
+        multipart_structure(out, part, &subtype, extended, depth);
         return;
     }
     out.push(b'(');

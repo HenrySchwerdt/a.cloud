@@ -98,6 +98,64 @@ fn binary_item(
     }
 }
 
+fn binary_size(out: &mut Vec<u8>, message: &Message<'_>, path: &[u32]) {
+    let size = locate(message, path).map_or(0, |part| part.decoded().len());
+    let path_text = path
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(".");
+    out.extend_from_slice(format!("BINARY.SIZE[{path_text}] {size}").as_bytes());
+}
+
+fn body_structure(out: &mut Vec<u8>, message: &Message<'_>, extended: bool) {
+    out.extend_from_slice(if extended {
+        b"BODYSTRUCTURE "
+    } else {
+        b"BODY "
+    });
+    structure(out, message.root().root_part(), extended, 0);
+}
+
+fn render_item(out: &mut Vec<u8>, item: &FetchItem, message: &Message<'_>, row: &Row) {
+    match item {
+        FetchItem::Flags => flags(out, row),
+        FetchItem::Uid => {
+            out.extend_from_slice(b"UID ");
+            number(out, row.uid);
+        }
+        FetchItem::InternalDate => {
+            out.extend_from_slice(b"INTERNALDATE \"");
+            out.extend_from_slice(format_internal(row.internal_date).as_bytes());
+            out.push(b'"');
+        }
+        FetchItem::Size => {
+            out.extend_from_slice(b"RFC822.SIZE ");
+            number(out, row.size);
+        }
+        FetchItem::Envelope => {
+            out.extend_from_slice(b"ENVELOPE ");
+            envelope(out, message.root());
+        }
+        FetchItem::BodyStructure { extended } => body_structure(out, message, *extended),
+        FetchItem::Section {
+            section,
+            partial,
+            legacy,
+            ..
+        } => {
+            section_item(out, message, section, *partial, *legacy);
+        }
+        FetchItem::Binary { path, partial, .. } => binary_item(out, message, path, *partial),
+        FetchItem::BinarySize(path) => binary_size(out, message, path),
+        FetchItem::ModSeq => {
+            out.extend_from_slice(b"MODSEQ (");
+            number(out, row.modseq);
+            out.push(b')');
+        }
+    }
+}
+
 pub fn render(
     raw: Option<&[u8]>,
     items: &[FetchItem],
@@ -124,57 +182,7 @@ pub fn render(
     }
     for item in items {
         separate(out);
-        match item {
-            FetchItem::Flags => flags(out, row),
-            FetchItem::Uid => {
-                out.extend_from_slice(b"UID ");
-                number(out, row.uid);
-            }
-            FetchItem::InternalDate => {
-                out.extend_from_slice(b"INTERNALDATE \"");
-                out.extend_from_slice(format_internal(row.internal_date).as_bytes());
-                out.push(b'"');
-            }
-            FetchItem::Size => {
-                out.extend_from_slice(b"RFC822.SIZE ");
-                number(out, row.size);
-            }
-            FetchItem::Envelope => {
-                out.extend_from_slice(b"ENVELOPE ");
-                envelope(out, message.root());
-            }
-            FetchItem::BodyStructure { extended } => {
-                out.extend_from_slice(if *extended {
-                    b"BODYSTRUCTURE "
-                } else {
-                    b"BODY "
-                });
-                structure(out, message.root().root_part(), *extended, 0);
-            }
-            FetchItem::Section {
-                section,
-                partial,
-                legacy,
-                ..
-            } => {
-                section_item(out, message, section, *partial, *legacy);
-            }
-            FetchItem::Binary { path, partial, .. } => binary_item(out, message, path, *partial),
-            FetchItem::BinarySize(path) => {
-                let size = locate(message, path).map_or(0, |part| part.decoded().len());
-                let path_text = path
-                    .iter()
-                    .map(u32::to_string)
-                    .collect::<Vec<_>>()
-                    .join(".");
-                out.extend_from_slice(format!("BINARY.SIZE[{path_text}] {size}").as_bytes());
-            }
-            FetchItem::ModSeq => {
-                out.extend_from_slice(b"MODSEQ (");
-                number(out, row.modseq);
-                out.push(b')');
-            }
-        }
+        render_item(out, item, message, row);
     }
     out.extend_from_slice(b")\r\n");
 }
