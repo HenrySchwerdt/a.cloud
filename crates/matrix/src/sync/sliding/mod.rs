@@ -2,7 +2,7 @@ mod conn;
 mod extensions;
 mod rooms;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::time::{Duration, Instant};
 
 use acloud_core::chat::RoomListItem;
@@ -29,7 +29,7 @@ pub struct Params {
     timeout: Option<u64>,
 }
 
-fn matches(item: &RoomListItem, filters: Option<&Value>) -> bool {
+fn matches(item: &RoomListItem, filters: Option<&Value>, direct: &HashSet<String>) -> bool {
     let Some(filters) = filters else {
         return true;
     };
@@ -43,7 +43,8 @@ fn matches(item: &RoomListItem, filters: Option<&Value>) -> bool {
         })
     };
     let space = if item.kind == "space" { "m.space" } else { "" };
-    flag("is_dm").is_none_or(|wanted| wanted == (item.kind == "dm"))
+    flag("is_dm")
+        .is_none_or(|wanted| wanted == (item.kind == "dm" || direct.contains(&item.room_id)))
         && flag("is_invite").is_none_or(|wanted| wanted == (item.membership == "invite"))
         && kinds("room_types").is_none_or(|list| {
             list.iter()
@@ -84,16 +85,38 @@ struct Built {
     current: Positions,
 }
 
+async fn direct_rooms(matrix: &Matrix, session: &Session) -> ApiResult<HashSet<String>> {
+    let stored = matrix
+        .cloud
+        .chat
+        .account_data(session.user_id, None, "m.direct")
+        .await?;
+    Ok(stored
+        .as_ref()
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|map| map.values())
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect())
+}
+
 type Candidates = BTreeMap<String, Value>;
 
-fn candidates(conn: &Conn, live: &[&RoomListItem]) -> (Candidates, serde_json::Map<String, Value>) {
+fn candidates(
+    conn: &Conn,
+    live: &[&RoomListItem],
+    direct: &HashSet<String>,
+) -> (Candidates, serde_json::Map<String, Value>) {
     let mut found: Candidates = BTreeMap::new();
     let mut lists = serde_json::Map::new();
     for (name, list) in &conn.lists {
         let filtered: Vec<&RoomListItem> = live
             .iter()
             .copied()
-            .filter(|item| matches(item, list.get("filters")))
+            .filter(|item| matches(item, list.get("filters"), direct))
             .collect();
         lists.insert(name.clone(), json!({ "count": filtered.len() }));
         for room in selected(&filtered, list) {
@@ -187,7 +210,8 @@ async fn assemble(
         .iter()
         .filter(|item| item.membership == "join" || item.membership == "invite")
         .collect();
-    let (wanted, lists) = candidates(conn, &live);
+    let direct = direct_rooms(matrix, session).await?;
+    let (wanted, lists) = candidates(conn, &live, &direct);
     let provisional =
         Positions::current(chat, since.map_or(0, |found| found.to_device), now_ms()).await?;
     let ctx = Context {
@@ -195,6 +219,7 @@ async fn assemble(
         session,
         since,
         current: provisional,
+        direct: &direct,
     };
     let changed: BTreeSet<String> = match since {
         Some(found) => chat
@@ -254,6 +279,11 @@ pub async fn sync(
             (matrix.conns.resume(&key, generation)?, Some(positions))
         }
     };
+    if let (Some(pos), Some((answered, body))) = (params.pos.as_deref(), &conn.replay)
+        && pos == answered
+    {
+        return Ok(Json(body.clone()));
+    }
     conn.apply(&request);
     let deadline =
         Instant::now() + Duration::from_millis(params.timeout.unwrap_or(0).min(MAX_TIMEOUT_MS));
@@ -268,11 +298,14 @@ pub async fn sync(
             }
             conn.positions = built.current;
             let pos = format!("{}.{}", conn.generation, built.current.encode());
-            matrix.conns.store(&key, conn);
             let mut body = built.body;
             if let Some(object) = body.as_object_mut() {
                 object.insert("pos".to_owned(), Value::String(pos));
             }
+            if let Some(answered) = params.pos.clone() {
+                conn.replay = Some((answered, body.clone()));
+            }
+            matrix.conns.store(&key, conn);
             return Ok(Json(body));
         }
         waiter.wait(remaining).await;

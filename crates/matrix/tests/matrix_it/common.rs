@@ -27,7 +27,7 @@ pub struct Reply {
 pub fn config(livekit: Option<&str>) -> MatrixConfig {
     MatrixConfig {
         public_url: "https://chat.example".to_owned(),
-        livekit_url: livekit.map(str::to_owned),
+        rtc_focus_url: livekit.map(str::to_owned),
     }
 }
 

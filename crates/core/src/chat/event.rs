@@ -78,3 +78,55 @@ impl FromRow<'_, PgRow> for StoredEvent {
         })
     }
 }
+
+const EVENT_FIELDS: [&str; 14] = [
+    "event_id",
+    "room_id",
+    "stream_pos",
+    "depth",
+    "event_type",
+    "state_key",
+    "sender",
+    "origin_server_ts",
+    "content",
+    "canonical",
+    "prev_event",
+    "auth_events",
+    "redacts",
+    "redacted_by",
+];
+
+pub(crate) fn prefixed_columns(alias: &str, prefix: &str) -> String {
+    EVENT_FIELDS
+        .iter()
+        .map(|field| {
+            if *field == "content" {
+                format!("{alias}.content::text AS {prefix}content")
+            } else {
+                format!("{alias}.{field} AS {prefix}{field}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub(crate) fn stored_from(row: &PgRow, prefix: &str) -> sqlx::Result<StoredEvent> {
+    let text: String = row.try_get(format!("{prefix}content").as_str())?;
+    Ok(StoredEvent {
+        event_id: row.try_get(format!("{prefix}event_id").as_str())?,
+        room_id: row.try_get(format!("{prefix}room_id").as_str())?,
+        stream_pos: row.try_get(format!("{prefix}stream_pos").as_str())?,
+        depth: row.try_get(format!("{prefix}depth").as_str())?,
+        event_type: row.try_get(format!("{prefix}event_type").as_str())?,
+        state_key: row.try_get(format!("{prefix}state_key").as_str())?,
+        sender: row.try_get(format!("{prefix}sender").as_str())?,
+        origin_server_ts: row.try_get(format!("{prefix}origin_server_ts").as_str())?,
+        content: serde_json::from_str(&text)
+            .map_err(|error| sqlx::Error::Decode(Box::new(error)))?,
+        canonical: row.try_get(format!("{prefix}canonical").as_str())?,
+        prev_event: row.try_get(format!("{prefix}prev_event").as_str())?,
+        auth_events: row.try_get(format!("{prefix}auth_events").as_str())?,
+        redacts: row.try_get(format!("{prefix}redacts").as_str())?,
+        redacted_by: row.try_get(format!("{prefix}redacted_by").as_str())?,
+    })
+}

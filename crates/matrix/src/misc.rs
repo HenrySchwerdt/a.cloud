@@ -6,12 +6,6 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::{JsonBody, Session};
 use crate::state::Matrix;
 
-pub async fn push_rules(_session: Session) -> Json<Value> {
-    Json(json!({
-        "global": { "override": [], "content": [], "room": [], "sender": [], "underride": [] },
-    }))
-}
-
 pub async fn pushers(_session: Session) -> Json<Value> {
     Json(json!({ "pushers": [] }))
 }

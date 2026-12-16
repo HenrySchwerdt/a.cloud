@@ -39,3 +39,7 @@ Open 7881/tcp, 7882/udp and 3478/udp in the firewall of the host. LiveKit finds 
 | `LIVEKIT_CPUS`, `LIVEKIT_MEMORY` | 2, 1g | container limits |
 
 The pages `/meet` and `/meet/{code}` set `Permissions-Policy` and `Content-Security-Policy` themselves; do not add a `Permissions-Policy` header at the reverse proxy.
+
+## Calls in chat (MatrixRTC)
+
+With calls switched on, a.cloud is also the MatrixRTC focus for Matrix clients such as Element Call, so no `lk-jwt-service` container is needed. `/.well-known/matrix/client` announces `<APP_URL>/livekit` as the LiveKit service, and `POST /livekit/sfu/get` hands a joined room member a short-lived token for that room's LiveKit room. It uses the same `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` as Meet. Without `LIVEKIT_URL` the well-known has no focus and the endpoint is a 404. The reverse proxy must pass `/livekit/` to a.cloud and must not add its own CORS headers there.

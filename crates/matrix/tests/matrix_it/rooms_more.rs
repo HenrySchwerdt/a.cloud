@@ -1,8 +1,21 @@
-use crate::common::Harness;
-use crate::rooms::{ALICE, BOB, V3, pair};
 use axum::http::StatusCode;
 use serde_json::json;
 use sqlx::PgPool;
+
+use crate::common::Harness;
+
+const V3: &str = "/_matrix/client/v3";
+const BOB: &str = "@bob:chat.example";
+const ALICE: &str = "@alice:chat.example";
+
+async fn pair(db: PgPool) -> (Harness, String, String) {
+    let h = Harness::new(db).await;
+    h.member("alice").await;
+    h.member("bob").await;
+    let alice = h.login("alice").await;
+    let bob = h.login("bob").await;
+    (h, alice, bob)
+}
 
 #[sqlx::test(migrations = "../core/migrations")]
 async fn redactions_prune_content_and_need_power_for_other_peoples_events(db: PgPool) {

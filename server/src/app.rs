@@ -29,6 +29,7 @@ pub fn configure() -> ApplicationBuilder {
                 .web(routes::web::routes)
                 .routes(routes::nextcloud::routes)
                 .routes(routes::identity::stateless)
+                .routes(routes::rtc::routes)
                 .health("/up");
         })
         .with_middleware(|middleware, config| {

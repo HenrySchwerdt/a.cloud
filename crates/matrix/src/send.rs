@@ -122,7 +122,11 @@ pub async fn redact(
     Ok(Json(json!({ "event_id": appended.event_id })))
 }
 
-async fn require_seen(matrix: &Matrix, session: &Session, room_id: &str) -> ApiResult<()> {
+pub(crate) async fn require_seen(
+    matrix: &Matrix,
+    session: &Session,
+    room_id: &str,
+) -> ApiResult<()> {
     match matrix.cloud.chat.view(room_id, session.user_id).await? {
         acloud_core::chat::View::Joined | acloud_core::chat::View::Left { .. } => Ok(()),
         _ => Err(ApiError::forbidden("You are not in this room")),

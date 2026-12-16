@@ -8,6 +8,7 @@ use crate::common::{Harness, Reply};
 
 const PATH: &str = "/_matrix/client/unstable/org.matrix.simplified_msc3575/sync";
 const BOB: &str = "@bob:chat.example";
+const ALICE: &str = "@alice:chat.example";
 
 async fn pair(db: PgPool) -> (Harness, String, String) {
     let h = Harness::new(db).await;
@@ -169,4 +170,41 @@ async fn room_subscriptions_and_left_rooms_are_reported(db: PgPool) {
             .to_string()
             .contains("leave")
     );
+}
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn a_retried_request_gets_the_same_answer_and_loses_no_room(db: PgPool) {
+    let (h, alice, bob) = pair(db).await;
+    let room = h.group(&alice, "team", &[BOB]).await;
+    h.join(&bob, &room).await;
+    let first = ask(&h, &bob, None, 0, request()).await;
+    let pos = first.body["pos"].as_str().unwrap().to_owned();
+    let other = h.group(&alice, "second", &[BOB]).await;
+    h.join(&bob, &other).await;
+    let body = json!({ "conn_id": "main" });
+    let once = ask(&h, &bob, Some(&pos), 0, body.clone()).await;
+    assert_eq!(once.body["rooms"][&other]["initial"], true);
+    let twice = ask(&h, &bob, Some(&pos), 0, body).await;
+    assert_eq!(once.body, twice.body);
+}
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn rooms_in_the_direct_account_data_count_as_direct_messages(db: PgPool) {
+    let (h, alice, bob) = pair(db).await;
+    let room = h.group(&alice, "pair", &[BOB]).await;
+    h.join(&bob, &room).await;
+    let direct = format!("/_matrix/client/v3/user/{BOB}/account_data/m.direct");
+    h.call(
+        "PUT",
+        &direct,
+        Some(&bob),
+        Some(json!({ ALICE: [room.clone()] })),
+    )
+    .await;
+    let mut body = request();
+    body["lists"]["dms"] =
+        json!({ "ranges": [[0, 9]], "timeline_limit": 1, "filters": { "is_dm": true } });
+    let reply = ask(&h, &bob, None, 0, body).await;
+    assert_eq!(reply.body["lists"]["dms"]["count"], 1);
+    assert_eq!(reply.body["rooms"][&room]["is_dm"], true);
 }
