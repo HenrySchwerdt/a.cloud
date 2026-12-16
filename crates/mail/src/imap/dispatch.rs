@@ -36,12 +36,7 @@ impl Connection {
             Command::List(args) => self.cmd_list(&args).await,
             Command::Lsub { reference, pattern } => self.cmd_lsub(&reference, &pattern).await,
             Command::Status { mailbox, items } => self.cmd_status(&mailbox, &items).await,
-            Command::Append {
-                mailbox,
-                flags,
-                date,
-                message,
-            } => self.cmd_append(&mailbox, &flags, date, message).await,
+            Command::Append { mailbox, items } => self.cmd_append(&mailbox, items).await,
             other => self.dispatch_selected(tag, other).await,
         }
     }

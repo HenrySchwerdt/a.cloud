@@ -183,6 +183,13 @@ pub struct ListArgs {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppendItem {
+    pub flags: Vec<String>,
+    pub date: Option<i64>,
+    pub message: Vec<u8>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     Capability,
     Noop,
@@ -221,9 +228,7 @@ pub enum Command {
     },
     Append {
         mailbox: String,
-        flags: Vec<String>,
-        date: Option<i64>,
-        message: Vec<u8>,
+        items: Vec<AppendItem>,
     },
     Idle,
     Close,

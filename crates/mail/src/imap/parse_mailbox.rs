@@ -1,4 +1,4 @@
-use super::command::{Command, ListArgs, QResync, SelectParams, SeqSet, StatusItem};
+use super::command::{AppendItem, Command, ListArgs, QResync, SelectParams, SeqSet, StatusItem};
 use super::dates::parse_date_time;
 use super::lex::Tok;
 use super::parse::{Args, Parsed, bad};
@@ -23,6 +23,9 @@ pub fn status_items(args: &mut Args<'_>) -> Parsed<Vec<StatusItem>> {
         if items.len() > 16 {
             return bad("too many status items");
         }
+    }
+    if items.is_empty() {
+        return bad("at least one status item is required");
     }
     Ok(items)
 }
@@ -157,26 +160,34 @@ pub fn id(args: &mut Args<'_>) -> Parsed<Command> {
 
 pub fn append(args: &mut Args<'_>) -> Parsed<Command> {
     let mailbox = args.mailbox()?;
-    let flags = if matches!(args.peek(), Some(Tok::Open)) {
-        args.flags(true)?
-    } else {
-        Vec::new()
-    };
-    let date = match args.peek() {
-        Some(Tok::Quoted(text)) => {
-            args.pos += 1;
-            Some(parse_date_time(text).map_or_else(|| bad("invalid date-time"), Ok)?)
+    let mut items = Vec::new();
+    while !args.at_end() {
+        if items.len() >= args.limits.messages_per_copy {
+            return bad("too many messages");
         }
-        _ => None,
-    };
-    let Some(Tok::Literal(message)) = args.next_tok() else {
+        let flags = if matches!(args.peek(), Some(Tok::Open)) {
+            args.flags(true)?
+        } else {
+            Vec::new()
+        };
+        let date = match args.peek() {
+            Some(Tok::Quoted(text)) => {
+                args.pos += 1;
+                Some(parse_date_time(text).map_or_else(|| bad("invalid date-time"), Ok)?)
+            }
+            _ => None,
+        };
+        let Some(Tok::Literal(message)) = args.next_tok() else {
+            return bad("a message literal is expected");
+        };
+        items.push(AppendItem {
+            flags,
+            date,
+            message: message.clone(),
+        });
+    }
+    if items.is_empty() {
         return bad("a message literal is expected");
-    };
-    args.finish()?;
-    Ok(Command::Append {
-        mailbox,
-        flags,
-        date,
-        message: message.clone(),
-    })
+    }
+    Ok(Command::Append { mailbox, items })
 }

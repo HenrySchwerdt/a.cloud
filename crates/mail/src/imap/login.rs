@@ -38,6 +38,7 @@ impl Connection {
             "UNSELECT",
             "CHILDREN",
             "STATUS=SIZE",
+            "MULTIAPPEND",
         ] {
             caps.push(name.to_owned());
         }

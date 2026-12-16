@@ -1,0 +1,7 @@
+a.cloud
+
+Test cases for the IMAP server in crates/mail/tests/imap/protocol_cases.rs were derived
+from the protocol tests of mox (https://github.com/mjl-/mox), MIT License,
+Copyright (c) 2021 Mechiel Lukkien. Only the cases (commands and expected verdicts)
+were taken, rewritten against our own test client; no mox source file is part of this
+repository. Source files and commit: see the section "Ported from mox" in docs/mail.md.
