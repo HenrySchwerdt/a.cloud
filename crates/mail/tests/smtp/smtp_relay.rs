@@ -37,50 +37,43 @@ struct Row {
     rcpt: u16,
 }
 
+fn row(
+    door: Door,
+    authed: bool,
+    from: &'static str,
+    to: &'static str,
+    mail: u16,
+    rcpt: u16,
+) -> Row {
+    Row {
+        door,
+        authed,
+        from,
+        to,
+        mail,
+        rcpt,
+    }
+}
+
 fn rows() -> Vec<Row> {
-    let mut rows = vec![
-        Row {
-            door: Door::Inbound,
-            authed: false,
-            from: "x@elsewhere.example",
-            to: "alice@here.example",
-            mail: 250,
-            rcpt: 250,
-        },
-        Row {
-            door: Door::Inbound,
-            authed: false,
-            from: "bob@here.example",
-            to: "alice@here.example",
-            mail: 250,
-            rcpt: 250,
-        },
-        Row {
-            door: Door::Inbound,
-            authed: false,
-            from: "x@elsewhere.example",
-            to: "y@third.example",
-            mail: 250,
-            rcpt: 554,
-        },
-        Row {
-            door: Door::Inbound,
-            authed: false,
-            from: "alice@here.example",
-            to: "y@third.example",
-            mail: 250,
-            rcpt: 554,
-        },
-    ];
+    let mut rows: Vec<Row> = [
+        ("x@elsewhere.example", "alice@here.example", 250, 250),
+        ("bob@here.example", "alice@here.example", 250, 250),
+        ("x@elsewhere.example", "y@third.example", 250, 554),
+        ("alice@here.example", "y@third.example", 250, 554),
+    ]
+    .into_iter()
+    .map(|(from, to, mail, rcpt)| row(Door::Inbound, false, from, to, mail, rcpt))
+    .collect();
     for door in [Door::Starttls, Door::Implicit] {
-        rows.push(Row {
+        rows.push(row(
             door,
-            authed: false,
-            from: "alice@here.example",
-            to: "bob@here.example",
-            mail: 530,
-            rcpt: 0,
-        });
+            false,
+            "alice@here.example",
+            "bob@here.example",
+            530,
+            0,
+        ));
     }
     for (from, to, mail, rcpt) in [
         ("alice@here.example", "bob@here.example", 250, 250),
@@ -88,22 +81,8 @@ fn rows() -> Vec<Row> {
         ("x@elsewhere.example", "bob@here.example", 553, 0),
         ("bob@here.example", "bob@here.example", 553, 0),
     ] {
-        rows.push(Row {
-            door: Door::Starttls,
-            authed: true,
-            from,
-            to,
-            mail,
-            rcpt,
-        });
-        rows.push(Row {
-            door: Door::Implicit,
-            authed: true,
-            from,
-            to,
-            mail,
-            rcpt,
-        });
+        rows.push(row(Door::Starttls, true, from, to, mail, rcpt));
+        rows.push(row(Door::Implicit, true, from, to, mail, rcpt));
     }
     rows
 }
