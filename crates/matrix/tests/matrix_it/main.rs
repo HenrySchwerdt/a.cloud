@@ -2,6 +2,7 @@
 
 mod common;
 mod discovery;
+mod e2ee;
 mod rooms;
 mod sign_in;
 mod sliding;

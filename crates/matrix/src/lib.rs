@@ -1,6 +1,8 @@
 mod audit;
+mod backup;
 mod config;
 mod create;
+mod cross_signing;
 mod devices;
 mod directory;
 mod discovery;
@@ -9,6 +11,7 @@ mod ephemeral;
 mod error;
 mod extract;
 mod ids;
+mod keys;
 mod limits;
 mod login;
 mod membership;
@@ -21,6 +24,7 @@ mod send;
 mod signer;
 mod state;
 mod sync;
+mod to_device;
 mod uia;
 
 pub use config::MatrixConfig;

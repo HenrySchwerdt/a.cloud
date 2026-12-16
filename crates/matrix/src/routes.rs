@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{create, devices, directory, discovery, ephemeral, login, membership, profile, room_api, send, sync};
+use crate::{backup, create, cross_signing, keys, to_device, devices, directory, discovery, ephemeral, login, membership, profile, room_api, send, sync};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -57,6 +57,30 @@ fn client() -> Router<Matrix> {
         .route("/rooms/{room}/event/{event}", get(send::event))
         .route("/rooms/{room}/context/{event}", get(send::context))
         .route("/sync", get(sync::sync))
+        .route("/keys/upload", post(keys::upload))
+        .route("/keys/query", post(keys::query))
+        .route("/keys/claim", post(keys::claim))
+        .route("/keys/changes", get(keys::changes))
+        .route("/keys/device_signing/upload", post(cross_signing::upload))
+        .route("/keys/signatures/upload", post(cross_signing::signatures))
+        .route("/sendToDevice/{kind}/{txn}", put(to_device::send))
+        .route("/room_keys/version", post(backup::create).get(backup::latest))
+        .route(
+            "/room_keys/version/{version}",
+            get(backup::show).put(backup::update).delete(backup::remove),
+        )
+        .route(
+            "/room_keys/keys",
+            put(backup::put_all).get(backup::get_all).delete(backup::delete_all),
+        )
+        .route(
+            "/room_keys/keys/{room}",
+            put(backup::put_room).get(backup::get_room).delete(backup::delete_room),
+        )
+        .route(
+            "/room_keys/keys/{room}/{session}",
+            put(backup::put_session).get(backup::get_session).delete(backup::delete_session),
+        )
         .route("/rooms/{room}/typing/{user}", put(ephemeral::typing))
         .route("/rooms/{room}/receipt/{kind}/{event}", post(ephemeral::receipt))
         .route("/rooms/{room}/read_markers", post(ephemeral::read_markers))
