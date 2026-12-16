@@ -66,7 +66,7 @@ export function SpaceTree({ space, initial, crumbs, currentId, writable, onAdd }
     dragStart: (event, node) => beginEntryDrag(event, [node.id], node.title),
   }
   return (
-    <ul aria-label={space.name} onDragEnd={() => setHover(null)} className="flex flex-col gap-px pb-2">
+    <ul aria-label={space.name} onDragEnd={() => setHover(null)} className="m-0 flex list-none flex-col gap-px p-0 pb-2">
       {(groups.get(null) ?? []).map((node) => (
         <TreeRow key={node.id} node={node} depth={0} ctx={ctx} />
       ))}

@@ -42,7 +42,7 @@ function Rows({ entries, purge }: { entries: readonly WikiTrashEntry[]; purge: b
   const t = useT()
   const format = useFormat()
   return (
-    <ul>
+    <ul className="m-0 list-none p-0">
       {entries.map((entry) => (
         <li key={entry.id} className="flex min-h-row items-center gap-3 border-b border-border">
           <span aria-hidden className="w-5 text-center text-md">

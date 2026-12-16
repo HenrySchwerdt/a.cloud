@@ -44,7 +44,10 @@ export function SettingsScreen({ space, grants, templates }: Props) {
             <TextField label={t('wiki.space.name')} value={name} onChange={(event) => edit({ name: event.target.value })} />
           </div>
           <TextField label={t('wiki.space.description')} value={description} onChange={(event) => edit({ description: event.target.value })} />
-          <Select label={t('wiki.settings.default')} value={fallback} width={260} options={[{ value: 'none', label: t('wiki.settings.default.none') }, ...roleOptions.slice(0, 3)]} onChange={(value) => edit({ fallback: value })} />
+          <div className="grid gap-1">
+            <span className="text-xs font-medium text-muted-foreground">{t('wiki.settings.default')}</span>
+            <Select label={t('wiki.settings.default')} field value={fallback} options={[{ value: 'none', label: t('wiki.settings.default.none') }, ...roleOptions.slice(0, 3)]} onChange={(value) => edit({ fallback: value })} />
+          </div>
           <div>
             <Button variant="filled" disabled={!name.trim()} onClick={save}>
               {t('wiki.save')}
@@ -53,7 +56,7 @@ export function SettingsScreen({ space, grants, templates }: Props) {
         </div>
       </ListSection>
       <ListSection title={t('wiki.settings.access')}>
-        <ul className="mb-3">
+        <ul className="m-0 list-none p-0 mb-3">
           {grants.map((entry) => (
             <li key={entry.id} className="flex min-h-row items-center gap-3 border-b border-border">
               {entry.userId !== null ? <Avatar name={entry.name} id={entry.userId} size={24} /> : <Icon icon={UsersRoundIcon} size={16} className="text-muted-foreground" />}
@@ -67,7 +70,7 @@ export function SettingsScreen({ space, grants, templates }: Props) {
       </ListSection>
       <ListSection title={t('wiki.settings.templates')}>
         {templates.length === 0 ? <p className="py-2 text-sm text-muted-foreground">{t('wiki.settings.templates.empty')}</p> : null}
-        <ul>
+        <ul className="m-0 list-none p-0">
           {templates.map((entry) => (
             <li key={entry.id} className="flex min-h-row items-center gap-3 border-b border-border">
               <span className="flex-1 truncate">{entry.title}</span>

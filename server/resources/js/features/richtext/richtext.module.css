@@ -15,6 +15,8 @@
   caret-color: var(--primary);
 }
 
+.root :global(.ProseMirror[contenteditable='false']) { min-height: 0; }
+
 .compact :global(.ProseMirror) {
   min-height: 96px;
   font-size: 14px;
@@ -203,4 +205,36 @@
 
 @media print {
   .root :global(.ProseMirror) { min-height: 0; }
+}
+
+.root :global(.ProseMirror) [data-marker]::before {
+  content: attr(data-marker);
+  display: inline-block;
+  width: 18pt;
+  text-indent: 0;
+  white-space: pre;
+  color: var(--rt-muted);
+}
+
+.root :global(.ProseMirror) [data-check]::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 1.5px solid var(--rt-muted);
+  border-radius: 3px;
+  vertical-align: -1px;
+  cursor: pointer;
+}
+
+.root :global(.ProseMirror) [data-check='done']::before {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--background);
+}
+
+.root :global(.ProseMirror) [data-check='done'] {
+  text-decoration: line-through;
+  color: var(--rt-muted);
 }

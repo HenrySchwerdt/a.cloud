@@ -28,7 +28,7 @@ export function WikiNav() {
         <NavItem href="/wiki/search" icon={SearchIcon} label={t('wiki.nav.search')} active={path === '/wiki/search'} />
       </NavSection>
       {space ? (
-        <NavSection title={space.name}>
+        <NavSection>
           <NavItem
             href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces'}
             icon={<span aria-hidden className="w-4 shrink-0 text-center text-base leading-none">{space.emoji || '📚'}</span>}

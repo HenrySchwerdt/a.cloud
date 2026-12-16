@@ -96,7 +96,7 @@ export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; c
         ) : null}
       </div>
       {open && children ? (
-        <ul className="flex flex-col gap-px">
+        <ul className="m-0 flex list-none flex-col gap-px p-0">
           {children.map((child) => (
             <TreeRow key={child.id} node={child} depth={depth + 1} ctx={ctx} />
           ))}

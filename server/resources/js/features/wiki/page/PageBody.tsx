@@ -52,7 +52,7 @@ function Backlinks({ nodes }: { nodes: readonly WikiNode[] }) {
   return (
     <section aria-label={t('wiki.backlinks')}>
       <h2 className="mb-1 text-sm font-medium text-muted-foreground">{t('wiki.backlinks')}</h2>
-      <ul>
+      <ul className="m-0 list-none p-0">
         {nodes.map((node) => (
           <li key={node.id}>
             <Link href={`/wiki/pages/${node.id}`} className="text-sm text-foreground hover:underline">

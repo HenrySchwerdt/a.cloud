@@ -45,7 +45,7 @@ export function MoveDialog({ mode, page, space, onClose }: Props) {
       <div className="grid gap-2 pt-1">
         <TextField label={t('wiki.move.search')} value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
         {mode === 'copy' ? <Checkbox label={t('wiki.copy.children')} checked={children} onChange={(event) => setChildren(event.target.checked)} /> : null}
-        <ul aria-label={t('wiki.move.results')} className="scroll-thin max-h-60 overflow-y-auto">
+        <ul aria-label={t('wiki.move.results')} className="m-0 list-none p-0 scroll-thin max-h-60 overflow-y-auto">
           {choices.map((hit) => (
             <li key={hit.id}>
               <RowButton onClick={() => run(hit.spaceId, hit.id)} className="min-h-row gap-3 px-2">

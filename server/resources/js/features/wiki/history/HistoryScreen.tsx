@@ -55,7 +55,7 @@ export function HistoryScreen({ page, versions }: Props) {
         </div>
       </div>
       <aside aria-label={t('wiki.page.history')} className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-border p-2">
-        <ul className="grid gap-px">
+        <ul className="m-0 list-none p-0 grid gap-px">
           {versions.map((entry) => (
             <li key={entry.number}>
               <RowButton aria-current={entry.number === selected ? 'true' : undefined} onClick={() => setSelected(entry.number)} className={cn('items-start gap-3 p-2', entry.number === selected && 'bg-accent')}>

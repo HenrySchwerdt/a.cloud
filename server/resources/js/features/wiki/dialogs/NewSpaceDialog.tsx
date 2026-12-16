@@ -53,7 +53,10 @@ export function NewSpaceDialog({ onClose }: { onClose: () => void }) {
         </div>
         <TextField label={t('wiki.space.key')} value={shownKey} helper={t('wiki.space.key.help')} error={errors.key} onChange={(event) => edit({ key: event.target.value.toUpperCase() })} />
         <TextField label={t('wiki.space.description')} value={description} onChange={(event) => edit({ description: event.target.value })} />
-        <Select label={t('wiki.space.starter')} value={starter} width={260} options={STARTERS.map((value) => ({ value, label: t(`wiki.starter.${value}`) }))} onChange={(value) => edit({ starter: value })} />
+        <div className="grid gap-1">
+          <span className="text-xs font-medium text-muted-foreground">{t('wiki.space.starter')}</span>
+          <Select label={t('wiki.space.starter')} field value={starter} options={STARTERS.map((value) => ({ value, label: t(`wiki.starter.${value}`) }))} onChange={(value) => edit({ starter: value })} />
+        </div>
       </div>
     </Dialog>
   )
