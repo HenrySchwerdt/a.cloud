@@ -174,8 +174,10 @@ async fn produce(source: Source, link: Arc<Link>) {
         };
         let wanted = usize::try_from(end - offset).map_or(size, |left| left.min(size));
         let (source, at) = (Arc::clone(&file), offset);
+        let buffer = take_buffer(wanted);
         let read =
-            tokio::task::spawn_blocking(move || read_block(&source, at, wanted, permit)).await;
+            tokio::task::spawn_blocking(move || read_block(&source, at, buffer, wanted, permit))
+                .await;
         let mut queue = link.queue();
         match read {
             Ok(Ok(block)) if block.filled > 0 => {
@@ -240,10 +242,10 @@ fn release_if_stalled(link: &Link, offset: &mut u64) {
 fn read_block(
     file: &std::fs::File,
     offset: u64,
+    mut buffer: Vec<u8>,
     wanted: usize,
     permit: OwnedSemaphorePermit,
 ) -> std::io::Result<Block> {
-    let mut buffer = take_buffer(wanted);
     let mut filled = 0;
     while filled < wanted {
         match file.read_at(&mut buffer[filled..wanted], offset + filled as u64)? {

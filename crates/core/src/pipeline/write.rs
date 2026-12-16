@@ -6,7 +6,7 @@ use bytes::{Bytes, BytesMut};
 use futures_util::{Stream, StreamExt};
 use tokio::task::JoinHandle;
 
-use super::{CHUNK_BYTES, reserve};
+use super::{CHUNK_BYTES, reserve_write};
 use crate::{Error, Result};
 
 const WRITEBACK_BYTES: usize = 8 * 1024 * 1024;
@@ -61,7 +61,7 @@ async fn settle(job: Option<Pending>) -> std::io::Result<()> {
 
 impl<T: Tap> Writer<T> {
     async fn push(&mut self, chunk: Bytes) -> Result<()> {
-        let permit = Arc::new(reserve(chunk.len()).await?);
+        let permit = Arc::new(reserve_write(chunk.len()).await?);
         settle(self.writing.take()).await?;
         settle(self.hashing.take()).await?;
         self.start_writeback().await?;
@@ -175,6 +175,7 @@ where
     let mut chunks = std::pin::pin!(chunks);
     let mut pending = BytesMut::new();
     let mut size = 0_i64;
+    let mut is_warm = false;
     while let Some(chunk) = chunks.next().await {
         let chunk = chunk.map_err(std::io::Error::other)?;
         size = size.saturating_add(i64::try_from(chunk.len()).unwrap_or(i64::MAX));
@@ -185,12 +186,13 @@ where
             writer.push(chunk).await?;
             continue;
         }
-        if pending.is_empty() {
+        if is_warm && pending.is_empty() {
             pending.reserve(CHUNK_BYTES + chunk.len());
         }
         pending.extend_from_slice(&chunk);
         if pending.len() >= CHUNK_BYTES {
             writer.push(pending.split().freeze()).await?;
+            is_warm = true;
         }
     }
     if !pending.is_empty() {
