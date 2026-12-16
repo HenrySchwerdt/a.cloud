@@ -148,3 +148,109 @@ pub struct MentionPerson {
     pub username: String,
     pub display_name: String,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MemberGroup {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MemberCandidates {
+    pub people: Vec<MentionPerson>,
+    pub groups: Vec<MemberGroup>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueImportFailure {
+    #[ts(type = "number")]
+    pub row: usize,
+    pub message: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueImportResult {
+    #[ts(type = "number")]
+    pub created: usize,
+    pub failed: Vec<IssueImportFailure>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectRuleView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub event: String,
+    #[ts(type = "number | null")]
+    pub to_status_id: Option<i64>,
+    pub action: String,
+    pub argument: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts", optional_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct NewProjectRuleRequest {
+    pub name: String,
+    pub event: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "number")]
+    pub to_status_id: Option<i64>,
+    pub action: String,
+    pub argument: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct GadgetView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub title: String,
+    pub kind: String,
+    pub query: String,
+    pub group_by: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct GadgetBucket {
+    pub label: String,
+    #[ts(type = "number")]
+    pub count: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct GadgetDataView {
+    pub gadget: GadgetView,
+    #[ts(type = "number")]
+    pub total: i64,
+    pub issues: Vec<IssueRowView>,
+    pub buckets: Vec<GadgetBucket>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts", optional_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct NewGadgetRequest {
+    pub title: String,
+    pub kind: String,
+    pub query: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_by: Option<String>,
+}

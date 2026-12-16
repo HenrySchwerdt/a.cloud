@@ -23,9 +23,13 @@
 "GET /admin/audit" = { page = "admin/Audit", props = "page: AuditPage, settings: AuditSettings; ?actor=&action=&object=&outcome=&q=&from=&to=&before=", access = "admin" }
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
+"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
+"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
+"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
+"GET /projects/dashboard" = { page = "projects/Dashboard", props = "gadgets: GadgetDataView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/directory" = { page = "projects/Directory", props = "projects: ProjectView[], query: string, archived: boolean, filters: IssueFilterView[]; ?q=&archived=", access = "session" }
 "GET /projects/search" = { page = "projects/Search", props = "result: IssuePage, query: string, projects: ProjectView[], filters: IssueFilterView[], issue: IssueDetailView | null, error: string | null; ?q=&offset=&issue=", access = "session" }
 "GET /projects/notifications" = { page = "projects/Notifications", props = "notices: IssueNoticeView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -45,6 +49,8 @@
 "GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
+"GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
+"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; 404 for a room the member is not in", access = "session" }
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
 "GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
 
@@ -57,6 +63,7 @@
 "GET /wiki/pages/{id}/edit" = { page = "wiki/Edit", props = "page: WikiPageView, space: WikiSpaceView, draft: WikiDraftView, tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
 "GET /wiki/pages/{id}/history" = { page = "wiki/History", props = "page: WikiPageView, space: WikiSpaceView, versions: WikiVersionView[], tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
 "GET /wiki/search" = { page = "wiki/Search", props = "query: string, hits: WikiPageHit[], spaces: WikiSpaceView[], label: string, space: number | null, days: number | null; ?q=&space=&label=&author=&days=", access = "session" }
+
 
 [shared_props]
 product = "string"
@@ -126,6 +133,15 @@ me = "Me | null"
 "POST /meet/{code}/guest" = { input = "GuestNameRequest", access = "public" }
 "PUT /meet/{code}/requests/{id}" = { input = "AdmissionDecision", access = "session" }
 "PUT /meet/{code}/chat" = { input = "ChatSetting", access = "session" }
+"POST /chat/rooms" = { input = "CreateChatRoom", access = "session" }
+"POST /chat/rooms/{room}/messages" = { input = "SendChatMessage", access = "session" }
+"PUT /chat/rooms/{room}/messages/{event}" = { input = "EditChatMessage", access = "session" }
+"DELETE /chat/rooms/{room}/messages/{event}" = { access = "session" }
+"POST /chat/rooms/{room}/messages/{event}/reactions" = { input = "ReactChatMessage", access = "session" }
+"POST /chat/rooms/{room}/read" = { input = "ReadChatRoom", access = "session" }
+"POST /chat/rooms/{room}/members" = { input = "InviteChatMember", access = "session" }
+"POST /chat/rooms/{room}/join" = { access = "session" }
+"POST /chat/rooms/{room}/leave" = { access = "session" }
 
 "POST /wiki/personal" = { input = "WikiLocaleRequest", access = "session" }
 "POST /wiki/spaces" = { input = "WikiSpaceRequest", access = "session" }
@@ -154,6 +170,11 @@ me = "Me | null"
 "DELETE /wiki/comments/{id}" = { access = "session" }
 
 [http]
+"PUT /chat/rooms/{room}/typing" = { input = "TypingChatRoom", access = "session" }
+"POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
+"DELETE /chat/rooms/{room}/call" = { access = "session" }
+"GET /chat/media/{id}" = { output = "bytes; only for members of a room the media was posted in, or its uploader; nosniff; active types as attachment in a sandbox", access = "session" }
+"POST /chat/uploads" = { input = "raw body; ?name=&mime=, limited by the member's media quota", output = "ChatUpload", access = "session" }
 "POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }
 "POST /login/passkey/options" = { input = "PasskeyLoginRequest", output = "PasskeyRequestOptions", access = "guest" }
 "POST /account/security/totp" = { output = "TotpSetup", access = "session" }
@@ -205,7 +226,21 @@ me = "Me | null"
 "GET /projects/filter/{id}/shares" = { output = "IssueFilterShareView[]", access = "session" }
 "POST /projects/filter/{id}/shares" = { input = "ShareFilterRequest", output = "IssueFilterShareView[]", access = "session" }
 "DELETE /projects/filter/{id}/shares/{share}" = { output = "IssueFilterShareView[]", access = "session" }
+"GET /projects/export" = { output = "text/csv attachment of the issues a query finds; ?q=", access = "session" }
+"POST /projects/{project}/import" = { input = "IssueImportRequest", output = "IssueImportResult", access = "session" }
+"GET /projects/{project}/rules" = { output = "ProjectRuleView[]", access = "session" }
+"POST /projects/{project}/rules" = { input = "NewProjectRuleRequest", output = "ProjectRuleView; 201", access = "session" }
+"DELETE /projects/rule/{id}" = { output = "204", access = "session" }
+"GET /projects/{project}/candidates" = { output = "MemberCandidates; ?q=", access = "session" }
+"POST /projects/dashboard/gadgets" = { input = "NewGadgetRequest", output = "GadgetView; 201", access = "session" }
+"DELETE /projects/dashboard/gadgets/{id}" = { output = "204", access = "session" }
 "POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
+"POST /mail/messages/flags" = { input = "MailFlagRequest", output = "204; 404 for a mailbox of another person", access = "session" }
+"POST /mail/messages/move" = { input = "MailMoveRequest", output = "204; destination delete or trash from the trash removes for good; 404 for a mailbox of another person", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/body" = { output = "html for a sandboxed iframe with a strict content security policy, remote images only with ?images=1; 404 for another person", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/attachments/{index}" = { output = "bytes as a download with the declared content type; ?inline=1 for raster images; 404 for another person", access = "session" }
+"POST /mail/send" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "204; 422 for a bad address, a sender that is not the person's own or an undeliverable local recipient; 429 over the hourly limit", access = "session" }
+"POST /mail/drafts" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "MailDraftSaved", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }
 "POST /calendar/calendars" = { input = "CreateCalendarRequest", output = "CalendarView", access = "session" }
 "PUT /calendar/calendars/{calendar}" = { input = "UpdateCalendarRequest", output = "CalendarView", access = "session" }
@@ -279,6 +314,7 @@ me = "Me | null"
 "PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds", access = "admin", caller = "admin search page, to be built" }
 
 [streams]
+"GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }
 "POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
 "GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
 "GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }

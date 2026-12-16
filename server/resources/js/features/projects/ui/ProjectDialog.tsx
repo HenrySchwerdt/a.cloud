@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
@@ -27,7 +26,7 @@ export function ProjectDialog({ onClose }: { onClose: () => void }) {
           if (valid) void submit()
         }}
       >
-        <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+        <div className="grid gap-4 pt-1">
           <TextField label={t('prj.project.name')} value={name} autoFocus onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           <TextField label={t('prj.project.key')} value={key || derived} helper={t('prj.project.keyHint')} onChange={(event) => setDraft({ ...draft, key: event.target.value.toUpperCase() })} />
           <ChoiceGroup
@@ -39,10 +38,10 @@ export function ProjectDialog({ onClose }: { onClose: () => void }) {
               { id: 'kanban', label: t('prj.kind.kanban') },
             ]}
           />
-        </Box>
+        </div>
         <DialogActions>
-          <Button variant="text" onClick={onClose}>{t('prj.cancel')}</Button>
-          <Button variant="text" type="submit" disabled={!valid}>{t('prj.create')}</Button>
+          <Button variant="quiet" onClick={onClose}>{t('prj.cancel')}</Button>
+          <Button variant="filled" type="submit" disabled={!valid}>{t('prj.create')}</Button>
         </DialogActions>
       </form>
     </Dialog>

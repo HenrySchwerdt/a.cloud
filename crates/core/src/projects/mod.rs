@@ -1,9 +1,11 @@
 mod access;
 mod activity;
+mod automation;
 mod board;
 mod catalogue;
 mod comments;
 mod configure;
+mod dashboards;
 mod defaults;
 mod filters;
 mod issue_read;
@@ -21,22 +23,26 @@ mod rich;
 mod roster;
 mod search;
 mod sprints;
+mod transfer;
 
 use sqlx::PgPool;
 
 use crate::files::Files;
 
 pub use access::parse_key;
+pub use automation::{NewRule, Rule};
 pub use board::{Backlog, Board};
 pub use configure::{ColumnInput, ConfigChange};
+pub use dashboards::{Bucket, Gadget, GadgetData};
 pub use filters::{Filter, FilterShare};
 pub use issue_write::MoveTo;
-pub use model::{IssuePatch, NewIssue, Role};
+pub use model::{IssuePatch, IssueRow, NewIssue, Role};
 pub use notices::{Notice, Work};
 pub use reports::{BurndownPoint, CreatedResolved, FlowPoint, Report, VelocityBar};
 pub use roster::{NewProject, ProjectPatch};
 pub use search::{IssueHit, Page, Search};
 pub use sprints::SprintStart;
+pub use transfer::{Imported, MAX_IMPORT_BYTES, RowFailure};
 
 pub const MAX_PAGE: usize = 200;
 pub const MAX_RICH_BYTES: usize = 200_000;

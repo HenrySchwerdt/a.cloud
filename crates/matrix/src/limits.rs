@@ -17,6 +17,7 @@ pub enum Bucket {
     Receipt,
     ToDevice,
     CreateRoom,
+    Upload,
 }
 
 #[derive(Clone)]
@@ -30,6 +31,7 @@ pub struct Limits {
     receipt: Throttle,
     to_device: Throttle,
     create_room: Throttle,
+    upload: Throttle,
 }
 
 impl Limits {
@@ -44,6 +46,7 @@ impl Limits {
             receipt: Throttle::new(600, MINUTE),
             to_device: Throttle::new(600, MINUTE),
             create_room: Throttle::new(30, MINUTE),
+            upload: Throttle::new(60, MINUTE),
         }
     }
 
@@ -58,6 +61,7 @@ impl Limits {
             Bucket::Receipt => &self.receipt,
             Bucket::ToDevice => &self.to_device,
             Bucket::CreateRoom => &self.create_room,
+            Bucket::Upload => &self.upload,
         }
     }
 

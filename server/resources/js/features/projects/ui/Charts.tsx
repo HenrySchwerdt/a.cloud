@@ -1,13 +1,18 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { cn } from '@/ui/shadcn/utils'
+import type { Signal } from '@/ui/theme/signal'
 
 const W = 720
 const H = 260
 const PAD = { left: 44, right: 16, top: 12, bottom: 28 }
+const INNER = { w: W - PAD.left - PAD.right, h: H - PAD.top - PAD.bottom }
 
-export type Series = { name: string; color: string; values: number[]; dashed?: boolean }
+export type Series = { name: string; signal: Signal; values: number[]; dashed?: boolean }
 
 type ChartProps = { labels: string[]; series: Series[]; area?: boolean }
+
+const STROKE: Record<Signal, string> = { gray: 'stroke-signal-gray', amber: 'stroke-signal-amber', indigo: 'stroke-signal-indigo', green: 'stroke-signal-green', blue: 'stroke-signal-blue', red: 'stroke-signal-red', violet: 'stroke-signal-violet', orange: 'stroke-signal-orange', teal: 'stroke-signal-teal', pink: 'stroke-signal-pink' }
+const FILL: Record<Signal, string> = { gray: 'fill-signal-gray', amber: 'fill-signal-amber', indigo: 'fill-signal-indigo', green: 'fill-signal-green', blue: 'fill-signal-blue', red: 'fill-signal-red', violet: 'fill-signal-violet', orange: 'fill-signal-orange', teal: 'fill-signal-teal', pink: 'fill-signal-pink' }
+const SWATCH: Record<Signal, string> = { gray: 'bg-signal-gray', amber: 'bg-signal-amber', indigo: 'bg-signal-indigo', green: 'bg-signal-green', blue: 'bg-signal-blue', red: 'bg-signal-red', violet: 'bg-signal-violet', orange: 'bg-signal-orange', teal: 'bg-signal-teal', pink: 'bg-signal-pink' }
 
 function ticks(max: number): number[] {
   const step = Math.max(1, Math.ceil(max / 4))
@@ -16,88 +21,79 @@ function ticks(max: number): number[] {
 
 function Legend({ series }: { series: Series[] }) {
   return (
-    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 1 }}>
+    <ul className="mb-2 flex flex-wrap gap-4">
       {series.map((entry) => (
-        <Box key={entry.name} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          <Box sx={{ width: 12, height: 12, borderRadius: '3px', bgcolor: entry.color }} />
-          <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{entry.name}</Typography>
-        </Box>
+        <li key={entry.name} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className={cn('size-2 rounded-sm', SWATCH[entry.signal])} />
+          {entry.name}
+        </li>
       ))}
-    </Box>
+    </ul>
   )
 }
 
-function Frame({ max, labels, children }: { max: number; labels: string[]; children: React.ReactNode }) {
-  const inner = { w: W - PAD.left - PAD.right, h: H - PAD.top - PAD.bottom }
-  const every = Math.max(1, Math.ceil(labels.length / 8))
+function Axes({ max, children }: { max: number; children: React.ReactNode }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" style={{ maxWidth: W }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" className="max-w-180 text-xs">
       {ticks(max).map((tick) => {
-        const y = PAD.top + inner.h - (tick / Math.max(max, 1)) * inner.h
+        const y = PAD.top + INNER.h - (tick / Math.max(max, 1)) * INNER.h
         return (
           <g key={tick}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} stroke="var(--mui-palette-divider)" />
-            <text x={PAD.left - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--mui-palette-text-secondary)">{tick}</text>
+            <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} className="stroke-border" />
+            <text x={PAD.left - 8} y={y + 4} textAnchor="end" fontSize="11" className="fill-subtle">{tick}</text>
           </g>
         )
       })}
-      {labels.map((label, index) => (index % every === 0 ? <text key={`${label}${index}`} x={PAD.left + (labels.length <= 1 ? 0 : (index / (labels.length - 1)) * inner.w)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--mui-palette-text-secondary)">{label}</text> : null))}
       {children}
     </svg>
   )
 }
 
+function Labels({ labels, at }: { labels: string[]; at: (index: number) => number }) {
+  const every = Math.max(1, Math.ceil(labels.length / 8))
+  return labels.map((label, index) => (index % every === 0 ? <text key={`${label}${index}`} x={at(index)} y={H - 8} textAnchor="middle" fontSize="11" className="fill-subtle">{label}</text> : null))
+}
+
 export function LineChart({ labels, series, area }: ChartProps) {
   const max = Math.max(1, ...series.flatMap((entry) => entry.values))
-  const inner = { w: W - PAD.left - PAD.right, h: H - PAD.top - PAD.bottom }
-  const point = (index: number, value: number) => `${PAD.left + (labels.length <= 1 ? 0 : (index / (labels.length - 1)) * inner.w)},${PAD.top + inner.h - (value / max) * inner.h}`
+  const x = (index: number) => PAD.left + (labels.length <= 1 ? 0 : (index / (labels.length - 1)) * INNER.w)
+  const point = (index: number, value: number) => `${x(index)},${PAD.top + INNER.h - (value / max) * INNER.h}`
   return (
-    <Box>
+    <div>
       <Legend series={series} />
-      <Frame max={max} labels={labels}>
+      <Axes max={max}>
+        <Labels labels={labels} at={x} />
         {series.map((entry) => {
           const line = entry.values.map((value, index) => point(index, value)).join(' ')
-          const floor = `${PAD.left + inner.w},${PAD.top + inner.h} ${PAD.left},${PAD.top + inner.h}`
+          const floor = `${PAD.left + INNER.w},${PAD.top + INNER.h} ${PAD.left},${PAD.top + INNER.h}`
           return (
             <g key={entry.name}>
-              {area ? <polygon points={`${line} ${floor}`} fill={entry.color} opacity="0.25" /> : null}
-              <polyline points={line} fill="none" stroke={entry.color} strokeWidth="2" strokeDasharray={entry.dashed ? '6 4' : undefined} />
+              {area ? <polygon points={`${line} ${floor}`} className={cn(FILL[entry.signal], 'opacity-20')} /> : null}
+              <polyline points={line} fill="none" strokeWidth="2" strokeDasharray={entry.dashed ? '6 4' : undefined} className={STROKE[entry.signal]} />
             </g>
           )
         })}
-      </Frame>
-    </Box>
+      </Axes>
+    </div>
   )
 }
 
 export function BarChart({ labels, series }: ChartProps) {
   const max = Math.max(1, ...series.flatMap((entry) => entry.values))
-  const inner = { w: W - PAD.left - PAD.right, h: H - PAD.top - PAD.bottom }
-  const group = inner.w / Math.max(labels.length, 1)
+  const group = INNER.w / Math.max(labels.length, 1)
   const bar = Math.min(28, (group * 0.7) / Math.max(series.length, 1))
   return (
-    <Box>
+    <div>
       <Legend series={series} />
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" style={{ maxWidth: W }}>
-        {ticks(max).map((tick) => {
-          const y = PAD.top + inner.h - (tick / max) * inner.h
-          return (
-            <g key={tick}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} stroke="var(--mui-palette-divider)" />
-              <text x={PAD.left - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--mui-palette-text-secondary)">{tick}</text>
-            </g>
-          )
-        })}
-        {labels.map((label, index) => (
-          <g key={`${label}${index}`}>
-            {series.map((entry, order) => {
-              const height = ((entry.values[index] ?? 0) / max) * inner.h
-              return <rect key={entry.name} x={PAD.left + index * group + (group - bar * series.length) / 2 + order * bar} y={PAD.top + inner.h - height} width={bar - 2} height={height} rx="3" fill={entry.color} />
-            })}
-            <text x={PAD.left + index * group + group / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--mui-palette-text-secondary)">{label}</text>
-          </g>
-        ))}
-      </svg>
-    </Box>
+      <Axes max={max}>
+        <Labels labels={labels} at={(index) => PAD.left + index * group + group / 2} />
+        {labels.map((label, index) =>
+          series.map((entry, order) => {
+            const height = ((entry.values[index] ?? 0) / max) * INNER.h
+            return <rect key={`${label}${index}${entry.name}`} x={PAD.left + index * group + (group - bar * series.length) / 2 + order * bar} y={PAD.top + INNER.h - height} width={bar - 2} height={height} rx="2" className={FILL[entry.signal]} />
+          }),
+        )}
+      </Axes>
+    </div>
   )
 }

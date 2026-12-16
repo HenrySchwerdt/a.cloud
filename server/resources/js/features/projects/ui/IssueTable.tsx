@@ -1,20 +1,16 @@
 import { Fragment } from 'react'
-import Box from '@mui/material/Box'
-import Checkbox from '@mui/material/Checkbox'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
-import TableSortLabel from '@mui/material/TableSortLabel'
-import Typography from '@mui/material/Typography'
 import type { IssueRowView } from '@/types/api'
+import { Button } from '@/ui/Button'
 import { StatusChip } from '@/ui/kit'
+import { Checkbox } from '@/ui/shadcn/checkbox'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { cn } from '@/ui/shadcn/utils'
 import { useFormatter } from '../model/format'
 import { groupName, sortValue, type ColumnId, type GroupId } from '../model/columns'
 import { categoryTone, type Lookup } from '../model/meta'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 
 type Props = {
   issues: IssueRowView[]
@@ -36,13 +32,13 @@ function Cell({ issue, column, lookup }: { issue: IssueRowView; column: ColumnId
     case 'key':
       return <IssueKey value={issue.key} resolved={issue.resolved} />
     case 'summary':
-      return <Typography noWrap sx={{ fontSize: 14, maxWidth: 520, textDecoration: issue.resolved ? 'line-through' : 'none' }}>{issue.summary}</Typography>
+      return <span className={cn('block max-w-130 truncate', issue.resolved && 'text-muted-foreground line-through')}>{issue.summary}</span>
     case 'status':
       return status ? <StatusChip label={status.name} tone={categoryTone(status.category)} /> : null
     case 'priority':
       return <PriorityIcon value={issue.priority} />
     case 'assignee':
-      return <Person name={issue.assigneeName} id={issue.assigneeId} size={24} showName />
+      return <Person name={issue.assigneeName} id={issue.assigneeId} size={20} showName />
     case 'due':
       return <>{issue.dueDate ?? ''}</>
     case 'points':
@@ -50,7 +46,7 @@ function Cell({ issue, column, lookup }: { issue: IssueRowView; column: ColumnId
     case 'labels':
       return <>{issue.labels.join(', ')}</>
     case 'updated':
-      return <>{format.date(issue.updatedAt)}</>
+      return <span className="text-muted-foreground">{format.date(issue.updatedAt)}</span>
   }
 }
 
@@ -64,32 +60,46 @@ export function IssueTable({ issues, columns, group, sort, onSort, selected, che
   const names = [...new Set(sorted.map((issue) => groupName(issue, group, lookup, none)))]
   const allOn = issues.length > 0 && issues.every((issue) => checked.has(issue.id))
   return (
-    <Table size="small" stickyHeader aria-label={t('prj.tab.issues')}>
-      <TableHead>
-        <TableRow>
-          {canEdit ? <TableCell padding="checkbox"><Checkbox checked={allOn} indeterminate={!allOn && checked.size > 0} onChange={(event) => onCheck(issues.map((issue) => issue.id), event.target.checked)} slotProps={{ input: { 'aria-label': t('prj.list.selectAll') } }} /></TableCell> : null}
-          {columns.map((column) => (
-            <TableCell key={column} sortDirection={sort.column === column ? (sort.desc ? 'desc' : 'asc') : false}>
-              <TableSortLabel active={sort.column === column} direction={sort.desc ? 'desc' : 'asc'} onClick={() => onSort(column)}>{t.by(`prj.col.${column}`)}</TableSortLabel>
-            </TableCell>
-          ))}
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {names.map((name) => (
-          <Fragment key={name}>
-            {group !== 'none' ? (
-              <TableRow><TableCell colSpan={columns.length + 1} sx={{ bgcolor: 'action.hover', fontWeight: 500 }}><Box component="span">{name}</Box></TableCell></TableRow>
+    <div className="overflow-hidden rounded-md border border-border">
+      <Table aria-label={t('prj.tab.issues')}>
+        <TableHeader>
+          <TableRow className="bg-sidebar hover:bg-sidebar">
+            {canEdit ? (
+              <TableHead className="w-10">
+                <Checkbox checked={allOn ? true : checked.size > 0 ? 'indeterminate' : false} onCheckedChange={(on) => onCheck(issues.map((issue) => issue.id), on === true)} aria-label={t('prj.list.selectAll')} />
+              </TableHead>
             ) : null}
-            {sorted.filter((issue) => groupName(issue, group, lookup, none) === name).map((issue) => (
-              <TableRow key={issue.id} hover selected={selected === issue.key} onClick={() => open(issue.key)} sx={{ cursor: 'pointer' }}>
-                {canEdit ? <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}><Checkbox checked={checked.has(issue.id)} onChange={(event) => onCheck([issue.id], event.target.checked)} slotProps={{ input: { 'aria-label': issue.key } }} /></TableCell> : null}
-                {columns.map((column) => <TableCell key={column}><Cell issue={issue} column={column} lookup={lookup} /></TableCell>)}
-              </TableRow>
+            {columns.map((column) => (
+              <TableHead key={column} aria-sort={sort.column === column ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+                <Button variant="quiet" compact icon={sort.column === column ? (sort.desc ? ArrowDownIcon : ArrowUpIcon) : undefined} onClick={() => onSort(column)} className="-ml-2 text-muted-foreground">
+                  {t.by(`prj.col.${column}`)}
+                </Button>
+              </TableHead>
             ))}
-          </Fragment>
-        ))}
-      </TableBody>
-    </Table>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {names.map((name) => (
+            <Fragment key={name}>
+              {group !== 'none' ? (
+                <TableRow className="bg-sidebar hover:bg-sidebar">
+                  <TableCell colSpan={columns.length + 1} className="font-medium">{name}</TableCell>
+                </TableRow>
+              ) : null}
+              {sorted.filter((issue) => groupName(issue, group, lookup, none) === name).map((issue) => (
+                <TableRow key={issue.id} data-state={selected === issue.key ? 'selected' : undefined} onClick={() => open(issue.key)} className="cursor-pointer">
+                  {canEdit ? (
+                    <TableCell onClick={(event) => event.stopPropagation()}>
+                      <Checkbox checked={checked.has(issue.id)} onCheckedChange={(on) => onCheck([issue.id], on === true)} aria-label={issue.key} />
+                    </TableCell>
+                  ) : null}
+                  {columns.map((column) => <TableCell key={column}><div className="flex items-center"><Cell issue={issue} column={column} lookup={lookup} /></div></TableCell>)}
+                </TableRow>
+              ))}
+            </Fragment>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   )
 }

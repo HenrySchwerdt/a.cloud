@@ -30,20 +30,22 @@ export function FindBar({ engine, mode, onMode }: Props) {
   }
   return (
     <div role="search" className="absolute top-3 right-7 z-3 grid w-96 gap-1 rounded-lg border border-border bg-popover p-2 shadow-md">
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <Tool icon={mode === 'replace' ? 'chevron_left' : 'chevron_right'} label={t('office.find.toggleReplace')} onPress={() => onMode(mode === 'replace' ? 'find' : 'replace')} />
-        <InlineInput
-          autoFocus
-          value={find.query}
-          placeholder={t('office.find.find')}
-          label={t('office.find.find')}
-          width="100%"
-          onChange={(event) => engine.setFind(event.target.value, find.matchCase)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') engine.stepFind(event.shiftKey ? -1 : 1)
-            if (event.key === 'Escape') close()
-          }}
-        />
+        <div className="min-w-0 flex-1">
+          <InlineInput
+            autoFocus
+            value={find.query}
+            placeholder={t('office.find.find')}
+            label={t('office.find.find')}
+            width="100%"
+            onChange={(event) => engine.setFind(event.target.value, find.matchCase)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') engine.stepFind(event.shiftKey ? -1 : 1)
+              if (event.key === 'Escape') close()
+            }}
+          />
+        </div>
         <span aria-live="polite" className="min-w-16 text-center text-sm text-muted-foreground">
           {find.query.length === 0 ? '' : total === 0 ? t('office.find.none') : t('office.find.counter', { current: find.current + 1, total })}
         </span>
@@ -52,8 +54,10 @@ export function FindBar({ engine, mode, onMode }: Props) {
         <Tool icon="close" label={t('office.find.close')} onPress={close} />
       </div>
       {mode === 'replace' ? (
-        <div className="flex items-center gap-1 pl-9">
-          <InlineInput value={replacement} placeholder={t('office.find.replaceWith')} label={t('office.find.replaceWith')} width="100%" onChange={(event) => setReplacement(event.target.value)} onKeyDown={(event) => (event.key === 'Escape' ? close() : undefined)} />
+        <div className="flex min-w-0 items-center gap-1 pl-9">
+          <div className="min-w-0 flex-1">
+            <InlineInput value={replacement} placeholder={t('office.find.replaceWith')} label={t('office.find.replaceWith')} width="100%" onChange={(event) => setReplacement(event.target.value)} onKeyDown={(event) => (event.key === 'Escape' ? close() : undefined)} />
+          </div>
           <Button compact disabled={total === 0} onClick={() => engine.replaceCurrent(replacement)}>
             {t('office.find.replaceOne')}
           </Button>
