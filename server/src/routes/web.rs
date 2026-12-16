@@ -322,6 +322,6 @@ fn administration(route: &mut Router) {
     route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
     route.get("/audit", admin_audit::index);
     route.put("/audit/settings", admin_audit::update_settings);
-    route.get("/search/settings", admin_search::show);
+    route.get("/search", admin_search::show);
     route.put("/search/settings", admin_search::update);
 }

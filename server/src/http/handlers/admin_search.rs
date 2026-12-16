@@ -1,6 +1,7 @@
 use acloud_api::{SearchBacklog, SearchEmbeddingSettings, SearchSettings};
 use acloud_core::Cloud;
 use acloud_core::search::{EmbeddingChange, EmbeddingSettings, Kind};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
@@ -51,8 +52,10 @@ async fn view(cloud: &Cloud) -> Result<SearchSettings> {
     })
 }
 
-pub async fn show(cloud: Inject<Cloud>) -> Result<Json<SearchSettings>> {
-    Ok(Json(view(&cloud).await?))
+pub async fn show(cloud: Inject<Cloud>) -> Result<Page> {
+    let settings = view(&cloud).await?;
+
+    Ok(inertia::render("admin/Search", props! { settings }))
 }
 
 pub async fn update(
