@@ -86,11 +86,15 @@ export function ImportScreen({ book }: { book: string | null }) {
         <Properties>
           {books.length > 1 ? (
             <Property label={t('con.import.into')}>
-              <Select field label={t('con.import.into')} value={target} options={books.map((entry) => ({ value: entry.id, label: entry.name, text: entry.name }))} onChange={pick} width={200} />
+              <div className="py-1">
+                <Select field label={t('con.import.into')} value={target} options={books.map((entry) => ({ value: entry.id, label: entry.name, text: entry.name }))} onChange={pick} width={200} />
+              </div>
             </Property>
           ) : null}
           <Property label={t('con.import.choose')}>
-            <Button variant="outlined" icon={FileUpIcon} disabled={state.phase === 'running'} onClick={() => input.current?.click()}>{t('con.import.choose')}</Button>
+            <div className="py-1">
+              <Button variant="outlined" icon={FileUpIcon} disabled={state.phase === 'running'} onClick={() => input.current?.click()}>{t('con.import.choose')}</Button>
+            </div>
             <FilePicker ref={input} onFiles={(files) => void run(files)} />
           </Property>
         </Properties>
