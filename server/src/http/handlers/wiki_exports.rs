@@ -35,7 +35,7 @@ pub async fn docx(
     let _ = tokio::fs::remove_file(&source).await;
     let bytes = produced.map_err(|error| shared::failure(&error))?;
 
-    files::download(&files::file_name(&page.title, "docx"), DOCX, bytes)
+    files::download(&files::file_name(&page.title, "docx"), DOCX, bytes.file)
 }
 
 pub async fn pdf(
