@@ -23,6 +23,7 @@ pub mod project_views;
 pub mod public_tree;
 pub mod render;
 pub mod retention;
+pub mod search_views;
 pub mod share_views;
 pub mod thumbnails;
 pub mod views;

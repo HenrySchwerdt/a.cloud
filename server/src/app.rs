@@ -14,6 +14,7 @@ use crate::{app_key, routes, services};
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 const EXPIRE_REQUESTS_SECONDS: u64 = 300;
+const SEARCH_TICK_SECONDS: u64 = 2;
 const SESSION_LIFETIME_MINUTES: &str = "10080";
 
 pub fn configure() -> ApplicationBuilder {
@@ -56,19 +57,18 @@ pub fn configure() -> ApplicationBuilder {
                 .when(|host| matches!(host, Host::Command(_)));
             ticks
                 .every(
-                    laravel::time::ExactDuration::from(std::time::Duration::from_secs(
-                        EXPIRE_REQUESTS_SECONDS,
-                    )),
+                    seconds(EXPIRE_REQUESTS_SECONDS),
                     crate::console::expire_requests,
                 )
                 .name("expire-meeting-requests")
                 .when(|host| matches!(host, Host::Command(_)));
             ticks
-                .every(
-                    laravel::time::ExactDuration::from(std::time::Duration::from_secs(60)),
-                    crate::console::chat_upkeep,
-                )
+                .every(seconds(60), crate::console::chat_upkeep)
                 .name("chat-upkeep")
+                .when(|host| matches!(host, Host::Command(_)));
+            ticks
+                .every(seconds(SEARCH_TICK_SECONDS), crate::console::search_work)
+                .name("search-work")
                 .when(|host| matches!(host, Host::Command(_)));
             ticks
                 .every(interval, crate::console::remind_due)
@@ -76,6 +76,10 @@ pub fn configure() -> ApplicationBuilder {
                 .when(|host| matches!(host, Host::Command(_)));
         })
         .booted(|container| async move { validate(&container).await })
+}
+
+fn seconds(count: u64) -> laravel::time::ExactDuration {
+    laravel::time::ExactDuration::from(std::time::Duration::from_secs(count))
 }
 
 pub fn create() -> Application {
