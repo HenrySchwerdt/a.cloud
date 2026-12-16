@@ -1,3 +1,4 @@
+import { iamProps } from './iam.ts'
 import { folderView, rootOf, roleOf, toEntry, ancestors, visibleTo } from './entries.ts'
 import { calendarPage } from './calendar.ts'
 import { homeOf as suiteHome } from './home.ts'
@@ -148,7 +149,7 @@ function resolveAccountAdmin(store: Store, user: User, path: string, query: URLS
       return { component: 'admin/Home', props: { stats: { users: store.users.length, files: store.nodes.size, storedBytes: stored, admins: store.users.filter((candidate) => candidate.isAdmin).length, groups: store.groups.length, teamFolders: 0, sessions: 1, mailDomains: 2, providers: 0, eventsToday: 12, failuresToday: 1, version: '0.1.0' } } }
     }
     case '/admin/permissions':
-      return { component: 'admin/Permissions', props: {} }
+      return { component: 'admin/Permissions', props: iamProps(store) }
     case '/admin/mail':
       return { component: 'admin/Mail', props: { domains: MAIL_DOMAINS } }
     case '/admin/team-folders':

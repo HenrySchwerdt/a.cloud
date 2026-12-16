@@ -1,4 +1,5 @@
 import { useT } from '@/i18n'
+import { Button } from '@/ui/Button'
 import { StatusChip, Tag } from '@/ui/kit'
 import type { IamDecisionView } from '@/types/api'
 import type { Data } from './model'
@@ -27,9 +28,9 @@ export function DecisionSteps({ decision, data, onRule }: Props) {
               </span>
               {step.detail}
               {rule && onRule ? (
-                <button type="button" onClick={() => onRule(rule.id)} className="ml-2 cursor-pointer text-primary hover:underline">
+                <Button variant="quiet" compact onClick={() => onRule(rule.id)}>
                   {t('admin.permissions.result.rule', { name: rule.name })}
-                </button>
+                </Button>
               ) : null}
             </span>
           </li>

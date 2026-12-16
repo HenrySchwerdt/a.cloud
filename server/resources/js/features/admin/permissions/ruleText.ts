@@ -1,10 +1,11 @@
-import type { Translator } from '@/i18n'
+import type { MessageKey, Translator } from '@/i18n'
 import { APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
 
 type Pieces = Pick<Draft, 'effect' | 'app' | 'actions' | 'who' | 'scope' | 'condition' | 'role'>
 
 export function appLabel(t: Translator, app: string): string {
-  return app in APP_LABELS ? t(APP_LABELS[app as keyof typeof APP_LABELS]) : app
+  const key: MessageKey | undefined = APP_LABELS[app]
+  return key ? t(key) : app
 }
 
 export function whoText(t: Translator, data: Data, who: string): string {

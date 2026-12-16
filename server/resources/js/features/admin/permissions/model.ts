@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/i18n'
 import type { GroupView, IamCatalogueView, IamResourceOption, IamRuleRequest, IamRuleView, Person } from '@/types/api'
 
 export type Data = { catalogue: IamCatalogueView; rules: IamRuleView[]; resources: IamResourceOption[]; people: Person[]; groups: GroupView[] }
@@ -15,7 +16,7 @@ export type Draft = {
   enabled: boolean
 }
 
-export const APP_LABELS = { site: 'admin.permissions.app.site', wiki: 'admin.permissions.app.wiki', projects: 'admin.permissions.app.projects' } as const
+export const APP_LABELS: Record<string, MessageKey | undefined> = { site: 'admin.permissions.app.site', wiki: 'admin.permissions.app.wiki', projects: 'admin.permissions.app.projects' }
 
 export function appOfAction(catalogue: IamCatalogueView, action: string): string | null {
   return catalogue.actions.find((entry) => entry.id === action)?.app ?? null

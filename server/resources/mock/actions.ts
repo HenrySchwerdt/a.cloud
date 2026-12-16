@@ -1,5 +1,6 @@
 import { ancestors, folderView, personOf, roleOf, toEntry, visibleTo } from './entries.ts'
 import { adminUser, me, publicFolder, suggest, userOf, type Session } from './pages.ts'
+import { iamApi, iamVisit } from './iam.ts'
 import { addNode, now, type Node, type Store, type User } from './store.ts'
 
 export type Body = Record<string, unknown>
@@ -138,6 +139,7 @@ function fileVisit(store: Store, user: User, method: string, id: number, action:
 }
 
 function adminVisit(store: Store, method: string, path: string, body: Body, referer: string): ActionResult {
+  if (iamVisit(method, path)) return back(referer)
   if (path === '/admin/users' && method === 'POST') {
     if (store.users.some((candidate) => candidate.username === text(body.username))) return fail('username', 'This username is taken.')
     store.users.push({
@@ -181,6 +183,8 @@ function adminVisit(store: Store, method: string, path: string, body: Body, refe
 export function httpApi(store: Store, session: Session, method: string, path: string, query: URLSearchParams, body: Body): ActionResult | null {
   const user = userOf(store, session)
   if (!user) return null
+  const iam = iamApi(store, method, path, body)
+  if (iam) return json(iam.body, iam.status)
   if (path === '/account/apps' && method === 'POST') {
     const created = { id: Math.max(0, ...store.tokens.map((token) => token.id)) + 1, userId: user.id, name: text(body.name), createdAt: now(), lastUsedAt: null }
     store.tokens.push(created)
