@@ -78,6 +78,7 @@ pub fn export_api_types(directory: &Path) -> Result<(), ExportError> {
 fn export_service_types(config: &Config) -> Result<(), ExportError> {
     acloud_api::export_office_types(config)?;
     acloud_api::export_identity_types(config)?;
+    acloud_api::export_iam_types(config)?;
     acloud_api::export_start_types(config)?;
     acloud_api::export_dav_types(config)?;
     acloud_api::export_calls_types(config)?;

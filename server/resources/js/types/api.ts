@@ -248,6 +248,38 @@ export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: Home
 
 export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, notes: Array<AdminNote> | null, startPage: string, };
 
+export type IamAccessCheckRequest = { userId: number, action: string, resource: IamResourceRef, };
+
+export type IamAccessCheckView = { user: Person, resource: IamResourceRef, resourceLabel: string, action: string, decision: IamDecisionView, };
+
+export type IamActionView = { id: string, app: string, area: string, summary: string, grantable: boolean, };
+
+export type IamAppView = { app: string, label: string, resourceKinds: Array<string>, roles: Array<IamRoleView>, };
+
+export type IamCatalogueView = { apps: Array<IamAppView>, actions: Array<IamActionView>, };
+
+export type IamDecisionView = { allowed: boolean, hidden: boolean, role: string | null, summary: string, steps: Array<IamStepView>, };
+
+export type IamHoldingView = { resource: IamResourceRef, label: string, role: string, allowed: Array<string>, denied: Array<string>, };
+
+export type IamPrincipalView = { kind: string, id: number, };
+
+export type IamResourceRef = { kind: string, id: number, };
+
+export type IamRoleView = { name: string, level: number, summary: string, actions: Array<string>, };
+
+export type IamRuleRequest = { name: string, description: string | null, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, };
+
+export type IamRuleView = { id: number, name: string, description: string, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, builtIn: boolean, createdAt: number, updatedAt: number, };
+
+export type IamStepView = { source: string, verdict: string, detail: string, ruleId: number | null, };
+
+export type IamWhatCanView = { user: Person, holdings: Array<IamHoldingView>, };
+
+export type IamWhoCanEntry = { user: Person, decision: IamDecisionView, };
+
+export type IamWhoCanRequest = { action: string, resource: IamResourceRef, };
+
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
 export type ImportResult = { created: number, skipped: number, failed: Array<string>, changeId: string | null, };

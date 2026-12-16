@@ -63,11 +63,13 @@ pub struct Shares {
     db: PgPool,
     files: Files,
     attempts: Attempts,
+    iam: crate::iam::Iam,
 }
 
 impl Shares {
-    pub(crate) fn new(db: PgPool, files: Files) -> Self {
+    pub(crate) fn new(db: PgPool, files: Files, iam: crate::iam::Iam) -> Self {
         Self {
+            iam,
             attempts: Attempts::new(db.clone(), MAX_LINK_FAILURES, LINK_FAILURE_WINDOW),
             db,
             files,

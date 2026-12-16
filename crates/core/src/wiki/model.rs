@@ -16,6 +16,15 @@ impl Role {
         self as i32
     }
 
+    pub const fn action(self) -> &'static str {
+        match self {
+            Self::View => crate::iam::catalogue::WIKI_VIEW,
+            Self::Comment => crate::iam::catalogue::WIKI_COMMENT,
+            Self::Edit => crate::iam::catalogue::WIKI_EDIT,
+            Self::Admin => crate::iam::catalogue::WIKI_MANAGE,
+        }
+    }
+
     pub const fn from_rank(rank: i32) -> Option<Self> {
         match rank {
             1 => Some(Self::View),

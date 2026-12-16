@@ -11,6 +11,7 @@ mod deletion;
 mod error;
 mod files;
 mod home;
+mod iam;
 mod identity;
 mod mail;
 mod office;
@@ -72,6 +73,11 @@ pub use files::{
     RelocateRequest, SelectedIds, StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
+pub use iam::{
+    IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
+    IamDecisionView, IamHoldingView, IamPrincipalView, IamResourceRef, IamRoleView, IamRuleRequest,
+    IamRuleView, IamStepView, IamWhatCanView, IamWhoCanEntry, IamWhoCanRequest, export_iam_types,
+};
 pub use identity::{
     AuditEventView, AuditPage, AuditSettings, ChallengeView, CodeRequest, ConfirmationRequest,
     ConnectedAppView, EnrolledUser, IdentityView, LoginOptions, NoticeView, PasskeyAssertion,

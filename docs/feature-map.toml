@@ -1619,3 +1619,69 @@ tests = ["crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_
 [feature.ui]
 route = "/home"
 control = "Administration, Search, to be built"
+
+[[feature]]
+id = "iam.restrict-rule"
+area = "admin"
+title = "Only space admins may restrict wiki pages, as a rule the administrator can switch off"
+status = "done"
+endpoints = ["PUT /wiki/pages/{id}/restrictions"]
+tests = ["crates/core/tests/iam/restrict.rs::only_space_admins_may_restrict_pages_by_default", "crates/core/tests/iam/restrict.rs::an_administrator_can_switch_the_default_rule_off_and_on", "crates/core/tests/iam/restrict.rs::a_rule_can_name_a_lower_role_and_a_scope"]
+[feature.ui]
+route = "/wiki/spaces/{id}/settings"
+control = "Page restrictions; refused with 403 unless the person is a space admin"
+
+[[feature]]
+id = "iam.rules"
+area = "admin"
+title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
+status = "done"
+endpoints = ["GET /admin/iam/rules", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
+tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+[feature.ui]
+route = "/admin"
+control = "IAM rules (dashboard page not built yet; data from /admin/iam/rules)"
+
+[[feature]]
+id = "iam.roles"
+area = "admin"
+title = "The built-in roles of every app and the actions in them, in one catalogue"
+status = "done"
+endpoints = ["GET /admin/iam/catalogue"]
+tests = ["server/tests/iam.rs::only_administrators_reach_the_iam_dashboard_data", "crates/core/tests/iam/migration.rs::project_roles_map_onto_the_same_outcomes_as_before", "crates/core/tests/iam/migration.rs::wiki_roles_map_onto_the_same_outcomes_as_before"]
+[feature.ui]
+route = "/admin"
+control = "IAM roles catalogue (dashboard page not built yet; data from /admin/iam/catalogue)"
+
+[[feature]]
+id = "iam.no-escalation"
+area = "admin"
+title = "Rules cannot be used to gain power: only administrators edit them, they cannot grant rule editing and cannot reveal hidden pages"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/escalation.rs::only_site_administrators_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_grant_the_power_to_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_reveal_what_a_grant_or_restriction_hides", "crates/core/tests/iam/escalation.rs::an_allow_rule_widens_only_what_the_person_can_already_see"]
+[feature.ui]
+route = "/admin"
+control = "IAM rules (dashboard page not built yet)"
+
+[[feature]]
+id = "iam.explainer"
+area = "admin"
+title = "Explain a decision, list who can do something, and list what a person can do, the same way the app decides"
+status = "done"
+endpoints = ["POST /admin/iam/check", "POST /admin/iam/who-can", "GET /admin/iam/users/{id}/access"]
+tests = ["crates/core/tests/iam/explainer.rs::the_explanation_matches_what_each_operation_really_does", "crates/core/tests/iam/explainer.rs::who_can_lists_exactly_the_people_the_real_checks_let_through", "crates/core/tests/iam/explainer.rs::what_can_shows_roles_and_the_actions_a_rule_took_away", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+[feature.ui]
+route = "/admin"
+control = "Access explainer (dashboard page not built yet; data from /admin/iam/check, who-can and users/{id}/access)"
+
+[[feature]]
+id = "iam.audit"
+area = "admin"
+title = "Rule changes and rule denials are written to the audit log"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/audit.rs::rule_changes_and_rule_denials_are_audited"]
+[feature.ui]
+route = "/admin/audit"
+control = "Audit log filtered by iam."
