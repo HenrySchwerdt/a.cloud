@@ -10,20 +10,21 @@ use crate::model::OfficeKind;
 
 pub const CHILD_BINARY: &str = "acloud-office";
 pub const UNCONFINED_NOTICE: &str = "unconfined: ";
+const BUILD_DIRECTORY_DEPTH: usize = 5;
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_OUTPUT_BYTES: u64 = 160 * 1024 * 1024;
 
 pub fn child_program() -> Result<PathBuf> {
     let current = std::env::current_exe()?;
     let beside = current.with_file_name(CHILD_BINARY);
-    if beside.exists() {
-        return Ok(beside);
-    }
-    let above = current
-        .parent()
-        .and_then(Path::parent)
-        .map(|directory| directory.join(CHILD_BINARY));
-    Ok(above.filter(|path| path.exists()).unwrap_or(beside))
+
+    Ok(current
+        .ancestors()
+        .skip(1)
+        .take(BUILD_DIRECTORY_DEPTH)
+        .map(|directory| directory.join(CHILD_BINARY))
+        .find(|path| path.is_file())
+        .unwrap_or(beside))
 }
 
 pub struct Job<'a> {

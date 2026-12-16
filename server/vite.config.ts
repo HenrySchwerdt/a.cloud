@@ -7,13 +7,15 @@ import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
 
 export default defineConfig({
-  plugins: [
-    laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
-    inertia(),
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-    compress(),
-  ],
+  plugins: process.env.VITEST
+    ? [react()]
+    : [
+        laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
+        inertia(),
+        react(),
+        babel({ presets: [reactCompilerPreset()] }),
+        compress(),
+      ],
   resolve: { alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) } },
   server: { host: 'localhost' },
   build: {

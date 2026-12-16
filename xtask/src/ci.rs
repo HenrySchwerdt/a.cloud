@@ -36,7 +36,7 @@ pub const STEPS: &[Step] = &[
     Step {
         name: "test",
         program: "cargo",
-        args: &["test", "--workspace"],
+        args: &["test", "--workspace", "--no-fail-fast"],
         needs: None,
     },
     Step {
