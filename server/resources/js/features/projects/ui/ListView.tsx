@@ -49,7 +49,7 @@ export function ListView({ url, result, query, error, filters, selected, offset 
         <Menu trigger={<Button variant="tonal">{t('prj.list.columns')}</Button>} entries={entries} align="end" />
       </Box>
       {result.issues.length === 0 ? (
-        <EmptyState illustration="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
+        <EmptyState icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
       ) : (
         <IssueTable issues={result.issues} columns={columns} group={group} sort={sort} onSort={(column) => setView((current) => ({ ...current, sort: { column, desc: current.sort.column === column ? !current.sort.desc : false } }))} selected={selected} checked={checked} onCheck={check} />
       )}

@@ -57,7 +57,7 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
       onKeyDown={onKeyDown}
       role="toolbar"
       aria-label={t('office.toolbar')}
-      sx={{ display: 'flex', alignItems: 'center', height: tokens.density.toolbar, '@media (pointer: coarse)': { height: tokens.density.touch }, mx: { xs: 1, md: '20px' }, mb: '4px', pl: '9px', pr: '10px', borderRadius: '20px', bgcolor: 'surfaceContainer', gap: 0.5, flex: 'none', '@media print': { display: 'none' } }}
+      sx={{ display: 'flex', alignItems: 'center', height: tokens.density.toolbar, '@media (pointer: coarse)': { height: tokens.density.touch }, mx: { xs: 1, md: '20px' }, mb: '4px', pl: '9px', pr: '10px', borderRadius: 2, bgcolor: 'surfaceContainer', gap: 0.5, flex: 'none', '@media print': { display: 'none' } }}
     >
       <CommandSearch menus={menus} commands={commands} />
       <Box ref={area} sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: `${TOOL_GAP}px`, overflow: 'hidden', pl: 0.5 }}>

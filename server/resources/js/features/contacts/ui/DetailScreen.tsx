@@ -45,7 +45,7 @@ function Loaded({ book, uid, revision }: Props & { revision: number }) {
   const { t, go } = useContacts()
   if (!view) {
     return (
-      <EmptyState illustration="error" title={t('con.notFound')} body={t('con.notFound.body')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
+      <EmptyState icon="error" title={t('con.notFound')} body={t('con.notFound.body')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
     )
   }
   return <Detail view={view} />
@@ -82,9 +82,9 @@ function Detail({ view }: { view: ContactView }) {
         />
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 3 }, mb: 3, flexDirection: { xs: 'column', sm: 'row' }, textAlign: { xs: 'center', sm: 'left' } }}>
-        <ContactAvatar name={name} seed={view.uid} size={112} photo={view.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} />
+        <ContactAvatar name={name} size={112} photo={view.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} />
         <Box sx={{ minWidth: 0 }}>
-          <Typography component="h1" sx={{ fontSize: 28, lineHeight: 1.25, fontWeight: 400, wordBreak: 'break-word' }}>{name}</Typography>
+          <Typography component="h1" variant="h4" sx={{ wordBreak: 'break-word' }}>{name}</Typography>
           {view.nickname ? <Typography sx={{ color: 'text.secondary' }}>“{view.nickname}”</Typography> : null}
           {line ? <Typography sx={{ color: 'text.secondary', fontSize: 14 }}>{line}</Typography> : null}
           {view.labels.length > 0 ? (

@@ -30,10 +30,10 @@ export function SpacesScreen({ spaces, archived, query }: Props) {
           {t('wiki.space.new')}
         </Button>
       </Box>
-      <Box component="form" role="search" onSubmit={(event) => { event.preventDefault(); router.get('/wiki/spaces', { q: text }, { preserveState: true }) }} sx={{ mb: 3, px: 2, height: 44, borderRadius: 6, bgcolor: 'surfaceContainerHigh', display: 'flex', alignItems: 'center' }}>
+      <Box component="form" role="search" onSubmit={(event) => { event.preventDefault(); router.get('/wiki/spaces', { q: text }, { preserveState: true }) }} sx={{ mb: 3, px: 2, height: 44, borderRadius: 2, bgcolor: 'surfaceContainerHigh', display: 'flex', alignItems: 'center' }}>
         <SearchInput value={text} placeholder={t('wiki.spaces.filter')} onChange={(event) => setText(event.target.value)} slotProps={{ input: { 'aria-label': t('wiki.spaces.filter') } }} />
       </Box>
-      {spaces.length === 0 ? <EmptyState illustration="search" title={t('wiki.spaces.empty')} body={t('wiki.spaces.empty.body')} /> : null}
+      {spaces.length === 0 ? <EmptyState icon="search" title={t('wiki.spaces.empty')} body={t('wiki.spaces.empty.body')} /> : null}
       {starred.length > 0 ? (
         <Section title={t('wiki.home.starred')}>
           <Grid spaces={starred} />

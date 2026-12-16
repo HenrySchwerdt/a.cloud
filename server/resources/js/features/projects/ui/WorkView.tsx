@@ -11,7 +11,7 @@ import { IssueKey, PriorityIcon } from './Glyphs'
 
 function List({ title, issues, empty }: { title: string; issues: IssueRowView[]; empty: string }) {
   return (
-    <Box component="section" sx={{ border: 1, borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper', overflow: 'hidden' }}>
+    <Box component="section" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden' }}>
       <Typography component="h2" sx={{ fontSize: 15, fontWeight: 500, px: 2, py: 1.5, bgcolor: 'action.hover' }}>{title}</Typography>
       {issues.length === 0 ? <Typography sx={{ p: 2, fontSize: 14, color: 'text.secondary' }}>{empty}</Typography> : null}
       {issues.map((issue) => (
@@ -34,7 +34,7 @@ export function WorkView({ work }: { work: ProjectWorkView }) {
         <Typography component="h1" variant="h5" sx={{ flex: 1, fontWeight: 400 }}>{t('prj.nav.work')}</Typography>
         <Button variant="filled" icon="add" onClick={() => openCreate()}>{t('prj.issue.create')}</Button>
       </Box>
-      {work.assigned.length === 0 && work.recent.length === 0 ? <EmptyState illustration="recent" title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : null}
+      {work.assigned.length === 0 && work.recent.length === 0 ? <EmptyState icon="schedule" title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : null}
       {work.assigned.length > 0 || work.recent.length > 0 ? <List title={t('prj.work.assigned')} issues={work.assigned} empty={t('prj.work.noneAssigned')} /> : null}
       {work.recent.length > 0 ? <List title={t('prj.work.recent')} issues={work.recent} empty="" /> : null}
     </Box>

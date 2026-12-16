@@ -23,7 +23,7 @@ type Props = {
 export function SelectionBar({ count, total, allSelected, labelEntries, canMerge, canWrite, onClear, onSelectAll, onExport, onMerge, onDelete }: Props) {
   const t = useContactsT()
   return (
-    <Box role="toolbar" aria-label={t('con.selection.bar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: 56, px: { xs: 0.5, sm: 1.5 }, bgcolor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', borderRadius: { xs: 0, sm: '16px' }, mx: { sm: 1 } }}>
+    <Box role="toolbar" aria-label={t('con.selection.bar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: 48, px: { xs: 0.5, sm: 1.5 }, bgcolor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', borderRadius: { xs: 0, sm: '16px' }, mx: { sm: 1 } }}>
       <IconButton icon="close" label={t('con.selection.clear')} onClick={onClear} />
       <Typography component="h1" sx={{ fontSize: 16, fontWeight: 500, mr: 1 }} aria-live="polite">{t.plural('con.selection.count', count)}</Typography>
       {!allSelected && total !== null && count < total ? <ToolbarButton label={t('con.selection.all', { n: total })} text={t('con.selection.all', { n: total })} onClick={onSelectAll} /> : null}

@@ -24,7 +24,7 @@ export function HomeScreen({ home }: { home: WikiHome }) {
       </Typography>
       {empty ? (
         <EmptyState
-          illustration="folder"
+          icon="folder"
           title={t('wiki.home.empty')}
           body={t('wiki.home.empty.body')}
           action={

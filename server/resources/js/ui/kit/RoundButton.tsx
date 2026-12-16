@@ -29,7 +29,7 @@ export const RoundButton = forwardRef<HTMLButtonElement, Props>(function RoundBu
         type={type}
         aria-label={label}
         aria-pressed={pressed}
-        sx={{ backgroundColor, color, width: wide ? 72 : 48, height: 48, borderRadius: wide ? 24 : '50%', '&:hover': { backgroundColor: hover, filter: 'brightness(1.08)' } }}
+        sx={{ backgroundColor, color, width: wide ? 72 : 48, height: 48, borderRadius: wide ? 2 : '50%', '&:hover': { backgroundColor: hover, filter: 'brightness(1.08)' } }}
         {...rest}
       >
         <Icon name={icon} filled size={24} />

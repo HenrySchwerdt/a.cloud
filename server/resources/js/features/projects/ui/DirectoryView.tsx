@@ -26,14 +26,14 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
         <Switch label={t('prj.directory.archived')} checked={archived} onChange={(on) => visit(query, on)} />
         <Button variant="filled" icon="add" onClick={() => setCreating(true)}>{t('prj.project.create')}</Button>
       </Box>
-      <Box component="form" key={query} onSubmit={(event) => { event.preventDefault(); visit(String(new FormData(event.currentTarget).get('q') ?? ''), archived) }} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, height: 44, borderRadius: 22, bgcolor: 'action.hover', maxWidth: 480 }}>
+      <Box component="form" key={query} onSubmit={(event) => { event.preventDefault(); visit(String(new FormData(event.currentTarget).get('q') ?? ''), archived) }} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, height: 44, borderRadius: 2, bgcolor: 'action.hover', maxWidth: 480 }}>
         <ProjectsIcon name="search" />
         <SearchInput name="q" defaultValue={query} placeholder={t('prj.directory.search')} inputProps={{ 'aria-label': t('prj.directory.search') }} />
       </Box>
       {projects.length === 0 ? (
-        <EmptyState illustration="folder" title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')} action={<Button variant="filled" icon="add" onClick={() => setCreating(true)}>{t('prj.project.create')}</Button>} />
+        <EmptyState icon="folder" title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')} action={<Button variant="filled" icon="add" onClick={() => setCreating(true)}>{t('prj.project.create')}</Button>} />
       ) : (
-        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 3, overflow: 'hidden', bgcolor: 'background.paper' }}>
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper' }}>
           {projects.map((project) => (
             <Box key={project.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, minHeight: 64, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
               <ProjectAvatar name={project.name} color={project.color} size={36} />

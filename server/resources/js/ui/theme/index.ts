@@ -10,11 +10,11 @@ import { typography } from './typography'
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: '[data-theme="%s"]', cssVarPrefix: 'mui' },
   colorSchemes: { light: { palette: lightPalette }, dark: { palette: darkPalette } },
-  shape: { borderRadius: 8 },
+  shape: { borderRadius: 4 },
   typography,
   shadows,
   transitions: motion,
-  sizes: { topbar: 64, sidebar: 256, rail: 72, row: 48, rowCompact: 40 },
+  sizes: { topbar: 56, sidebar: 240, rail: 72, row: 40, rowCompact: 32 },
   breakpoints: { values: { xs: 0, sm: 600, md: 840, lg: 1240, xl: 1440 } },
   components: { ...surfaces, ...buttons, ...inputs, ...tables },
 })

@@ -41,7 +41,7 @@ export function EditForm({ state, dispatch, view }: Props) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', flexDirection: { xs: 'column', sm: 'row' } }}>
-        <PhotoField name={name || '?'} seed={view?.uid ?? 'new'} existing={view?.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} photo={state.photo} onChange={(photo) => dispatch({ type: 'photo', photo })} />
+        <PhotoField name={name || '?'} existing={view?.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} photo={state.photo} onChange={(photo) => dispatch({ type: 'photo', photo })} />
         <Box sx={{ flex: 1, width: '100%', display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
           {text('givenName', 'con.field.givenName', 'given-name')}
           {text('familyName', 'con.field.familyName', 'family-name')}

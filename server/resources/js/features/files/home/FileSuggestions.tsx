@@ -17,8 +17,8 @@ import { entryHref, openEntry } from '../openEntry'
 import { reasonText } from './reason'
 import type { Suggestion } from './types'
 
-const headSx = { fontWeight: 450, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', height: 40, py: 0 } as const
-const cellSx = { height: 48, py: 0, borderColor: 'divider' } as const
+const headSx = { fontWeight: 450, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', height: 36, py: 0 } as const
+const cellSx = { height: 40, py: 0, borderColor: 'divider' } as const
 
 export function FileSuggestions({ files, grid = false }: { files: readonly Suggestion[]; grid?: boolean }) {
   const t = useT()

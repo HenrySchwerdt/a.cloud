@@ -15,7 +15,7 @@ export function AccessSentence({ entry }: { entry: FileEntry }) {
   const shares = useResource(sharesCache, String(entry.id), loaders.shares(entry.id))
   const open = shares.some((share) => share.grantee.kind === 'link')
   return (
-    <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2, mb: 1, px: 2, py: 1.5, borderRadius: '12px', backgroundColor: open ? 'primaryContainer.main' : 'surfaceContainer', color: open ? 'primaryContainer.contrastText' : 'text.primary' }}>
+    <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2, mb: 1, px: 2, py: 1.5, borderRadius: 2, border: '1px solid', borderColor: open ? 'primary.main' : 'divider', backgroundColor: 'background.paper', color: 'text.primary' }}>
       <Icon name={open ? 'public' : shares.length > 0 ? 'group' : 'lock'} size={20} />
       <Box>
         <Typography variant="subtitle2">{t('share.summary.title')}</Typography>

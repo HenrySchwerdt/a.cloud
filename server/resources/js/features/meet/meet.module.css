@@ -27,7 +27,7 @@
 .preview {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--c-surface-high);
   overflow: hidden;
   display: grid;

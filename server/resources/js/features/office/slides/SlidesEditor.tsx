@@ -2,7 +2,6 @@ import { useState } from 'react'
 import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
-import slidesMark from '@/apps/marks/slides.svg'
 import type { CommandHandlers } from '../commands/types'
 import { SLIDES_COMMANDS } from '../commands/definitions'
 import { pending } from '../commands/placeholders'
@@ -39,7 +38,7 @@ export default function SlidesEditor({ session }: { session: OfficeSession<Slide
     <EditorShell
       file={session.file}
       user={session.user}
-      mark={slidesMark}
+      mark="slideshow"
       markLabel={t('office.header.back')}
       homeHref="/files"
       menus={SLIDES_MENUS}

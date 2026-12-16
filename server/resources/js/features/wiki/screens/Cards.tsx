@@ -22,7 +22,7 @@ export function Section({ title, children, action }: { title: string; children: 
 export function SpaceCard({ space }: { space: WikiSpaceView }) {
   const t = useT()
   return (
-    <Pressable href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 3, textAlign: 'left', justifyContent: 'flex-start', '&:hover': { bgcolor: 'action.hover' } }}>
+    <Pressable href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, textAlign: 'left', justifyContent: 'flex-start', '&:hover': { bgcolor: 'action.hover' } }}>
       <Box aria-hidden sx={{ width: 48, height: 48, borderRadius: 2, display: 'grid', placeItems: 'center', fontSize: 26, bgcolor: 'primaryContainer.main' }}>
         {space.emoji || '📚'}
       </Box>

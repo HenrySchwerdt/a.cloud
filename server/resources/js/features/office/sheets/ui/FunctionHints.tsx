@@ -32,7 +32,7 @@ export function FunctionHints({ store, anchor, source }: Props) {
       <InputSuggestions anchor={result ? anchor : null} label={t('sheets.hint.functions')} options={options} active={edit.suggestIndex} id="sheet-functions" onPick={(index) => takeSuggestion(store, index)} />
       {signature && (
         <Popper open anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal', pointerEvents: 'none' }}>
-          <Paper elevation={3} sx={{ mt: 0.5, px: 1.5, py: 1, borderRadius: '8px', maxWidth: 480 }}>
+          <Paper elevation={3} sx={{ mt: 0.5, px: 1.5, py: 1, borderRadius: 2, maxWidth: 480 }}>
             <Box sx={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13 }}>
               <b>{locale === 'de' ? signature.info.de : signature.info.en}</b>
               {'('}

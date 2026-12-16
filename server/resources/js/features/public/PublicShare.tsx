@@ -47,7 +47,7 @@ export function PublicShare({ share, view }: Props) {
       <div className={styles.page}>
         <Header title={t('public.protected')} />
         <main className={styles.center}>
-          <EmptyState illustration="lock" title={t('public.protected')} body={t('public.protectedBody')} />
+          <EmptyState icon="lock" title={t('public.protected')} body={t('public.protectedBody')} />
           <Form action={`/s/${token}/unlock`} method="post" className={styles.unlock} resetOnError>
             {({ errors, processing }) => (
               <>
@@ -93,7 +93,7 @@ export function PublicShare({ share, view }: Props) {
           </nav>
         ) : null}
         {rows.length === 0 ? (
-          <EmptyState illustration="folder" title={t('empty.folder.title')} />
+          <EmptyState icon="folder" title={t('empty.folder.title')} />
         ) : (
           <List disablePadding sx={{ width: 'min(100%, 880px)', mx: 'auto' }}>
             {rows.map((row) => (

@@ -3,7 +3,6 @@ import { use, useReducer, useSyncExternalStore } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useT, useLocale } from '@/i18n'
-import docsMark from '@/apps/marks/docs.svg'
 import { DOCS_COMMANDS } from '../commands/definitions'
 import { useEditorChrome } from '../shell/useEditorChrome'
 import { EditorShell } from '../shell/EditorShell'
@@ -86,7 +85,7 @@ function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
     <EditorShell
       file={file}
       user={session.user}
-      mark={docsMark}
+      mark="description"
       markLabel={t('office.header.back')}
       homeHref="/files"
       menus={DOCS_MENUS}

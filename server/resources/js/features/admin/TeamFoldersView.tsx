@@ -52,7 +52,7 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
       {folders.length === 0 ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.empty')} /> : null}
       {folders.some((folder) => folder.deletedAt !== null) ? <StatusChip icon={<Icon name="info" size={18} />} label={t('admin.teams.deletedNote')} spaced /> : null}
       {folders.length > 0 ? (
-        <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', maxWidth: 900, borderColor: 'divider' }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', maxWidth: 900, borderColor: 'divider' }}>
           <List disablePadding aria-label={t('admin.teams.title')}>
             {folders.map((folder) => (
               <TeamFolderCard key={folder.id} folder={folder} groups={groups} />

@@ -68,7 +68,7 @@ export function DragMarker({ axis, shape, value, min, max, label, valueText, onC
         outline: 'none',
         ...(horizontal ? { left: along, top: edge ? 0 : shape === 'down' ? 0 : 8, width: edge ? 8 : SIZE, height: edge ? '100%' : 10 } : { top: along, left: edge ? 0 : shape === 'down' ? 0 : 8, height: edge ? 8 : SIZE, width: edge ? '100%' : 10 }),
         color: 'primary.main',
-        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', borderRadius: '2px' },
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', borderRadius: 1 },
         '&:hover': { color: 'primary.dark' },
       }}
     >

@@ -16,7 +16,7 @@ export function beginEntryDrag(event: DragEvent, ids: readonly number[], label: 
   const ghost = document.createElement('div')
   ghost.textContent = label
   ghost.style.cssText =
-    'position:fixed;top:-100px;left:-100px;padding:8px 14px;border-radius:999px;background:#0b57d0;color:#fff;font:500 13px system-ui;box-shadow:0 2px 6px rgba(0,0,0,.3)'
+    'position:fixed;top:-100px;left:-100px;padding:8px 14px;border-radius:6px;background:#0b57d0;color:#fff;font:500 13px system-ui;box-shadow:0 2px 6px rgba(0,0,0,.3)'
   document.body.append(ghost)
   event.dataTransfer.setDragImage(ghost, 12, 12)
   later(() => ghost.remove(), 0)

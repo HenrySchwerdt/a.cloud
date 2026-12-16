@@ -12,8 +12,8 @@ import type { Selection } from './selection'
 import type { SortKey, Sorting } from './viewState'
 import styles from './browser.module.css'
 
-export const ROW_HEIGHT = 48
-export const ROW_HEIGHT_COMPACT = 64
+export const ROW_HEIGHT = 40
+export const ROW_HEIGHT_COMPACT = 56
 export const HEADER_HEIGHT = 40
 
 export function columnsFor(width: number): Columns {
@@ -39,7 +39,7 @@ function Head({ columns, sorting, onSort }: { columns: Columns; sorting: Sorting
   const t = useT()
   const sortable = (key: SortKey, label: string) => (
     <TableCell role="columnheader" aria-sort={sorting.key === key ? (sorting.dir === 'asc' ? 'ascending' : 'descending') : 'none'} sx={{ p: 0 }}>
-      <TableSortLabel active={sorting.key === key} direction={sorting.dir} onClick={() => onSort(key)} sx={{ display: 'flex', width: '100%', height: HEADER_HEIGHT, px: 2, justifyContent: 'flex-start', whiteSpace: 'nowrap' }}>
+      <TableSortLabel active={sorting.key === key} direction={sorting.dir} onClick={() => onSort(key)} sx={{ display: 'flex', width: '100%', height: HEADER_HEIGHT, px: 0, justifyContent: 'flex-start', whiteSpace: 'nowrap' }}>
         {label}
       </TableSortLabel>
     </TableCell>

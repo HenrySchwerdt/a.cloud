@@ -11,6 +11,7 @@ import type { SaveStatus } from '../port/types'
 import { pruneMenus } from './pruneMenu'
 import { HeaderActions } from './HeaderActions'
 import { MenuBar } from './MenuBar'
+import type { IconName } from '@/ui/Icon'
 import { MarkLink, TitleBlock } from './TitleBlock'
 import { Toolbar } from './Toolbar'
 import type { MenuSpec, ModeId, OfficeFileInfo, OfficeUser, ToolItem } from './types'
@@ -18,7 +19,7 @@ import type { MenuSpec, ModeId, OfficeFileInfo, OfficeUser, ToolItem } from './t
 export type ShellProps = {
   file: OfficeFileInfo
   user: OfficeUser
-  mark: string
+  mark: IconName
   markLabel: string
   homeHref: string
   menus: readonly MenuSpec[]
@@ -60,7 +61,7 @@ export function EditorShell(props: ShellProps) {
       sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', bgcolor: 'background.default', color: 'text.primary', overflow: 'hidden', position: 'relative', '@media print': { display: 'block', height: 'auto', overflow: 'visible' } }}
     >
       <Box component="header" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, px: 2, pt: '11px', height: 68, flex: 'none', '@media print': { display: 'none' } }}>
-        <MarkLink src={props.mark} label={props.markLabel} href={props.homeHref} />
+        <MarkLink icon={props.mark} label={props.markLabel} href={props.homeHref} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <TitleBlock
             compact={phone}

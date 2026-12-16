@@ -36,7 +36,7 @@ export function OutsideHandles({ engine, layout, zoom }: Props) {
   const t = useT()
   const columns: Span[] = layout.columns.map((column) => ({ start: column.x, size: column.width }))
   const rows: Span[] = layout.rows.map((row) => ({ start: row.y, size: row.height }))
-  const gripSx = { bgcolor: 'surfaceContainerHigh', borderRadius: '3px', '&:hover': { bgcolor: 'primaryContainer.main' } }
+  const gripSx = { bgcolor: 'surfaceContainerHigh', borderRadius: 1, '&:hover': { bgcolor: 'primaryContainer.main' } }
   return (
     <>
       {columns.map((column, index) => (

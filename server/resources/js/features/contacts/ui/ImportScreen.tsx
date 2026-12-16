@@ -54,9 +54,9 @@ export function ImportScreen({ book }: { book: string | null }) {
     <Box sx={{ maxWidth: 640, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 6 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
         <IconButton icon="arrow_back" label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
-        <Typography component="h1" sx={{ fontSize: 22, fontWeight: 400 }}>{t('con.nav.import')}</Typography>
+        <Typography component="h1" variant="h4">{t('con.nav.import')}</Typography>
       </Box>
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '16px', p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('con.import.body')}</Typography>
         {books.length > 1 ? (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

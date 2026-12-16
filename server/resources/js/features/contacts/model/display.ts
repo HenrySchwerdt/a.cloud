@@ -17,14 +17,6 @@ export function initialsOf(name: string): string {
   return `${first}${second}`.toUpperCase()
 }
 
-export const AVATAR_COLORS = ['#1a73e8', '#188038', '#c5221f', '#b45309', '#8430ce', '#007b83', '#b80672', '#185abc', '#137333', '#5f6368'] as const
-
-export function avatarColor(key: string): string {
-  let hash = 0
-  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) % 997
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length] ?? AVATAR_COLORS[0]
-}
-
 export function photoUrl(book: string, uid: string, etag: string): string {
   return `/contacts/books/${encodeURIComponent(book)}/cards/${encodeURIComponent(uid)}/photo?v=${encodeURIComponent(etag)}`
 }

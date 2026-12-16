@@ -56,7 +56,7 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
         <IssueKey value={issue.key} resolved={issue.resolved} />
         {issue.dueDate ? <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, color: 'text.secondary' }}><ProjectsIcon name="schedule" size={14} /><Typography sx={{ fontSize: 11 }}>{issue.dueDate.slice(5)}</Typography></Box> : null}
         <Box sx={{ flex: 1 }} />
-        {issue.points !== null ? <Typography component="span" sx={{ fontSize: 11, px: 0.75, borderRadius: 3, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
+        {issue.points !== null ? <Typography component="span" sx={{ fontSize: 11, px: 0.75, borderRadius: 2, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
         <PriorityIcon value={issue.priority} />
         <Person name={issue.assigneeName} id={issue.assigneeId} size={22} />
       </Box>

@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useLocale } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { FileNodePicker } from '@/ui/FileNodePicker'
-import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip, ToggleChip } from '@/ui/kit'
+import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchField, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip, ToggleChip } from '@/ui/kit'
 
 function Cell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -78,7 +78,7 @@ export function Showcase({ touch }: { touch: boolean }) {
         </Surface>
       </Cell>
       <Cell title="Filter and search">
-        <SearchInput aria-label="Search" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <SearchField label="Search" placeholder="Search files" clearLabel="Clear" value={query} onChange={setQuery} onClear={() => setQuery('')} />
         <FilterChip label="Type" value={filter} onClear={() => setFilter(null)} entries={[
           { id: 'documents', label: 'Documents', onSelect: () => setFilter('Documents') },
           { id: 'images', label: 'Images', onSelect: () => setFilter('Images') },

@@ -14,7 +14,7 @@ export const tables: Components<Theme> = {
   },
   MuiTableCell: {
     styleOverrides: {
-      root: { borderBottom: 0, borderTop: `1px solid ${v.divider}`, fontSize: '0.875rem' },
+      root: { borderBottom: 0, borderTop: `1px solid ${v.divider}`, fontSize: '0.875rem', padding: '6px 16px' },
       head: { borderTop: 0, borderBottom: `1px solid ${v.divider}` },
     },
   },

@@ -20,7 +20,7 @@ export function SelectionBar({ count, actions, onClear, onRun, overflow }: Props
   const t = useT()
   const visible = BAR_ACTIONS.filter((action) => actions.includes(action))
   return (
-    <Box role="toolbar" aria-label={t('files.selectionBar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 48, pl: 0.5, pr: 1.5, borderRadius: '24px', backgroundColor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', width: 'fit-content', maxWidth: '100%' }}>
+    <Box role="toolbar" aria-label={t('files.selectionBar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 40, pl: 0.5, pr: 1.5, borderRadius: 2, backgroundColor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', width: 'fit-content', maxWidth: '100%' }}>
       <IconButton icon="close" label={t('files.clearSelection')} onClick={onClear} />
       <Typography variant="subtitle2" role="status" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
         {t.plural('files.selected', count)}

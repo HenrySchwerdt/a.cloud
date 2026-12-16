@@ -18,7 +18,7 @@ export function PageBody({ page, space, rich, commenting, onComment }: Props) {
   const cover = coverBackground(page.cover)
   return (
     <Box component="article" sx={{ maxWidth: 960, mx: 'auto', px: { xs: 2, md: 6 }, pt: cover ? 0 : 5, pb: 10 }}>
-      {cover ? <Box aria-hidden sx={{ height: 140, background: cover, borderRadius: 3, mt: 3, mb: 2 }} /> : null}
+      {cover ? <Box aria-hidden sx={{ height: 140, background: cover, borderRadius: 2, mt: 3, mb: 2 }} /> : null}
       {page.emoji ? (
         <Typography component="div" sx={{ fontSize: 48, lineHeight: 1.2, mb: 0.5 }} aria-hidden>
           {page.emoji}

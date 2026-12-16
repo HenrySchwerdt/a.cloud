@@ -36,7 +36,7 @@ export function BoardColumn({ column, issues, total, selected, dragged, start, e
         setOver(false)
         drop(column, slotIndex(event, event.currentTarget, '[data-issue]'))
       }}
-      sx={{ width: 300, flex: 'none', display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: exceeded ? 'error.container' : 'action.hover', outline: over ? '2px solid' : 'none', outlineColor: 'primary.main', minHeight: 120 }}
+      sx={{ width: 300, flex: 'none', display: 'flex', flexDirection: 'column', borderRadius: 2, bgcolor: exceeded ? 'error.container' : 'action.hover', outline: over ? '2px solid' : 'none', outlineColor: 'primary.main', minHeight: 120 }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1 }}>
         <Typography sx={{ fontSize: 12, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.3px', color: 'text.secondary' }}>{column.name}</Typography>

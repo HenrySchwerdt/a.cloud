@@ -28,7 +28,7 @@ export function EditScreen({ book, uid }: Props) {
 function Loaded({ book, uid, revision }: { book: string; uid: string; revision: number }) {
   const view = use(loadView(book, uid, revision))
   const { t, go } = useContacts()
-  if (!view) return <EmptyState illustration="error" title={t('con.notFound')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
+  if (!view) return <EmptyState icon="error" title={t('con.notFound')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
   return <Editor key={view.uid} book={book} view={view} />
 }
 
@@ -78,11 +78,11 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.default' }}>
         <IconButton icon="close" label={t('con.cancel')} onClick={close} />
-        <Typography component="h1" sx={{ flex: 1, fontSize: 22, fontWeight: 400 }}>{view ? t('con.editTitle') : t('con.newTitle')}</Typography>
+        <Typography component="h1" variant="h4" sx={{ flex: 1 }}>{view ? t('con.editTitle') : t('con.newTitle')}</Typography>
         <Button variant="filled" type="submit" disabled={!dirty || saving}>{state.conflict ? t('con.save.anyway') : t('con.save')}</Button>
       </Box>
       {state.conflict ? (
-        <Box role="alert" sx={{ mb: 2, p: 2, borderRadius: '12px', bgcolor: 'errorContainer.main', color: 'errorContainer.contrastText' }}>
+        <Box role="alert" sx={{ mb: 2, p: 2, borderRadius: 2, bgcolor: 'errorContainer.main', color: 'errorContainer.contrastText' }}>
           <Typography sx={{ fontWeight: 500, fontSize: 14 }}>{t('con.conflict.title')}</Typography>
           <Typography sx={{ fontSize: 14 }}>{t('con.conflict.body')}</Typography>
           <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>

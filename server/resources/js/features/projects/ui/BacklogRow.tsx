@@ -27,7 +27,7 @@ export function Row({ issue, selected, drag }: { issue: IssueRowView; selected: 
       <Typography noWrap sx={{ flex: 1, fontSize: 14, textDecoration: issue.resolved ? 'line-through' : 'none' }}>{issue.summary}</Typography>
       {issue.parentKey ? <StatusChip label={issue.parentKey} outlined /> : null}
       {status ? <StatusChip label={status.name} tone={categoryTone(status.category)} /> : null}
-      {issue.points !== null ? <Typography component="span" sx={{ fontSize: 12, px: 1, borderRadius: 3, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
+      {issue.points !== null ? <Typography component="span" sx={{ fontSize: 12, px: 1, borderRadius: 2, bgcolor: 'action.selected' }}>{issue.points}</Typography> : null}
       <PriorityIcon value={issue.priority} />
       <Person name={issue.assigneeName} id={issue.assigneeId} size={24} />
     </Box>

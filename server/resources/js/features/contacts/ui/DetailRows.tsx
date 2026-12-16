@@ -34,7 +34,7 @@ export function DetailRow({ icon, primary, secondary, href, copy, multiline }: P
 
 export function DetailCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Box component="section" aria-label={title} sx={{ border: 1, borderColor: 'divider', borderRadius: '16px', px: 2.5, py: 2, bgcolor: 'background.paper' }}>
+    <Box component="section" aria-label={title} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, px: 2.5, py: 2, bgcolor: 'background.paper' }}>
       <Typography component="h2" sx={{ fontSize: 16, fontWeight: 500, mb: 1 }}>{title}</Typography>
       {children}
     </Box>

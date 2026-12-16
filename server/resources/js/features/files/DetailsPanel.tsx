@@ -49,7 +49,7 @@ function DetailsTab({ entry }: { entry: FileEntry }) {
   const [broken, setBroken] = useState(false)
   return (
     <>
-      <Box sx={{ display: 'grid', placeItems: 'center', height: 168, mb: 2, borderRadius: '12px', overflow: 'hidden', backgroundColor: 'surfaceContainer' }}>
+      <Box sx={{ display: 'grid', placeItems: 'center', height: 168, mb: 2, borderRadius: 2, overflow: 'hidden', backgroundColor: 'surfaceContainer' }}>
         {entry.hasThumbnail && !entry.isDir && !broken ? (
           <Box component="img" src={urls.thumbnail(entry, 1024)} alt="" onError={() => setBroken(true)} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (

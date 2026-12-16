@@ -21,7 +21,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
   const next = upcoming.find((event) => !event.allDay && event.startMs > now)
   return (
     <Box component="section" aria-labelledby="home-next">
-      <Typography id="home-next" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
+      <Typography id="home-next" variant="h6" component="h2" sx={{ mb: 1 }}>
         {t(events.day === 'today' ? 'home.next.today' : 'home.next.tomorrow')}
       </Typography>
       {events.items.length === 0 && !events.tomorrow ? (

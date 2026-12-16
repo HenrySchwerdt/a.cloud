@@ -31,7 +31,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
       onDragOver={(event) => { if (drag.dragged) { event.preventDefault(); setOver(true) } }}
       onDragLeave={() => setOver(false)}
       onDrop={(event) => { event.preventDefault(); setOver(false); drop(slotIndex(event, event.currentTarget, '[data-issue]')) }}
-      sx={{ border: 1, borderColor: over ? 'primary.main' : 'divider', borderRadius: 3, bgcolor: 'background.paper', overflow: 'hidden' }}
+      sx={{ border: 1, borderColor: over ? 'primary.main' : 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden' }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25, bgcolor: 'action.hover' }}>
         <Typography component="h2" sx={{ fontWeight: 500, fontSize: 15 }}>{title}</Typography>

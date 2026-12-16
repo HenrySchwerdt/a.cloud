@@ -255,6 +255,7 @@ export const deApps: Record<keyof typeof enApps, string> = {
   'home.continue': 'Weitermachen',
   'home.apps': 'Apps',
   'home.admin.backup_old': 'Die letzte Sicherung ist {days} Tage alt',
+  'home.admin.backup_never': 'Es gibt noch keine Sicherung',
   'home.admin.update_available': 'Version {version} ist verfügbar',
   'home.admin.storage_low': 'Der Serverspeicher ist zu {percent} % belegt',
   'home.admin.open': 'Verwaltung öffnen',

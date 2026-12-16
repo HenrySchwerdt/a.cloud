@@ -27,7 +27,7 @@ export function QuickFilters({ value, onChange }: { value: Quick; onChange: (nex
   const t = useProjectsT()
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, height: 36, borderRadius: 18, bgcolor: 'action.hover', width: 220 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, height: 36, borderRadius: 2, bgcolor: 'action.hover', width: 220 }}>
         <ProjectsIcon name="search" size={18} />
         <SearchInput value={value.text} placeholder={t('prj.filter.text')} onChange={(event) => onChange({ ...value, text: event.target.value })} inputProps={{ 'aria-label': t('prj.filter.text') }} />
       </Box>

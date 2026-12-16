@@ -168,7 +168,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
           canDropFiles={canUpload}
           canDropEntries={parentId !== null && view !== 'trash'}
           label={title}
-          empty={busy ? null : isFiltering(filters) ? <EmptyState illustration="search" title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
+          empty={busy ? null : isFiltering(filters) ? <EmptyState icon="search" title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
           menu={menuFor(selected.length > 0 ? selected : [])}
           onSort={(key) => {
             const changed = nextSorting(sorting, key)

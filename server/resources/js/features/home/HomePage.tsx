@@ -1,3 +1,4 @@
+import { Page } from '@/ui/Page'
 import Box from '@mui/material/Box'
 import { usePage } from '@inertiajs/react'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
@@ -18,8 +19,7 @@ export function HomePage({ home }: { home: HomeView }) {
   const events = home.events
   const empty = (events?.items.length ?? 0) === 0 && waiting.length === 0 && recent.length === 0
   return (
-    <Box className="scroll-thin" sx={{ height: "100%", overflowY: "auto", px: { xs: 2, md: 4 }, pb: 4 }}>
-      <Box sx={{ maxWidth: 1040, mx: 'auto' }}>
+    <Page>
         <Greeting name={me?.displayName ?? ''} now={now} />
         {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
         {empty ? (
@@ -37,10 +37,9 @@ export function HomePage({ home }: { home: HomeView }) {
             ) : null}
           </>
         )}
-        <Box sx={{ mt: empty ? 10 : 0 }}>
+        <Box sx={{ mt: empty ? 6 : 0 }}>
           <AppsRow isAdmin={me?.isAdmin === true} calls={calls} />
         </Box>
-      </Box>
-    </Box>
+    </Page>
   )
 }

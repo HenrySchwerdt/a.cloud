@@ -29,7 +29,7 @@ export function CommentsPanel({ pageId, comments, canComment, admin, draft, acti
       </Box>
       <Box sx={{ overflowY: 'auto', px: 2, pb: 2, display: 'grid', gap: 2, alignContent: 'start' }}>
         {canComment ? <Composer key={draft ? draft.quote : 'page'} pageId={pageId} parentId={null} anchor={draft} placeholder={draft ? t('wiki.comments.inline') : t('wiki.comments.add')} onDone={onDraftDone} /> : null}
-        {open.length === 0 && !draft ? <EmptyState illustration="shared" title={t('wiki.comments.empty')} body={t('wiki.comments.empty.body')} /> : null}
+        {open.length === 0 && !draft ? <EmptyState icon="folder_shared" title={t('wiki.comments.empty')} body={t('wiki.comments.empty.body')} /> : null}
         {open.map((root) => (
           <Thread key={root.id} root={root} replies={comments.filter((comment) => comment.parentId === root.id)} canComment={canComment} admin={admin} selected={active === root.id} onSelect={() => onActive(root.id)} />
         ))}
@@ -49,7 +49,7 @@ function Thread({ root, replies, canComment, admin, selected, onSelect }: { root
   const anchor = readAnchor(root.anchor)
   const resolved = root.resolvedAt !== null
   return (
-    <Box onClick={onSelect} sx={{ border: 1, borderColor: selected ? 'primary.main' : 'divider', borderRadius: 3, p: 1.5, display: 'grid', gap: 1, opacity: resolved ? 0.7 : 1 }}>
+    <Box onClick={onSelect} sx={{ border: 1, borderColor: selected ? 'primary.main' : 'divider', borderRadius: 2, p: 1.5, display: 'grid', gap: 1, opacity: resolved ? 0.7 : 1 }}>
       {anchor ? (
         <Typography variant="caption" sx={{ borderLeft: 3, borderColor: '#f9ab00', pl: 1, color: 'text.secondary' }} noWrap>
           {anchor.quote}

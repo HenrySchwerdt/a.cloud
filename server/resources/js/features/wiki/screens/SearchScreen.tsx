@@ -31,7 +31,7 @@ export function SearchScreen({ query, hits, spaces, label, space, days }: Props)
         <FilterChip label={t('wiki.search.date')} icon="schedule" value={days ? t('wiki.search.lastDays', { n: days }) : null} onClear={() => go({ days: null })} entries={DAYS.map((n) => ({ id: String(n), label: t('wiki.search.lastDays', { n }), onSelect: () => go({ days: n }) }))} />
         {label ? <FilterChip label={t('wiki.labels')} icon="label" value={label} onClear={() => go({ label: '' })} entries={[]} /> : null}
       </Box>
-      {hits.length === 0 ? <EmptyState illustration="search" title={t('wiki.search.empty')} body={t('wiki.search.empty.body')} /> : null}
+      {hits.length === 0 ? <EmptyState icon="search" title={t('wiki.search.empty')} body={t('wiki.search.empty.body')} /> : null}
       <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 2 }}>
         {hits.map((hit) => (
           <Box component="li" key={hit.id}>

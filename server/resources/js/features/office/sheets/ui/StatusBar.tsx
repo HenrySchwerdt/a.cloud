@@ -27,7 +27,7 @@ export function StatusBar({ store }: { store: SheetStore }) {
     summary.numbers > 1 ? t('sheets.status.max', { value: format.format(summary.max) }) : null,
   ].filter((item): item is string => item !== null)
   return (
-    <Box role="status" aria-label={t('sheets.status.explore')} sx={{ position: 'absolute', right: 24, bottom: 8, zIndex: 4, display: 'flex', gap: 2, px: 2, py: 0.75, bgcolor: '#f0f4f9', color: '#1f1f1f', borderRadius: '8px', boxShadow: '0 1px 3px rgba(60,64,67,0.3)' }}>
+    <Box role="status" aria-label={t('sheets.status.explore')} sx={{ position: 'absolute', right: 24, bottom: 8, zIndex: 4, display: 'flex', gap: 2, px: 2, py: 0.75, bgcolor: '#f0f4f9', color: '#1f1f1f', borderRadius: 2, boxShadow: '0 1px 3px rgba(60,64,67,0.3)' }}>
       {items.map((item) => <Typography key={item} variant="body2" sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{item}</Typography>)}
     </Box>
   )

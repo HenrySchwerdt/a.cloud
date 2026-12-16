@@ -30,7 +30,7 @@ export function FindBar({ engine, mode, onMode }: Props) {
     engine.getView()?.focus()
   }
   return (
-    <Paper elevation={3} role="search" sx={{ position: 'absolute', top: 12, right: 28, zIndex: 3, width: 380, p: 1, borderRadius: '8px', display: 'grid', gap: 0.5 }}>
+    <Paper elevation={3} role="search" sx={{ position: 'absolute', top: 12, right: 28, zIndex: 3, width: 380, p: 1, borderRadius: 2, display: 'grid', gap: 0.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
         <Tool icon={mode === 'replace' ? 'chevron_left' : 'chevron_right'} label={t('office.find.toggleReplace')} onPress={() => onMode(mode === 'replace' ? 'find' : 'replace')} />
         <InlineInput autoFocus value={find.query} placeholder={t('office.find.find')} label={t('office.find.find')} variant="outlined" width="100%" height={32}

@@ -15,7 +15,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
       </Typography>
       <Box
         component="ul"
-        sx={{ listStyle: 'none', m: 0, mb: 2, p: 2, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, borderRadius: 3, backgroundColor: 'surfaceContainer', fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 16 }}
+        sx={{ listStyle: 'none', m: 0, mb: 2, p: 2, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, borderRadius: 2, backgroundColor: 'surfaceContainer', fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 16 }}
       >
         {codes.map((item) => (
           <li key={item}>{item}</li>

@@ -48,7 +48,7 @@ export function Surface({ open, anchor, position, width, onClose, placement = 'b
       anchorOrigin={place.anchor}
       transformOrigin={place.transform}
       disableRestoreFocus={!restoreFocus}
-      slotProps={{ paper: { role: 'dialog', 'aria-label': label, sx: { mt: `${vertical}px`, p: `${padding}px`, width: width ?? 'max-content', maxWidth: 'calc(100vw - 16px)', ...(rounded && { borderRadius: '24px', bgcolor: 'surfaceContainerLow' }) } } }}
+      slotProps={{ paper: { role: 'dialog', 'aria-label': label, sx: { mt: `${vertical}px`, p: `${padding}px`, width: width ?? 'max-content', maxWidth: 'calc(100vw - 16px)', ...(rounded && { borderRadius: 2, bgcolor: 'surfaceContainerLow' }) } } }}
     >
       {children}
     </Popover>

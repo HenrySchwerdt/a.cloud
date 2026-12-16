@@ -31,7 +31,7 @@ function CrumbLink({ crumb, href, label, onDropEntries }: { crumb: Crumb; href: 
       color="text.secondary"
       variant="h6"
       {...drop.bind}
-      sx={{ px: 1.5, py: 0.5, borderRadius: '20px', outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', '&:hover': { backgroundColor: 'action.hover' } }}
+      sx={{ px: 1, mx: -1, py: 0.5, borderRadius: 2, outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', '&:hover': { backgroundColor: 'action.hover' } }}
     >
       {label}
     </Link>

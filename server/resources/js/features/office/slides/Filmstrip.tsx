@@ -21,7 +21,7 @@ export function Filmstrip({ count, active, onSelect, onCollapse }: Props) {
               aria-label={t('office.slides.number', { n: index + 1 })}
               aria-current={index === active}
               onClick={() => onSelect(index)}
-              sx={{ width: 153, height: 87, borderRadius: '8px', bgcolor: 'background.paper', border: '3px solid', borderColor: index === active ? 'primary.main' : 'outlineVariant', boxSizing: 'border-box', overflow: 'hidden' }}
+              sx={{ width: 153, height: 87, borderRadius: 2, bgcolor: 'background.paper', border: '3px solid', borderColor: index === active ? 'primary.main' : 'outlineVariant', boxSizing: 'border-box', overflow: 'hidden' }}
             />
           </Box>
         ))}

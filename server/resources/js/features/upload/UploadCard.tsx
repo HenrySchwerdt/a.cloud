@@ -94,9 +94,9 @@ export function UploadCard() {
         component="section"
         aria-label={t('upload.region')}
         elevation={3}
-        sx={{ position: 'fixed', right: { xs: 8, sm: 24 }, bottom: { xs: 80, sm: 0 }, width: 360, maxWidth: 'calc(100vw - 16px)', zIndex: 'snackbar', borderRadius: { xs: '12px', sm: '12px 12px 0 0' }, overflow: 'hidden', backgroundColor: 'surfaceContainer' }}
+        sx={{ position: 'fixed', right: { xs: 8, sm: 24 }, bottom: { xs: 80, sm: 0 }, width: 360, maxWidth: 'calc(100vw - 16px)', zIndex: 'snackbar', borderRadius: { xs: 2, sm: '8px 8px 0 0' }, overflow: 'hidden', backgroundColor: 'surfaceContainer' }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 56, pl: 3, pr: 1, backgroundColor: 'inverse.surface', color: 'inverse.onSurface', '& .MuiIconButton-root': { color: 'inherit' } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 48, pl: 2, pr: 1, backgroundColor: 'inverse.surface', color: 'inverse.onSurface', '& .MuiIconButton-root': { color: 'inherit' } }}>
           <Typography variant="subtitle1" component="h2" role="status" aria-live="polite" sx={{ flex: 1, color: 'inherit' }}>
             {title}
           </Typography>

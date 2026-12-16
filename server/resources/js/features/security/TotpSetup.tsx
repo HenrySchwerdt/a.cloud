@@ -72,7 +72,7 @@ export function TotpSetup({ setup, onClose }: Props) {
           <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center' }}>
             {t('twofactor.scan.hint')}
           </Typography>
-          <Box component="img" src={setup.qrDataUri} alt={t('twofactor.totp.qr')} width={200} height={200} sx={{ borderRadius: 3, backgroundColor: '#fff', p: 1 }} />
+          <Box component="img" src={setup.qrDataUri} alt={t('twofactor.totp.qr')} width={200} height={200} sx={{ borderRadius: 2, backgroundColor: '#fff', p: 1 }} />
           <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'ui-monospace, Menlo, monospace', letterSpacing: 1, wordBreak: 'break-all' }}>
             {setup.secret}
           </Typography>

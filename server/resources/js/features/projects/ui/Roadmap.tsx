@@ -74,10 +74,10 @@ export function Roadmap({ epics }: { epics: IssueRowView[] }) {
     if (next.end < next.start) return
     void act(() => projectsApi.patch(epic.id, { startDate: iso(next.start), dueDate: iso(next.end) }), 'epics')
   }
-  if (epics.length === 0) return <Box sx={{ p: 3 }}><EmptyState illustration="recent" title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon="add" onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></Box>
+  if (epics.length === 0) return <Box sx={{ p: 3 }}><EmptyState icon="schedule" title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon="add" onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></Box>
   return (
     <Box sx={{ p: 3 }}>
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 3, overflowX: 'auto', bgcolor: 'background.paper' }}>
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto', bgcolor: 'background.paper' }}>
         <Box sx={{ minWidth: LABEL + span * DAY_PX, position: 'relative' }}>
           <Box sx={{ display: 'flex', height: 36, borderBottom: 1, borderColor: 'divider' }}>
             <Box sx={{ width: LABEL, flex: 'none' }} />

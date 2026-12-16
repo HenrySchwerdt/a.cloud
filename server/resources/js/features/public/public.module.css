@@ -30,7 +30,7 @@
 .surface {
   flex: 1;
   margin: 0 var(--space-5) var(--space-5);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--c-surface);
   padding: var(--space-3) var(--space-4) var(--space-5);
 }
@@ -70,7 +70,7 @@
   align-items: center;
   height: 36px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   color: var(--c-text-variant);
   text-decoration: none;
 }
@@ -133,6 +133,6 @@
 
   .surface {
     margin: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 }

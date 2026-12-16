@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
+import { tokens } from './theme/tokens'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import InputAdornment from '@mui/material/InputAdornment'
 import MuiCheckbox from '@mui/material/Checkbox'
@@ -48,7 +49,7 @@ export function TextField({ label, error, helper, trailing, filled, className, i
       helperText={error ?? helper}
       fullWidth
       variant={filled ? 'filled' : 'outlined'}
-      sx={filled ? { '& .MuiFilledInput-root': { borderRadius: '8px', bgcolor: 'surfaceContainer', '&:hover, &.Mui-focused': { bgcolor: 'surfaceContainer' }, '&:before, &:after': { display: 'none' } }, '& .MuiFilledInput-input': { py: '10px', px: 1.5 } } : undefined}
+      sx={filled ? { '& .MuiFilledInput-root': { borderRadius: 2, bgcolor: 'surfaceContainer', '&:hover, &.Mui-focused': { bgcolor: 'surfaceContainer' }, '&:before, &:after': { display: 'none' } }, '& .MuiFilledInput-input': { py: '9px', px: 1.5 } } : undefined}
       slotProps={{
         htmlInput: { readOnly, required, ...(filled ? { 'aria-label': label } : {}), ...rest },
         formHelperText: { role: error ? 'alert' : undefined },
@@ -97,12 +98,10 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
             disabled={disabled}
             aria-label={label}
             aria-haspopup="listbox"
-            sx={{ width: '100%', minHeight: 56, px: 1.5, borderRadius: '8px', bgcolor: 'surfaceContainer', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 16, color: 'text.primary', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}
+            sx={{ position: 'relative', width: '100%', height: tokens.density.field, px: 1.5, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'outline', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 14, color: 'text.primary', '&:hover': { borderColor: 'text.primary' }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -1 } }}
           >
-            <Box sx={{ display: 'grid', minWidth: 0 }}>
-              <Typography component="span" variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{label}</Typography>
-              <Typography component="span" noWrap>{shown?.label ?? '\u00a0'}</Typography>
-            </Box>
+            <Typography component="span" variant="caption" color="text.secondary" sx={{ position: 'absolute', top: -8, left: 8, px: 0.5, bgcolor: 'background.paper', lineHeight: '16px' }}>{label}</Typography>
+            <Typography component="span" variant="body1" noWrap sx={{ minWidth: 0 }}>{shown?.label ?? '\u00a0'}</Typography>
             <Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary', flex: 'none' }} />
           </ButtonBase>
         }

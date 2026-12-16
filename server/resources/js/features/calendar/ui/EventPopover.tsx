@@ -49,7 +49,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
         <IconButton small icon="close" label={t('cal.close')} onClick={onClose} />
       </Box>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', pb: 0.5 }}>
-        <Box sx={{ width: 20, height: 20, mt: '6px', borderRadius: '4px', bgcolor: swatch.fill, flex: 'none' }} />
+        <Box sx={{ width: 20, height: 20, mt: '6px', borderRadius: 1, bgcolor: swatch.fill, flex: 'none' }} />
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" component="h2" sx={{ wordBreak: 'break-word' }}>
             {occurrence.title || t('cal.noTitle')}

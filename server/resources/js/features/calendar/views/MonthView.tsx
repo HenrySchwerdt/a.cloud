@@ -102,7 +102,7 @@ export function MonthView(props: Props) {
                       aria-label={t('cal.gridCell', { day: fmt.dayLong(day), count: week.totals[column] ?? 0 })}
                       className={`${styles.cell} ${isoWeekday(day) >= 6 ? styles.weekend : ''} ${ymd.month !== month ? styles.otherMonth : ''}`}
                     >
-                      <Pressable className={`${styles.dayLabel} ${day === today ? styles.todayLabel : ''}`} sx={{ borderRadius: '13px', ...(day === today ? { borderRadius: '50%', minWidth: 26, width: 26, p: 0, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 500, '&:hover': { bgcolor: 'primary.main' } } : {}) }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
+                      <Pressable className={`${styles.dayLabel} ${day === today ? styles.todayLabel : ''}`} sx={{ borderRadius: 1, ...(day === today ? { borderRadius: '50%', minWidth: 26, width: 26, p: 0, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 500, '&:hover': { bgcolor: 'primary.main' } } : {}) }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
                         {ymd.day === 1 ? `${ymd.day}. ${fmt.monthShort(day)}` : ymd.day}
                       </Pressable>
                       {week.bars

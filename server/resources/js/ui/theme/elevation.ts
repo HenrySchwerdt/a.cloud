@@ -1,10 +1,10 @@
 import type { Shadows } from '@mui/material/styles'
 
-const LEVEL1 = '0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15)'
-const LEVEL2 = '0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15)'
-const LEVEL3 = '0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15)'
-const LEVEL4 = '0 2px 3px 0 rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15)'
-const LEVEL5 = '0 4px 4px 0 rgb(0 0 0 / 0.3), 0 8px 12px 6px rgb(0 0 0 / 0.15)'
+const LEVEL1 = '0 1px 2px 0 rgb(0 0 0 / 0.12)'
+const LEVEL2 = '0 2px 6px 0 rgb(0 0 0 / 0.14)'
+const LEVEL3 = '0 4px 12px 0 rgb(0 0 0 / 0.16)'
+const LEVEL4 = '0 6px 18px 0 rgb(0 0 0 / 0.18)'
+const LEVEL5 = '0 8px 24px 0 rgb(0 0 0 / 0.2)'
 
 export const shadows: Shadows = [
   'none',

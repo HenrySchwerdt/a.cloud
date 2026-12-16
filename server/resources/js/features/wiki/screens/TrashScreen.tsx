@@ -21,7 +21,7 @@ export function TrashScreen({ space, trashed, archived }: Props) {
       <Typography component="h1" variant="h4" sx={{ fontWeight: 400, my: 2 }}>
         {t('wiki.space.trash')}
       </Typography>
-      {trashed.length === 0 && archived.length === 0 ? <EmptyState illustration="trash" title={t('wiki.trash.empty')} body={t('wiki.trash.empty.body')} /> : null}
+      {trashed.length === 0 && archived.length === 0 ? <EmptyState icon="delete" title={t('wiki.trash.empty')} body={t('wiki.trash.empty.body')} /> : null}
       {trashed.length > 0 ? (
         <Section title={t('wiki.trash.trashed')}>
           <Rows entries={trashed} purge />

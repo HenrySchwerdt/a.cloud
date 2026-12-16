@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
+import { Page } from '@/ui/Page'
 import { EmptyState } from '@/ui/EmptyState'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
 import { DisclosureSection, SegmentedIcons } from '@/ui/kit'
@@ -21,23 +21,20 @@ export function FilesHome({ home }: { home: Home }) {
   const entries = [...home.folders, ...home.files.map((file) => file.entry)]
   const { folders, files } = filterSuggestions(home, filters, now)
   return (
-    <Box sx={{ height: '100%', overflow: 'auto', px: { xs: 2, md: 4 }, pb: 4 }}>
-      <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column', pt: { xs: 3, md: 5 }, pb: { xs: 3, md: 4 } }}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 400, fontSize: 30, textAlign: 'center', mb: 3 }}>
-            {t('files.home.title')}
-          </Typography>
-          <SearchBox home />
+    <Page title={t('files.home.title')}>
+      <Box>
+        <Box sx={{ mb: 2 }}>
+          <SearchBox />
           {entries.length > 0 ? (
-            <Box sx={{ mt: 2 }}>
-              <FilterChips centered places entries={entries} filters={filters} onChange={setFilters} />
+            <Box sx={{ mt: 1.5 }}>
+              <FilterChips flush places entries={entries} filters={filters} onChange={setFilters} />
             </Box>
           ) : null}
         </Box>
-        {entries.length === 0 ? <EmptyState illustration="folder" title={t('files.home.empty')} /> : (
+        {entries.length === 0 ? <EmptyState icon="folder" title={t('files.home.empty')} /> : (
           <>
             {isFiltering(filters) && folders.length === 0 && files.length === 0 ? (
-              <EmptyState illustration="folder" title={t('files.home.noMatches')} />
+              <EmptyState icon="folder" title={t('files.home.noMatches')} />
             ) : null}
             {folders.length > 0 ? (
               <DisclosureSection title={t('files.home.folders')}>
@@ -61,6 +58,6 @@ export function FilesHome({ home }: { home: Home }) {
           </>
         )}
       </Box>
-    </Box>
+    </Page>
   )
 }

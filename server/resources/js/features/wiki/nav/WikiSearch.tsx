@@ -29,7 +29,7 @@ export function WikiSearch() {
         visit(`/wiki/search?q=${encodeURIComponent(value.trim())}`)
         setTyped(null)
       }}
-      sx={{ display: 'flex', alignItems: 'center', height: 48, pl: 2, pr: 1, gap: 1.5, width: '100%', maxWidth: 720, borderRadius: '24px', backgroundColor: 'surfaceContainerHigh', '&:hover': { boxShadow: 1 }, '&:focus-within': { backgroundColor: 'background.paper', boxShadow: 2 } }}
+      sx={{ display: 'flex', alignItems: 'center', height: 48, pl: 2, pr: 1, gap: 1.5, width: '100%', maxWidth: 720, borderRadius: 2, backgroundColor: 'surfaceContainerHigh', '&:hover': { boxShadow: 1 }, '&:focus-within': { backgroundColor: 'background.paper', boxShadow: 2 } }}
     >
       <Icon name="search" sx={{ color: 'text.secondary' }} />
       <SearchInput inputRef={inputRef} placeholder={t('wiki.search.placeholder')} value={value} autoComplete="off" onChange={(event) => setTyped(event.target.value)} slotProps={{ input: { 'aria-label': t('wiki.search.label'), enterKeyHint: 'search' } }} />

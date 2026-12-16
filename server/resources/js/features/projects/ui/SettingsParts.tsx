@@ -7,7 +7,7 @@ import { useScope } from '../state/context'
 
 export function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <Box component="section" sx={{ display: 'grid', gap: 1.5, p: 3, border: 1, borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper' }}>
+    <Box component="section" sx={{ display: 'grid', gap: 1.5, p: 3, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
       <Box>
         <Typography component="h2" sx={{ fontSize: 16, fontWeight: 500 }}>{title}</Typography>
         {hint ? <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{hint}</Typography> : null}

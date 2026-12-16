@@ -29,13 +29,13 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
       }
     >
       {groups.length === 0 ? (
-        <EmptyState illustration="shared" title={t('admin.groups.empty.title')} body={t('admin.groups.empty.body')} />
+        <EmptyState icon="folder_shared" title={t('admin.groups.empty.title')} body={t('admin.groups.empty.body')} />
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
           {groups.map((group) => (
             <Card key={group.id} sx={{ display: 'flex', alignItems: 'center' }}>
               <CardActionArea href={`/admin/groups/${group.id}`} sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, p: 2 }}>
-                <Box sx={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'primaryContainer.main', color: 'primaryContainer.contrastText' }}>
+                <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
                   <Icon name="groups" size={24} />
                 </Box>
                 <Box>

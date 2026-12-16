@@ -38,7 +38,7 @@ export function TopBar(props: Props) {
         {phone ? null : <Button variant="neutral" onClick={props.onToday}>{t('cal.today')}</Button>}
         <IconButton icon="chevron_left" label={t('cal.previous')} onClick={props.onPrev} />
         <IconButton icon="chevron_right" label={t('cal.next')} onClick={props.onNext} />
-        <Typography component="h1" variant="h6" noWrap sx={{ ml: { xs: 0.5, md: 1.5 }, flex: 1, fontSize: { xs: 20, md: 22 }, fontWeight: 400, lineHeight: 1.25 }} aria-live="polite">
+        <Typography component="h1" variant="h6" noWrap sx={{ ml: { xs: 0.5, md: 1.5 }, flex: 1 }} aria-live="polite">
           {props.title}
         </Typography>
         {phone ? (

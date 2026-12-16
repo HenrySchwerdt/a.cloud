@@ -72,7 +72,7 @@ export function ImageHandles({ engine, layout, zoom }: Props) {
             height: HANDLE,
             bgcolor: '#ffffff',
             border: '2px solid #0b57d0',
-            borderRadius: '2px',
+            borderRadius: 1,
             cursor: side.cursor,
             touchAction: 'none',
             zIndex: 4,

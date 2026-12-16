@@ -25,7 +25,7 @@ import { SelectionBar } from './SelectionBar'
 import { columnsFor, RowFrame } from './Rows'
 import { useListMerge } from './useListMerge'
 
-const ROW = 56
+const ROW = 48
 type ListView = Extract<ContactsView, { kind: 'list' }>
 
 type State = { selection: Selection; anchor: number; newLabel: boolean }
@@ -87,7 +87,7 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
   if (snap.total === 0 && !query.q && !query.label) {
     return (
       <EmptyState
-        illustration="users"
+        icon="group"
         title={t('con.empty.title')}
         body={t('con.empty.body')}
         action={
@@ -117,19 +117,19 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
           onDelete={() => void actions.remove(targets).then(clear)}
         />
       ) : (
-        <Typography component="h1" sx={{ fontSize: 22, fontWeight: 400, px: { xs: 2, sm: 3 }, pt: 2, pb: 1, minHeight: 40 }}>{snap.total === null ? ' ' : title}</Typography>
+        <Typography component="h1" variant="h4" sx={{ px: 2, pt: 1.5, pb: 1, minHeight: 40 }}>{snap.total === null ? ' ' : title}</Typography>
       )}
-      {snap.truncated ? <Typography role="note" sx={{ px: { xs: 2, sm: 3 }, pb: 1, fontSize: 13, color: 'text.secondary' }}>{t('con.truncated', { n: total })}</Typography> : null}
+      {snap.truncated ? <Typography role="note" sx={{ px: 2, pb: 1, fontSize: 13, color: 'text.secondary' }}>{t('con.truncated', { n: total })}</Typography> : null}
       {columns === 'narrow' ? null : (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', color: 'text.secondary', fontSize: 12, fontWeight: 500, letterSpacing: '0.3px' }}>
-          <RowFrame columns={columns} height={40}>
+          <RowFrame columns={columns} height={36}>
             <MuiCheckbox
               size="small"
               checked={selecting}
               indeterminate={selecting && snap.total !== null && selection.size < snap.total}
               onChange={() => (selecting ? clear() : void selectAll())}
               slotProps={{ input: { 'aria-label': t('con.selection.toggleAll') } }}
-              sx={{ m: 0, p: 1 }}
+              sx={{ m: 0, p: 0.75 }}
             />
             <span>{t('con.col.name')}</span>
             <span>{t('con.col.email')}</span>
@@ -140,7 +140,7 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
         </Box>
       )}
       {snap.total === 0 ? (
-        <EmptyState illustration="search" title={t('con.noResults')} body={query.q ? t('con.noResults.body', { q: query.q }) : undefined} role="status" />
+        <EmptyState icon="search" title={t('con.noResults')} body={query.q ? t('con.noResults.body', { q: query.q }) : undefined} role="status" />
       ) : (
         <Box ref={scrollRef} role="list" aria-label={t('con.list.label')} aria-busy={snap.total === null} onKeyDown={move} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative' }}>
           <Box sx={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
