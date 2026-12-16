@@ -1,0 +1,42 @@
+[package]
+name = "acloud-mail-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+acloud-mail = { path = ".." }
+
+[[bin]]
+name = "smtp_command"
+path = "fuzz_targets/smtp_command.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "smtp_data"
+path = "fuzz_targets/smtp_data.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "smtp_bdat"
+path = "fuzz_targets/smtp_bdat.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "smtp_sasl"
+path = "fuzz_targets/smtp_sasl.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

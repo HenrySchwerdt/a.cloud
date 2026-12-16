@@ -55,7 +55,13 @@ async fn sm_09_the_three_login_dialogues_outlook_uses_all_work() {
     let mut client = tls_client(&running).await;
     let (code, text) = client.cmd("AUTH PLAIN").await;
     assert_eq!((code, text.trim()), (334, "334"));
-    assert_eq!(client.cmd(&b64(&format!("\0alice\0{}", world.alice_token))).await.0, 235);
+    assert_eq!(
+        client
+            .cmd(&b64(&format!("\0alice\0{}", world.alice_token)))
+            .await
+            .0,
+        235
+    );
 }
 
 #[tokio::test]
@@ -64,13 +70,42 @@ async fn au_12_malformed_sasl_input_is_refused_without_a_login() {
     let running = start(&world, Tuning::default()).await;
     let mut client = tls_client(&running).await;
     assert_eq!(client.cmd("AUTH PLAIN !!!notbase64").await.0, 501);
-    assert_eq!(client.cmd(&format!("AUTH PLAIN {}", b64("alice\0only-two"))).await.0, 501);
-    assert_eq!(client.cmd(&format!("AUTH PLAIN {}", b64("bob\0alice\0x"))).await.0, 535);
-    assert_eq!(client.cmd(&format!("AUTH PLAIN {}", b64("\0alice\0"))).await.0, 535);
-    assert_eq!(client.cmd(&format!("AUTH PLAIN {}", b64(&format!("\0alice\0{}", "x".repeat(2000))))).await.0, 535);
+    assert_eq!(
+        client
+            .cmd(&format!("AUTH PLAIN {}", b64("alice\0only-two")))
+            .await
+            .0,
+        501
+    );
+    assert_eq!(
+        client
+            .cmd(&format!("AUTH PLAIN {}", b64("bob\0alice\0x")))
+            .await
+            .0,
+        535
+    );
+    assert_eq!(
+        client
+            .cmd(&format!("AUTH PLAIN {}", b64("\0alice\0")))
+            .await
+            .0,
+        535
+    );
+    assert_eq!(
+        client
+            .cmd(&format!(
+                "AUTH PLAIN {}",
+                b64(&format!("\0alice\0{}", "x".repeat(2000)))
+            ))
+            .await
+            .0,
+        535
+    );
     assert_eq!(client.cmd("AUTH PLAIN *").await.0, 501);
     let huge = "A".repeat(10 * 1024 * 1024);
-    client.send_ignoring_errors(format!("AUTH PLAIN {huge}\r\n")).await;
+    client
+        .send_ignoring_errors(format!("AUTH PLAIN {huge}\r\n"))
+        .await;
     assert!(client.closed().await);
 }
 
@@ -105,7 +140,11 @@ async fn au_13_three_failures_end_the_session_and_each_waits_without_blocking_ot
     for task in tasks {
         task.await.unwrap();
     }
-    assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() < Duration::from_secs(4),
+        "{:?}",
+        started.elapsed()
+    );
 }
 
 #[tokio::test]
@@ -148,7 +187,12 @@ async fn au_05_failures_from_one_address_do_not_lock_the_account_for_another() {
         }
     }
     let mut client = tls_client(&running).await;
-    assert_eq!(token_login(&mut client, "alice", &world.alice_token).await.0, 235);
+    assert_eq!(
+        token_login(&mut client, "alice", &world.alice_token)
+            .await
+            .0,
+        235
+    );
 }
 
 #[tokio::test]
@@ -161,7 +205,13 @@ async fn au_31_no_secret_reaches_the_audit_trail_and_logins_are_audited() {
     token_login(&mut client, "alice", &world.alice_token).await;
     assert_eq!(audit_count(&world, "mail.smtp.login").await, 2);
     let filter = acloud_core::identity::AuditFilter::default();
-    let events = world.cloud.identity.audit.search(&filter, 1000).await.unwrap();
+    let events = world
+        .cloud
+        .identity
+        .audit
+        .search(&filter, 1000)
+        .await
+        .unwrap();
     let dump = format!("{events:?}");
     assert!(!dump.contains(marker));
     assert!(!dump.contains(&world.alice_token));
@@ -175,7 +225,12 @@ async fn sb_10_the_envelope_sender_must_belong_to_the_account() {
     world
         .cloud
         .mail
-        .add_address(domain.id, "ally", world.alice, acloud_core::mail::AddressKind::Alias)
+        .add_address(
+            domain.id,
+            "ally",
+            world.alice,
+            acloud_core::mail::AddressKind::Alias,
+        )
         .await
         .unwrap();
     let mut client = submission(&running, &world, "alice").await;
@@ -202,7 +257,11 @@ async fn sb_14_a_burst_of_messages_is_cut_by_the_hourly_limit() {
     let mut client = submission(&running, &world, "alice").await;
     let mut cut = false;
     for index in 0..120 {
-        let body = message("alice@here.example", "bob@here.example", &format!("m{index}"));
+        let body = message(
+            "alice@here.example",
+            "bob@here.example",
+            &format!("m{index}"),
+        );
         let (code, _) = deliver(&mut client, "alice@here.example", "bob@here.example", &body).await;
         if code == 452 {
             cut = true;

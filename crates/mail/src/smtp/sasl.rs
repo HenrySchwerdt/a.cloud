@@ -2,17 +2,13 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use smtp_proto::{AUTH_LOGIN, AUTH_PLAIN};
 
+use super::Role;
 use super::reply::{self, Reply};
 use super::session::{Flow, Session};
-use super::Role;
 use crate::auth::Denied;
 
 impl Session {
-    pub(super) async fn auth(
-        &mut self,
-        mechanism: u64,
-        initial: &str,
-    ) -> (Option<Reply>, Flow) {
+    pub(super) async fn auth(&mut self, mechanism: u64, initial: &str) -> (Option<Reply>, Flow) {
         if let Some(refusal) = self.auth_gate() {
             return (Some(refusal), Flow::Continue);
         }
@@ -28,12 +24,20 @@ impl Session {
     }
 
     fn after_auth(&self) -> Flow {
-        if self.closing { Flow::Close } else { Flow::Continue }
+        if self.closing {
+            Flow::Close
+        } else {
+            Flow::Continue
+        }
     }
 
     fn auth_gate(&self) -> Option<Reply> {
         if self.role != Role::Submission {
-            return Some(Reply::new(503, "5.5.1", "Authentication is not available here"));
+            return Some(Reply::new(
+                503,
+                "5.5.1",
+                "Authentication is not available here",
+            ));
         }
         if !self.conn.is_tls() {
             return Some(Reply::new(
@@ -50,7 +54,9 @@ impl Session {
 
     async fn challenge(&mut self, prompt: &str) -> Result<String, Reply> {
         let text = STANDARD.encode(prompt);
-        self.conn.out().extend_from_slice(format!("334 {text}\r\n").as_bytes());
+        self.conn
+            .out()
+            .extend_from_slice(format!("334 {text}\r\n").as_bytes());
         self.sasl_line().await
     }
 
@@ -81,18 +87,7 @@ impl Session {
             initial.to_owned()
         };
         let bytes = Self::decode(&response)?;
-        let mut parts = bytes.split(|byte| *byte == 0);
-        let (Some(authzid), Some(login), Some(secret), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
-            return Err(Reply::new(501, "5.5.2", "Malformed PLAIN response"));
-        };
-        let login = String::from_utf8(login.to_vec()).map_err(|_| reply::syntax())?;
-        let secret = String::from_utf8(secret.to_vec()).map_err(|_| reply::syntax())?;
-        if !authzid.is_empty() && authzid != login.as_bytes() {
-            return Err(Reply::new(535, "5.7.8", "Authentication credentials invalid"));
-        }
-        Ok((login, secret))
+        split_plain(&bytes)
     }
 
     async fn login(&mut self, initial: &str) -> Result<(String, String), Reply> {
@@ -138,4 +133,23 @@ impl Session {
             }
         }
     }
+}
+
+pub(super) fn split_plain(bytes: &[u8]) -> Result<(String, String), Reply> {
+    let mut parts = bytes.split(|byte| *byte == 0);
+    let (Some(authzid), Some(login), Some(secret), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return Err(Reply::new(501, "5.5.2", "Malformed PLAIN response"));
+    };
+    let login = String::from_utf8(login.to_vec()).map_err(|_| reply::syntax())?;
+    let secret = String::from_utf8(secret.to_vec()).map_err(|_| reply::syntax())?;
+    if !authzid.is_empty() && authzid != login.as_bytes() {
+        return Err(Reply::new(
+            535,
+            "5.7.8",
+            "Authentication credentials invalid",
+        ));
+    }
+    Ok((login, secret))
 }

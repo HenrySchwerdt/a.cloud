@@ -2,6 +2,7 @@ mod address;
 mod config;
 mod data;
 mod envelope;
+pub mod fuzz;
 mod guard;
 pub(crate) mod headers;
 mod inbound;
@@ -9,6 +10,7 @@ mod limits;
 mod process;
 mod reply;
 mod sasl;
+mod scanner;
 mod session;
 mod stream;
 mod submission;
@@ -102,9 +104,9 @@ impl Server {
         implicit_tls: bool,
     ) {
         let limits = self.config.limits(role).clone();
-        let Some(_admission) = self
-            .guard
-            .admit(peer.ip(), limits.max_connections, limits.max_per_ip)
+        let Some(_admission) =
+            self.guard
+                .admit(peer.ip(), limits.max_connections, limits.max_per_ip)
         else {
             return;
         };

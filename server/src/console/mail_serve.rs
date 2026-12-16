@@ -55,7 +55,10 @@ impl MailServe {
             let server = server.clone();
             tasks.spawn(async move { server.serve(listener, role, implicit).await });
         }
-        for (port, mode) in [(settings.imap_port, TlsMode::StartTls), (settings.imaps_port, TlsMode::Implicit)] {
+        for (port, mode) in [
+            (settings.imap_port, TlsMode::StartTls),
+            (settings.imaps_port, TlsMode::Implicit),
+        ] {
             let Some(tls) = imap_tls(settings, port) else {
                 continue;
             };
@@ -109,14 +112,13 @@ fn build(settings: &MailConfig, console: &mut Console) -> Option<Config> {
     Some(config)
 }
 
-fn imap_tls(
-    settings: &MailConfig,
-    port: u16,
-) -> Option<laravel::Result<Arc<tls::ServerConfig>>> {
+fn imap_tls(settings: &MailConfig, port: u16) -> Option<laravel::Result<Arc<tls::ServerConfig>>> {
     let (Some(cert), Some(key)) = (&settings.tls_cert, &settings.tls_key) else {
         return None;
     };
-    (port != 0).then(|| tls::server_config(cert, key).map_err(|error| laravel::Error::msg(error.to_string())))
+    (port != 0).then(|| {
+        tls::server_config(cert, key).map_err(|error| laravel::Error::msg(error.to_string()))
+    })
 }
 
 fn delivery(settings: &MailConfig) -> laravel::Result<DeliveryConfig> {

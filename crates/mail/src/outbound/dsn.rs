@@ -11,7 +11,13 @@ pub struct Failure {
 
 fn ascii(text: &str) -> String {
     text.chars()
-        .map(|c| if c.is_ascii_graphic() || c == ' ' { c } else { '?' })
+        .map(|c| {
+            if c.is_ascii_graphic() || c == ' ' {
+                c
+            } else {
+                '?'
+            }
+        })
         .take(500)
         .collect()
 }
@@ -19,7 +25,11 @@ fn ascii(text: &str) -> String {
 fn report_text(hostname: &str, failures: &[Failure]) -> String {
     let mut text = String::from("Your message could not be delivered to these recipients:\r\n\r\n");
     for failure in failures {
-        text.push_str(&format!("  {}: {}\r\n", ascii(&failure.recipient), ascii(&failure.reason)));
+        text.push_str(&format!(
+            "  {}: {}\r\n",
+            ascii(&failure.recipient),
+            ascii(&failure.reason)
+        ));
     }
     text.push_str(&format!("\r\nThis is the mail system at {hostname}.\r\n"));
     text
@@ -47,28 +57,30 @@ pub fn build(
         return None;
     }
     let returned = String::from_utf8_lossy(headers::split(original).0).into_owned();
-    let status = MimePart::raw(BodyPart::Text(status_text(hostname, failures).into())).header(
-        "Content-Type",
-        ContentType::new("message/delivery-status"),
-    );
-    let headers_part = MimePart::raw(BodyPart::Text(returned.into())).header(
-        "Content-Type",
-        ContentType::new("text/rfc822-headers"),
-    );
+    let status = MimePart::raw(BodyPart::Text(status_text(hostname, failures).into()))
+        .header("Content-Type", ContentType::new("message/delivery-status"));
+    let headers_part = MimePart::raw(BodyPart::Text(returned.into()))
+        .header("Content-Type", ContentType::new("text/rfc822-headers"));
     let text = MimePart::new("text/plain", report_text(hostname, failures));
     let report = MimePart::new(
         ContentType::new("multipart/report").attribute("report-type", "delivery-status"),
         vec![text, status, headers_part],
     );
     MessageBuilder::new()
-        .from(("Mail Delivery System".to_owned(), format!("mailer-daemon@{hostname}")))
+        .from((
+            "Mail Delivery System".to_owned(),
+            format!("mailer-daemon@{hostname}"),
+        ))
         .to(sender.to_owned())
         .subject("Undelivered Mail Returned to Sender")
         .message_id(format!(
             "{}@{hostname}",
             acloud_core::secret::random_token(20).to_lowercase()
         ))
-        .header("Auto-Submitted", mail_builder::headers::raw::Raw::new("auto-replied"))
+        .header(
+            "Auto-Submitted",
+            mail_builder::headers::raw::Raw::new("auto-replied"),
+        )
         .body(report)
         .write_to_vec()
         .ok()

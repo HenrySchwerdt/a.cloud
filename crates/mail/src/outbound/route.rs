@@ -47,15 +47,25 @@ pub async fn targets(config: &DeliveryConfig, domain: &str) -> Result<Vec<Target
             sorted.sort_by_key(|mx| mx.preference);
             let names: Vec<String> = sorted
                 .iter()
-                .flat_map(|mx| mx.exchanges.iter().map(|host| host.trim_end_matches('.').to_owned()))
+                .flat_map(|mx| {
+                    mx.exchanges
+                        .iter()
+                        .map(|host| host.trim_end_matches('.').to_owned())
+                })
                 .collect();
             if names.iter().all(String::is_empty) {
-                return Err(Outcome::Permanent("the domain does not accept mail".to_owned()));
+                return Err(Outcome::Permanent(
+                    "the domain does not accept mail".to_owned(),
+                ));
             }
             names
         }
         Err(Error::Dns(DnsError::RecordNotFound(_))) => vec![domain.to_owned()],
-        Err(error) => return Err(Outcome::Temporary(format!("the mail exchangers could not be looked up: {error}"))),
+        Err(error) => {
+            return Err(Outcome::Temporary(format!(
+                "the mail exchangers could not be looked up: {error}"
+            )));
+        }
     };
     let mut found = Vec::new();
     for host in hosts.into_iter().take(config.max_mx_hosts) {
@@ -79,7 +89,9 @@ pub async fn targets(config: &DeliveryConfig, domain: &str) -> Result<Vec<Target
         }
     }
     if found.is_empty() {
-        return Err(Outcome::Temporary("no usable address for the mail exchangers".to_owned()));
+        return Err(Outcome::Temporary(
+            "no usable address for the mail exchangers".to_owned(),
+        ));
     }
     Ok(found)
 }

@@ -22,8 +22,6 @@ impl Reply {
             .collect();
         out.extend_from_slice(format!("{} {} {}\r\n", self.code, self.status, text).as_bytes());
     }
-
-
 }
 
 pub fn write_multiline(out: &mut Vec<u8>, code: u16, lines: &[String]) {
@@ -48,7 +46,6 @@ pub fn syntax() -> Reply {
 pub fn unknown() -> Reply {
     Reply::new(500, "5.5.1", "Command not recognized")
 }
-
 
 pub fn shutting_down() -> Reply {
     Reply::new(421, "4.3.2", "Service shutting down")

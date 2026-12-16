@@ -1,4 +1,6 @@
-use crate::support::{Client, Running, Tuning, deliver, messages, open_transaction, raw_of, start, world, World};
+use crate::support::{
+    Client, Running, Tuning, World, deliver, messages, open_transaction, raw_of, start, world,
+};
 
 const SENDER: &str = "sender@elsewhere.example";
 const RECIPIENT: &str = "alice@here.example";
@@ -16,7 +18,10 @@ async fn assert_one_refusal(client: &mut Client, world: &World) {
     client.send("EHLO marker.example\r\n").await;
     let (code, text) = client.reply().await;
     assert_eq!(code, 250);
-    assert!(text.contains("marker.example"), "a second transaction answered first: {text}");
+    assert!(
+        text.contains("marker.example"),
+        "a second transaction answered first: {text}"
+    );
     assert!(messages(world, world.alice).await.is_empty());
 }
 
@@ -24,12 +29,22 @@ async fn smuggle(variant: &str, chunk: usize) {
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
     let mut client = open_transaction(&running, SENDER, RECIPIENT).await;
-    client.send_chunked(smuggling(variant).as_bytes(), chunk).await;
+    client
+        .send_chunked(smuggling(variant).as_bytes(), chunk)
+        .await;
     assert_one_refusal(&mut client, &world).await;
 }
 
 async fn variants(chunk: usize) {
-    for variant in ["\n.\r\n", "\r.\r\n", "\n.\n", "\r.\r", "\r\n.\n", "\r\n.\r\r\n", "\r\n.\r"] {
+    for variant in [
+        "\n.\r\n",
+        "\r.\r\n",
+        "\n.\n",
+        "\r.\r",
+        "\r\n.\n",
+        "\r\n.\r\r\n",
+        "\r\n.\r",
+    ] {
         smuggle(variant, chunk).await;
     }
 }
@@ -49,7 +64,12 @@ async fn sm_15_the_real_terminator_split_at_every_offset_is_accepted_once() {
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
     let mut client = open_transaction(&running, SENDER, RECIPIENT).await;
-    client.send_chunked(b"From: a@elsewhere.example\r\nSubject: ok\r\n\r\nbody\r\n.\r\n", 1).await;
+    client
+        .send_chunked(
+            b"From: a@elsewhere.example\r\nSubject: ok\r\n\r\nbody\r\n.\r\n",
+            1,
+        )
+        .await;
     let (code, text) = client.reply().await;
     assert_eq!(code, 250, "{text}");
     assert_eq!(messages(&world, world.alice).await.len(), 1);
@@ -60,14 +80,18 @@ async fn sm_16_a_leading_space_before_the_dot_is_data_and_a_carriage_return_run_
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
     let mut client = open_transaction(&running, SENDER, RECIPIENT).await;
-    client.send("From: a@elsewhere.example\r\nSubject: s\r\n\r\nline\r\n .\r\nmore\r\n.\r\n").await;
+    client
+        .send("From: a@elsewhere.example\r\nSubject: s\r\n\r\nline\r\n .\r\nmore\r\n.\r\n")
+        .await;
     let (code, text) = client.reply().await;
     assert_eq!(code, 250, "{text}");
     let stored = messages(&world, world.alice).await;
     let raw = raw_of(&world, &stored[0]).await;
     assert!(String::from_utf8_lossy(&raw).contains("\r\n .\r\nmore\r\n"));
     let mut second = open_transaction(&running, SENDER, RECIPIENT).await;
-    second.send("From: a@elsewhere.example\r\nSubject: s\r\n\r\nline\r\r\n.\r\n").await;
+    second
+        .send("From: a@elsewhere.example\r\nSubject: s\r\n\r\nline\r\r\n.\r\n")
+        .await;
     let (code, _) = second.reply().await;
     assert_eq!(code, 554);
 }
@@ -84,7 +108,10 @@ async fn sm_17_dot_stuffing_is_removed_exactly_once() {
     assert_eq!(code, 250, "{text}");
     let stored = messages(&world, world.alice).await;
     let raw = String::from_utf8(raw_of(&world, &stored[0]).await).unwrap();
-    assert!(raw.ends_with("\r\n\r\n.\r\na\r\n..\r\nQUJD\r\n.\r\n"), "{raw:?}");
+    assert!(
+        raw.ends_with("\r\n\r\n.\r\na\r\n..\r\nQUJD\r\n.\r\n"),
+        "{raw:?}"
+    );
 }
 
 #[tokio::test]
@@ -120,11 +147,16 @@ async fn sm_43_a_bdat_chunk_with_the_data_terminator_is_data_and_chunks_join() {
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
     let mut client = bdat_session(&running).await;
-    let first = "From: a@elsewhere.example\r\nSubject: b\r\n\r\nx\r\n.\r\nMAIL FROM:<a@b.example>\r\ny\r";
-    client.send(format!("BDAT {}\r\n{first}", first.len())).await;
+    let first =
+        "From: a@elsewhere.example\r\nSubject: b\r\n\r\nx\r\n.\r\nMAIL FROM:<a@b.example>\r\ny\r";
+    client
+        .send(format!("BDAT {}\r\n{first}", first.len()))
+        .await;
     assert_eq!(client.reply().await.0, 250);
     let second = "\nz\r\n";
-    client.send(format!("BDAT {} LAST\r\n{second}", second.len())).await;
+    client
+        .send(format!("BDAT {} LAST\r\n{second}", second.len()))
+        .await;
     let (code, text) = client.reply().await;
     assert_eq!(code, 250, "{text}");
     let stored = messages(&world, world.alice).await;
@@ -138,7 +170,9 @@ async fn sm_43_a_bare_line_feed_inside_bdat_is_refused() {
     let running = start(&world, Tuning::default()).await;
     let mut client = bdat_session(&running).await;
     let chunk = "From: a@elsewhere.example\r\nSubject: b\r\n\r\nline\nmore\r\n";
-    client.send(format!("BDAT {} LAST\r\n{chunk}", chunk.len())).await;
+    client
+        .send(format!("BDAT {} LAST\r\n{chunk}", chunk.len()))
+        .await;
     let (code, text) = client.reply().await;
     assert_eq!(code, 554, "{text}");
     assert!(messages(&world, world.alice).await.is_empty());
@@ -215,7 +249,13 @@ async fn delivery_is_durable_before_the_250_reaches_the_client() {
     let running = start(&world, Tuning::default()).await;
     let mut client = Client::greeting(running.inbound).await;
     client.ehlo().await;
-    let (code, _) = deliver(&mut client, SENDER, RECIPIENT, "From: a@elsewhere.example\r\nSubject: d\r\n\r\nx\r\n").await;
+    let (code, _) = deliver(
+        &mut client,
+        SENDER,
+        RECIPIENT,
+        "From: a@elsewhere.example\r\nSubject: d\r\n\r\nx\r\n",
+    )
+    .await;
     assert_eq!(code, 250);
     let directory = tempfile::tempdir().unwrap();
     let fresh = crate::support::open_cloud(&world.url, directory.path()).await;

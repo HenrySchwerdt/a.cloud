@@ -97,7 +97,11 @@ impl Session {
                 Next::Gone => break,
             };
             if !Self::is_clean(&line) {
-                self.say(&Reply::new(500, "5.5.2", "Bare line feed or carriage return"));
+                self.say(&Reply::new(
+                    500,
+                    "5.5.2",
+                    "Bare line feed or carriage return",
+                ));
                 break;
             }
             let (answer, flow) = self.handle(&line).await;
@@ -111,7 +115,7 @@ impl Session {
         self.conn.close().await;
     }
 
-    fn is_clean(line: &[u8]) -> bool {
+    pub(super) fn is_clean(line: &[u8]) -> bool {
         line.ends_with(b"\r\n")
             && !line[..line.len() - 2]
                 .iter()
@@ -165,7 +169,11 @@ impl Session {
                 Fill::Closed | Fill::Failed => return Next::Gone,
             }
             if self.conn.received > self.limits().max_session_bytes {
-                self.say(&Reply::new(421, "4.7.0", "Transfer limit of the session reached"));
+                self.say(&Reply::new(
+                    421,
+                    "4.7.0",
+                    "Transfer limit of the session reached",
+                ));
                 return Next::Gone;
             }
         }
@@ -189,13 +197,11 @@ impl Session {
         self.dispatch(request).await
     }
 
-    fn parse_error(error: &Error) -> Reply {
+    pub(super) fn parse_error(error: &Error) -> Reply {
         match error {
             Error::UnknownCommand => reply::unknown(),
             Error::InvalidSenderAddress => Reply::new(501, "5.1.7", "Invalid sender address"),
-            Error::InvalidRecipientAddress => {
-                Reply::new(501, "5.1.3", "Invalid recipient address")
-            }
+            Error::InvalidRecipientAddress => Reply::new(501, "5.1.3", "Invalid recipient address"),
             Error::UnsupportedParameter { .. } => {
                 Reply::new(555, "5.5.4", "Parameter not supported")
             }
@@ -226,10 +232,7 @@ impl Session {
             }
             Request::Noop { .. } => reply::ok(),
             Request::Quit => {
-                return (
-                    Some(Reply::new(221, "2.0.0", "Bye")),
-                    Flow::Close,
-                );
+                return (Some(Reply::new(221, "2.0.0", "Bye")), Flow::Close);
             }
             _ => Reply::new(502, "5.5.1", "Command not implemented"),
         };
@@ -243,16 +246,19 @@ impl Session {
 
     fn hello(&mut self, host: &str, extended: bool) -> Option<Reply> {
         let is_fqdn = host.contains('.') || host.starts_with('[');
-        let is_valid = !host.is_empty()
-            && host.len() <= 255
-            && host.bytes().all(|b| b.is_ascii_graphic());
+        let is_valid =
+            !host.is_empty() && host.len() <= 255 && host.bytes().all(|b| b.is_ascii_graphic());
         if !is_valid || (self.role == Role::Inbound && self.server.config.strict_helo && !is_fqdn) {
             return Some(reply::syntax());
         }
         self.reset();
         self.helo = Some(host.to_owned());
         if !extended {
-            return Some(Reply::new(250, "2.0.0", self.server.config.hostname.clone()));
+            return Some(Reply::new(
+                250,
+                "2.0.0",
+                self.server.config.hostname.clone(),
+            ));
         }
         let lines = self.capabilities(host);
         super::reply::write_multiline(self.conn.out(), 250, &lines);
@@ -290,7 +296,11 @@ impl Session {
         };
         if !self.conn.pending().is_empty() {
             return (
-                Some(Reply::new(554, "5.5.0", "Data received before the TLS handshake")),
+                Some(Reply::new(
+                    554,
+                    "5.5.0",
+                    "Data received before the TLS handshake",
+                )),
                 Flow::Close,
             );
         }

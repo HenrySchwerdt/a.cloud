@@ -7,7 +7,9 @@ use acloud_mail::smtp::shutdown_channel;
 use bytes::Bytes;
 use tokio::net::TcpListener;
 
-use crate::support::{Tuning, World, deliver, messages, raw_of, start, submission, world, world_named};
+use crate::support::{
+    Tuning, World, deliver, messages, raw_of, start, submission, world, world_named,
+};
 
 struct Pair {
     local: World,
@@ -22,7 +24,9 @@ async fn pair() -> Pair {
     let remote = world_named("remote.example", "carol", "dave").await;
     let remote_running = start(&remote, Tuning::default()).await;
     let local_running = start(&local, Tuning::default()).await;
-    local.records.put_mx("remote.example", &["mx.remote.example"]);
+    local
+        .records
+        .put_mx("remote.example", &["mx.remote.example"]);
     local
         .records
         .put_address("mx.remote.example", "127.0.0.1".parse().unwrap());
@@ -72,8 +76,15 @@ async fn submitted_mail_for_another_server_is_delivered_with_opportunistic_tls()
     let pair = pair().await;
     let running = &pair._local;
     let mut client = submission(running, &pair.local, "alice").await;
-    let body = "From: alice@here.example\r\nTo: carol@remote.example\r\nSubject: out\r\n\r\nhello\r\n";
-    let (code, text) = deliver(&mut client, "alice@here.example", "carol@remote.example", body).await;
+    let body =
+        "From: alice@here.example\r\nTo: carol@remote.example\r\nSubject: out\r\n\r\nhello\r\n";
+    let (code, text) = deliver(
+        &mut client,
+        "alice@here.example",
+        "carol@remote.example",
+        body,
+    )
+    .await;
     assert_eq!(code, 250, "{text}");
     let handled = worker(&pair.local, pair.port, true).run_once().await;
     assert_eq!(handled, 1);
@@ -89,10 +100,20 @@ async fn qu_02_addresses_in_private_ranges_are_never_connected_to() {
     let pair = pair().await;
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    let id = queue(&pair.local, &["carol@remote.example"], mail("ssrf"), "alice@here.example").await;
+    let id = queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("ssrf"),
+        "alice@here.example",
+    )
+    .await;
     let handled = worker(&pair.local, port, false).run_once().await;
     assert_eq!(handled, 1);
-    assert!(tokio::time::timeout(Duration::from_millis(200), listener.accept()).await.is_err());
+    assert!(
+        tokio::time::timeout(Duration::from_millis(200), listener.accept())
+            .await
+            .is_err()
+    );
     let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
     assert!(item.finished_at.is_none());
     assert!(item.recipients.iter().all(|r| r.status == "deferred"));
@@ -102,7 +123,13 @@ async fn qu_02_addresses_in_private_ranges_are_never_connected_to() {
 #[tokio::test]
 async fn qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sender() {
     let pair = pair().await;
-    let id = queue(&pair.local, &["ghost@remote.example"], mail("bounce"), "alice@here.example").await;
+    let id = queue(
+        &pair.local,
+        &["ghost@remote.example"],
+        mail("bounce"),
+        "alice@here.example",
+    )
+    .await;
     let worker = worker(&pair.local, pair.port, true);
     worker.run_once().await;
     let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
@@ -115,7 +142,10 @@ async fn qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sen
     assert!(text.contains("multipart/report"));
     assert!(text.contains("Final-Recipient: rfc822; ghost@remote.example"));
     assert!(text.contains("Auto-Submitted: auto-replied"));
-    assert!(!text.contains("body text"), "the body must never be returned");
+    assert!(
+        !text.contains("body text"),
+        "the body must never be returned"
+    );
     assert!(text.contains("Subject: bounce"));
     assert!(mail_parser::MessageParser::default().parse(&raw).is_some());
 }
@@ -130,7 +160,15 @@ async fn qu_10_a_message_with_the_null_sender_never_produces_a_notice() {
     let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
     assert_eq!(item.recipients[0].status, "failed");
     assert!(messages(&pair.local, pair.local.alice).await.is_empty());
-    assert!(pair.local.cloud.mail.claim_due(10).await.unwrap().is_empty());
+    assert!(
+        pair.local
+            .cloud
+            .mail
+            .claim_due(10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[tokio::test]
@@ -139,12 +177,21 @@ async fn sm_19_stored_bare_line_feeds_are_sent_as_crlf_only() {
     let raw = Bytes::from_static(
         b"From: alice@here.example\nTo: carol@remote.example\nSubject: lf\n\nline one\nline two\n.dot line\n",
     );
-    queue(&pair.local, &["carol@remote.example"], raw, "alice@here.example").await;
+    queue(
+        &pair.local,
+        &["carol@remote.example"],
+        raw,
+        "alice@here.example",
+    )
+    .await;
     worker(&pair.local, pair.port, true).run_once().await;
     let received = messages(&pair.remote, pair.remote.alice).await;
     assert_eq!(received.len(), 1);
     let stored = String::from_utf8(raw_of(&pair.remote, &received[0]).await).unwrap();
-    assert!(stored.contains("\r\n\r\nline one\r\nline two\r\n.dot line\r\n"), "{stored:?}");
+    assert!(
+        stored.contains("\r\n\r\nline one\r\nline two\r\n.dot line\r\n"),
+        "{stored:?}"
+    );
 }
 
 #[tokio::test]
@@ -157,7 +204,13 @@ async fn a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued()
             let _ = listener.accept().await;
         }
     });
-    let id = queue(&pair.local, &["carol@remote.example"], mail("defer"), "alice@here.example").await;
+    let id = queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("defer"),
+        "alice@here.example",
+    )
+    .await;
     worker(&pair.local, port, true).run_once().await;
     let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
     assert!(item.finished_at.is_none());

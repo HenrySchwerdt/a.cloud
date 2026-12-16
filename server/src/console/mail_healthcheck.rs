@@ -16,9 +16,13 @@ pub(super) struct MailHealthcheck;
 impl MailHealthcheck {
     async fn handle(self, app: &Application, console: &mut Console) -> laravel::Result<u8> {
         let settings = app.config().section::<MailConfig>();
-        let port = [settings.smtp_port, settings.submission_port, settings.submissions_port]
-            .into_iter()
-            .find(|port| *port != 0);
+        let port = [
+            settings.smtp_port,
+            settings.submission_port,
+            settings.submissions_port,
+        ]
+        .into_iter()
+        .find(|port| *port != 0);
         let Some(port) = port else {
             console.error("no mail port is switched on");
             return Ok(1);

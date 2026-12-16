@@ -17,7 +17,9 @@ async fn first_raw(world: &World) -> String {
 }
 
 fn plain(from: &str) -> String {
-    format!("From: {from}\r\nTo: alice@here.example\r\nSubject: hi\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\nMessage-ID: <1@x>\r\n\r\nhello\r\n")
+    format!(
+        "From: {from}\r\nTo: alice@here.example\r\nSubject: hi\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\nMessage-ID: <1@x>\r\n\r\nhello\r\n"
+    )
 }
 
 #[tokio::test]
@@ -40,7 +42,9 @@ async fn sm_54_forged_authentication_headers_are_removed_and_ours_are_written_la
 #[tokio::test]
 async fn sm_53_forged_mail_from_our_own_domain_gets_our_dmarc_policy() {
     let world = world().await;
-    world.records.put_dmarc("_dmarc.here.example", "v=DMARC1; p=reject");
+    world
+        .records
+        .put_dmarc("_dmarc.here.example", "v=DMARC1; p=reject");
     let running = start(&world, Tuning::default()).await;
     let (code, text) = send(&running, "bob@here.example", &plain("ceo@here.example")).await;
     assert_eq!(code, 550, "{text}");
@@ -51,11 +55,18 @@ async fn sm_53_forged_mail_from_our_own_domain_gets_our_dmarc_policy() {
 #[tokio::test]
 async fn dm_03_quarantine_policy_delivers_to_junk() {
     let world = world().await;
-    world.records.put_dmarc("_dmarc.sender.example", "v=DMARC1; p=quarantine");
+    world
+        .records
+        .put_dmarc("_dmarc.sender.example", "v=DMARC1; p=quarantine");
     let running = start(&world, Tuning::default()).await;
     let (code, text) = send(&running, "x@sender.example", &plain("x@sender.example")).await;
     assert_eq!(code, 250, "{text}");
-    let junk = world.cloud.mail.mailbox_by_role(world.alice, Role::Junk).await.unwrap();
+    let junk = world
+        .cloud
+        .mail
+        .mailbox_by_role(world.alice, Role::Junk)
+        .await
+        .unwrap();
     let found = messages(&world, world.alice).await;
     assert_eq!(found[0].mailbox_id, junk.id);
 }
@@ -64,7 +75,9 @@ async fn dm_03_quarantine_policy_delivers_to_junk() {
 async fn dm_01_an_aligned_spf_pass_is_delivered_and_recorded() {
     let world = world().await;
     world.records.put_spf("sender.example", SPF_PASS);
-    world.records.put_dmarc("_dmarc.sender.example", "v=DMARC1; p=reject");
+    world
+        .records
+        .put_dmarc("_dmarc.sender.example", "v=DMARC1; p=reject");
     let running = start(&world, Tuning::default()).await;
     let (code, text) = send(&running, "x@sender.example", &plain("x@sender.example")).await;
     assert_eq!(code, 250, "{text}");
@@ -93,7 +106,9 @@ async fn dm_02_and_sm_05_from_headers_without_one_clear_author_domain_are_reject
 async fn pa_01_a_malformed_from_never_produces_dmarc_pass_for_a_foreign_domain() {
     let world = world().await;
     world.records.put_spf("evil.example", SPF_PASS);
-    world.records.put_dmarc("_dmarc.good.example", "v=DMARC1; p=reject");
+    world
+        .records
+        .put_dmarc("_dmarc.good.example", "v=DMARC1; p=reject");
     let running = start(&world, Tuning::default()).await;
     let variants = [
         "victim@good.example (a@evil.example)",
@@ -108,7 +123,10 @@ async fn pa_01_a_malformed_from_never_produces_dmarc_pass_for_a_foreign_domain()
         let (code, _) = send(&running, "x@evil.example", &body).await;
         if code == 250 {
             let raw = first_raw(&world).await;
-            assert!(!raw.contains("dmarc=pass header.from=good.example"), "{from}: {raw}");
+            assert!(
+                !raw.contains("dmarc=pass header.from=good.example"),
+                "{from}: {raw}"
+            );
         }
     }
 }
@@ -117,15 +135,24 @@ async fn pa_01_a_malformed_from_never_produces_dmarc_pass_for_a_foreign_domain()
 async fn dk_03_a_signature_that_covers_only_a_prefix_of_the_body_does_not_count() {
     let world = world().await;
     let fixture = dkim_fixture();
-    world.records.put_dkim_key("sel._domainkey.signer.example", &fixture.record);
-    world.records.put_dmarc("_dmarc.signer.example", "v=DMARC1; p=reject");
+    world
+        .records
+        .put_dkim_key("sel._domainkey.signer.example", &fixture.record);
+    world
+        .records
+        .put_dmarc("_dmarc.signer.example", "v=DMARC1; p=reject");
     let running = start(&world, Tuning::default()).await;
     let message = plain("x@signer.example");
     let whole = sign(&fixture, "signer.example", "sel", &message, false);
     let (code, text) = send(&running, "x@signer.example", &whole).await;
     assert_eq!(code, 250, "{text}");
     let partial = sign(&fixture, "signer.example", "sel", &message, true);
-    let (code, text) = send(&running, "x@signer.example", &format!("{partial}appended after the signed length\r\n")).await;
+    let (code, text) = send(
+        &running,
+        "x@signer.example",
+        &format!("{partial}appended after the signed length\r\n"),
+    )
+    .await;
     assert_eq!(code, 550, "{text}");
 }
 
@@ -134,7 +161,12 @@ async fn qu_11_a_mail_loop_with_too_many_received_headers_is_refused() {
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
     let hops = "Received: from a by b; Mon, 14 Dec 2026 10:00:00 +0000\r\n".repeat(51);
-    let (code, text) = send(&running, "x@elsewhere.example", &format!("{hops}{}", plain("x@elsewhere.example"))).await;
+    let (code, text) = send(
+        &running,
+        "x@elsewhere.example",
+        &format!("{hops}{}", plain("x@elsewhere.example")),
+    )
+    .await;
     assert_eq!(code, 554, "{text}");
     assert!(text.contains("5.4.6"));
 }
@@ -159,7 +191,12 @@ async fn qu_10_a_full_mailbox_is_refused_inside_the_session_and_nothing_is_queue
         .await
         .unwrap();
     let running = start(&world, Tuning::default()).await;
-    let (code, text) = send(&running, "victim@other.example", &plain("victim@other.example")).await;
+    let (code, text) = send(
+        &running,
+        "victim@other.example",
+        &plain("victim@other.example"),
+    )
+    .await;
     assert_eq!(code, 552, "{text}");
     assert!(world.cloud.mail.claim_due(10).await.unwrap().is_empty());
 }
@@ -174,13 +211,20 @@ async fn sm_01_limits_cut_recipients_size_line_length_and_messages() {
     let running = start(&world, tuning).await;
     let mut client = Client::greeting(running.inbound).await;
     client.ehlo().await;
-    client.expect("MAIL FROM:<x@elsewhere.example> SIZE=999999", 552).await;
+    client
+        .expect("MAIL FROM:<x@elsewhere.example> SIZE=999999", 552)
+        .await;
     client.expect("MAIL FROM:<x@elsewhere.example>", 250).await;
     client.expect("RCPT TO:<alice@here.example>", 250).await;
     client.expect("RCPT TO:<bob@here.example>", 250).await;
     assert_eq!(client.cmd("RCPT TO:<alice+x@here.example>").await.0, 452);
     client.expect("DATA", 354).await;
-    client.send(format!("From: a@elsewhere.example\r\n\r\n{}\r\n.\r\n", "x".repeat(5000))).await;
+    client
+        .send(format!(
+            "From: a@elsewhere.example\r\n\r\n{}\r\n.\r\n",
+            "x".repeat(5000)
+        ))
+        .await;
     assert_eq!(client.reply().await.0, 552);
     client.expect("NOOP", 250).await;
     let mut long = Client::greeting(running.inbound).await;

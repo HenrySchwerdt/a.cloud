@@ -1,11 +1,9 @@
-use smtp_proto::{
-    MAIL_BODY_7BIT, MAIL_BODY_8BITMIME, MailFrom, RcptTo,
-};
+use smtp_proto::{MAIL_BODY_7BIT, MAIL_BODY_8BITMIME, MailFrom, RcptTo};
 
+use super::Role;
 use super::address::{normalize, without_tag};
 use super::reply::{self, Reply};
 use super::session::{Recipient, Session, Transaction};
-use super::Role;
 
 const SUPPORTED_MAIL_FLAGS: u64 = MAIL_BODY_7BIT | MAIL_BODY_8BITMIME;
 
@@ -27,7 +25,11 @@ impl Session {
             };
             if !self.authenticator.is_current(&account).await {
                 self.closing = true;
-                return Some(Reply::new(421, "4.7.0", "The credentials are no longer valid"));
+                return Some(Reply::new(
+                    421,
+                    "4.7.0",
+                    "The credentials are no longer valid",
+                ));
             }
         }
         None
@@ -39,7 +41,8 @@ impl Session {
         };
         let bare = without_tag(address);
         owned.iter().filter(|a| !a.is_catch_all).any(|a| {
-            a.domain == address.domain && (a.local_part == address.local || a.local_part == bare.local)
+            a.domain == address.domain
+                && (a.local_part == address.local || a.local_part == bare.local)
         })
     }
 
@@ -127,12 +130,20 @@ impl Session {
             to.address
         };
         let Some(parsed) = normalize(&text) else {
-            return self.rcpt_failed(Reply::new(501, "5.1.3", "Invalid recipient address")).await;
+            return self
+                .rcpt_failed(Reply::new(501, "5.1.3", "Invalid recipient address"))
+                .await;
         };
         if let Some(limit) = self.recipient_limit() {
             return limit;
         }
-        match self.server.cloud.mail.resolve_recipient(&parsed.canonical()).await {
+        match self
+            .server
+            .cloud
+            .mail
+            .resolve_recipient(&parsed.canonical())
+            .await
+        {
             Ok(Some(user_id)) => self.accept(parsed.canonical(), Some(user_id)),
             Ok(None) => self.unresolved(parsed).await,
             Err(_) => reply::temporary(),

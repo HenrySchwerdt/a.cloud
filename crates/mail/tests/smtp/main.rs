@@ -6,6 +6,7 @@ mod support;
 mod smtp_auth;
 mod smtp_data;
 mod smtp_framing;
+mod smtp_fuzz;
 mod smtp_outbound;
 mod smtp_relay;
 mod smtp_submission;
