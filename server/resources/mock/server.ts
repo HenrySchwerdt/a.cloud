@@ -20,7 +20,14 @@ let calendarMock = createCalendarMock()
 let officeMock = createOfficeMock()
 const sessions = new Map<string, Session>()
 
-type Manifest = Record<string, { file: string; css?: string[] }>
+type Manifest = Record<string, { file: string; css?: string[]; imports?: string[] }>
+
+function stylesOf(manifest: Manifest, key: string, seen = new Set<string>()): string[] {
+  const entry = manifest[key]
+  if (!entry || seen.has(key)) return []
+  seen.add(key)
+  return [...(entry.css ?? []), ...(entry.imports ?? []).flatMap((child) => stylesOf(manifest, child, seen))]
+}
 
 function manifest(): { entry: string; css: string[]; page: Manifest; version: string } | null {
   const path = [join(buildDir, 'manifest.json'), join(buildDir, '.vite', 'manifest.json')].find(existsSync)
@@ -28,7 +35,7 @@ function manifest(): { entry: string; css: string[]; page: Manifest; version: st
   const parsed: Manifest = JSON.parse(readFileSync(path, 'utf8'))
   const entry = parsed['resources/js/app.tsx']
   if (!entry) return null
-  return { entry: entry.file, css: entry.css ?? [], page: parsed, version: String(statSync(path).mtimeMs) }
+  return { entry: entry.file, css: stylesOf(parsed, 'resources/js/app.tsx'), page: parsed, version: String(statSync(path).mtimeMs) }
 }
 
 function cookies(request: IncomingMessage): Record<string, string> {
