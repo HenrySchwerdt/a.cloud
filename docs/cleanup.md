@@ -54,8 +54,10 @@ Chromium through Playwright, signed in, against the seeded screenshot instance. 
 | /account | 613 KiB | 550 KiB | 50 | 8.2 KiB |
 | /admin | 590 KiB | 529 KiB | 47 | 8.0 KiB |
 
-Switching from /home to /files through the app switcher is a full document load: 49 requests and 17.4 KiB,
-because the links of `ui` render a plain `<a>` instead of an Inertia visit.
+The app switcher and the navigation are already Inertia visits (the theme sets Inertia's `Link` as the
+default link component). Links rendered by `ui/Button.tsx` and `IconLink` with `component="a"` are full
+document loads: about 50 requests and 17 KiB per click, for example the onboarding buttons on /home and
+the user menu.
 
 ### Performance
 
@@ -67,3 +69,6 @@ each page.
 - 2026-12-16: data loading uses Inertia's own features (props, partial reloads, deferred, merge and
   prefetch), not TanStack Query. The hand-built server-state cache in `http/resource.ts` and the stores
   that hold server data go. `@tanstack/react-virtual` stays for long lists.
+- 2026-12-16: the visual direction is a strict, dense professional tool instead of the rounded Google
+  Material 3 look: radii of 4 to 8 px, neutral surfaces with thin dividers, 40 px rows and fields, one
+  accent colour, monochrome app icons, no illustrations. The rule in `AGENTS.md` says so.
