@@ -35,11 +35,28 @@ fn needs_full_load(request: &Request) -> bool {
     if request.method() != Method::GET || request.header("x-inertia").is_none() {
         return false;
     }
-    let from_office = request
+    let from = request
         .header("referer")
-        .is_some_and(|referer| is_office_page(referer_path(referer)));
+        .map_or(PageKind::Plain, |referer| page_kind(referer_path(referer)));
 
-    from_office != is_office_page(request.path())
+    from != page_kind(request.path())
+}
+
+#[derive(PartialEq, Eq)]
+enum PageKind {
+    Plain,
+    Office,
+    Meet,
+}
+
+fn page_kind(path: &str) -> PageKind {
+    if is_office_page(path) {
+        PageKind::Office
+    } else if is_meet_page(path) {
+        PageKind::Meet
+    } else {
+        PageKind::Plain
+    }
 }
 
 fn full_load(request: &Request) -> Response {

@@ -104,3 +104,19 @@ async fn the_lobby_stream_tells_a_decided_guest_and_then_ends(app: Application) 
         .await
         .assert_not_found();
 }
+
+#[laravel::test(app = calls_app)]
+async fn a_new_meeting_from_the_landing_page_opens_its_room(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+
+    let created = app
+        .post("/meet")
+        .acting_as(&alice)
+        .from("/meet")
+        .json(json!({"title": "", "lobby": true}))
+        .await;
+    created.assert_redirect();
+    let location = created.header("location").expect("location").to_owned();
+    assert!(location.starts_with("/meet/") && location.len() > "/meet/".len(), "{location}");
+    app.get(&location).acting_as(&alice).await.assert_inertia();
+}

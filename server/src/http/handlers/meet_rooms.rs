@@ -13,7 +13,7 @@ use crate::support::{Account, meet};
 pub struct NewMeeting {
     #[serde(default)]
     #[validate(max_length(120).message("max_length::max"))]
-    title: String,
+    title: Option<String>,
     #[serde(default = "lobby_by_default")]
     lobby: bool,
     #[serde(default)]
@@ -33,7 +33,7 @@ pub struct JoinCode {
 
 async fn create(cloud: &Cloud, account: &Account, input: NewMeeting) -> Result<Room> {
     let new = NewRoom {
-        title: input.title,
+        title: input.title.unwrap_or_default(),
         event_uid: input.event_uid,
         lobby: input.lobby,
     };
