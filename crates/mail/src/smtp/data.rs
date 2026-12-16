@@ -1,5 +1,5 @@
-use super::headers::{TERMINATOR, TERMINATOR_PRIME, find_terminator, unstuff};
 use super::reply::{self, Reply};
+use super::scanner::{DataScanner, Fed};
 use super::session::{Flow, Session};
 use super::stream::Fill;
 
@@ -43,27 +43,19 @@ impl Session {
     }
 
     async fn collect_data(&mut self) -> Collected {
-        let limit = self.limits().max_message_bytes;
-        let mut raw: Vec<u8> = TERMINATOR_PRIME.to_vec();
-        let mut discarding = false;
+        let mut scanner = DataScanner::new(self.limits().max_message_bytes);
         loop {
-            let before = raw.len();
-            let start = before.saturating_sub(TERMINATOR.len() - 1);
-            raw.extend_from_slice(self.conn.pending());
-            if let Some(at) = find_terminator(&raw[start..]) {
-                let found = start + at;
-                self.conn.consume(found + TERMINATOR.len() - before);
-                if discarding {
+            let chunk = self.conn.pending().to_vec();
+            match scanner.feed(&chunk) {
+                Fed::Done { used, message } => {
+                    self.conn.consume(used);
+                    return Collected::Done(message);
+                }
+                Fed::TooBig { used } => {
+                    self.conn.consume(used);
                     return Collected::TooBig;
                 }
-                return Collected::Done(unstuff(&raw[TERMINATOR_PRIME.len()..found + 2]));
-            }
-            let taken = self.conn.pending().len();
-            self.conn.consume(taken);
-            if discarding || raw.len() > limit + TERMINATOR.len() {
-                discarding = true;
-                let keep = raw.len().saturating_sub(TERMINATOR.len() - 1);
-                raw.drain(..keep);
+                Fed::More => self.conn.consume(chunk.len()),
             }
             if !self.more_data().await {
                 return Collected::Gone;

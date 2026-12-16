@@ -105,7 +105,7 @@ mod tests {
             config("wss://m.example.com", "", "")
                 .problems()
                 .join("")
-                .contains("together")
+                .contains("LIVEKIT_API_KEY is missing")
         );
     }
 

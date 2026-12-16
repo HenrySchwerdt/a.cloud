@@ -19,6 +19,7 @@ pub mod office_body;
 pub mod office_new;
 pub mod office_save;
 pub mod places;
+pub mod project_views;
 pub mod public_tree;
 pub mod render;
 pub mod retention;

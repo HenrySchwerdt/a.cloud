@@ -130,6 +130,27 @@ impl Wiki {
         Ok(())
     }
 
+    async fn require_move_target(
+        &self,
+        user: i64,
+        page: i64,
+        to_space: i64,
+        to_parent: Option<i64>,
+    ) -> Result<()> {
+        self.require_space(to_space, user, Role::Edit).await?;
+        let Some(parent) = to_parent else {
+            return Ok(());
+        };
+        let target = self.require_editable(parent, user).await?;
+        if target.space_id != to_space {
+            return Err(Error::invalid("parent", "the parent is in another space"));
+        }
+        if self.is_inside(parent, page).await? {
+            return Err(Error::invalid("parent", "a page cannot move into itself"));
+        }
+        Ok(())
+    }
+
     pub async fn move_page(
         &self,
         user: i64,
@@ -139,16 +160,8 @@ impl Wiki {
         before: Option<i64>,
     ) -> Result<()> {
         let source = self.require_editable(page, user).await?;
-        self.require_space(to_space, user, Role::Edit).await?;
-        if let Some(parent) = to_parent {
-            let target = self.require_editable(parent, user).await?;
-            if target.space_id != to_space {
-                return Err(Error::invalid("parent", "the parent is in another space"));
-            }
-            if self.is_inside(parent, page).await? {
-                return Err(Error::invalid("parent", "a page cannot move into itself"));
-            }
-        }
+        self.require_move_target(user, page, to_space, to_parent)
+            .await?;
         let mut tx = self.db.begin().await?;
         sqlx::query(
             "UPDATE wiki_pages SET parent_id = $2, space_id = $3, updated_at = $4 WHERE id = $1",

@@ -17,7 +17,7 @@ import { sanitizePastedHtml } from '../paste/sanitize'
 import { StyleResolver } from '../schema/styles'
 import { replaceAllTr, selectMatchTr } from '../find/findOps'
 import { usedFonts } from './usedFonts'
-import { pageSheetText } from '../schema/styleSheet'
+import { pageSheetText, styleSheetText } from '../schema/styleSheet'
 import { StyleSheetHost } from './StyleSheetHost'
 import { defaultsFrom, replaceStyle, styleFromSelection } from './styleEdit'
 import type { DocDefaults, DocStyle } from '../wire'
@@ -42,6 +42,7 @@ export type EngineOptions = {
   readOnly: boolean
   label: string
   lang: string
+  compact?: boolean
   onChange: () => void
   paginate?: boolean
   plugins?: Plugin[]
@@ -77,7 +78,7 @@ export class DocsEngine {
   }
 
   private plugins(): Plugin[] {
-    const paged = this.options.paginate === false ? [] : [paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) })]
+    const paged = this.options.paginate === false || this.options.compact ? [] : [paginationPlugin({ geometry: () => pageGeometry(this.page), onLayout: (pages) => this.setPages(pages) })]
     const own = this.options.plugins ?? []
     return [...own, history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, paintFormat, listMarkers, findPlugin, ...paged, tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
   }
@@ -257,7 +258,7 @@ export class DocsEngine {
   }
 
   private sheetText(): string {
-    return pageSheetText(this.currentResolver, this.page)
+    return this.options.compact ? styleSheetText(this.currentResolver) : pageSheetText(this.currentResolver, this.page)
   }
 
   private restyle(styles: DocStyle[], defaults: DocDefaults): void {

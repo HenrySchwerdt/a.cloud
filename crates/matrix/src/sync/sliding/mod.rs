@@ -116,7 +116,7 @@ fn candidates(
         let filtered: Vec<&RoomListItem> = live
             .iter()
             .copied()
-            .filter(|item| matches(item, list.get("filters"), direct))
+            .filter(|item| matches(item, list.get("filters")))
             .collect();
         lists.insert(name.clone(), json!({ "count": filtered.len() }));
         for room in selected(&filtered, list) {
@@ -210,8 +210,7 @@ async fn assemble(
         .iter()
         .filter(|item| item.membership == "join" || item.membership == "invite")
         .collect();
-    let direct = direct_rooms(matrix, session).await?;
-    let (wanted, lists) = candidates(conn, &live, &direct);
+    let (wanted, lists) = candidates(conn, &live);
     let provisional =
         Positions::current(chat, since.map_or(0, |found| found.to_device), now_ms()).await?;
     let ctx = Context {
@@ -219,7 +218,6 @@ async fn assemble(
         session,
         since,
         current: provisional,
-        direct: &direct,
     };
     let changed: BTreeSet<String> = match since {
         Some(found) => chat

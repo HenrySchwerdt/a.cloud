@@ -1,0 +1,150 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::projects::{IssueRowView, SprintView};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssuePage {
+    pub issues: Vec<IssueRowView>,
+    #[ts(type = "number")]
+    pub total: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueHitView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub key: String,
+    pub summary: String,
+    pub project_name: String,
+    pub resolved: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueFilterView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub query: String,
+    #[ts(type = "number")]
+    pub owner_id: i64,
+    pub owner_name: String,
+    pub mine: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueFilterShareView {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number | null")]
+    pub user_id: Option<i64>,
+    #[ts(type = "number | null")]
+    pub group_id: Option<i64>,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueNoticeView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub kind: String,
+    pub issue_key: String,
+    pub issue_summary: String,
+    pub actor_name: Option<String>,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    pub read: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectWorkView {
+    pub assigned: Vec<IssueRowView>,
+    pub recent: Vec<IssueRowView>,
+    #[ts(type = "number")]
+    pub unread: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct BurndownPoint {
+    #[ts(type = "number")]
+    pub at: i64,
+    pub remaining: f64,
+    pub ideal: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct FlowPoint {
+    #[ts(type = "number")]
+    pub at: i64,
+    #[ts(type = "number")]
+    pub todo: i64,
+    #[ts(type = "number")]
+    pub progress: i64,
+    #[ts(type = "number")]
+    pub done: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct VelocityBar {
+    pub sprint: String,
+    pub committed: f64,
+    pub completed: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedResolvedPoint {
+    #[ts(type = "number")]
+    pub at: i64,
+    #[ts(type = "number")]
+    pub created: i64,
+    #[ts(type = "number")]
+    pub resolved: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectReportView {
+    pub sprint: Option<SprintView>,
+    pub burndown: Vec<BurndownPoint>,
+    pub flow: Vec<FlowPoint>,
+    pub velocity: Vec<VelocityBar>,
+    pub throughput: Vec<CreatedResolvedPoint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueSearchHits {
+    pub issues: Vec<IssueHitView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MentionPerson {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub username: String,
+    pub display_name: String,
+}

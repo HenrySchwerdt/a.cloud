@@ -115,7 +115,7 @@ impl Session {
         self.conn.close().await;
     }
 
-    fn is_clean(line: &[u8]) -> bool {
+    pub(super) fn is_clean(line: &[u8]) -> bool {
         line.ends_with(b"\r\n")
             && !line[..line.len() - 2]
                 .iter()
@@ -197,7 +197,7 @@ impl Session {
         self.dispatch(request).await
     }
 
-    fn parse_error(error: &Error) -> Reply {
+    pub(super) fn parse_error(error: &Error) -> Reply {
         match error {
             Error::UnknownCommand => reply::unknown(),
             Error::InvalidSenderAddress => Reply::new(501, "5.1.7", "Invalid sender address"),

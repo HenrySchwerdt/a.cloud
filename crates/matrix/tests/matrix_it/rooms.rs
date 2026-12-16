@@ -1,14 +1,13 @@
+use crate::common::Harness;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::common::Harness;
+pub(crate) const V3: &str = "/_matrix/client/v3";
+pub(crate) const BOB: &str = "@bob:chat.example";
+pub(crate) const ALICE: &str = "@alice:chat.example";
 
-const V3: &str = "/_matrix/client/v3";
-const BOB: &str = "@bob:chat.example";
-const ALICE: &str = "@alice:chat.example";
-
-async fn pair(db: PgPool) -> (Harness, String, String) {
+pub(crate) async fn pair(db: PgPool) -> (Harness, String, String) {
     let h = Harness::new(db).await;
     h.member("alice").await;
     h.member("bob").await;
@@ -17,7 +16,7 @@ async fn pair(db: PgPool) -> (Harness, String, String) {
     (h, alice, bob)
 }
 
-fn state_of<'a>(state: &'a Value, kind: &str, key: &str) -> Option<&'a Value> {
+pub(crate) fn state_of<'a>(state: &'a Value, kind: &str, key: &str) -> Option<&'a Value> {
     state
         .as_array()?
         .iter()

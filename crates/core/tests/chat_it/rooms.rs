@@ -1,164 +1,10 @@
-use std::collections::HashSet;
-
 use crate::common::*;
-use acloud_core::chat::{
-    EncryptionPolicy, NewRoom, RoomKind, Txn, derive_server_name, is_provisional_name,
-};
-use acloud_core::{Cloud, Error};
+use acloud_core::Error;
+use acloud_core::chat::{Membership, Notice, Txn, Wake};
 use serde_json::json;
 use sqlx::PgPool;
-
-#[test]
-fn the_server_name_comes_from_the_public_url() {
-    assert_eq!(
-        derive_server_name("https://www.Cloud.Example.org/path?q=1").as_deref(),
-        Some("cloud.example.org")
-    );
-    assert_eq!(
-        derive_server_name("https://cloud.example.org:8448").as_deref(),
-        Some("cloud.example.org:8448")
-    );
-    assert_eq!(
-        derive_server_name("http://localhost:8080/").as_deref(),
-        Some("localhost:8080")
-    );
-    assert_eq!(derive_server_name("https://:443"), None);
-    assert!(is_provisional_name("localhost:8080"));
-    assert!(is_provisional_name("192.168.1.4"));
-    assert!(is_provisional_name("[::1]:8448"));
-    assert!(!is_provisional_name("cloud.example.org"));
-}
-
-#[sqlx::test]
-async fn the_server_name_follows_the_url_until_the_first_room_then_locks(db: PgPool) {
-    let dir = tempfile::tempdir().unwrap();
-    let cloud = Cloud::with_pool(db.clone(), dir.path()).unwrap();
-    let chat = &cloud.chat;
-    assert_eq!(chat.server_name().await.unwrap(), None);
-
-    let first = chat
-        .ensure_server_name("https://old.example.org")
-        .await
-        .unwrap();
-    assert_eq!(first.server_name, "old.example.org");
-    let moved = chat
-        .ensure_server_name("https://www.new.example.org")
-        .await
-        .unwrap();
-    assert_eq!(moved.server_name, "new.example.org");
-
-    let custom = chat.set_server_name("Chat.Example.Org").await.unwrap();
-    assert_eq!(custom.server_name, "chat.example.org");
-    assert!(custom.is_custom && !custom.is_locked());
-    let kept = chat
-        .ensure_server_name("https://other.example.org")
-        .await
-        .unwrap();
-    assert_eq!(kept.server_name, "chat.example.org");
-    assert!(chat.set_server_name("not a name").await.is_err());
-
-    let s = Setup {
-        cloud: Cloud::with_pool(db.clone(), dir.path()).unwrap(),
-        db,
-        _dir: dir,
-    };
-    let ann = user(&s, "ann").await;
-    create_room(&s, "one", ("ann", ann)).await;
-
-    let locked = s.cloud.chat.server_name().await.unwrap().unwrap();
-    assert!(locked.is_locked());
-    assert!(matches!(
-        s.cloud.chat.set_server_name("else.example.org").await,
-        Err(Error::Locked)
-    ));
-    let still = s
-        .cloud
-        .chat
-        .ensure_server_name("https://third.example.org")
-        .await
-        .unwrap();
-    assert_eq!(still.server_name, "chat.example.org");
-    let raw = sqlx::query("UPDATE chat_server SET server_name = 'x.example.org'")
-        .execute(&s.db)
-        .await;
-    assert!(raw.is_err());
-}
-
-#[sqlx::test]
-async fn a_provisional_server_name_is_never_locked(db: PgPool) {
-    let dir = tempfile::tempdir().unwrap();
-    let cloud = Cloud::with_pool(db.clone(), dir.path()).unwrap();
-    cloud.chat.set_server_name("localhost:8080").await.unwrap();
-    let s = Setup {
-        cloud,
-        db,
-        _dir: dir,
-    };
-    let ann = user(&s, "ann").await;
-    create_room(&s, "one", ("ann", ann)).await;
-    assert!(
-        !s.cloud
-            .chat
-            .server_name()
-            .await
-            .unwrap()
-            .unwrap()
-            .is_locked()
-    );
-    let renamed = s
-        .cloud
-        .chat
-        .set_server_name("chat.example.org")
-        .await
-        .unwrap();
-    assert_eq!(renamed.server_name, "chat.example.org");
-    create_room(&s, "two", ("ann", ann)).await;
-    assert!(
-        s.cloud
-            .chat
-            .server_name()
-            .await
-            .unwrap()
-            .unwrap()
-            .is_locked()
-    );
-}
-
-#[sqlx::test]
-async fn a_room_needs_a_server_name(db: PgPool) {
-    let dir = tempfile::tempdir().unwrap();
-    let cloud = Cloud::with_pool(db, dir.path()).unwrap();
-    let made = cloud
-        .chat
-        .create_room(&NewRoom {
-            room_id: "!a:x".to_owned(),
-            room_version: "11".to_owned(),
-            creator_id: None,
-            kind: RoomKind::Dm,
-            group_id: None,
-            team_folder_id: None,
-            encryption_policy: EncryptionPolicy::Required,
-        })
-        .await;
-    assert!(matches!(
-        made,
-        Err(Error::Invalid {
-            field: "server_name",
-            ..
-        })
-    ));
-}
-
-#[sqlx::test]
-async fn the_signing_key_is_created_once(db: PgPool) {
-    let s = setup(db).await;
-    let (a, b) = tokio::join!(s.cloud.chat.signing_key(), s.cloud.chat.signing_key());
-    let (a, b) = (a.unwrap(), b.unwrap());
-    assert_eq!(a, b);
-    assert!(a.key_id.starts_with("ed25519:"));
-    assert_ne!(a.seed, [0_u8; 32]);
-    assert_eq!(s.cloud.chat.signing_key().await.unwrap(), a);
-}
+use std::collections::HashSet;
+use std::time::Duration;
 
 #[sqlx::test(migrations = "./migrations")]
 async fn concurrent_writers_give_strictly_linear_depth(db: PgPool) {
@@ -285,4 +131,194 @@ async fn a_transaction_id_returns_the_earlier_event(db: PgPool) {
         Some(first.event_id)
     );
     assert_eq!(tx.find_txn(ann, "DEV1", "nope").await.unwrap(), None);
+}
+
+#[sqlx::test]
+async fn racing_retries_of_one_transaction_store_one_event(db: PgPool) {
+    let s = std::sync::Arc::new(setup(db).await);
+    let ann = user(&s, "ann").await;
+    let room_id = create_room(&s, "r", ("ann", ann)).await;
+    let mut tasks = Vec::new();
+    for _ in 0..6 {
+        let (s, room_id) = (s.clone(), room_id.clone());
+        tasks.push(tokio::spawn(async move {
+            append(&s, &room_id, |head| {
+                let mut new = event(
+                    head,
+                    "m.room.message",
+                    None,
+                    &mxid("ann"),
+                    json!({"body": "once"}),
+                );
+                new.txn = Some(Txn {
+                    user_id: ann,
+                    device_id: "D".to_owned(),
+                    txn_id: "same".to_owned(),
+                });
+                new
+            })
+            .await
+        }));
+    }
+    let mut ids = HashSet::new();
+    for task in tasks {
+        ids.insert(task.await.unwrap().event_id);
+    }
+    assert_eq!(ids.len(), 1);
+}
+
+#[sqlx::test]
+async fn events_over_64_kib_are_refused(db: PgPool) {
+    let s = setup(db).await;
+    let ann = user(&s, "ann").await;
+    let room_id = create_room(&s, "r", ("ann", ann)).await;
+    let mut tx = s.cloud.chat.lock_room(&room_id).await.unwrap();
+    let mut big = event(
+        tx.head(),
+        "m.room.message",
+        None,
+        &mxid("ann"),
+        json!({"body": "x"}),
+    );
+    big.canonical = "x".repeat(64 * 1024 + 1);
+    assert!(matches!(
+        tx.insert(big).await,
+        Err(Error::Invalid { field: "event", .. })
+    ));
+    let mut edge = event(
+        tx.head(),
+        "m.room.message",
+        None,
+        &mxid("ann"),
+        json!({"body": "x"}),
+    );
+    edge.canonical = "x".repeat(64 * 1024);
+    tx.insert(edge).await.unwrap();
+    tx.commit().await.unwrap();
+}
+
+#[sqlx::test]
+async fn state_events_update_current_state_and_memberships(db: PgPool) {
+    let s = setup(db).await;
+    let ann = user(&s, "ann").await;
+    let bob = user(&s, "bob").await;
+    let room_id = create_room(&s, "r", ("ann", ann)).await;
+    set_state(&s, &room_id, "ann", "m.room.name", json!({"name": "One"})).await;
+    set_state(&s, &room_id, "ann", "m.room.name", json!({"name": "Two"})).await;
+    change_member(&s, &room_id, "ann", ("bob", bob), Membership::Invite).await;
+    let mut tx = s.cloud.chat.lock_room(&room_id).await.unwrap();
+    let name = tx.state_event("m.room.name", "").await.unwrap().unwrap();
+    assert_eq!(name.content["name"], "Two");
+    assert!(tx.state_event("m.room.topic", "").await.unwrap().is_none());
+    let member = tx.member_event(&mxid("bob")).await.unwrap().unwrap();
+    assert_eq!(member.content["membership"], "invite");
+    let auth = tx.auth_state().await.unwrap();
+    assert_eq!(auth.len(), 1);
+    drop(tx);
+    let invited = s
+        .cloud
+        .chat
+        .member_user_ids(&room_id, Membership::Invite)
+        .await
+        .unwrap();
+    assert_eq!(invited, vec![bob]);
+}
+
+#[sqlx::test]
+async fn a_redaction_replaces_the_content_of_its_target(db: PgPool) {
+    let s = setup(db).await;
+    let ann = user(&s, "ann").await;
+    let room_id = create_room(&s, "r", ("ann", ann)).await;
+    let secret = say(&s, &room_id, "ann", "private words").await;
+    let redaction = append(&s, &room_id, |head| {
+        let mut new = event(
+            head,
+            "m.room.redaction",
+            None,
+            &mxid("ann"),
+            json!({"redacts": secret.event_id}),
+        );
+        new.redaction = Some(acloud_core::chat::Redaction {
+            target_event_id: secret.event_id.clone(),
+            pruned_canonical: "{}".to_owned(),
+            pruned_content: json!({}),
+        });
+        new
+    })
+    .await;
+    let stored = s
+        .cloud
+        .chat
+        .event(&room_id, ann, &secret.event_id)
+        .await
+        .unwrap();
+    assert_eq!(stored.content, json!({}));
+    assert_eq!(stored.canonical, "{}");
+    assert_eq!(stored.redacted_by, Some(redaction.event_id));
+    let mut tx = s.cloud.chat.lock_room(&room_id).await.unwrap();
+    let mut missing = event(tx.head(), "m.room.redaction", None, &mxid("ann"), json!({}));
+    missing.redaction = Some(acloud_core::chat::Redaction {
+        target_event_id: "$nowhere".to_owned(),
+        pruned_canonical: "{}".to_owned(),
+        pruned_content: json!({}),
+    });
+    assert!(matches!(tx.insert(missing).await, Err(Error::NotFound)));
+}
+
+#[sqlx::test]
+async fn a_committed_event_wakes_listeners_and_a_rolled_back_one_does_not(db: PgPool) {
+    let s = setup(db).await;
+    let ann = user(&s, "ann").await;
+    let room_id = create_room(&s, "r", ("ann", ann)).await;
+    let mut listener = s.cloud.chat.listen().await.unwrap();
+
+    let mut tx = s.cloud.chat.lock_room(&room_id).await.unwrap();
+    let new = event(
+        tx.head(),
+        "m.room.message",
+        None,
+        &mxid("ann"),
+        json!({"body": "ghost"}),
+    );
+    tx.insert(new).await.unwrap();
+    tx.rollback().await.unwrap();
+    let quiet = tokio::time::timeout(Duration::from_millis(300), listener.next()).await;
+    assert!(quiet.is_err());
+
+    let sent = say(&s, &room_id, "ann", "real").await;
+    let wake = tokio::time::timeout(Duration::from_secs(5), listener.next())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        wake,
+        Wake::Notice(Notice::Event {
+            room_id: room_id.clone(),
+            stream_pos: sent.stream_pos
+        })
+    );
+    assert_eq!(
+        Notice::parse(
+            &Notice::Event {
+                room_id,
+                stream_pos: 7
+            }
+            .payload()
+        ),
+        Some(Notice::Event {
+            room_id: format!("!r:{SERVER}"),
+            stream_pos: 7
+        })
+    );
+    for notice in [
+        Notice::Receipt {
+            room_id: "!a:b".to_owned(),
+            stream_pos: 3,
+        },
+        Notice::ToDevice { user_id: 4 },
+        Notice::DeviceList { user_id: 5 },
+        Notice::AccountData { user_id: 6 },
+    ] {
+        assert_eq!(Notice::parse(&notice.payload()), Some(notice));
+    }
 }

@@ -1,14 +1,11 @@
-use std::collections::HashSet;
-use std::time::Duration;
-
+use crate::common::*;
 use acloud_core::Error;
-use acloud_core::chat::{FallbackKey, NewDevice, Notice, OneTimeKey, ToDeviceDelivery, Wake};
+use acloud_core::chat::{FallbackKey, NewDevice, OneTimeKey};
 use serde_json::json;
 use sqlx::PgPool;
+use std::collections::HashSet;
 
-use crate::common::*;
-
-async fn login(s: &Setup, user_id: i64, name: &str) -> (String, String) {
+pub(crate) async fn login(s: &Setup, user_id: i64, name: &str) -> (String, String) {
     let (device, token) = s
         .cloud
         .chat
@@ -258,129 +255,4 @@ async fn one_time_keys_are_capped_per_device(db: PgPool) {
         .upload_one_time_keys(ann, &device, &fine)
         .await
         .unwrap_err();
-}
-
-#[sqlx::test]
-async fn to_device_messages_queue_per_device_and_die_on_ack(db: PgPool) {
-    let s = setup(db).await;
-    let ann = user(&s, "ann").await;
-    let bob = user(&s, "bob").await;
-    let (phone, _) = login(&s, bob, "Phone").await;
-    let (laptop, _) = login(&s, bob, "Laptop").await;
-    let chat = &s.cloud.chat;
-    let mut listener = chat.listen().await.unwrap();
-
-    let stored = chat
-        .send_to_device(
-            &mxid("ann"),
-            "m.room_key_request",
-            &[
-                ToDeviceDelivery {
-                    user_id: bob,
-                    device_id: None,
-                    content: json!({"n": 1}),
-                },
-                ToDeviceDelivery {
-                    user_id: bob,
-                    device_id: Some(phone.clone()),
-                    content: json!({"n": 2}),
-                },
-                ToDeviceDelivery {
-                    user_id: bob,
-                    device_id: Some("GHOST".to_owned()),
-                    content: json!({"n": 3}),
-                },
-                ToDeviceDelivery {
-                    user_id: ann,
-                    device_id: None,
-                    content: json!({"n": 4}),
-                },
-            ],
-        )
-        .await
-        .unwrap();
-    assert_eq!(stored, 3);
-    let wake = tokio::time::timeout(Duration::from_secs(5), listener.next())
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(wake, Wake::Notice(Notice::ToDevice { user_id: bob }));
-
-    let on_phone = chat.to_device_since(bob, &phone, 0, 100).await.unwrap();
-    assert_eq!(
-        on_phone
-            .iter()
-            .map(|m| m.content["n"].as_i64().unwrap())
-            .collect::<Vec<_>>(),
-        vec![1, 2]
-    );
-    assert_eq!(on_phone[0].sender, mxid("ann"));
-    let on_laptop = chat.to_device_since(bob, &laptop, 0, 100).await.unwrap();
-    assert_eq!(on_laptop.len(), 1);
-    assert!(
-        chat.to_device_since(ann, &phone, 0, 100)
-            .await
-            .unwrap()
-            .is_empty()
-    );
-
-    let first = on_phone[0].stream_id;
-    assert_eq!(
-        chat.to_device_since(bob, &phone, first, 100)
-            .await
-            .unwrap()
-            .len(),
-        1
-    );
-    assert_eq!(chat.ack_to_device(bob, &phone, first).await.unwrap(), 1);
-    assert_eq!(
-        chat.to_device_since(bob, &phone, 0, 100)
-            .await
-            .unwrap()
-            .len(),
-        1
-    );
-    chat.ack_to_device(bob, &phone, on_phone[1].stream_id)
-        .await
-        .unwrap();
-    assert!(
-        chat.to_device_since(bob, &phone, 0, 100)
-            .await
-            .unwrap()
-            .is_empty()
-    );
-    assert_eq!(
-        chat.to_device_since(bob, &laptop, 0, 100)
-            .await
-            .unwrap()
-            .len(),
-        1
-    );
-    assert!(chat.max_to_device_pos().await.unwrap() >= on_phone[1].stream_id);
-
-    let huge = json!({ "blob": "x".repeat(70_000) });
-    let refused = chat
-        .send_to_device(
-            &mxid("ann"),
-            "m.dummy",
-            &[ToDeviceDelivery {
-                user_id: bob,
-                device_id: None,
-                content: huge,
-            }],
-        )
-        .await;
-    assert!(matches!(refused, Err(Error::Invalid { .. })));
-    let many: Vec<ToDeviceDelivery> = (0..1001)
-        .map(|_| ToDeviceDelivery {
-            user_id: bob,
-            device_id: None,
-            content: json!({}),
-        })
-        .collect();
-    assert!(
-        chat.send_to_device(&mxid("ann"), "m.dummy", &many)
-            .await
-            .is_err()
-    );
 }

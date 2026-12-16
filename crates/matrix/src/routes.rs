@@ -10,7 +10,7 @@ use crate::config::MatrixConfig;
 use crate::state::Matrix;
 use crate::{
     backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login,
-    membership, misc, profile, push_rules, relations, room_api, send, sync, to_device,
+    membership, misc, profile, room_api, send, sync, to_device,
 };
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;

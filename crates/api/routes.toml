@@ -24,6 +24,17 @@
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[]", access = "session" }
+"GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
+"GET /projects/directory" = { page = "projects/Directory", props = "projects: ProjectView[], query: string, archived: boolean, filters: IssueFilterView[]; ?q=&archived=", access = "session" }
+"GET /projects/search" = { page = "projects/Search", props = "result: IssuePage, query: string, projects: ProjectView[], filters: IssueFilterView[], issue: IssueDetailView | null, error: string | null; ?q=&offset=&issue=", access = "session" }
+"GET /projects/notifications" = { page = "projects/Notifications", props = "notices: IssueNoticeView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
+"GET /projects/{project}/board" = { page = "projects/Board", props = "project: ProjectView, config: ProjectConfigView, board: BoardView, issue: IssueDetailView | null, projects: ProjectView[], filters: IssueFilterView[]; ?issue=", access = "session" }
+"GET /projects/{project}/backlog" = { page = "projects/Backlog", props = "project: ProjectView, config: ProjectConfigView, backlog: BacklogView, issue: IssueDetailView | null, projects: ProjectView[], filters: IssueFilterView[]; ?issue=", access = "session" }
+"GET /projects/{project}/issues" = { page = "projects/List", props = "project: ProjectView, config: ProjectConfigView, result: IssuePage, query: string, issue: IssueDetailView | null, error: string | null, projects: ProjectView[], filters: IssueFilterView[]; ?q=&offset=&issue=", access = "session" }
+"GET /projects/{project}/issues/{key}" = { page = "projects/Issue", props = "project: ProjectView, config: ProjectConfigView, issue: IssueDetailView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
+"GET /projects/{project}/roadmap" = { page = "projects/Roadmap", props = "project: ProjectView, config: ProjectConfigView, epics: IssueRowView[], issue: IssueDetailView | null, projects: ProjectView[], filters: IssueFilterView[]; ?issue=", access = "session" }
+"GET /projects/{project}/reports" = { page = "projects/Reports", props = "project: ProjectView, config: ProjectConfigView, report: ProjectReportView, projects: ProjectView[], filters: IssueFilterView[]; ?sprint=&days=", access = "session" }
+"GET /projects/{project}/settings" = { page = "projects/Settings", props = "project: ProjectView, config: ProjectConfigView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /account/apps" = { page = "account/Apps", props = "tokens: AppTokenView[]", access = "session" }
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
 "GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[]; ?q=&offset=", access = "admin" }
@@ -151,6 +162,40 @@ me = "Me | null"
 "POST /account/security/passkeys/options" = { output = "PasskeyCreationOptions", access = "session" }
 "POST /account/agents" = { input = "CreateAgentTokenRequest", output = "CreatedAgentToken", access = "session" }
 "POST /account/apps" = { input = "CreateAppTokenRequest", output = "CreatedAppToken", access = "session" }
+"POST /projects" = { input = "CreateProjectRequest", output = "ProjectView", access = "session" }
+"PUT /projects/{project}" = { input = "UpdateProjectRequest", output = "ProjectView", access = "session" }
+"PUT /projects/{project}/star" = { input = "ProjectStarRequest", output = "204", access = "session" }
+"PUT /projects/{project}/members" = { input = "ProjectMemberRequest", output = "ProjectMemberView[]", access = "session" }
+"DELETE /projects/{project}/members/{member}" = { output = "ProjectMemberView[]", access = "session" }
+"POST /projects/{project}/config" = { input = "ProjectConfigChange", output = "ProjectConfigView", access = "session" }
+"GET /projects/{project}/config" = { output = "ProjectConfigView", access = "session" }
+"GET /projects/{project}/people" = { output = "MentionPerson[]; ?q=", access = "session" }
+"POST /projects/{project}/issues" = { input = "CreateIssueRequest", output = "IssueCreated; 201", access = "session" }
+"POST /projects/{project}/sprints" = { input = "CreateSprintRequest", output = "SprintView", access = "session" }
+"GET /projects/quick" = { output = "IssueSearchHits; ?q=&limit=", access = "session" }
+"PATCH /projects/issue/{id}" = { input = "IssuePatchRequest", output = "IssueDetailView", access = "session" }
+"POST /projects/issue/{id}/move" = { input = "MoveIssueRequest", output = "IssueDetailView; 422 when the workflow forbids the transition", access = "session" }
+"DELETE /projects/issue/{id}" = { output = "204", access = "session" }
+"POST /projects/issue/bulk" = { input = "BulkIssuesRequest", output = "BulkResult", access = "session" }
+"POST /projects/issue/{id}/comments" = { input = "CommentRequest", output = "IssueDetailView", access = "session" }
+"PUT /projects/comment/{id}" = { input = "CommentRequest", output = "204", access = "session" }
+"DELETE /projects/comment/{id}" = { output = "204", access = "session" }
+"POST /projects/issue/{id}/links" = { input = "IssueLinkRequest", output = "IssueDetailView", access = "session" }
+"DELETE /projects/link/{id}" = { output = "204", access = "session" }
+"PUT /projects/issue/{id}/watch" = { input = "WatchRequest", output = "204", access = "session" }
+"POST /projects/issue/{id}/attachments" = { input = "AttachRequest", output = "IssueDetailView", access = "session" }
+"DELETE /projects/attachment/{id}" = { output = "204", access = "session" }
+"PUT /projects/sprint/{id}" = { input = "UpdateSprintRequest", output = "SprintView", access = "session" }
+"POST /projects/sprint/{id}/start" = { input = "StartSprintRequest", output = "SprintView; 422 when another sprint is active", access = "session" }
+"POST /projects/sprint/{id}/complete" = { input = "CompleteSprintRequest", output = "SprintView; open issues move to the given sprint or the backlog", access = "session" }
+"DELETE /projects/sprint/{id}" = { output = "204", access = "session" }
+"POST /projects/filter" = { input = "SaveFilterRequest", output = "IssueFilterView", access = "session" }
+"PUT /projects/filter/{id}" = { input = "SaveFilterRequest", output = "IssueFilterView", access = "session" }
+"DELETE /projects/filter/{id}" = { output = "204", access = "session" }
+"GET /projects/filter/{id}/shares" = { output = "IssueFilterShareView[]", access = "session" }
+"POST /projects/filter/{id}/shares" = { input = "ShareFilterRequest", output = "IssueFilterShareView[]", access = "session" }
+"DELETE /projects/filter/{id}/shares/{share}" = { output = "IssueFilterShareView[]", access = "session" }
+"POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }
 "POST /calendar/calendars" = { input = "CreateCalendarRequest", output = "CalendarView", access = "session" }
 "PUT /calendar/calendars/{calendar}" = { input = "UpdateCalendarRequest", output = "CalendarView", access = "session" }

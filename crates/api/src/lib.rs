@@ -13,6 +13,10 @@ mod files;
 mod home;
 mod identity;
 mod office;
+mod projects;
+mod projects_issue_requests;
+mod projects_more;
+mod projects_requests;
 mod search;
 mod sharing;
 mod start;
@@ -76,6 +80,10 @@ pub use identity::{
     export_identity_types,
 };
 pub use office::*;
+pub use projects::*;
+pub use projects_issue_requests::*;
+pub use projects_more::*;
+pub use projects_requests::*;
 pub use search::{CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, export_search_types};
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,

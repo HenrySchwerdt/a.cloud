@@ -774,50 +774,6 @@ route = "/files"
 control = "File list while scrolling"
 
 [[feature]]
-id = "chat.matrix-sign-in"
-area = "chat"
-title = "Sign in to a Matrix client such as Element with an a.cloud account"
-status = "done"
-endpoints = ["GET /.well-known/matrix/client"]
-tests = ["crates/matrix/tests/matrix_it/discovery.rs::versions_announce_simplified_sliding_sync", "crates/matrix/tests/matrix_it/sign_in.rs::password_login_returns_a_working_token", "crates/matrix/tests/matrix_it/sign_in.rs::accounts_with_a_second_factor_cannot_use_the_password", "crates/matrix/tests/matrix_it/sign_in.rs::login_tokens_work_once", "crates/matrix/tests/matrix_it/sign_in.rs::logout_and_device_delete_kill_the_token_at_once", "crates/matrix/tests/matrix_it/sign_in.rs::wrong_passwords_are_refused_and_throttled"]
-[feature.ui]
-route = "/account"
-control = "Account page, signing in with Element"
-
-[[feature]]
-id = "chat.matrix-rooms"
-area = "chat"
-title = "Create direct and group chats, invite, join, leave, kick and ban"
-status = "done"
-endpoints = []
-tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_more.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
-[feature.ui]
-route = "/account"
-control = "Chat in Element"
-
-[[feature]]
-id = "chat.matrix-sync"
-area = "chat"
-title = "Receive chats live with long-polling sync and simplified sliding sync"
-status = "done"
-endpoints = []
-tests = ["crates/matrix/tests/matrix_it/syncing.rs::two_users_create_a_dm_send_sync_and_read", "crates/matrix/tests/matrix_it/syncing.rs::sync_never_leaks_events_outside_membership_spans", "crates/matrix/tests/matrix_it/syncing.rs::resuming_from_tokens_loses_and_repeats_nothing_under_concurrent_senders", "crates/matrix/tests/matrix_it/sliding.rs::the_first_request_lists_rooms_and_later_ones_only_changes"]
-[feature.ui]
-route = "/account"
-control = "Chat in Element"
-
-[[feature]]
-id = "chat.matrix-keys"
-area = "chat"
-title = "End-to-end encrypted chats: device keys, one-time keys, cross-signing and key backup"
-status = "done"
-endpoints = []
-tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_hands_a_one_time_key_out_twice", "crates/matrix/tests/matrix_it/e2ee.rs::cross_signing_needs_the_password_to_be_replaced_and_signatures_show_up", "crates/matrix/tests/matrix_it/e2ee.rs::key_backup_versions_store_and_return_sessions", "crates/matrix/tests/matrix_it/e2ee.rs::to_device_messages_arrive_once_and_device_changes_show_in_sync"]
-[feature.ui]
-route = "/account"
-control = "Chat in Element"
-
-[[feature]]
 id = "meet.rooms"
 area = "calls"
 title = "Start a meeting with one click or join one by code or link; the code looks like abc-defg-hij and cannot be guessed"
@@ -1236,6 +1192,17 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
+id = "mail.smtp.fuzz"
+area = "mail"
+title = "The SMTP command, data framing, BDAT and SASL parsing paths are fuzzed, and the corpus is replayed as a regression test on every run"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_fuzz.rs::the_command_corpus_never_panics_and_bare_line_endings_are_never_clean", "crates/mail/tests/smtp/smtp_fuzz.rs::the_data_corpus_ends_exactly_at_the_first_crlf_dot_crlf_for_every_chunking", "crates/mail/tests/smtp/smtp_fuzz.rs::the_bdat_and_sasl_corpora_never_panic"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
 id = "mail.setup.dkim-dns"
 area = "mail"
 title = "Administration of mail domains, DKIM key generation and the DNS records to publish with a live check"
@@ -1263,7 +1230,7 @@ area = "mail"
 title = "IMAP4rev2 on 993 with implicit TLS and 143 with STARTTLS; sign-in only with an app password, never the account password; revoking the token or disabling the user ends open sessions"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/session.rs::au_10_the_account_password_never_works_but_an_app_token_does", "crates/mail/tests/imap/session.rs::im_21_login_is_refused_before_tls_and_login_is_disabled", "crates/mail/tests/imap/session.rs::starttls_upgrades_and_the_capabilities_change", "crates/mail/tests/imap/session.rs::im_20_commands_pipelined_behind_starttls_never_run", "crates/mail/tests/imap/session.rs::au_03_deleting_the_app_token_ends_an_open_session_at_its_next_command", "crates/mail/tests/imap/session.rs::au_03_disabling_the_user_ends_the_session", "crates/mail/tests/imap/session.rs::au_33_logins_are_audited_with_the_outcome", "server/tests/mail_serve.rs::the_mail_command_also_serves_imap_with_starttls_and_implicit_tls"]
+tests = ["crates/mail/tests/imap/session.rs::au_10_the_account_password_never_works_but_an_app_token_does", "crates/mail/tests/imap/session.rs::im_21_login_is_refused_before_tls_and_login_is_disabled", "crates/mail/tests/imap/session.rs::starttls_upgrades_and_the_capabilities_change", "crates/mail/tests/imap/session.rs::im_20_commands_pipelined_behind_starttls_never_run", "crates/mail/tests/imap/session_revocation.rs::au_03_deleting_the_app_token_ends_an_open_session_at_its_next_command", "crates/mail/tests/imap/session_revocation.rs::au_03_disabling_the_user_ends_the_session", "crates/mail/tests/imap/session.rs::au_33_logins_are_audited_with_the_outcome", "server/tests/mail_serve.rs::the_mail_command_also_serves_imap_with_starttls_and_implicit_tls"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1274,7 +1241,7 @@ area = "mail"
 title = "Mail clients stay in sync: IDLE pushes arrivals, flag changes and expunges; CONDSTORE and QRESYNC resync after a reconnect; UIDs never repeat"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/sync.rs::idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done", "crates/mail/tests/imap/sync.rs::qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect", "crates/mail/tests/imap/sync.rs::condstore_select_and_status_expose_highestmodseq_and_fetch_modseq", "crates/mail/tests/imap/sync.rs::im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat", "crates/mail/tests/imap/sync.rs::flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers"]
+tests = ["crates/mail/tests/imap/sync.rs::idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done", "crates/mail/tests/imap/sync_state.rs::qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect", "crates/mail/tests/imap/sync_state.rs::condstore_select_and_status_expose_highestmodseq_and_fetch_modseq", "crates/mail/tests/imap/sync_state.rs::im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat", "crates/mail/tests/imap/sync.rs::flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1285,7 +1252,7 @@ area = "mail"
 title = "Fetch, search, copy, move, append and expunge messages with exact stored bytes, envelopes and body structure"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/messages.rs::fetch_returns_flags_uid_size_internaldate_and_the_exact_stored_bytes", "crates/mail/tests/imap/messages.rs::bodystructure_lists_parts_nested_messages_and_attachment_details", "crates/mail/tests/imap/messages.rs::im_55_append_converts_bare_lf_flags_and_internal_date_are_kept", "crates/mail/tests/imap/sync.rs::move_sends_copyuid_then_expunge_and_renumbers_the_view", "crates/mail/tests/imap/sync.rs::expunge_and_uid_expunge_and_close_remove_only_deleted_messages"]
+tests = ["crates/mail/tests/imap/messages.rs::fetch_returns_flags_uid_size_internaldate_and_the_exact_stored_bytes", "crates/mail/tests/imap/messages.rs::bodystructure_lists_parts_nested_messages_and_attachment_details", "crates/mail/tests/imap/messages.rs::im_55_append_converts_bare_lf_flags_and_internal_date_are_kept", "crates/mail/tests/imap/sync_transfer.rs::move_sends_copyuid_then_expunge_and_renumbers_the_view", "crates/mail/tests/imap/sync_transfer.rs::expunge_and_uid_expunge_and_close_remove_only_deleted_messages"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1307,29 +1274,238 @@ area = "mail"
 title = "IMAP holds against hostile clients: request, literal and nesting limits, connection caps per address and account, timeouts and a shared literal memory budget"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process_memory", "crates/mail/tests/imap/limits.rs::im_30_literal_rules_before_and_after_login", "crates/mail/tests/imap/limits.rs::im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing", "crates/mail/tests/imap/limits.rs::im_32_literal_memory_is_budgeted_across_connections", "crates/mail/tests/imap/session.rs::im_59_connections_per_address_and_per_account_are_capped", "crates/mail/tests/imap/limits.rs::im_60_server_text_never_carries_client_bytes_that_forge_responses"]
+tests = ["crates/mail/tests/imap/strict.rs::im_01_floods_do_not_grow_the_process_memory", "crates/mail/tests/imap/limits.rs::im_30_literal_rules_before_and_after_login", "crates/mail/tests/imap/limits.rs::im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing", "crates/mail/tests/imap/limits.rs::im_32_literal_memory_is_budgeted_across_connections", "crates/mail/tests/imap/session_limits.rs::im_59_connections_per_address_and_per_account_are_capped", "crates/mail/tests/imap/limits.rs::im_60_server_text_never_carries_client_bytes_that_forge_responses"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
 
 [[feature]]
-id = "chat.matrix-relations"
+id = "chat.matrix-sign-in"
 area = "chat"
-title = "Threads, edits and reactions: list related events and thread roots"
+title = "Sign in to a Matrix client such as Element with an a.cloud account"
+status = "done"
+endpoints = ["GET /.well-known/matrix/client"]
+tests = ["crates/matrix/tests/matrix_it/discovery.rs::versions_announce_simplified_sliding_sync", "crates/matrix/tests/matrix_it/sign_in.rs::password_login_returns_a_working_token", "crates/matrix/tests/matrix_it/sign_in.rs::accounts_with_a_second_factor_cannot_use_the_password", "crates/matrix/tests/matrix_it/sign_in.rs::login_tokens_work_once", "crates/matrix/tests/matrix_it/sign_in.rs::logout_and_device_delete_kill_the_token_at_once", "crates/matrix/tests/matrix_it/sign_in.rs::wrong_passwords_are_refused_and_throttled"]
+[feature.ui]
+route = "/account"
+control = "Account page, signing in with Element"
+
+[[feature]]
+id = "chat.matrix-rooms"
+area = "chat"
+title = "Create direct and group chats, invite, join, leave, kick and ban"
 status = "done"
 endpoints = []
-tests = ["crates/matrix/tests/matrix_it/relations.rs::relations_filter_by_type_page_and_direction", "crates/matrix/tests/matrix_it/relations.rs::recursion_reaches_children_of_children_and_outsiders_are_refused", "crates/matrix/tests/matrix_it/relations.rs::threads_list_roots_with_a_summary_and_honour_participation"]
+tests = ["crates/matrix/tests/matrix_it/rooms.rs::a_direct_message_room_is_version_12_encrypted_and_hash_addressed", "crates/matrix/tests/matrix_it/rooms.rs::outsiders_and_invitees_cannot_read_or_write", "crates/matrix/tests/matrix_it/rooms.rs::power_levels_state_ownership_and_size_are_enforced", "crates/matrix/tests/matrix_it/rooms.rs::sending_is_idempotent_and_messages_page_backwards", "crates/matrix/tests/matrix_it/rooms_events.rs::concurrent_senders_on_two_replicas_keep_the_room_linear"]
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
 
 [[feature]]
-id = "chat.matrix-push-rules"
+id = "chat.matrix-sync"
 area = "chat"
-title = "Notification rules: defaults, mentions, muting a room, custom rules"
+title = "Receive chats live with long-polling sync and simplified sliding sync"
 status = "done"
 endpoints = []
-tests = ["crates/matrix/tests/matrix_it/push.rs::the_server_default_rules_are_served_stored_and_synced", "crates/matrix/tests/matrix_it/push.rs::mentions_highlight_only_the_mentioned_member", "crates/matrix/tests/matrix_it/push.rs::custom_rules_mute_a_room_and_disabling_a_default_rule_stops_notifications", "crates/matrix/tests/matrix_it/push.rs::default_rules_cannot_be_replaced_or_deleted_and_placement_is_honoured"]
+tests = ["crates/matrix/tests/matrix_it/syncing.rs::two_users_create_a_dm_send_sync_and_read", "crates/matrix/tests/matrix_it/syncing.rs::sync_never_leaks_events_outside_membership_spans", "crates/matrix/tests/matrix_it/syncing.rs::resuming_from_tokens_loses_and_repeats_nothing_under_concurrent_senders", "crates/matrix/tests/matrix_it/sliding.rs::the_first_request_lists_rooms_and_later_ones_only_changes"]
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-keys"
+area = "chat"
+title = "End-to-end encrypted chats: device keys, one-time keys, cross-signing and key backup"
+status = "done"
+endpoints = []
+tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_hands_a_one_time_key_out_twice", "crates/matrix/tests/matrix_it/e2ee.rs::cross_signing_needs_the_password_to_be_replaced_and_signatures_show_up", "crates/matrix/tests/matrix_it/e2ee.rs::key_backup_versions_store_and_return_sessions", "crates/matrix/tests/matrix_it/e2ee.rs::to_device_messages_arrive_once_and_device_changes_show_in_sync"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"
+
+[[feature]]
+id = "projects.directory"
+area = "projects"
+title = "Create, list, star, archive and configure projects with a key, a lead, a colour and Scrum or Kanban"
+status = "done"
+endpoints = ["GET /projects/directory", "POST /projects", "PUT /projects/{project}", "PUT /projects/{project}/star", "PUT /projects/{project}/members", "DELETE /projects/{project}/members/{member}", "GET /projects/{project}/config", "POST /projects/{project}/config", "GET /projects/{project}/settings"]
+tests = ["crates/core/tests/projects/keys_access.rs::issue_keys_count_up_per_project_and_stay_unique_under_concurrency", "crates/core/tests/projects/keys_access.rs::project_keys_are_validated_and_unique", "crates/core/tests/projects/workflow.rs::roles_decide_who_may_edit_and_groups_grant_access", "crates/core/tests/projects_work/configuration.rs::custom_fields_stay_typed_and_configuration_needs_an_administrator", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/directory"
+control = "Create project"
+
+[[feature]]
+id = "projects.access"
+area = "projects"
+title = "Members see and edit by role, viewers cannot edit, and the keys and issues of projects you cannot see never leak"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/projects/keys_access.rs::people_outside_a_project_cannot_see_it_or_its_keys", "crates/core/tests/projects/workflow.rs::roles_decide_who_may_edit_and_groups_grant_access", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists"]
+[feature.ui]
+route = "/projects/directory"
+control = "Project directory"
+
+[[feature]]
+id = "projects.workflow"
+area = "projects"
+title = "Workflows with status categories and transitions, resolution on done, and board columns with work in progress limits"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution"]
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "Workflow transitions"
+
+[[feature]]
+id = "projects.issues"
+area = "projects"
+title = "Create issues with atomic keys, edit every field inline, comment with mentions, link, attach files with their rights, watch and bulk edit"
+status = "done"
+endpoints = ["POST /projects/{project}/issues", "PATCH /projects/issue/{id}", "POST /projects/issue/{id}/move", "DELETE /projects/issue/{id}", "POST /projects/issue/bulk", "POST /projects/issue/{id}/comments", "PUT /projects/comment/{id}", "DELETE /projects/comment/{id}", "POST /projects/issue/{id}/links", "DELETE /projects/link/{id}", "PUT /projects/issue/{id}/watch", "POST /projects/issue/{id}/attachments", "DELETE /projects/attachment/{id}", "GET /projects/{project}/people", "GET /projects/{project}/issues/{key}"]
+tests = ["crates/core/tests/projects/keys_access.rs::issue_keys_count_up_per_project_and_stay_unique_under_concurrency", "crates/core/tests/projects_work/sprints_changes.rs::changes_are_logged_comments_mention_and_watchers_are_notified", "crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/issues/{key}"
+control = "Issue panel"
+
+[[feature]]
+id = "projects.board"
+area = "projects"
+title = "Kanban and sprint boards with drag and drop, ranking, swimlanes and quick filters"
+status = "done"
+endpoints = ["GET /projects/{project}/board"]
+tests = ["crates/core/tests/projects/workflow.rs::ranking_places_issues_between_neighbours_and_survives_concurrent_moves", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/board"
+control = "Board"
+
+[[feature]]
+id = "projects.sprints"
+area = "projects"
+title = "Backlog with sprints that are created, started and completed, with open issues moved on"
+status = "done"
+endpoints = ["GET /projects/{project}/backlog", "POST /projects/{project}/sprints", "PUT /projects/sprint/{id}", "POST /projects/sprint/{id}/start", "POST /projects/sprint/{id}/complete", "DELETE /projects/sprint/{id}"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/backlog"
+control = "Backlog"
+
+[[feature]]
+id = "projects.list"
+area = "projects"
+title = "List of issues with a column chooser, sorting, grouping and bulk edit"
+status = "done"
+endpoints = ["GET /projects/{project}/issues"]
+tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql"]
+[feature.ui]
+route = "/projects/{project}/issues"
+control = "Issue list"
+
+[[feature]]
+id = "projects.search"
+area = "projects"
+title = "Search issues across projects with a query language, saved and shared filters"
+status = "done"
+endpoints = ["GET /projects/search", "GET /projects/quick", "POST /projects/filter", "PUT /projects/filter/{id}", "DELETE /projects/filter/{id}", "GET /projects/filter/{id}/shares", "POST /projects/filter/{id}/shares", "DELETE /projects/filter/{id}/shares/{share}"]
+tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "crates/core/tests/projects_work/queries.rs::saved_filters_can_be_shared_with_people_and_run", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists"]
+[feature.ui]
+route = "/projects/search"
+control = "Query field"
+
+[[feature]]
+id = "projects.roadmap"
+area = "projects"
+title = "Roadmap of epics on a timeline, dates change by dragging the bars"
+status = "done"
+endpoints = ["GET /projects/{project}/roadmap"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules"]
+[feature.ui]
+route = "/projects/{project}/roadmap"
+control = "Roadmap"
+
+[[feature]]
+id = "projects.reports"
+area = "projects"
+title = "Burndown, cumulative flow, velocity and created versus resolved"
+status = "done"
+endpoints = ["GET /projects/{project}/reports"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on"]
+[feature.ui]
+route = "/projects/{project}/reports"
+control = "Reports"
+
+[[feature]]
+id = "projects.work"
+area = "projects"
+title = "Your work: assigned and recently viewed issues, notifications for assignment, mentions, comments and due dates"
+status = "done"
+endpoints = ["GET /projects", "GET /projects/notifications", "POST /projects/notices/read"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::changes_are_logged_comments_mention_and_watchers_are_notified", "crates/core/tests/projects_work/configuration.rs::due_reminders_reach_assignees_once_and_skip_far_dates", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/notifications"
+control = "Notification list"
+
+[[feature]]
+id = "projects.dashboards"
+area = "projects"
+title = "Dashboards with gadgets in the navigation of Projects"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects"
+control = "Dashboards"
+
+[[feature]]
+id = "projects.home"
+area = "projects"
+title = "Assigned issues and recently viewed issues on the start page Today"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects"
+control = "Your work"
+
+[[feature]]
+id = "projects.global-search"
+area = "projects"
+title = "Issues in the global search of the start page"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/search"
+control = "Query field"
+
+[[feature]]
+id = "projects.group-members"
+area = "projects"
+title = "Add whole groups as project members from the settings"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "People"
+
+[[feature]]
+id = "projects.automation"
+area = "projects"
+title = "Rules that act on issue events and a queue for slow bulk work"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "Workflow transitions"
+
+[[feature]]
+id = "projects.import"
+area = "projects"
+title = "Import issues from CSV and export search results"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/search"
+control = "Query field"

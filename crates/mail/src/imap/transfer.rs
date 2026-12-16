@@ -1,8 +1,24 @@
+use acloud_core::mail::Transferred;
+
 use super::command::SeqSet;
 use super::connection::{Connection, Handled};
 use super::errors::core_reply;
 use super::response::{Reply, untagged_ok_code};
 use super::view::{ResolveError, uid_set_text};
+
+fn copy_uid_code(moved: &Transferred) -> (Vec<(i64, i64)>, Vec<i64>, String) {
+    let mut pairs = moved.pairs.clone();
+    pairs.sort_unstable();
+    let sources: Vec<i64> = pairs.iter().map(|&(source, _)| source).collect();
+    let destinations: Vec<i64> = pairs.iter().map(|&(_, destination)| destination).collect();
+    let code = format!(
+        "COPYUID {} {} {}",
+        moved.uidvalidity,
+        uid_set_text(&sources),
+        uid_set_text(&destinations)
+    );
+    (pairs, sources, code)
+}
 
 impl Connection {
     pub async fn cmd_transfer(
@@ -52,16 +68,7 @@ impl Connection {
             Ok(moved) => moved,
             Err(error) => return Ok(core_reply(&error)),
         };
-        let mut pairs = moved.pairs.clone();
-        pairs.sort_unstable();
-        let sources: Vec<i64> = pairs.iter().map(|&(source, _)| source).collect();
-        let destinations: Vec<i64> = pairs.iter().map(|&(_, destination)| destination).collect();
-        let code = format!(
-            "COPYUID {} {} {}",
-            moved.uidvalidity,
-            uid_set_text(&sources),
-            uid_set_text(&destinations)
-        );
+        let (pairs, sources, code) = copy_uid_code(&moved);
         if is_move {
             if !pairs.is_empty() {
                 untagged_ok_code(&mut self.out, &code, "moved");

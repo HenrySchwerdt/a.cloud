@@ -6,7 +6,7 @@ mod e2ee;
 mod push;
 mod relations;
 mod rooms;
-mod rooms_more;
+mod rooms_events;
 mod sign_in;
 mod sliding;
 mod syncing;

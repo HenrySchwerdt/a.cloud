@@ -1,11 +1,10 @@
-use acloud_core::Error;
+use crate::common::*;
 use acloud_core::backup::AppKey;
-use acloud_core::chat::{Membership, NewDevice, Notification};
+use acloud_core::chat::{Membership, NewDevice};
 use acloud_core::users::UserUpdate;
+use acloud_core::{Cloud, CloudConfig};
 use serde_json::json;
 use sqlx::{PgPool, Row};
-
-use crate::common::*;
 
 const KEY: AppKey<'static> = AppKey {
     value: "base64:test-key-for-the-chat-tests",
@@ -240,151 +239,114 @@ async fn deleting_an_account_wipes_memberships_keys_and_queues(db: PgPool) {
     assert!(changes.contains(&bob));
 }
 
-fn notify(user_id: i64, highlight: bool) -> Notification {
-    Notification {
-        user_id,
-        highlight,
-        thread_id: String::new(),
-    }
-}
-
 #[sqlx::test]
-async fn unread_counts_follow_receipts_and_membership(db: PgPool) {
+async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     let s = setup(db).await;
     let ann = user(&s, "ann").await;
     let bob = user(&s, "bob").await;
-    let carol = user(&s, "carol").await;
     let room = create_room(&s, "r", ("ann", ann)).await;
     change_member(&s, &room, "bob", ("bob", bob), Membership::Join).await;
-    let chat = &s.cloud.chat;
-    let send = |text: &'static str, highlight: bool| {
-        let (s, room) = (&s, room.clone());
-        async move {
-            append(s, &room, |head| {
-                let mut new = event(
-                    head,
-                    "m.room.message",
-                    None,
-                    &mxid("ann"),
-                    json!({"body": text}),
-                );
-                new.notifications = vec![notify(bob, highlight), notify(carol, false)];
-                new
-            })
-            .await
-        }
-    };
-    let first = send("one", false).await;
-    let second = send("two", true).await;
-    send("three", false).await;
+    let said = say(&s, &room, "bob", "persist me").await;
+    with_chat_footprint(&s, bob).await;
+    s.cloud
+        .chat
+        .set_receipt(&room, ann, "m.read", None, &said.event_id, 5)
+        .await
+        .unwrap();
+    let body = bytes::Bytes::from_static(b"media bytes");
+    let media = s
+        .cloud
+        .chat
+        .store_media(
+            bob,
+            "text/plain",
+            None,
+            futures_util::stream::iter([Ok::<_, std::io::Error>(body)]),
+            None,
+        )
+        .await
+        .unwrap();
 
-    let counts = chat.unread_in_room(bob, &room).await.unwrap();
-    assert_eq!((counts.notification_count, counts.highlight_count), (3, 1));
-    assert_eq!(chat.unread_total(bob).await.unwrap(), 3);
-    assert_eq!(chat.unread_total(carol).await.unwrap(), 0);
-    assert_eq!(chat.unread_total(ann).await.unwrap(), 0);
-
-    assert!(
-        chat.set_receipt(&room, bob, "m.read", None, &second.event_id, 10)
-            .await
-            .unwrap()
-    );
-    let counts = chat.unread_in_room(bob, &room).await.unwrap();
-    assert_eq!((counts.notification_count, counts.highlight_count), (1, 0));
-    assert!(
-        !chat
-            .set_receipt(&room, bob, "m.read", None, &first.event_id, 11)
-            .await
-            .unwrap()
-    );
-    assert_eq!(chat.unread_counts(bob).await.unwrap().len(), 1);
-
-    let listed = chat.notifications(bob, None, false, 10).await.unwrap();
-    assert_eq!(
-        listed.iter().map(|row| row.is_read).collect::<Vec<_>>(),
-        vec![false, true, true]
-    );
-    assert_eq!(
-        chat.notifications(bob, None, true, 10).await.unwrap().len(),
-        1
-    );
-
-    chat.set_read_markers(
-        &room,
-        bob,
-        Some(&first.event_id),
-        None,
-        Some(&listed[0].event_id),
-        12,
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = s.cloud.backups.create(dir.path(), KEY).await.unwrap();
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT relname::text FROM pg_class WHERE relkind = 'r' AND relname LIKE 'chat\\_%' ORDER BY relname",
     )
+    .fetch_all(&s.db)
     .await
     .unwrap();
-    assert_eq!(chat.unread_total(bob).await.unwrap(), 0);
-    let fully = chat
-        .account_data(bob, Some(&room), "m.fully_read")
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(fully["event_id"], first.event_id);
+    assert_eq!(tables.len(), 26);
+    for table in &tables {
+        assert!(
+            manifest.tables.iter().any(|entry| &entry.name == table),
+            "{table} missing from the backup"
+        );
+    }
 
-    change_member(&s, &room, "bob", ("bob", bob), Membership::Leave).await;
-    send("while bob is gone", false).await;
-    assert_eq!(chat.unread_total(bob).await.unwrap(), 0);
-    assert_eq!(chat.prune_notifications(i64::MAX).await.unwrap(), 3);
-}
-
-#[sqlx::test]
-async fn receipts_are_scoped_to_members_and_private_ones_stay_private(db: PgPool) {
-    let s = setup(db).await;
-    let ann = user(&s, "ann").await;
-    let bob = user(&s, "bob").await;
-    let carol = user(&s, "carol").await;
-    let room = create_room(&s, "r", ("ann", ann)).await;
-    let before = say(&s, &room, "ann", "before bob").await;
-    change_member(&s, &room, "bob", ("bob", bob), Membership::Join).await;
-    let after = say(&s, &room, "ann", "after bob").await;
-    let chat = &s.cloud.chat;
-    let start = chat.max_ephemeral_pos().await.unwrap();
-
-    assert!(matches!(
-        chat.set_receipt(&room, carol, "m.read", None, &after.event_id, 1)
-            .await,
-        Err(Error::Forbidden)
-    ));
-    assert!(matches!(
-        chat.set_receipt(&room, bob, "m.read", None, &before.event_id, 1)
-            .await,
-        Err(Error::NotFound)
-    ));
-    chat.set_receipt(&room, bob, "m.read", None, &after.event_id, 1)
-        .await
-        .unwrap();
-    chat.set_receipt(&room, bob, "m.read.private", None, &after.event_id, 1)
-        .await
-        .unwrap();
-    chat.set_receipt(&room, ann, "m.read", Some("main"), &after.event_id, 1)
-        .await
-        .unwrap();
-
-    let ann_sees = chat.receipts_since(ann, start).await.unwrap();
-    assert_eq!(ann_sees.len(), 2);
-    assert!(
-        ann_sees
-            .iter()
-            .all(|receipt| receipt.receipt_type == "m.read")
+    let name = format!(
+        "acloud_t_{}_{}",
+        acloud_core::secret::unix_now(),
+        acloud_core::secret::random_token(10).to_lowercase()
     );
-    let bob_sees = chat.receipts_since(bob, start).await.unwrap();
-    assert_eq!(bob_sees.len(), 3);
-    assert!(chat.receipts_since(carol, start).await.unwrap().is_empty());
-    assert!(
-        chat.receipts_since(ann, chat.max_ephemeral_pos().await.unwrap())
-            .await
-            .unwrap()
-            .is_empty()
+    sqlx::query(&format!("CREATE DATABASE \"{name}\""))
+        .execute(&s.db)
+        .await
+        .unwrap();
+    let url = std::env::var("DATABASE_URL").unwrap();
+    let (server, _) = url.rsplit_once('/').unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let other = Cloud::open(&CloudConfig {
+        database_url: format!("{server}/{name}"),
+        data: data.path().to_path_buf(),
+        max_connections: 4,
+    })
+    .await
+    .unwrap();
+    other.backups.restore(dir.path(), KEY).await.unwrap();
+
+    for table in &tables {
+        let sql = format!(
+            "SELECT COALESCE(string_agg(j, E'\\n' ORDER BY j), '') FROM (SELECT row_to_json(t)::text AS j FROM \"{table}\" t) x"
+        );
+        let left: String = sqlx::query(&sql).fetch_one(&s.db).await.unwrap().get(0);
+        let right: String = sqlx::query(&sql).fetch_one(&other.db).await.unwrap().get(0);
+        assert_eq!(left, right, "{table}");
+    }
+    let restored = other
+        .chat
+        .timeline(
+            &room,
+            bob,
+            acloud_core::chat::Direction::Forward,
+            None,
+            None,
+            50,
+        )
+        .await
+        .unwrap();
+    assert!(bodies(&restored.events).contains(&"persist me".to_owned()));
+    assert_eq!(
+        other.chat.max_stream_pos().await.unwrap(),
+        s.cloud.chat.max_stream_pos().await.unwrap()
     );
-    assert_eq!(chat.room_receipts(&room, ann).await.unwrap().len(), 2);
-    assert!(matches!(
-        chat.room_receipts(&room, carol).await,
-        Err(Error::Forbidden)
-    ));
+    let restored_media = other.chat.media(&media.media_id).await.unwrap();
+    assert_eq!(restored_media.size, 11);
+    let mut stream = other.chat.read_media(&restored_media, 0, 11).await.unwrap();
+    let mut read = Vec::new();
+    while let Some(chunk) = futures_util::StreamExt::next(&mut stream).await {
+        read.extend_from_slice(&chunk.unwrap());
+    }
+    assert_eq!(read, b"media bytes");
+    let mut tx = other.chat.lock_room(&room).await.unwrap();
+    let next = event(
+        tx.head(),
+        "m.room.message",
+        None,
+        &mxid("ann"),
+        json!({"body": "after restore"}),
+    );
+    let appended = tx.insert(next).await.unwrap();
+    tx.commit().await.unwrap();
+    assert!(appended.stream_pos > said.stream_pos);
+    assert!(appended.depth > said.depth);
 }

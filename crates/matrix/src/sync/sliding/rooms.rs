@@ -140,6 +140,29 @@ impl Context<'_> {
         }))
     }
 
+    async fn joined_slice(
+        &self,
+        item: &RoomListItem,
+        config: &Config,
+        since: Option<i64>,
+    ) -> ApiResult<pieces::Slice> {
+        if config.timeline_limit == 0 {
+            return Ok(pieces::Slice {
+                events: Vec::new(),
+                limited: false,
+            });
+        }
+        pieces::slice(
+            &self.matrix.cloud.chat,
+            &item.room_id,
+            self.session.user_id,
+            since,
+            self.current.events,
+            config.timeline_limit,
+        )
+        .await
+    }
+
     pub async fn joined(
         &self,
         item: &RoomListItem,
@@ -154,22 +177,7 @@ impl Context<'_> {
         } else {
             self.since.map(|found| found.events)
         };
-        let slice = if config.timeline_limit == 0 {
-            pieces::Slice {
-                events: Vec::new(),
-                limited: false,
-            }
-        } else {
-            pieces::slice(
-                chat,
-                &item.room_id,
-                user,
-                since,
-                self.current.events,
-                config.timeline_limit,
-            )
-            .await?
-        };
+        let slice = self.joined_slice(item, config, since).await?;
         let state = chat.state(&item.room_id, user).await?;
         let senders: Vec<&str> = slice
             .events
@@ -183,13 +191,7 @@ impl Context<'_> {
             .cloned()
             .collect();
         let others = joined(&state, &self.session.mxid);
-        let invited = state
-            .iter()
-            .filter(|event| {
-                event.event_type == "m.room.member"
-                    && event.content.get("membership").and_then(Value::as_str) == Some("invite")
-            })
-            .count();
+        let invited = invited_count(&state);
         let live = since.map_or(0, |_| slice.events.len());
         let mut room = json!({
             "initial": initial,
@@ -212,14 +214,27 @@ impl Context<'_> {
                 object.insert("prev_batch".to_owned(), json!(token(first.stream_pos)));
             }
             if initial {
-                let heroes: Vec<Value> = others
-                    .iter()
-                    .take(5)
-                    .map(|event| json!({ "user_id": event.state_key, "name": display_of(event) }))
-                    .collect();
-                object.insert("heroes".to_owned(), json!(heroes));
+                object.insert("heroes".to_owned(), json!(heroes(&others)));
             }
         }
         Ok(room)
     }
+}
+
+fn invited_count(state: &[StoredEvent]) -> usize {
+    state
+        .iter()
+        .filter(|event| {
+            event.event_type == "m.room.member"
+                && event.content.get("membership").and_then(Value::as_str) == Some("invite")
+        })
+        .count()
+}
+
+fn heroes(others: &[StoredEvent]) -> Vec<Value> {
+    others
+        .iter()
+        .take(5)
+        .map(|event| json!({ "user_id": event.state_key, "name": display_of(event) }))
+        .collect()
 }
