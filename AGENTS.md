@@ -11,11 +11,12 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox` |
 | `crates/sandbox` | Landlock confinement, resource limits and running a child process with a timeout and an output cap, shared by `render` and `office`. No HTTP, no database. | nothing of ours |
 | `crates/extract` | Plain text from PDF, DOCX, XLSX and PPTX for the search index: the extractor binary that runs on untrusted files in a sandboxed child process and the code that runs it. No HTTP, no database. | `sandbox` |
+| `crates/embed` | Text embeddings for the search index: the client for an `embed` service or any OpenAI-compatible endpoint, and with the feature `onnx` the `acloud-embed` service binary that runs a local ONNX model. Speaks HTTP to a configured endpoint only. No SQL. | `core` |
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
 | `crates/mail` | The mail protocols: receiving SMTP, submission, IMAP, delivery to other servers. Speaks to hostile input, so limits everywhere. No HTTP, no SQL. | `core` |
 | `crates/mail/fuzz` | cargo-fuzz targets for the SMTP and IMAP parsing paths, run on nightly and outside the workspace | `mail` |
 | `crates/matrix` | Matrix client-server API under `/_matrix` for chat, on Ruma types | `core` |
-| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `extract`, `mail`, `matrix`, `mcp`, `office`, `render` |
+| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `embed`, `extract`, `mail`, `matrix`, `mcp`, `office`, `render` |
 | `server/resources` | Its frontend: Inertia pages in React, built with Vite | generated types from `api` |
 | `xtask` | `cargo xtask verify`: every rule below as a check | nothing of ours |
 | `deploy` | Docker, Traefik | |

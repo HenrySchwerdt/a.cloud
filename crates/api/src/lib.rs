@@ -99,9 +99,10 @@ pub use projects_issue_requests::*;
 pub use projects_more::*;
 pub use projects_requests::*;
 pub use search::{
-    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchChip, SearchDateCount,
-    SearchFacets, SearchGroup, SearchHit, SearchKind, SearchKindCount, SearchPersonCount,
-    SearchSnippet, export_search_types,
+    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBacklog, SearchChip,
+    SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit, SearchKind,
+    SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet, UpdateSearchEmbeddings,
+    export_search_types,
 };
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
