@@ -23,16 +23,7 @@ export type SuiteApp = {
   bottomItems?: (path: string, t: Translator) => BottomItem[]
 }
 
-const ContactsSearchLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsSearch })))
 const ContactsCreateLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsCreateButton })))
-
-function ContactsSearchSlot() {
-  return (
-    <Suspense fallback={null}>
-      <ContactsSearchLazy />
-    </Suspense>
-  )
-}
 
 function ContactsAction() {
   return (
@@ -110,7 +101,7 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Action: FilesAction, Fab: FilesFab, Extras: UploadCard, bottomItems: filesBottom },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
   { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, Nav: NavSlot },
-  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
+  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Action: ContactsAction, Fab: ContactsFab },
   { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Action: WikiCreateRaised, Fab: WikiCreateFab },
   { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, Action: ProjectsAction, Fab: ProjectsFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
