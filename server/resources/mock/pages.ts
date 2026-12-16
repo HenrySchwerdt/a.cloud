@@ -8,6 +8,11 @@ export type PageResult = { component: string; props: Record<string, unknown> } |
 
 const PAGE_SIZE = 100
 
+const MAIL_DOMAINS = [
+  { id: 1, name: 'example.org', isEnabled: true, dkimSelector: 'acloud', createdAt: 1_700_000_000 },
+  { id: 2, name: 'example.net', isEnabled: false, dkimSelector: null, createdAt: 1_700_100_000 },
+]
+
 export function userOf(store: Store, session: Session): User | null {
   return store.users.find((candidate) => candidate.id === session.userId && !candidate.isDisabled) ?? null
 }
@@ -137,8 +142,18 @@ function resolveAccountAdmin(store: Store, user: User, path: string, query: URLS
       return { component: 'account/Apps', props: { tokens: store.tokens.filter((token) => token.userId === user.id) } }
     case '/admin': {
       const stored = [...store.nodes.values()].reduce((total, node) => total + nodeSize(node), 0)
-      return { component: 'admin/Home', props: { stats: { users: store.users.length, files: store.nodes.size, storedBytes: stored, version: '0.1.0' } } }
+      return { component: 'admin/Home', props: { stats: { users: store.users.length, files: store.nodes.size, storedBytes: stored, admins: store.users.filter((candidate) => candidate.isAdmin).length, groups: store.groups.length, teamFolders: 0, sessions: 1, mailDomains: 2, providers: 0, eventsToday: 12, failuresToday: 1, version: '0.1.0' } } }
     }
+    case '/admin/permissions':
+      return { component: 'admin/Permissions', props: {} }
+    case '/admin/mail':
+      return { component: 'admin/Mail', props: { domains: MAIL_DOMAINS } }
+    case '/admin/team-folders':
+      return { component: 'admin/TeamFolders', props: { folders: [], groups: [] } }
+    case '/admin/sso':
+      return { component: 'admin/Sso', props: { providers: [], settings: { ssoOnly: false, twoFactorPolicy: 'optional', allowPrivateNetworks: false }, enrolled: [] } }
+    case '/admin/audit':
+      return { component: 'admin/Audit', props: { page: { events: [], hasMore: false }, settings: { retentionDays: 365 } } }
     case '/admin/users': {
       const q = query.get('q') ?? ''
       const offset = Number(query.get('offset') ?? 0)

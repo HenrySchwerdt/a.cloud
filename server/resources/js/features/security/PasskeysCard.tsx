@@ -33,7 +33,7 @@ export function PasskeysCard({ security }: { security: SecurityOverview }) {
               key={passkey.id}
               icon={KeyRoundIcon}
               title={passkey.name}
-              trailing={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
+              actions={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
             />
           ))}
         </RowList>

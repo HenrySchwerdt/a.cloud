@@ -4,6 +4,8 @@ import { IconButton } from '@/ui/Button'
 import { Switch } from '@/ui/Fields'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { StatusChip } from '@/ui/kit'
+import { HOVER_ACTION, ROW_CLASS } from '@/ui/Toolbar'
+import { openRow } from '@/ui/hooks/useListKeys'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
 import { hasKey } from './mailModel'
 import { EllipsisVerticalIcon, KeyRoundIcon, ListChecksIcon, Trash2Icon } from 'lucide-react'
@@ -36,7 +38,7 @@ export function DomainsTable({ domains, onEnable, onAction }: Props) {
       </TableHeader>
       <TableBody>
         {domains.map((domain) => (
-          <TableRow key={domain.id}>
+          <TableRow key={domain.id} data-row tabIndex={-1} className={ROW_CLASS} onClick={(event) => openRow(event, () => onAction(domain, 'records'))}>
             <TableCell className="text-base">{domain.name}</TableCell>
             <TableCell>{hasKey(domain.dkimSelector) ? <StatusChip label={t('admin.mail.keyReady', { selector: domain.dkimSelector })} signal="green" /> : <StatusChip label={t('admin.mail.noKey')} signal="amber" />}</TableCell>
             <TableCell className="hidden text-muted-foreground md:table-cell">{format.date(domain.createdAt)}</TableCell>
@@ -44,7 +46,9 @@ export function DomainsTable({ domains, onEnable, onAction }: Props) {
               <Switch checked={domain.isEnabled} label={t('admin.mail.enable', { name: domain.name })} onChange={(checked) => onEnable(domain, checked)} />
             </TableCell>
             <TableCell className="w-12 text-right">
-              <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('admin.mail.actions', { name: domain.name })} />} entries={entries(domain)} />
+              <div className={HOVER_ACTION}>
+                <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('admin.mail.actions', { name: domain.name })} />} entries={entries(domain)} />
+              </div>
             </TableCell>
           </TableRow>
         ))}

@@ -8,6 +8,8 @@ import { Button } from '@/ui/Button'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import { EmptyNote } from '@/ui/EmptyNote'
 import { Page } from '@/ui/Page'
+import { Toolbar } from '@/ui/Toolbar'
+import { useListKeys } from '@/ui/hooks/useListKeys'
 import { TableCard } from '@/ui/TableCard'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { AddDomainDialog } from './AddDomainDialog'
@@ -21,6 +23,7 @@ type Dialog = { kind: 'add' } | { kind: 'records'; setup: MailDomainSetup } | { 
 export function MailView({ domains }: { domains: MailDomainView[] }) {
   const t = useT()
   const [dialog, setDialog] = useState<Dialog>(null)
+  useListKeys()
   async function run(task: () => Promise<void>, done?: string): Promise<void> {
     try {
       await task()
@@ -50,7 +53,10 @@ export function MailView({ domains }: { domains: MailDomainView[] }) {
     </Button>
   )
   return (
-    <Page title={t('admin.mail.title')} lead={t('admin.mail.lead')} actions={add}>
+    <Page title={t('admin.mail.title')} lead={t('admin.mail.lead')}>
+      <Toolbar label={t('admin.mail.title')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.mail.count', { n: domains.length })}</span>
+      </Toolbar>
       <div className="grid gap-4">
         {domains.length === 0 ? (
           <EmptyNote title={t('admin.mail.empty')} action={add}>

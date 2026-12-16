@@ -13,7 +13,7 @@ export function AuthLayout({ title, subtitle, children, hero }: Props) {
   const t = useT()
   const dark = useResolvedTheme() === 'dark'
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-sidebar px-4 py-6 text-foreground">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 py-6 text-foreground">
       <main className="grid w-full max-w-sm gap-5 rounded-lg border border-border bg-background p-6">
         <div className="grid justify-items-center gap-2 text-center">
           <LogoMark size={40} />

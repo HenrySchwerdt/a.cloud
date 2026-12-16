@@ -24,14 +24,13 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
                 icon={KeyRoundIcon}
                 title={token.name}
                 description={`${token.scopes.join(', ')} · ${token.folders.map((folder) => folder.name).join(', ')} · ${t('account.agents.expires')} ${format.date(token.expiresAt)}`}
-                trailing={
+                trailing={token.revokedAt === null ? undefined : <StatusChip label={t('account.agents.revoked')} />}
+                actions={
                   token.revokedAt === null ? (
                     <Button variant="text" compact onClick={() => router.delete(`/account/agents/${token.id}`, { preserveScroll: true })}>
                       {t('account.agents.revoke', { name: token.name })}
                     </Button>
-                  ) : (
-                    <StatusChip label={t('account.agents.revoked')} />
-                  )
+                  ) : undefined
                 }
               />
             ))}

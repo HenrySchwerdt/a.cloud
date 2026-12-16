@@ -8,6 +8,8 @@ import { EmptyNote } from '@/ui/EmptyNote'
 import { Menu } from '@/ui/Menu'
 import { Meter } from '@/ui/Meter'
 import { Page } from '@/ui/Page'
+import { HOVER_ACTION, ROW_CLASS, Toolbar } from '@/ui/Toolbar'
+import { openRow, useListKeys } from '@/ui/hooks/useListKeys'
 import { TableCard } from '@/ui/TableCard'
 import { SearchField, StatusChip, Tag } from '@/ui/kit'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
@@ -26,7 +28,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
   const format = useFormat()
   const { used, quota } = user.usage
   return (
-    <TableRow>
+    <TableRow data-row tabIndex={-1} className={ROW_CLASS} onClick={(event) => openRow(event, () => onOpen('edit'))}>
       <TableCell>
         <div className="flex items-center gap-3">
           <Avatar name={user.displayName} id={user.id} size={28} />
@@ -49,6 +51,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
       </TableCell>
       <TableCell className="hidden text-muted-foreground md:table-cell">{format.date(user.createdAt)}</TableCell>
       <TableCell className="w-12 text-right">
+        <div className={HOVER_ACTION}>
         <Menu
           align="end"
           trigger={<IconButton icon={EllipsisVerticalIcon} label={t('admin.users.actions', { name: user.displayName })} />}
@@ -59,6 +62,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
             { id: 'delete', label: t('admin.users.delete'), icon: Trash2Icon, danger: true, onSelect: () => onOpen('delete') },
           ]}
         />
+        </div>
       </TableCell>
     </TableRow>
   )
@@ -70,6 +74,7 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
   const [dialog, dispatch] = useReducer(reduceUserDialog, noUserDialog)
   const go = (q: string, nextOffset: number) =>
     router.get('/admin/users', { q: q || undefined, offset: nextOffset || undefined }, { preserveState: true, preserveScroll: true, replace: true, only: ['users', 'query', 'offset', 'hasMore'] })
+  useListKeys('[data-slot=search-field] input')
   const search = useDebouncedCallback((value: string) => go(value.trim(), 0), 250)
   const add = (
     <Button variant="filled" icon={UserPlusIcon} onClick={() => dispatch({ type: 'open', dialog: { kind: 'create' } })}>
@@ -77,10 +82,12 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
     </Button>
   )
   return (
-    <Page title={t('admin.users.title')} lead={t('admin.users.lead')} actions={add}>
-      <div className="mb-4 max-w-105">
-        <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
-      </div>
+    <Page title={t('admin.users.title')} lead={t('admin.users.lead')}>
+      <Toolbar label={t('admin.users.title')} end={add}>
+        <div className="w-full max-w-80">
+          <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
+        </div>
+      </Toolbar>
       {users.length === 0 ? (
         <EmptyNote title={t('admin.users.empty.title')} action={query ? undefined : add}>
           {query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')}

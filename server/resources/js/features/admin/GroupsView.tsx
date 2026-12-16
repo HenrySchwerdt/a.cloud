@@ -9,6 +9,7 @@ import { EmptyNote } from '@/ui/EmptyNote'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { Page } from '@/ui/Page'
+import { Toolbar } from '@/ui/Toolbar'
 import { SignalIcon } from '@/ui/kit'
 import { Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
@@ -22,7 +23,10 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
     </Button>
   )
   return (
-    <Page title={t('admin.groups.title')} lead={t('admin.groups.lead')} actions={add}>
+    <Page title={t('admin.groups.title')} lead={t('admin.groups.lead')}>
+      <Toolbar label={t('admin.groups.title')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.groups.count', { n: groups.length })}</span>
+      </Toolbar>
       {groups.length === 0 ? (
         <EmptyNote title={t('admin.groups.empty.title')} action={add}>
           {t('admin.groups.empty.body')}

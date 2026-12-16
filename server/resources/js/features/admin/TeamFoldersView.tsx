@@ -9,6 +9,7 @@ import { Dialog, DialogActions } from '@/ui/Dialog'
 import { EmptyNote } from '@/ui/EmptyNote'
 import { TextField } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
+import { Toolbar } from '@/ui/Toolbar'
 import { TeamFolderCard } from './TeamFolderCard'
 import { bytesFromGigabytes } from './teamFolderQuota'
 import { PlusIcon } from 'lucide-react'
@@ -43,7 +44,10 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
     </Button>
   )
   return (
-    <Page title={t('admin.teams.title')} lead={t('admin.teams.lead')} actions={add}>
+    <Page title={t('admin.teams.title')} lead={t('admin.teams.lead')}>
+      <Toolbar label={t('admin.teams.title')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.teams.count', { n: folders.length })}</span>
+      </Toolbar>
       <div className="grid gap-4">
         {folders.some((folder) => folder.deletedAt !== null) ? <Callout>{t('admin.teams.deletedNote')}</Callout> : null}
         {folders.length === 0 ? (

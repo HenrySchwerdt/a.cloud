@@ -7,6 +7,8 @@ import { SelectField, TextField } from '@/ui/Fields'
 import type { Signal } from '@/ui/theme/signal'
 import { Card } from '@/ui/Card'
 import { Page } from '@/ui/Page'
+import { ROW_CLASS } from '@/ui/Toolbar'
+import { useListKeys } from '@/ui/hooks/useListKeys'
 import { TableCard } from '@/ui/TableCard'
 import { StatusChip } from '@/ui/kit'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
@@ -70,7 +72,7 @@ function Row({ entry }: { entry: AuditEventView }) {
   const t = useT()
   const format = useFormat()
   return (
-    <TableRow>
+    <TableRow data-row tabIndex={-1} className={ROW_CLASS}>
       <TableCell className="text-muted-foreground">{format.dateTime(entry.at)}</TableCell>
       <TableCell className="whitespace-normal">{sentenceOf(t, entry)}</TableCell>
       <TableCell className="text-muted-foreground">{entry.ip}</TableCell>
@@ -84,6 +86,7 @@ function Row({ entry }: { entry: AuditEventView }) {
 export function AuditView({ page, settings }: Props) {
   const t = useT()
   const url = usePage().url
+  useListKeys('input[name=q]')
   const current = filtersOf(url)
   const last = page.events[page.events.length - 1]
   const query = (form: FormData, before?: number) => {
@@ -105,7 +108,7 @@ export function AuditView({ page, settings }: Props) {
           event.preventDefault()
           router.get('/admin/audit', query(new FormData(event.currentTarget)), { preserveState: true, replace: true })
         }}
-        className="mb-4 grid items-end gap-3 md:grid-cols-[1fr_1.3fr_1fr_1.2fr_auto]"
+        className="mb-4 grid items-end gap-2 md:grid-cols-[1fr_1.3fr_1fr_1.2fr_auto]"
       >
         <TextField name="actor" label={t('audit.person')} defaultValue={current.actor} />
         <SelectField name="action" label={t('audit.action')} defaultValue={current.action}>

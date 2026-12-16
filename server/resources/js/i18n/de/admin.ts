@@ -343,4 +343,7 @@ export const deAdmin = {
   'admin.mail.guide.spf': 'Listet die Server auf, die für die Domain Post versenden dürfen.',
   'admin.mail.guide.dkim': 'Veröffentlicht den öffentlichen Schlüssel, der belegt, dass ausgehende Post von diesem Server signiert wurde.',
   'admin.mail.guide.dmarc': 'Legt fest, was Empfänger mit Post tun sollen, die die SPF- und DKIM-Prüfung nicht besteht.',
+  'admin.mail.count': '{n} Domains',
+  'admin.groups.count': '{n} Gruppen',
+  'admin.teams.count': '{n} Teamordner',
 } as const

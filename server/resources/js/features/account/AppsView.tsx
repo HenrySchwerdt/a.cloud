@@ -57,7 +57,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
                 icon={KeyRoundIcon}
                 title={token.name}
                 description={`${t('account.apps.created', { date: format.date(token.createdAt) })} · ${token.lastUsedAt ? t('account.apps.lastUsed', { date: format.dateTime(token.lastUsedAt) }) : t('account.apps.neverUsed')}`}
-                trailing={
+                actions={
                   <IconButton
                     icon={Trash2Icon}
                     label={t('account.apps.revoke', { name: token.name })}

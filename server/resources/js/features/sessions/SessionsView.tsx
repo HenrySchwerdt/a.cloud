@@ -31,10 +31,9 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
               icon={isMobileDevice(session.device) ? SmartphoneIcon : MonitorIcon}
               title={deviceLabel(t, session.device) ?? t('sessions.unknownDevice')}
               description={`${session.ip} · ${t('sessions.lastUse', { date: format.dateTime(session.lastSeenAt) })}`}
-              trailing={
-                session.isCurrent ? (
-                  <StatusChip label={t('sessions.current')} tone="primary" />
-                ) : (
+              trailing={session.isCurrent ? <StatusChip label={t('sessions.current')} tone="primary" /> : undefined}
+              actions={
+                session.isCurrent ? undefined : (
                   <Button variant="text" compact onClick={() => router.delete(`/account/sessions/${session.id}`, { preserveScroll: true })}>
                     {t('sessions.end')}
                   </Button>
@@ -63,7 +62,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
                 icon={MonitorSmartphoneIcon}
                 title={app.name}
                 description={app.lastUsedAt ? t('sessions.appUsed', { date: format.dateTime(app.lastUsedAt), ip: app.lastIp ?? '' }) : t('sessions.appNever')}
-                trailing={
+                actions={
                   <Button variant="text" compact onClick={() => router.delete(`/account/apps/${app.id}`, { preserveScroll: true })}>
                     {t('sessions.end')}
                   </Button>

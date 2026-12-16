@@ -22,7 +22,7 @@ export function IdentitiesCard({ security }: { security: SecurityOverview }) {
               icon={LinkIcon}
               title={identity.provider}
               description={identity.email ?? undefined}
-              trailing={
+              actions={
                 <Button variant="text" compact disabled={linked === 1 && !security.hasPassword} onClick={() => router.delete(`/account/identities/${identity.id}`, { preserveScroll: true })}>
                   {t('sso.identities.unlink')}
                 </Button>

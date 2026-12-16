@@ -343,4 +343,7 @@ export const enAdmin = {
   'admin.mail.guide.spf': 'Lists the servers that may send mail for the domain.',
   'admin.mail.guide.dkim': 'Publishes the public key that proves outgoing mail is signed by this server.',
   'admin.mail.guide.dmarc': 'Says what receivers should do with mail that fails the SPF and DKIM checks.',
+  'admin.mail.count': '{n} domains',
+  'admin.groups.count': '{n} groups',
+  'admin.teams.count': '{n} team folders',
 } as const
