@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use acloud_office::{
-    OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, child_program, open_in_child, part_in_child,
-    save_in_child, split_open,
+    OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, child_program, open_in_child,
+    part_in_child, save_in_child, split_open,
 };
 use flate2::Compression;
 use flate2::read::GzDecoder;

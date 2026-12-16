@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { Cell, Sheet } from '@/types/api'
+import type { Sheet } from '@/types/api'
 import { fontOf } from '../grid/paintCells'
 import type { SheetsModel } from '../model'
 import { posKey } from './addr'
@@ -9,7 +9,7 @@ import { SheetStore } from './SheetStore'
 import { mergeStyle, styleKey } from './styles'
 
 function store(): SheetStore {
-  const sheet: Sheet = { id: 's1', name: 's1', state: 'visible', rowIds: [], colIds: [], cells: { 'r1:c1': { v: 'a' }, 'r2:c1': { v: 'b' } } as Record<string, Cell>, rows: {}, cols: {}, merges: [], frozen: { rows: 0, cols: 0 }, showGrid: true, defaultRowHeight: 15, defaultColWidth: 8.43 }
+  const sheet: Sheet = { id: 's1', name: 's1', state: 'visible', rowIds: [], colIds: [], cells: { 'r1:c1': { v: 'a' }, 'r2:c1': { v: 'b' } }, rows: {}, cols: {}, merges: [], frozen: { rows: 0, cols: 0 }, showGrid: true, defaultRowHeight: 15, defaultColWidth: 8.43 }
   const model: SheetsModel = { kind: 'spreadsheet', sheets: [sheet], styles: [], definedNames: [], activeSheet: 's1', date1904: false }
   return new SheetStore(model, { locale: 'en', writable: true, onChange: () => undefined, spawn: null })
 }

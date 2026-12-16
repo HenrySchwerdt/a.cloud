@@ -1,7 +1,9 @@
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
-use acloud_office::{Limits, OfficeError, OfficeKind, Package, frame_open, frame_saved, open, save};
+use acloud_office::{
+    Limits, OfficeError, OfficeKind, Package, frame_open, frame_saved, open, save,
+};
 use acloud_sandbox::enter;
 
 const SANDBOX: acloud_sandbox::Limits = acloud_sandbox::Limits {

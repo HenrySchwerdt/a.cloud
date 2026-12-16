@@ -49,8 +49,7 @@ mod tests {
     use super::*;
 
     fn zipped(bytes: &[u8]) -> Bytes {
-        let mut encoder =
-            flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
         encoder.write_all(bytes).expect("write");
         Bytes::from(encoder.finish().expect("finish"))
     }
@@ -72,8 +71,7 @@ mod tests {
 
     #[test]
     fn a_gzip_header_over_plain_bytes_is_refused() {
-        let result: Result<serde_json::Value> =
-            parse(&gzip_header(), &Bytes::from_static(b"{}"));
+        let result: Result<serde_json::Value> = parse(&gzip_header(), &Bytes::from_static(b"{}"));
         assert!(result.is_err());
     }
 
