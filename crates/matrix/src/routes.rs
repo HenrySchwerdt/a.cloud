@@ -4,15 +4,15 @@ use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{any, get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{backup, create, cross_signing, keys, to_device, devices, directory, discovery, ephemeral, login, membership, profile, room_api, send, sync};
+use crate::{backup, create, cross_signing, keys, to_device, devices, directory, discovery, ephemeral, login, membership, misc, profile, room_api, send, sync};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
 
-fn client() -> Router<Matrix> {
+fn routes_1() -> Router<Matrix> {
     Router::new()
         .route("/capabilities", get(discovery::capabilities))
         .route("/login", get(login::flows).post(login::login))
@@ -36,6 +36,10 @@ fn client() -> Router<Matrix> {
         .route("/rooms/{room}/join", post(membership::join_room))
         .route("/rooms/{room}/leave", post(membership::leave))
         .route("/rooms/{room}/forget", post(membership::forget))
+}
+
+fn routes_2() -> Router<Matrix> {
+    Router::new()
         .route("/rooms/{room}/invite", post(membership::invite))
         .route("/rooms/{room}/kick", post(membership::kick))
         .route("/rooms/{room}/ban", post(membership::ban))
@@ -57,6 +61,21 @@ fn client() -> Router<Matrix> {
         .route("/rooms/{room}/event/{event}", get(send::event))
         .route("/rooms/{room}/context/{event}", get(send::context))
         .route("/sync", get(sync::sync))
+        .route("/pushrules/", get(misc::push_rules))
+}
+
+fn routes_3() -> Router<Matrix> {
+    Router::new()
+        .route("/pushers", get(misc::pushers))
+        .route("/thirdparty/protocols", get(misc::third_party_protocols))
+        .route("/account/3pid", get(misc::threepids))
+        .route("/publicRooms", get(misc::public_rooms).post(misc::public_rooms))
+        .route("/voip/turnServer", get(misc::turn_server))
+        .route("/user/{user}/rooms/{room}/tags", get(misc::tags))
+        .route(
+            "/user/{user}/rooms/{room}/tags/{tag}",
+            put(misc::set_tag).delete(misc::remove_tag),
+        )
         .route("/keys/upload", post(keys::upload))
         .route("/keys/query", post(keys::query))
         .route("/keys/claim", post(keys::claim))
@@ -69,6 +88,10 @@ fn client() -> Router<Matrix> {
             "/room_keys/version/{version}",
             get(backup::show).put(backup::update).delete(backup::remove),
         )
+}
+
+fn routes_4() -> Router<Matrix> {
+    Router::new()
         .route(
             "/room_keys/keys",
             put(backup::put_all).get(backup::get_all).delete(backup::delete_all),
@@ -102,6 +125,13 @@ fn client() -> Router<Matrix> {
         )
 }
 
+fn client() -> Router<Matrix> {
+    routes_1()
+        .merge(routes_2())
+        .merge(routes_3())
+        .merge(routes_4())
+}
+
 pub fn router(cloud: Cloud, config: MatrixConfig) -> Router {
     let state = Matrix::new(cloud, config);
     Router::new()
@@ -117,6 +147,7 @@ pub fn router(cloud: Cloud, config: MatrixConfig) -> Router {
         )
         .nest("/_matrix/client/v3", client())
         .nest("/_matrix/client/r0", client())
+        .route("/_matrix/{*rest}", any(misc::unrecognized))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(from_fn(cors))
         .with_state(state)

@@ -23,7 +23,7 @@ impl Matrix {
             .ok_or_else(|| ApiError::forbidden("Only users of this server can be invited"))?;
         self.cloud
             .chat
-            .user_ids_of(&[name.clone()])
+            .user_ids_of(std::slice::from_ref(&name))
             .await?
             .into_iter()
             .next()

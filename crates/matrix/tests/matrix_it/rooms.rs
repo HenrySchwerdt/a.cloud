@@ -268,3 +268,26 @@ async fn concurrent_senders_on_two_replicas_keep_the_room_linear(db: PgPool) {
     positions.dedup();
     assert_eq!(positions.len(), depths.len());
 }
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn ended_accounts_leave_their_rooms_and_lose_their_tokens(db: PgPool) {
+    let (h, alice, bob) = pair(db).await;
+    let room = h.group(&alice, "team", &[BOB]).await;
+    h.join(&bob, &room).await;
+    let id = h.cloud.users.find_by_username("bob").await.unwrap().id;
+    let user = h.cloud.users.find(id).await.unwrap();
+    h.cloud
+        .users
+        .update(id, &acloud_core::users::UserUpdate { display_name: user.display_name, email: None, is_admin: false, is_disabled: true, quota_bytes: None })
+        .await
+        .unwrap();
+    let dead = h.call("GET", &format!("{V3}/joined_rooms"), Some(&bob), None).await;
+    assert_eq!(dead.status, StatusCode::UNAUTHORIZED);
+    let matrix = acloud_matrix::Matrix::new(h.cloud.clone(), crate::common::config(None));
+    assert_eq!(matrix.leave_ended_accounts().await.unwrap(), 1);
+    assert_eq!(matrix.leave_ended_accounts().await.unwrap(), 0);
+    let members = h.call("GET", &format!("{V3}/rooms/{room}/joined_members"), Some(&alice), None).await;
+    assert!(members.body["joined"].get(BOB).is_none());
+    let tags = h.call("PUT", &format!("{V3}/user/{ALICE}/rooms/{room}/tags/m.favourite"), Some(&alice), Some(json!({ "order": 0.5 }))).await;
+    assert_eq!(tags.status, StatusCode::OK);
+}

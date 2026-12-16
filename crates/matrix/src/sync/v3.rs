@@ -101,6 +101,36 @@ impl Round<'_> {
         }))
     }
 
+    async fn quiet_rooms(
+        &self,
+        user: i64,
+        since: Positions,
+        counts: &BTreeMap<String, (i64, i64)>,
+        receipts: &BTreeMap<String, Value>,
+        account: &pieces::AccountEvents,
+        join: &mut serde_json::Map<String, Value>,
+    ) -> ApiResult<()> {
+        let chat = &self.matrix.cloud.chat;
+        let typing_rooms = self.matrix.typing.changed_since(since.typing);
+        let mut extra_rooms: Vec<&String> = receipts.keys().chain(account.rooms.keys()).chain(typing_rooms.iter()).collect();
+        extra_rooms.sort();
+        extra_rooms.dedup();
+        let pending: Vec<String> = extra_rooms.into_iter().filter(|id| !join.contains_key(*id)).cloned().collect();
+        for room_id in &pending {
+            let item = chat.rooms_of_user(user, Some(Membership::Join), 1000, 0).await?.into_iter().find(|room| &room.room_id == room_id);
+            if let Some(item) = item {
+                let unread = counts.get(room_id).copied().unwrap_or((0, 0));
+                let ephemeral = receipts.get(room_id);
+                let room_account = account.rooms.get(room_id).cloned().unwrap_or_default();
+                let mut quiet = Round { initial: false, since: self.since, ..*self };
+                quiet.current.events = quiet.since.map_or(0, |found| found.events);
+                let built = quiet.joined(&item, unread, ephemeral, room_account).await?;
+                join.insert(room_id.clone(), built);
+            }
+        }
+        Ok(())
+    }
+
     async fn rooms(&self) -> ApiResult<(Value, bool)> {
         let chat = &self.matrix.cloud.chat;
         let user = self.session.user_id;
@@ -139,23 +169,7 @@ impl Round<'_> {
                 }
             }
         }
-        let typing_rooms = self.matrix.typing.changed_since(since.typing);
-        let mut extra_rooms: Vec<&String> = receipts.keys().chain(account.rooms.keys()).chain(typing_rooms.iter()).collect();
-        extra_rooms.sort();
-        extra_rooms.dedup();
-        let pending: Vec<String> = extra_rooms.into_iter().filter(|id| !join.contains_key(*id)).cloned().collect();
-        for room_id in &pending {
-            let item = chat.rooms_of_user(user, Some(Membership::Join), 1000, 0).await?.into_iter().find(|room| &room.room_id == room_id);
-            if let Some(item) = item {
-                let unread = counts.get(room_id).copied().unwrap_or((0, 0));
-                let ephemeral = receipts.get(room_id);
-                let room_account = account.rooms.get(room_id).cloned().unwrap_or_default();
-                let mut quiet = Round { initial: false, since: self.since, ..*self };
-                quiet.current.events = quiet.since.map_or(0, |found| found.events);
-                let built = quiet.joined(&item, unread, ephemeral, room_account).await?;
-                join.insert(room_id.clone(), built);
-            }
-        }
+        self.quiet_rooms(user, since, &counts, &receipts, &account, &mut join).await?;
         let empty = join.is_empty() && invite.is_empty() && leave.is_empty();
         Ok((json!({ "join": join, "invite": invite, "leave": leave }), empty))
     }

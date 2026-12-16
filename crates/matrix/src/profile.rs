@@ -14,11 +14,6 @@ pub struct DisplayName {
     displayname: Option<String>,
 }
 
-#[derive(Deserialize)]
-pub struct Presence {
-    presence: Option<String>,
-}
-
 pub async fn local_user(matrix: &Matrix, user_id: &str) -> ApiResult<User> {
     let server = matrix.server_name().await?;
     let name = ids::local_username(user_id, &server)
@@ -97,7 +92,7 @@ pub async fn presence(
 pub async fn set_presence(
     session: Session,
     Path(user_id): Path<String>,
-    JsonBody(_body): JsonBody<Presence>,
+    JsonBody(_body): JsonBody<serde_json::Value>,
 ) -> ApiResult {
     if user_id != session.mxid {
         return Err(ApiError::forbidden("You cannot set the presence of another user"));

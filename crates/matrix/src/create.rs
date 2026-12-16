@@ -146,6 +146,21 @@ fn room_kind(body: &CreateRoom) -> RoomKind {
     }
 }
 
+fn blank_head(session: &Session, kind: RoomKind) -> RoomHead {
+    RoomHead {
+        room_id: String::new(),
+        room_version: ROOM_VERSION.to_owned(),
+        creator_id: Some(session.user_id),
+        kind,
+        group_id: None,
+        team_folder_id: None,
+        encryption_policy: EncryptionPolicy::Allowed,
+        head_event_id: None,
+        depth: 0,
+        last_stream_pos: 0,
+    }
+}
+
 pub async fn create(
     State(matrix): State<Matrix>,
     session: Session,
@@ -167,18 +182,7 @@ pub async fn create(
     content.insert("room_version".to_owned(), json!(ROOM_VERSION));
     let signer = matrix.signer().await?;
     let server = matrix.server_name().await?;
-    let blank = RoomHead {
-        room_id: String::new(),
-        room_version: ROOM_VERSION.to_owned(),
-        creator_id: Some(session.user_id),
-        kind,
-        group_id: None,
-        team_folder_id: None,
-        encryption_policy: EncryptionPolicy::Allowed,
-        head_event_id: None,
-        depth: 0,
-        last_stream_pos: 0,
-    };
+    let blank = blank_head(&session, kind);
     let create_draft = state_draft(&session.mxid, "m.room.create", "", Value::Object(content));
     let create_event = signer.assemble(&server, ROOM_VERSION, &blank, &create_draft, Vec::new(), now_ms())?;
     let room_id = format!("!{}", create_event.event_id.trim_start_matches('$'));

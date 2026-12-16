@@ -169,3 +169,13 @@ async fn profile_shows_and_changes_only_your_own_display_name(db: PgPool) {
     let presence = h.call("GET", "/_matrix/client/v3/presence/@bob:chat.example/status", Some(&alice), None).await;
     assert_eq!(presence.body["presence"], "offline");
 }
+
+#[sqlx::test(migrations = "../core/migrations")]
+async fn unknown_matrix_paths_answer_in_the_matrix_error_format(db: PgPool) {
+    let h = Harness::new(db).await;
+    let reply = h.call("GET", "/_matrix/client/v3/does/not/exist", None, None).await;
+    assert_eq!(reply.status, StatusCode::NOT_FOUND);
+    assert_eq!(reply.body["errcode"], "M_UNRECOGNIZED");
+    let known = h.call("GET", "/_matrix/client/versions", None, None).await;
+    assert_eq!(known.status, StatusCode::OK);
+}

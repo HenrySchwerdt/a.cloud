@@ -23,6 +23,59 @@ fn enabled(conn: &Conn, name: &str) -> bool {
         .unwrap_or(false)
 }
 
+type Body = serde_json::Map<String, Value>;
+
+async fn to_device_part(
+    matrix: &Matrix,
+    session: &Session,
+    conn: &Conn,
+    since: Option<Positions>,
+    body: &mut Body,
+    quiet: &mut bool,
+) -> ApiResult<i64> {
+    let mut position = since.map_or(0, |found| found.to_device);
+    if enabled(conn, "to_device") {
+        let from = conn
+            .extensions
+            .get("to_device")
+            .and_then(|found| found.get("since"))
+            .and_then(Value::as_str)
+            .and_then(|text| text.parse::<i64>().ok())
+            .unwrap_or(position);
+        let (events, last) = pieces::to_device(matrix, session, from).await?;
+        *quiet &= events.is_empty();
+        position = last;
+        body.insert("to_device".to_owned(), json!({ "next_batch": last.to_string(), "events": events }));
+    }
+    Ok(position)
+}
+
+async fn e2ee_part(
+    matrix: &Matrix,
+    session: &Session,
+    conn: &Conn,
+    since: Option<Positions>,
+    body: &mut Body,
+    quiet: &mut bool,
+) -> ApiResult<()> {
+    if !enabled(conn, "e2ee") {
+        return Ok(());
+    }
+    let current_dl = matrix.cloud.chat.max_device_list_pos().await?;
+    let changed = match since {
+        Some(found) => pieces::device_lists(matrix, session, found.device_lists, current_dl).await?,
+        None => Vec::new(),
+    };
+    let (counts, fallback) = pieces::key_counts(matrix, session).await?;
+    *quiet &= changed.is_empty();
+    body.insert("e2ee".to_owned(), json!({
+        "device_lists": { "changed": changed, "left": [] },
+        "device_one_time_keys_count": counts,
+        "device_unused_fallback_key_types": fallback,
+    }));
+    Ok(())
+}
+
 pub async fn run(
     matrix: &Matrix,
     session: &Session,
@@ -33,34 +86,8 @@ pub async fn run(
 ) -> ApiResult<Outcome> {
     let mut body = serde_json::Map::new();
     let mut quiet = true;
-    let mut to_device_pos = since.map_or(0, |found| found.to_device);
-    if enabled(conn, "to_device") {
-        let from = conn
-            .extensions
-            .get("to_device")
-            .and_then(|found| found.get("since"))
-            .and_then(Value::as_str)
-            .and_then(|text| text.parse::<i64>().ok())
-            .unwrap_or(to_device_pos);
-        let (events, last) = pieces::to_device(matrix, session, from).await?;
-        quiet &= events.is_empty();
-        to_device_pos = last;
-        body.insert("to_device".to_owned(), json!({ "next_batch": last.to_string(), "events": events }));
-    }
-    if enabled(conn, "e2ee") {
-        let current_dl = matrix.cloud.chat.max_device_list_pos().await?;
-        let changed = match since {
-            Some(found) => pieces::device_lists(matrix, session, found.device_lists, current_dl).await?,
-            None => Vec::new(),
-        };
-        let (counts, fallback) = pieces::key_counts(matrix, session).await?;
-        quiet &= changed.is_empty();
-        body.insert("e2ee".to_owned(), json!({
-            "device_lists": { "changed": changed, "left": [] },
-            "device_one_time_keys_count": counts,
-            "device_unused_fallback_key_types": fallback,
-        }));
-    }
+    let to_device_pos = to_device_part(matrix, session, conn, since, &mut body, &mut quiet).await?;
+    e2ee_part(matrix, session, conn, since, &mut body, &mut quiet).await?;
     let eph_since = since.map_or(0, |found| found.ephemeral);
     if enabled(conn, "account_data") {
         let account = pieces::account_events(matrix, session, eph_since).await?;

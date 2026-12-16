@@ -71,39 +71,47 @@ struct Built {
     current: Positions,
 }
 
-async fn assemble(matrix: &Matrix, session: &Session, conn: &Conn, since: Option<Positions>, txn: Option<&Value>) -> ApiResult<Built> {
-    let chat = &matrix.cloud.chat;
-    let user = session.user_id;
-    let items = chat.rooms_of_user(user, None, 1000, 0).await?;
-    let live: Vec<&RoomListItem> = items.iter().filter(|item| item.membership == "join" || item.membership == "invite").collect();
-    let mut candidates: BTreeMap<String, Value> = BTreeMap::new();
+type Candidates = BTreeMap<String, Value>;
+
+fn candidates(conn: &Conn, live: &[&RoomListItem]) -> (Candidates, serde_json::Map<String, Value>) {
+    let mut found: Candidates = BTreeMap::new();
     let mut lists = serde_json::Map::new();
     for (name, list) in &conn.lists {
         let filtered: Vec<&RoomListItem> = live.iter().copied().filter(|item| matches(item, list.get("filters"))).collect();
         lists.insert(name.clone(), json!({ "count": filtered.len() }));
         for room in selected(&filtered, list) {
-            candidates.entry(room).or_insert_with(|| list.clone());
+            found.entry(room).or_insert_with(|| list.clone());
         }
     }
     for (room, subscription) in &conn.subscriptions {
-        candidates.insert(room.clone(), subscription.clone());
+        found.insert(room.clone(), subscription.clone());
     }
-    let (to_device_hint, current_typing) = (since.map_or(0, |found| found.to_device), now_ms());
-    let provisional = Positions::current(chat, to_device_hint, current_typing).await?;
-    let ctx = Context { matrix, session, since, current: provisional };
-    let changed: BTreeSet<String> = match since {
-        Some(found) => chat.rooms_changed_since(user, found.events).await?.into_iter().map(|item| item.room_id).collect(),
-        None => BTreeSet::new(),
-    };
-    let counts: BTreeMap<String, (i64, i64)> = chat
-        .unread_counts(user)
+    (found, lists)
+}
+
+struct Emission {
+    rooms: serde_json::Map<String, Value>,
+    emitted: Vec<String>,
+}
+
+async fn emit(
+    ctx: &Context<'_>,
+    conn: &Conn,
+    live: &[&RoomListItem],
+    wanted: &Candidates,
+    changed: &BTreeSet<String>,
+) -> ApiResult<Emission> {
+    let counts: BTreeMap<String, (i64, i64)> = ctx
+        .matrix
+        .cloud
+        .chat
+        .unread_counts(ctx.session.user_id)
         .await?
         .into_iter()
         .map(|row| (row.room_id, (row.notification_count, row.highlight_count)))
         .collect();
-    let mut rooms = serde_json::Map::new();
-    let mut emitted = Vec::new();
-    for (room_id, list) in &candidates {
+    let mut found = Emission { rooms: serde_json::Map::new(), emitted: Vec::new() };
+    for (room_id, list) in wanted {
         let Some(item) = live.iter().find(|item| &item.room_id == room_id) else {
             continue;
         };
@@ -117,25 +125,47 @@ async fn assemble(matrix: &Matrix, session: &Session, conn: &Conn, since: Option
             let unread = counts.get(room_id).copied().unwrap_or((0, 0));
             ctx.joined(item, &Config::parse(list), fresh, unread).await?
         };
-        rooms.insert(room_id.clone(), built);
-        emitted.push(room_id.clone());
+        found.rooms.insert(room_id.clone(), built);
+        found.emitted.push(room_id.clone());
     }
+    Ok(found)
+}
+
+async fn leavers(ctx: &Context<'_>, conn: &Conn, items: &[RoomListItem], rooms: &mut serde_json::Map<String, Value>) -> ApiResult<Vec<String>> {
     let mut removed = Vec::new();
-    if let Some(found) = since {
-        for item in items.iter().filter(|item| item.membership != "join" && item.membership != "invite") {
-            if conn.sent.contains(&item.room_id) && item.membership_pos > found.events {
-                rooms.insert(item.room_id.clone(), ctx.left(item).await?);
-                removed.push(item.room_id.clone());
-            }
+    let Some(found) = ctx.since else {
+        return Ok(removed);
+    };
+    for item in items.iter().filter(|item| item.membership != "join" && item.membership != "invite") {
+        if conn.sent.contains(&item.room_id) && item.membership_pos > found.events {
+            rooms.insert(item.room_id.clone(), ctx.left(item).await?);
+            removed.push(item.room_id.clone());
         }
     }
-    let ext = extensions::run(matrix, session, conn, since, provisional.events, &candidates.keys().cloned().collect()).await?;
+    Ok(removed)
+}
+
+async fn assemble(matrix: &Matrix, session: &Session, conn: &Conn, since: Option<Positions>, txn: Option<&Value>) -> ApiResult<Built> {
+    let chat = &matrix.cloud.chat;
+    let items = chat.rooms_of_user(session.user_id, None, 1000, 0).await?;
+    let live: Vec<&RoomListItem> = items.iter().filter(|item| item.membership == "join" || item.membership == "invite").collect();
+    let (wanted, lists) = candidates(conn, &live);
+    let provisional = Positions::current(chat, since.map_or(0, |found| found.to_device), now_ms()).await?;
+    let ctx = Context { matrix, session, since, current: provisional };
+    let changed: BTreeSet<String> = match since {
+        Some(found) => chat.rooms_changed_since(session.user_id, found.events).await?.into_iter().map(|item| item.room_id).collect(),
+        None => BTreeSet::new(),
+    };
+    let mut emission = emit(&ctx, conn, &live, &wanted, &changed).await?;
+    let removed = leavers(&ctx, conn, &items, &mut emission.rooms).await?;
+    let ext = extensions::run(matrix, session, conn, since, provisional.events, &wanted.keys().cloned().collect()).await?;
     let current = Positions { to_device: ext.to_device, ..provisional };
-    let mut body = json!({ "lists": lists, "rooms": rooms, "extensions": ext.body });
+    let quiet = emission.rooms.is_empty() && ext.quiet;
+    let mut body = json!({ "lists": lists, "rooms": emission.rooms, "extensions": ext.body });
     if let (Some(txn), Some(object)) = (txn, body.as_object_mut()) {
         object.insert("txn_id".to_owned(), txn.clone());
     }
-    Ok(Built { body, quiet: rooms.is_empty() && ext.quiet, emitted, removed, current })
+    Ok(Built { body, quiet, emitted: emission.emitted, removed, current })
 }
 
 pub async fn sync(

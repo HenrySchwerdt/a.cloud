@@ -50,6 +50,13 @@ pub fn configure() -> ApplicationBuilder {
                 .every(interval, crate::console::sweep)
                 .name("sweep-storage")
                 .when(|host| matches!(host, Host::Command(_)));
+            ticks
+                .every(
+                    laravel::time::ExactDuration::from(std::time::Duration::from_secs(60)),
+                    crate::console::chat_upkeep,
+                )
+                .name("chat-upkeep")
+                .when(|host| matches!(host, Host::Command(_)));
         })
         .booted(|container| async move { validate(&container).await })
 }

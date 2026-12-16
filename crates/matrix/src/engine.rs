@@ -43,6 +43,31 @@ pub fn now_ms() -> i64 {
         .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
 }
 
+fn auth_event_ids(
+    first: [Option<&StoredEvent>; 3],
+    extra: Option<&StoredEvent>,
+) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for event in first.into_iter().flatten().chain(extra) {
+        if !ids.contains(&event.event_id) {
+            ids.push(event.event_id.clone());
+        }
+    }
+    ids
+}
+
+fn redaction_for(target: Option<&StoredEvent>, version: &str) -> ApiResult<Option<Redaction>> {
+    let Some(target) = target else {
+        return Ok(None);
+    };
+    let (pruned_canonical, pruned_content) = prune(&target.canonical, version)?;
+    Ok(Some(Redaction {
+        target_event_id: target.event_id.clone(),
+        pruned_canonical,
+        pruned_content,
+    }))
+}
+
 fn membership_state(event: Option<&StoredEvent>) -> Option<String> {
     event
         .and_then(|found| found.content.get("membership"))
@@ -158,16 +183,10 @@ impl Matrix {
         rules::check_event(&levels, &join_rule, &out.draft, &standing, only_create)?;
         self.check_policy(tx, &out.draft).await?;
         self.check_redaction(tx, &levels, &mut out)?;
-        let mut auth_ids: Vec<String> = Vec::new();
-        for event in [find("m.room.power_levels"), sender_member.as_ref(), target_member.as_ref()]
-            .into_iter()
-            .flatten()
-            .chain(find("m.room.join_rules").filter(|_| out.draft.event_type == "m.room.member"))
-        {
-            if !auth_ids.contains(&event.event_id) {
-                auth_ids.push(event.event_id.clone());
-            }
-        }
+        let auth_ids = auth_event_ids(
+            [find("m.room.power_levels"), sender_member.as_ref(), target_member.as_ref()],
+            find("m.room.join_rules").filter(|_| out.draft.event_type == "m.room.member"),
+        );
         let head = tx.head().clone();
         let mut event = prepared.signer.assemble(
             &prepared.server,
@@ -180,17 +199,7 @@ impl Matrix {
         event.txn = out.txn.take();
         event.member = out.member;
         event.notifications.clone_from(&prepared.notifications);
-        event.redaction = match &out.redacts {
-            Some(target) => {
-                let (pruned_canonical, pruned_content) = prune(&target.canonical, &head.room_version)?;
-                Some(Redaction {
-                    target_event_id: target.event_id.clone(),
-                    pruned_canonical,
-                    pruned_content,
-                })
-            }
-            None => None,
-        };
+        event.redaction = redaction_for(out.redacts.as_ref(), &head.room_version)?;
         Ok(tx.insert(event).await?)
     }
 

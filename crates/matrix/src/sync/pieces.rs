@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use acloud_core::chat::{AccountData, Chat, Direction, Membership, Receipt, StoredEvent};
+use acloud_core::chat::{AccountData, Chat, Direction, Receipt, StoredEvent};
 use serde_json::{Map, Value, json};
 
 use crate::error::ApiResult;
@@ -148,13 +148,4 @@ pub async fn key_counts(matrix: &Matrix, session: &Session) -> ApiResult<(BTreeM
     let counts = chat.one_time_key_counts(session.user_id, &session.device_id).await?;
     let fallback = chat.unused_fallback_algorithms(session.user_id, &session.device_id).await?;
     Ok((counts, fallback))
-}
-
-pub async fn counts_of(chat: &Chat, room_id: &str) -> ApiResult<(i64, i64)> {
-    let joined = chat.member_user_ids(room_id, Membership::Join).await?;
-    let invited = chat.member_user_ids(room_id, Membership::Invite).await?;
-    Ok((
-        i64::try_from(joined.len()).unwrap_or(0),
-        i64::try_from(invited.len()).unwrap_or(0),
-    ))
 }
