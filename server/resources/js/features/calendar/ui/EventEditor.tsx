@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
+import { AddMeet } from '@/features/meet'
 import { Button, IconButton } from '@/ui/Button'
 import { Checkbox } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
@@ -94,6 +95,8 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
           <Typography component="h2" variant="subtitle2" sx={{ gridColumn: 2, color: 'primary.main', borderBottom: '1px solid', borderColor: 'divider', pb: 1.5 }}>{t('cal.details')}</Typography>
           <CalendarIcon name="location_on" size={20} />
           <InlineInput variant="filled" height={44} label={t('cal.location')} placeholder={t('cal.location.add')} value={draft.location} onChange={(event) => set({ location: event.target.value })} />
+          <span />
+          <Box><AddMeet title={draft.title} location={draft.location} onLocation={(location) => set({ location })} /></Box>
           <Icon name="notifications" size={20} sx={{ alignSelf: 'start', mt: 1.25 }} />
           <Box sx={{ display: 'grid', gap: 1 }}>
             {draft.alerts.map((minutes, index) => (

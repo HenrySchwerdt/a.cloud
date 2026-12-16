@@ -34,6 +34,8 @@ async fn prune_records(cloud: &Cloud) -> acloud_core::Result<()> {
     let idle = cloud.identity.sessions.prune_idle().await?;
     tracing::info!(purged, idle, "identity records pruned");
     prune_agent_calls(cloud).await?;
+    let admissions = cloud.calls.sweep_admissions().await?;
+    tracing::info!(admissions, "old meeting requests pruned");
     Ok(())
 }
 

@@ -17,13 +17,14 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::identity;
+use crate::routes::{identity, meet};
 
 pub fn routes(route: &mut Router) {
     guests(route);
     identity::guests(route);
     identity::open(route);
     public(route);
+    meet::routes(route);
     route
         .middleware((Authenticate, bound_session))
         .group(|route| {

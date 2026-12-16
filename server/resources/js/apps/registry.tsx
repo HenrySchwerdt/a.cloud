@@ -12,6 +12,7 @@ export type SuiteApp = {
   home: string
   prefix: string
   adminOnly: boolean
+  needsCalls?: boolean
   Nav: ComponentType
   Search?: ComponentType
   Action?: ComponentType
@@ -80,13 +81,14 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
   { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Action: FilesAction, Fab: FilesFab, Extras: UploadCard, bottomItems: filesBottom },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
+  { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, Nav: NavSlot },
   { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Action: ContactsAction, Fab: ContactsFab },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]
 
-export function visibleApps(isAdmin: boolean): readonly SuiteApp[] {
-  return APPS.filter((app) => !app.adminOnly || isAdmin)
+export function visibleApps(isAdmin: boolean, calls = false): readonly SuiteApp[] {
+  return APPS.filter((app) => (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
 }
 
 export function appForPath(path: string): SuiteApp {

@@ -13,6 +13,7 @@ mod calendar_series;
 mod calendar_sharing;
 mod calendar_sharing_groups;
 mod calendar_undo;
+mod calls;
 mod collections;
 mod collections_changes;
 mod collections_queries;

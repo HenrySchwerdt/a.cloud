@@ -1,0 +1,70 @@
+.gate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.gateText {
+  margin: 0;
+  color: var(--c-text-variant);
+  text-align: center;
+}
+
+.prejoin {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  max-width: 1120px;
+  margin: 0 auto;
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  background: var(--c-surface-high);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.previewOverlay {
+  position: absolute;
+  inset: auto 0 var(--space-3) 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.previewNote {
+  max-width: 80%;
+  text-align: center;
+  color: var(--c-text-variant);
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 899px) {
+  .prejoin {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-3);
+  }
+}

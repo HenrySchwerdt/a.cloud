@@ -13,7 +13,7 @@ const SKIPPED_DIRS: &[&str] = &[
     ".turbo",
     ".vite",
 ];
-const SKIPPED_ROOT_DIRS: &[&str] = &["data", "storage", "artifacts"];
+const SKIPPED_ROOT_DIRS: &[&str] = &["data", "storage", "artifacts", ".claude"];
 const SKIPPED_REL_DIRS: &[&str] = &[
     "mail/stalwart",
     "server/public/build",
