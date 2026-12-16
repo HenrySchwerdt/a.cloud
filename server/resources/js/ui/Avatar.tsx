@@ -1,4 +1,6 @@
-import MuiAvatar from '@mui/material/Avatar'
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { AVATAR_SIGNALS, SIGNAL_BG, signalOf } from './theme/signal'
+import { cn } from './shadcn/utils'
 
 export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -11,13 +13,25 @@ type Props = { name: string; id?: number; size?: number; label?: string }
 
 export function Avatar({ name, size = 32, label }: Props) {
   return (
-    <MuiAvatar
+    <span
+      data-slot="avatar"
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      sx={{ width: size, height: size, fontSize: Math.round(size * 0.42), bgcolor: 'surfaceContainerHighest', color: 'text.primary' }}
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none', SIGNAL_BG[signalOf(name, AVATAR_SIGNALS)])}
+      style={{ width: size, height: size, fontSize: Math.max(Math.round(size * 0.4), 8) }}
     >
       {initialsOf(name)}
-    </MuiAvatar>
+    </span>
   )
 }
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'id'> & { name: string; id?: number; size?: number; label: string }
+
+export const AvatarButton = forwardRef<HTMLButtonElement, ButtonProps>(function AvatarButton({ name, id, size = 24, label, className, type = 'button', ...rest }, ref) {
+  return (
+    <button ref={ref} type={type} aria-label={label} data-slot="avatar-button" className={cn('inline-flex cursor-pointer rounded-full p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', className)} {...rest}>
+      <Avatar name={name} id={id} size={size} />
+    </button>
+  )
+})

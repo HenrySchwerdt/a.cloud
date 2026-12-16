@@ -1,7 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
-import MuiIconButton from '@mui/material/IconButton'
-import Tooltip from '@mui/material/Tooltip'
+import { Tip } from '../Button'
 import { Icon, type LucideIcon } from '../Icon'
+import { cn } from '../shadcn/utils'
 
 type Tone = 'neutral' | 'alert' | 'danger' | 'active'
 
@@ -13,27 +13,27 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
   pressed?: boolean
 }
 
-const TONES = {
-  neutral: { backgroundColor: 'surfaceContainerHigh', color: 'text.primary', hover: 'surfaceContainerHighest' },
-  active: { backgroundColor: 'primaryContainer.main', color: 'primaryContainer.contrastText', hover: 'primaryContainer.main' },
-  alert: { backgroundColor: 'errorContainer.main', color: 'errorContainer.contrastText', hover: 'errorContainer.main' },
-  danger: { backgroundColor: 'error.main', color: 'error.contrastText', hover: 'error.dark' },
-} as const
+const TONES: Record<Tone, string> = {
+  neutral: 'bg-muted text-foreground hover:bg-accent',
+  active: 'bg-selected text-selected-foreground',
+  alert: 'bg-destructive/15 text-destructive',
+  danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+}
 
-export const RoundButton = forwardRef<HTMLButtonElement, Props>(function RoundButton({ icon, label, tone = 'neutral', wide, pressed, type = 'button', ...rest }, ref) {
-  const { backgroundColor, color, hover } = TONES[tone]
+export const RoundButton = forwardRef<HTMLButtonElement, Props>(function RoundButton({ icon, label, tone = 'neutral', wide, pressed, type = 'button', className, ...rest }, ref) {
   return (
-    <Tooltip title={label} placement="top">
-      <MuiIconButton
+    <Tip label={label} side="top">
+      <button
         ref={ref}
         type={type}
+        data-slot="round-button"
         aria-label={label}
         aria-pressed={pressed}
-        sx={{ backgroundColor, color, width: wide ? 72 : 48, height: 48, borderRadius: wide ? 2 : '50%', '&:hover': { backgroundColor: hover, filter: 'brightness(1.08)' } }}
+        className={cn('inline-flex h-12 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-40', wide ? 'w-18 rounded-lg' : 'w-12 rounded-full', TONES[tone], className)}
         {...rest}
       >
-        <Icon icon={icon} size={24} />
-      </MuiIconButton>
-    </Tooltip>
+        <Icon icon={icon} size={22} />
+      </button>
+    </Tip>
   )
 })

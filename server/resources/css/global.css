@@ -45,6 +45,10 @@ button {
 }
 
 a {
+  color: inherit;
+}
+
+a:not([class]) {
   color: var(--c-primary);
 }
 

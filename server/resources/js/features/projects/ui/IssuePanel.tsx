@@ -1,13 +1,11 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
-import Typography from '@mui/material/Typography'
 import type { IssueDetailView } from '@/types/api'
 import { RichField } from '@/features/richtext'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { InlineInput } from '@/ui/kit'
+import { Tabs, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
+import { cn } from '@/ui/shadcn/utils'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { notify } from '@/ui/hooks/snackbar'
 import { projectsApi } from '../data/projectsApi'
@@ -35,33 +33,38 @@ export function IssuePanel({ detail, panel }: Props) {
     ...(editable ? [remove] : []),
   ]
   return (
-    <Box sx={{ p: panel ? 2.5 : 4, display: 'grid', gap: 2.5, maxWidth: panel ? undefined : 1100, mx: panel ? 0 : 'auto' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TypeIcon type={lookup.type(issue.typeId)} />
-        <IssueKey value={issue.key} resolved={issue.resolved} />
-        {issue.parentKey ? <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>/ {issue.parentKey}</Typography> : null}
-        <Box sx={{ flex: 1 }} />
-        <Menu trigger={<IconButton icon={EllipsisVerticalIcon} label={t('prj.more')} />} entries={entries} align="end" />
-        {panel ? <IconButton icon={ExternalLinkIcon} label={t('prj.issue.openFull')} onClick={() => goTo(issueUrl(project.key, issue.key))} /> : null}
-        {panel ? <IconButton icon={XIcon} label={t('prj.close')} onClick={() => open(null)} /> : null}
-      </Box>
-      <InlineInput key={issue.summary} label={t('prj.field.summary')} variant="title" defaultValue={issue.summary} readOnly={!editable} onBlur={(event) => { const value = (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ? event.target.value : issue.summary).trim(); if (value && value !== issue.summary) void act(() => projectsApi.patch(issue.id, { summary: value })) }} />
-      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: panel ? '1fr' : { xs: '1fr', md: 'minmax(0, 1fr) 340px' }, alignItems: 'start' }}>
-        {panel ? <IssueFields detail={detail} /> : null}
-        <Box sx={{ display: 'grid', gap: 2.5, minWidth: 0 }}>
-          <Box>
-            <Typography component="h3" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.3px', mb: 0.5 }}>{t('prj.description')}</Typography>
-            <RichField value={detail.description} version={issue.updatedAt} labels={richLabels(t, t('prj.description'))} source={richSource(t, project.id)} readOnly={!editable} onSave={async (description) => { await act(() => projectsApi.patch(issue.id, { description })) }} />
-          </Box>
-          <IssueExtras detail={detail} />
-          <Tabs value={tab} onChange={(_event, next: string) => setTab(next)}>
-            <Tab value="comments" label={`${t('prj.comments')} (${detail.comments.length})`} />
-            <Tab value="activity" label={t('prj.activity')} />
-          </Tabs>
-          <IssueComments issueId={issue.id} comments={detail.comments} activity={detail.activity} mode={tab === 'activity' ? 'activity' : 'comments'} />
-        </Box>
-        {panel ? null : <IssueFields detail={detail} />}
-      </Box>
-    </Box>
+    <div className={cn('grid gap-4', panel ? 'p-0' : 'mx-auto max-w-275 p-8')}>
+      <div className={cn('flex h-toolbar items-center gap-2', panel && 'sticky top-0 z-10 border-b border-border bg-background px-4')}>
+        <TypeIcon type={lookup.type(issue.typeId)} size={14} />
+        <IssueKey value={issue.key} />
+        {issue.parentKey ? <span className="text-xs text-subtle">/ {issue.parentKey}</span> : null}
+        <span className="ml-auto flex items-center">
+          <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('prj.more')} />} entries={entries} align="end" />
+          {panel ? <IconButton small icon={ExternalLinkIcon} label={t('prj.issue.openFull')} onClick={() => goTo(issueUrl(project.key, issue.key))} /> : null}
+          {panel ? <IconButton small icon={XIcon} label={t('prj.close')} onClick={() => open(null)} /> : null}
+        </span>
+      </div>
+      <div className={cn('grid gap-4', panel && 'px-4 pb-6')}>
+        <InlineInput key={issue.summary} label={t('prj.field.summary')} variant="title" defaultValue={issue.summary} readOnly={!editable} onBlur={(event) => { const value = (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ? event.target.value : issue.summary).trim(); if (value && value !== issue.summary) void act(() => projectsApi.patch(issue.id, { summary: value })) }} />
+        <div className={cn('grid items-start gap-6', !panel && 'md:grid-cols-3')}>
+          {panel ? <IssueFields detail={detail} /> : null}
+          <div className={cn('grid min-w-0 gap-4', !panel && 'md:col-span-2')}>
+            <section>
+              <h3 className="mb-1 text-xs font-medium text-subtle">{t('prj.description')}</h3>
+              <RichField value={detail.description} version={issue.updatedAt} labels={richLabels(t, t('prj.description'))} source={richSource(t, project.id)} readOnly={!editable} onSave={async (description) => { await act(() => projectsApi.patch(issue.id, { description })) }} />
+            </section>
+            <IssueExtras detail={detail} />
+            <Tabs value={tab} onValueChange={setTab} className="gap-0 border-b border-border">
+              <TabsList className="h-row">
+                <TabsTrigger value="comments">{`${t('prj.comments')} (${detail.comments.length})`}</TabsTrigger>
+                <TabsTrigger value="activity">{t('prj.activity')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <IssueComments issueId={issue.id} comments={detail.comments} activity={detail.activity} mode={tab === 'activity' ? 'activity' : 'comments'} />
+          </div>
+          {panel ? null : <IssueFields detail={detail} />}
+        </div>
+      </div>
+    </div>
   )
 }

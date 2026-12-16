@@ -7,6 +7,8 @@ const THEME: &str = "/ui/theme/";
 const MAX_PX: u32 = 8;
 const MAX_STEP: u32 = 2;
 
+const ROUNDED_HINT: &str = "use the Tailwind theme radii `rounded-sm` (4px), `rounded-md` (6px), `rounded-lg` (8px) or `rounded-full` for circles; arbitrary radii are not part of the design.";
+
 pub fn run(repo: &Repo) -> Result<Findings> {
     let mut findings = Findings::default();
     let files = repo.files(ROOT, &["ts", "tsx", "css"])?;
@@ -16,17 +18,40 @@ pub fn run(repo: &Repo) -> Result<Findings> {
     for file in files.iter().filter(|file| !file.rel.contains(THEME)) {
         findings.scanned += 1;
         for (index, line) in file.text.lines().enumerate() {
-            if let Some(value) = radius_value(line).filter(|value| too_round(value)) {
-                findings.push(Violation::new(
-                    &file.rel,
-                    index + 1,
-                    format!("border radius `{}` is not a theme value", value.trim()),
-                    "use the radius steps 0, 1 or 2 in sx, `var(--radius-sm)` or `var(--radius-md)` in CSS, or a value from `tokens.radius`; radii above 8px are not part of the design.",
-                ));
+            if let Some(class) = rounded_class(line) {
+                findings.push(Violation::new(&file.rel, index + 1, format!("radius class `{class}` is not a theme value"), ROUNDED_HINT));
+            } else if line.contains("style=") && line.contains("borderRadius") {
+                findings.push(Violation::new(&file.rel, index + 1, "inline `borderRadius` in a style attribute".to_string(), ROUNDED_HINT));
+            } else if let Some(value) = radius_value(line) {
+                if too_round(value) {
+                    findings.push(Violation::new(
+                        &file.rel,
+                        index + 1,
+                        format!("border radius `{}` is not a theme value", value.trim()),
+                        "use the radius steps 0, 1 or 2 in sx, `var(--radius-sm)`, `var(--radius-md)` or `var(--radius-lg)` in CSS, or a value from `tokens.radius`; radii above 8px are not part of the design.",
+                    ));
+                }
             }
         }
     }
     Ok(findings)
+}
+
+fn rounded_class(line: &str) -> Option<&str> {
+    let mut rest = line;
+    while let Some(at) = rest.find("rounded") {
+        let before = rest[..at].chars().last();
+        let tail = &rest[at..];
+        let end = tail.find(|c: char| c.is_whitespace() || matches!(c, '\'' | '"' | '`')).unwrap_or(tail.len());
+        let class = &tail[..end];
+        let boundary = before.is_none_or(|c| c.is_whitespace() || matches!(c, '\'' | '"' | '`' | ':'));
+        let size = class.rsplit('-').next().unwrap_or("");
+        if boundary && (class.contains("-[") || class.contains("-(") || matches!(size, "xl" | "2xl" | "3xl" | "4xl")) {
+            return Some(class);
+        }
+        rest = &tail[end.max(1)..];
+    }
+    None
 }
 
 fn radius_value(line: &str) -> Option<&str> {
@@ -43,7 +68,7 @@ fn radius_value(line: &str) -> Option<&str> {
 }
 
 fn too_round(value: &str) -> bool {
-    if value.contains("radius-pill") || value.contains("radius-xl") || value.contains("radius-lg") {
+    if value.contains("radius-pill") || value.contains("radius-xl") {
         return true;
     }
     let bytes = value.as_bytes();
@@ -96,6 +121,10 @@ mod tests {
                 ".a { border-radius: var(--radius-pill); }\n.b { border-radius: 16px; }\n.c { border-radius: var(--radius-md); }\n",
             ),
             (
+                "server/resources/js/features/a/B.tsx",
+                "<div className=\"rounded-[12px] p-2\" />\n<div className=\"rounded-md hover:rounded-lg\" />\n<div className=\"sm:rounded-xl\" />\n<div style={{ borderRadius: 4 }} />\nconst x = { borderRadius: 2 }\n<div className=\"rounded-full\" />\n",
+            ),
+            (
                 "server/resources/js/ui/theme/x.ts",
                 "const a = { borderRadius: 28 }\n",
             ),
@@ -111,6 +140,9 @@ mod tests {
             [
                 ("server/resources/js/features/a/A.tsx", 1),
                 ("server/resources/js/features/a/A.tsx", 2),
+                ("server/resources/js/features/a/B.tsx", 1),
+                ("server/resources/js/features/a/B.tsx", 3),
+                ("server/resources/js/features/a/B.tsx", 4),
                 ("server/resources/js/features/a/a.module.css", 1),
                 ("server/resources/js/features/a/a.module.css", 2)
             ]

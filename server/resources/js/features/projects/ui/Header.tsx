@@ -1,17 +1,14 @@
-import Box from '@mui/material/Box'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
-import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { IconButton } from '@/ui/Button'
+import { TabLinks } from '@/ui/kit'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
-import { goTo } from '../model/nav'
 import { useScope } from '../state/context'
 import { ProjectAvatar } from './ProjectAvatar'
 import { StarIcon } from 'lucide-react'
 
-export function Header({ actions }: { actions?: React.ReactNode }) {
+export function Header({ actions }: { actions?: ReactNode }) {
   const { project, t } = useScope()
   const { url } = usePage()
   const path = new URL(url, 'http://local').pathname
@@ -23,20 +20,16 @@ export function Header({ actions }: { actions?: React.ReactNode }) {
     { id: 'roadmap', label: t('prj.tab.roadmap') },
     { id: 'reports', label: t('prj.tab.reports') },
     { id: 'settings', label: t('prj.tab.settings') },
-  ]
-  const active = tabs.find((tab) => path.startsWith(`${base}/${tab.id}`))?.id ?? false
+  ].map((tab) => ({ ...tab, href: `${base}/${tab.id}` }))
+  const active = tabs.find((tab) => path.startsWith(tab.href))?.id ?? null
   return (
-    <Box sx={{ px: 3, pt: 2, borderBottom: 1, borderColor: 'divider', position: 'sticky', top: 0, bgcolor: 'background.default', zIndex: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <ProjectAvatar name={project.name} color={project.color} size={32} />
-        <Typography component="h1" noWrap variant="h6" sx={{ fontWeight: 400 }}>{project.name}</Typography>
-        <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
-        <Box sx={{ flex: 1 }} />
-        {actions}
-      </Box>
-      <Tabs value={active} onChange={(_event, id: string) => goTo(`${base}/${id}`)} variant="scrollable" sx={{ minHeight: 44 }}>
-        {tabs.map((tab) => <Tab key={tab.id} value={tab.id} label={tab.label} sx={{ minHeight: 44 }} />)}
-      </Tabs>
-    </Box>
+    <div className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-background px-6">
+      <ProjectAvatar name={project.name} color={project.color} size={20} />
+      <h1 className="truncate text-base font-semibold">{project.name}</h1>
+      <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
+      <div className="mx-1 h-4 w-px bg-border" />
+      <TabLinks tabs={tabs} active={active} label={project.name} />
+      <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
+    </div>
   )
 }

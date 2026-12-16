@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueActivityView, IssueCommentView } from '@/types/api'
 import { RichField } from '@/features/richtext'
 import { Avatar } from '@/ui/Avatar'
@@ -18,18 +16,17 @@ function Comment({ comment }: { comment: IssueCommentView }) {
   const format = useFormatter()
   const me = comment.authorId
   return (
-    <Box sx={{ display: 'flex', gap: 1.5 }}>
-      <Avatar name={comment.authorName ?? '?'} id={me ?? 0} size={32} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{comment.authorName ?? t('prj.deletedUser')}</Typography>
-          <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{format.dateTime(comment.createdAt)}{comment.editedAt ? ` · ${t('prj.comment.edited')}` : ''}</Typography>
-          <Box sx={{ flex: 1 }} />
-          {canEdit ? <IconButton small icon={Trash2Icon} label={t('prj.delete')} onClick={() => void act(() => projectsApi.deleteComment(comment.id))} /> : null}
-        </Box>
+    <div className="flex gap-3">
+      <Avatar name={comment.authorName ?? '?'} id={me ?? 0} size={24} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold">{comment.authorName ?? t('prj.deletedUser')}</span>
+          <span className="text-xs text-subtle">{format.dateTime(comment.createdAt)}{comment.editedAt ? ` · ${t('prj.comment.edited')}` : ''}</span>
+          {canEdit ? <span className="ml-auto"><IconButton small icon={Trash2Icon} label={t('prj.delete')} onClick={() => void act(() => projectsApi.deleteComment(comment.id))} /></span> : null}
+        </div>
         <RichField value={comment.body} version={`${comment.id}:${comment.editedAt ?? 0}`} labels={richLabels(t, t('prj.comment.field'))} source={richSource(t, project.id)} readOnly={!canEdit} onSave={async (body) => { if (body) await act(() => projectsApi.editComment(comment.id, { body })) }} />
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }
 
@@ -38,21 +35,21 @@ export function IssueComments({ issueId, comments, activity, mode }: Props) {
   const format = useFormatter()
   if (mode === 'activity') {
     return (
-      <Box sx={{ display: 'grid', gap: 1 }}>
+      <div className="grid gap-2">
         {activity.map((entry) => (
-          <Typography key={entry.id} sx={{ fontSize: 13, color: 'text.secondary' }}>
+          <p key={entry.id} className="text-sm text-muted-foreground">
             <b>{entry.actorName ?? t('prj.deletedUser')}</b> {entry.field === 'created' ? t('prj.activity.created') : t('prj.activity.changed', { field: entry.field, from: entry.oldValue ?? '–', to: entry.newValue ?? '–' })} · {format.dateTime(entry.at)}
-          </Typography>
+          </p>
         ))}
-      </Box>
+      </div>
     )
   }
   return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <div className="grid gap-4">
       {canEdit ? (
         <RichField value={null} version={comments.length} labels={richLabels(t, t('prj.comment.add'))} source={richSource(t, project.id)} resetOnSave onSave={async (body) => { if (body) await act(() => projectsApi.comment(issueId, { body })) }} />
       ) : null}
-      {comments.length === 0 ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('prj.comment.none')}</Typography> : [...comments].reverse().map((comment) => <Comment key={comment.id} comment={comment} />)}
-    </Box>
+      {comments.length === 0 ? <p className="text-sm text-muted-foreground">{t('prj.comment.none')}</p> : [...comments].reverse().map((comment) => <Comment key={comment.id} comment={comment} />)}
+    </div>
   )
 }
