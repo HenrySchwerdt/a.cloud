@@ -8,6 +8,11 @@ export type PageResult = { component: string; props: Record<string, unknown> } |
 
 const PAGE_SIZE = 100
 
+const MAIL_DOMAINS = [
+  { id: 1, name: 'example.org', isEnabled: true, dkimSelector: 'acloud', createdAt: 1_700_000_000 },
+  { id: 2, name: 'example.net', isEnabled: false, dkimSelector: null, createdAt: 1_700_100_000 },
+]
+
 export function userOf(store: Store, session: Session): User | null {
   return store.users.find((candidate) => candidate.id === session.userId && !candidate.isDisabled) ?? null
 }
@@ -133,13 +138,25 @@ function resolveAccountAdmin(store: Store, user: User, path: string, query: URLS
     case '/account':
       return { component: 'account/Profile', props: {} }
     case '/account/security':
-      return { component: 'account/Security', props: {} }
+      return { component: 'account/Security', props: { security: { hasPassword: true, twoFactorPolicy: 'optional', mustEnroll: false, totpEnabled: true, recoveryRemaining: 8, passkeys: [{ id: 1, name: 'Laptop', createdAt: 1_760_000_000, lastUsedAt: 1_765_000_000 }], notices: [], identities: [], linkable: [] } } }
+    case '/account/sessions':
+      return { component: 'account/Sessions', props: { sessions: [{ id: 1, device: 'Chrome on Linux', ip: '10.0.0.4', method: 'password', createdAt: 1_765_000_000, lastSeenAt: 1_765_100_000, isCurrent: true }, { id: 2, device: 'Firefox on macOS', ip: '10.0.0.9', method: 'passkey', createdAt: 1_764_000_000, lastSeenAt: 1_764_500_000, isCurrent: false }], apps: [{ id: 1, name: 'Phone sync', createdAt: 1_763_000_000, lastUsedAt: 1_765_000_000, lastIp: '10.0.0.7' }] } }
     case '/account/apps':
       return { component: 'account/Apps', props: { tokens: store.tokens.filter((token) => token.userId === user.id) } }
     case '/admin': {
       const stored = [...store.nodes.values()].reduce((total, node) => total + nodeSize(node), 0)
-      return { component: 'admin/Home', props: { stats: { users: store.users.length, files: store.nodes.size, storedBytes: stored, version: '0.1.0' } } }
+      return { component: 'admin/Home', props: { stats: { users: store.users.length, files: store.nodes.size, storedBytes: stored, admins: store.users.filter((candidate) => candidate.isAdmin).length, groups: store.groups.length, teamFolders: 0, sessions: 1, mailDomains: 2, providers: 0, eventsToday: 12, failuresToday: 1, version: '0.1.0' } } }
     }
+    case '/admin/permissions':
+      return { component: 'admin/Permissions', props: {} }
+    case '/admin/mail':
+      return { component: 'admin/Mail', props: { domains: MAIL_DOMAINS } }
+    case '/admin/team-folders':
+      return { component: 'admin/TeamFolders', props: { folders: [], groups: [] } }
+    case '/admin/sso':
+      return { component: 'admin/Sso', props: { providers: [], settings: { ssoOnly: false, twoFactorPolicy: 'optional', allowPrivateNetworks: false }, enrolled: [] } }
+    case '/admin/audit':
+      return { component: 'admin/Audit', props: { page: { events: [], hasMore: false }, settings: { retentionDays: 365 } } }
     case '/admin/users': {
       const q = query.get('q') ?? ''
       const offset = Number(query.get('offset') ?? 0)
