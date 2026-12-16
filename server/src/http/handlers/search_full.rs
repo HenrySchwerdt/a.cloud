@@ -1,6 +1,7 @@
 use acloud_api::SearchAnswer;
 use acloud_core::Cloud;
 use acloud_core::search::Mode;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use super::global_search::{Term, request};
@@ -25,4 +26,22 @@ pub async fn index(
     Ok(Json(search_views::answer(&found, |offset| {
         offset.to_string()
     })))
+}
+
+pub async fn results(
+    Authenticated(account): Authenticated<Account>,
+    Query(term): Query<Term>,
+    cloud: Inject<Cloud>,
+) -> Result<Page> {
+    let asked = request(
+        account.user.id,
+        &term,
+        Mode::Full,
+        usize::try_from(DEFAULT_LIMIT).unwrap_or(20),
+    );
+    let query = asked.query.clone();
+    let found = cloud.search.search(&asked).await?;
+    let answer: SearchAnswer = search_views::answer(&found, |offset| offset.to_string());
+
+    Ok(inertia::render("search/Results", props! { query, answer }))
 }

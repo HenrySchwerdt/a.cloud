@@ -4,6 +4,7 @@ mod agents;
 mod calendar;
 mod calendar_requests;
 mod calls;
+mod chat;
 mod collection_sharing;
 mod contacts;
 mod contacts_requests;
@@ -14,6 +15,7 @@ mod home;
 mod iam;
 mod identity;
 mod mail;
+mod mail_web;
 mod notifications;
 mod office;
 mod projects;
@@ -52,6 +54,12 @@ pub use calls::{
     AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
     GuestRequestView, JoinMeetingRequest, JoinState, MeetAccess, MeetHome, RoomView,
     export_calls_types,
+};
+pub use chat::{
+    ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
+    ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
+    ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
+    ReadChatRoom, SendChatMessage, TypingChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
@@ -92,6 +100,7 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_web::*;
 pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
 pub use office::*;
 pub use projects::*;
@@ -109,7 +118,7 @@ pub use sharing::{
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
 };
 pub use start::{
-    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeView, StartPageRequest, WaitingItem,
+    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
     export_start_types,
 };
 pub use teams::{

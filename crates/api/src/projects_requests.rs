@@ -4,6 +4,13 @@ use ts_rs::{Config, ExportError, TS};
 use crate::projects::*;
 use crate::projects_issue_requests::*;
 use crate::projects_more::*;
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueImportRequest {
+    pub csv: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts", optional_fields)]
 #[serde(rename_all = "camelCase")]
@@ -163,6 +170,17 @@ pub fn export_projects_types(config: &Config) -> Result<(), ExportError> {
     ProjectWorkView::export_all(config)?;
     ProjectReportView::export_all(config)?;
     MentionPerson::export_all(config)?;
+    MemberGroup::export_all(config)?;
+    IssueImportRequest::export_all(config)?;
+    ProjectRuleView::export_all(config)?;
+    GadgetView::export_all(config)?;
+    GadgetBucket::export_all(config)?;
+    GadgetDataView::export_all(config)?;
+    NewGadgetRequest::export_all(config)?;
+    NewProjectRuleRequest::export_all(config)?;
+    IssueImportFailure::export_all(config)?;
+    IssueImportResult::export_all(config)?;
+    MemberCandidates::export_all(config)?;
     CreateProjectRequest::export_all(config)?;
     UpdateProjectRequest::export_all(config)?;
     ProjectMemberRequest::export_all(config)?;

@@ -6,6 +6,8 @@ use laravel::prelude::*;
 use crate::http::Result;
 use crate::support::{Account, home_views, places};
 
+const ISSUES: usize = 6;
+
 #[laravel::query]
 pub struct Zone {
     tz: Option<String>,
@@ -37,6 +39,19 @@ pub async fn show(
     if let Some(recent) = home.recent.as_mut() {
         places::fill(&cloud, user.id, recent).await;
     }
+
+    home.issues = cloud
+        .projects
+        .work(user.id)
+        .await
+        .map(|work| {
+            work.assigned
+                .into_iter()
+                .take(ISSUES)
+                .map(home_views::issue)
+                .collect()
+        })
+        .unwrap_or_default();
 
     Ok(inertia::render("home/Home", props! { home }))
 }

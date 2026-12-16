@@ -1,12 +1,14 @@
 import { useState, type PointerEvent } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueRowView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
+import { RowButton } from '@/ui/kit'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
+import { cn } from '@/ui/shadcn/utils'
+import { SIGNAL_BG } from '@/ui/theme/signal'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
+import { typeSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { openCreate } from '../state/create'
 import { IssueKey } from './Glyphs'
@@ -27,20 +29,19 @@ function Bar({ epic, origin, drag, onDown, onMove, onUp }: { epic: IssueRowView;
   const mode = drag?.id === epic.id ? drag.mode : 'move'
   const start = day(epic.startDate ?? epic.dueDate ?? '1970-01-01') + (mode !== 'end' ? shift : 0)
   const end = day(epic.dueDate ?? epic.startDate ?? '1970-01-01') + (mode !== 'start' ? shift : 0)
-  const color = lookup.type(epic.typeId)?.color ?? '#9334e6'
-  const handle = { position: 'absolute', top: 0, bottom: 0, width: 8, cursor: 'ew-resize' } as const
   return (
-    <Box
+    <div
       onPointerMove={onMove}
       onPointerUp={onUp}
-      sx={{ position: 'absolute', left: (start - origin) * DAY_PX, width: Math.max(1, end - start + 1) * DAY_PX, top: 8, height: 24, borderRadius: 1, bgcolor: color, opacity: epic.resolved ? 0.5 : 1, cursor: canEdit ? 'grab' : 'pointer', touchAction: 'none', color: '#fff', px: 1, display: 'flex', alignItems: 'center', overflow: 'hidden' }}
+      style={{ left: (start - origin) * DAY_PX, width: Math.max(1, end - start + 1) * DAY_PX }}
+      className={cn('absolute top-2 flex h-6 touch-none items-center overflow-hidden rounded-sm px-2 text-xs text-white', SIGNAL_BG[typeSignal(lookup.type(epic.typeId))], epic.resolved && 'opacity-50', canEdit ? 'cursor-grab' : 'cursor-pointer')}
       onPointerDown={(event) => { if (canEdit) onDown('move', event) }}
       onDoubleClick={() => open(epic.key)}
     >
-      {canEdit ? <Box sx={{ ...handle, left: 0 }} onPointerDown={(event) => { event.stopPropagation(); onDown('start', event) }} /> : null}
-      <Typography noWrap sx={{ fontSize: 12, pointerEvents: 'none' }}>{epic.summary}</Typography>
-      {canEdit ? <Box sx={{ ...handle, right: 0 }} onPointerDown={(event) => { event.stopPropagation(); onDown('end', event) }} /> : null}
-    </Box>
+      {canEdit ? <span className="absolute inset-y-0 left-0 w-2 cursor-ew-resize" onPointerDown={(event) => { event.stopPropagation(); onDown('start', event) }} /> : null}
+      <span className="pointer-events-none truncate">{epic.summary}</span>
+      {canEdit ? <span className="absolute inset-y-0 right-0 w-2 cursor-ew-resize" onPointerDown={(event) => { event.stopPropagation(); onDown('end', event) }} /> : null}
+    </div>
   )
 }
 
@@ -75,35 +76,35 @@ export function Roadmap({ epics }: { epics: IssueRowView[] }) {
     if (next.end < next.start) return
     void act(() => projectsApi.patch(epic.id, { startDate: iso(next.start), dueDate: iso(next.end) }), 'epics')
   }
-  if (epics.length === 0) return <Box sx={{ p: 3 }}><EmptyState icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></Box>
+  if (epics.length === 0) return <div className="px-6 py-4"><EmptyState icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></div>
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto', bgcolor: 'background.paper' }}>
-        <Box sx={{ minWidth: LABEL + span * DAY_PX, position: 'relative' }}>
-          <Box sx={{ display: 'flex', height: 36, borderBottom: 1, borderColor: 'divider' }}>
-            <Box sx={{ width: LABEL, flex: 'none' }} />
-            <Box sx={{ position: 'relative', flex: 1 }}>
-              {months.map((month) => <Typography key={month.left} sx={{ position: 'absolute', left: month.left, top: 8, fontSize: 12, color: 'text.secondary', pl: 0.5, borderLeft: 1, borderColor: 'divider' }}>{month.text}</Typography>)}
-            </Box>
-          </Box>
+    <div className="px-6 py-4">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <div className="relative" style={{ minWidth: LABEL + span * DAY_PX }}>
+          <div className="flex h-row border-b border-border">
+            <div className="shrink-0" style={{ width: LABEL }} />
+            <div className="relative flex-1">
+              {months.map((month) => <span key={month.left} style={{ left: month.left }} className="absolute top-2 border-l border-border pl-1 text-xs text-muted-foreground">{month.text}</span>)}
+            </div>
+          </div>
           {epics.map((epic) => (
-            <Box key={epic.id} sx={{ display: 'flex', height: 40, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="button" onClick={() => open(epic.key)} sx={{ all: 'unset', cursor: 'pointer', width: LABEL, flex: 'none', px: 2, display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, boxSizing: 'border-box', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1 }}>
+            <div key={epic.id} className="flex h-10 border-b border-border last:border-b-0">
+              <RowButton onClick={() => open(epic.key)} style={{ width: LABEL }} className="sticky left-0 z-1 h-full w-auto shrink-0 rounded-none bg-card px-3 hover:bg-sidebar">
                 <IssueKey value={epic.key} resolved={epic.resolved} />
-                <Typography noWrap sx={{ fontSize: 14 }}>{epic.summary}</Typography>
-              </Box>
-              <Box sx={{ position: 'relative', flex: 1 }}>
+                <span className="truncate">{epic.summary}</span>
+              </RowButton>
+              <div className="relative flex-1">
                 {epic.startDate || epic.dueDate ? (
                   <Bar epic={epic} origin={origin} drag={drag} onDown={onDown(epic)} onMove={onMove} onUp={onUp} />
                 ) : canEdit ? (
-                  <Button variant="text" onClick={() => void act(() => projectsApi.patch(epic.id, { startDate: iso(today), dueDate: iso(today + 14) }), 'epics')}>{t('prj.roadmap.schedule')}</Button>
+                  <Button variant="quiet" compact onClick={() => void act(() => projectsApi.patch(epic.id, { startDate: iso(today), dueDate: iso(today + 14) }), 'epics')}>{t('prj.roadmap.schedule')}</Button>
                 ) : null}
-              </Box>
-            </Box>
+              </div>
+            </div>
           ))}
-          <Box sx={{ position: 'absolute', left: LABEL + (today - origin) * DAY_PX, top: 0, bottom: 0, width: 2, bgcolor: 'error.main', opacity: 0.6, pointerEvents: 'none' }} />
-        </Box>
-      </Box>
-    </Box>
+          <div style={{ left: LABEL + (today - origin) * DAY_PX }} className="pointer-events-none absolute inset-y-0 w-0.5 bg-signal-red opacity-60" />
+        </div>
+      </div>
+    </div>
   )
 }

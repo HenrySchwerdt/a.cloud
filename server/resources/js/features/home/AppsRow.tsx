@@ -10,7 +10,7 @@ export function AppsRow({ isAdmin, calls }: { isAdmin: boolean; calls: boolean }
       {visibleApps(isAdmin, calls)
         .filter((app) => app.id !== 'home')
         .map((app) => (
-          <Link key={app.id} href={app.home} className="flex h-control items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
+          <Link key={app.id} href={app.home} className="flex h-control items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
             <AppIcon app={app.id} size={16} />
             <span className="truncate">{t(app.label)}</span>
           </Link>
