@@ -1,24 +1,27 @@
 use super::Iam;
 use super::catalogue::{self, RoleDef};
 use super::model::{Kind, Ladder, Resource};
-use crate::Result;
+use crate::{Error, Result};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Held {
     pub role: Option<&'static RoleDef>,
     pub container: Option<Resource>,
+    pub bits: Option<i32>,
 }
 
 impl Held {
     pub const NONE: Self = Self {
         role: None,
         container: None,
+        bits: None,
     };
 
     pub fn wiki(rank: i32, space: i64) -> Self {
         Self {
             role: catalogue::role_at(Ladder::Wiki, rank),
             container: Some(Resource::space(space)),
+            bits: None,
         }
     }
 
@@ -26,6 +29,15 @@ impl Held {
         Self {
             role: catalogue::role_at(Ladder::Projects, level),
             container: None,
+            bits: None,
+        }
+    }
+
+    pub fn at(ladder: Ladder, level: i32, container: Option<Resource>) -> Self {
+        Self {
+            role: catalogue::role_at(ladder, level),
+            container,
+            bits: None,
         }
     }
 
@@ -34,6 +46,21 @@ impl Held {
         Self {
             role: catalogue::role_at(Ladder::Site, level),
             container: None,
+            bits: None,
+        }
+    }
+
+    pub fn files(bits: i32) -> Self {
+        let level = match bits {
+            0 => return Self::NONE,
+            b if b & !1 == 0 => 1,
+            b if b & !15 == 0 => 2,
+            _ => 3,
+        };
+        Self {
+            role: catalogue::role_at(Ladder::Files, level),
+            container: None,
+            bits: Some(bits),
         }
     }
 }
@@ -59,6 +86,25 @@ impl Iam {
                     .await?;
                 Ok(Held::project(level))
             }
+            Kind::Node => {
+                let bits: Option<i32> = sqlx::query_scalar(
+                    "SELECT CASE WHEN owner_id = $1 THEN 31 ELSE share_bits($1, id, $2) END FROM nodes WHERE id = $3",
+                )
+                .bind(user)
+                .bind(crate::secret::unix_now())
+                .bind(resource.id)
+                .fetch_optional(&self.db)
+                .await?;
+                Ok(Held::files(bits.unwrap_or(0)))
+            }
+            Kind::Collection => {
+                let level = crate::collections::level_of(&self.db, resource.id, user).await?;
+                Ok(Held::at(Ladder::Collections, level, None))
+            }
+            Kind::Room | Kind::Call | Kind::Mailbox => Err(Error::invalid(
+                "resource",
+                "this app supplies its grants itself and checks through require_held",
+            )),
         }
     }
 

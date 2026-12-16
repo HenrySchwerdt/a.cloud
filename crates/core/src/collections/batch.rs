@@ -1,7 +1,7 @@
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::objects::{Object, prepare, record};
-use super::{Collection, Collections, Kind, MAX_OBJECTS};
+use super::{Collection, Collections, Kind, MAX_OBJECTS, Role};
 use crate::files::Condition;
 use crate::secret::{fresh_etag, random_token, unix_now};
 use crate::{Error, Result};
@@ -369,11 +369,18 @@ impl Collections {
     async fn role_allows_write(&self, items: &[Item], user: i64) -> Result<bool> {
         for item in items {
             let role = self.role_on_collection(item.collection_id, user).await?;
-            if !role.is_some_and(|role| role.can_write()) {
+            let Some(role) = role else {
+                return Ok(false);
+            };
+            if !self.may_write(item.collection_id, user, role).await? {
                 return Ok(false);
             }
         }
         Ok(true)
+    }
+
+    async fn may_write(&self, collection: i64, user: i64, role: Role) -> Result<bool> {
+        Ok(self.grants(user, collection, role).await?.write)
     }
 
     pub async fn prune_undo(&self) -> Result<u64> {
