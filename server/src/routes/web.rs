@@ -278,7 +278,7 @@ fn projects(route: &mut Router) {
 fn administration(route: &mut Router) {
     route.get("/", admin::home);
     route.get("/users", users::index);
-    route.get("/permissions", admin::permissions);
+    route.get("/permissions", iam::page);
     route.post("/users", users::store);
     route.put("/users/{id}", users::update);
     route.delete("/users/{id}", users::destroy);
@@ -287,8 +287,6 @@ fn administration(route: &mut Router) {
     route.delete("/users/{id}/purge", user_deletions::purge);
     route.put("/users/{id}/password", user_passwords::update);
     route.get("/mail", admin_mail::index);
-    route.get("/iam/catalogue", iam::catalogue);
-    route.get("/iam/rules", iam::rules);
     route.post("/iam/rules", iam::store);
     route.put("/iam/rules/{id}", iam::update);
     route.delete("/iam/rules/{id}", iam::destroy);

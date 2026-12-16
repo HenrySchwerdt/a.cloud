@@ -24,7 +24,3 @@ pub async fn home(cloud: Inject<Cloud>) -> Result<Page> {
 
     Ok(inertia::render("admin/Home", props! { stats }))
 }
-
-pub async fn permissions() -> Page {
-    inertia::render("admin/Permissions", ())
-}

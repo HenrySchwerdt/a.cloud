@@ -264,6 +264,8 @@ export type IamHoldingView = { resource: IamResourceRef, label: string, role: st
 
 export type IamPrincipalView = { kind: string, id: number, };
 
+export type IamResourceOption = { kind: string, id: number, label: string, };
+
 export type IamResourceRef = { kind: string, id: number, };
 
 export type IamRoleView = { name: string, level: number, summary: string, actions: Array<string>, };
