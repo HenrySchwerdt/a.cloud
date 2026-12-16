@@ -1614,8 +1614,19 @@ id = "search.embeddings"
 area = "search"
 title = "Meaning search is optional and off by default: an embedder behind a trait, external endpoints only after an explicit, audited administrator confirmation, mail and chat excluded, vectors cached by content hash and model, halfvec and HNSW only when pgvector 0.8 or later exists"
 status = "done"
-endpoints = ["GET /search/full"]
-tests = ["crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_and_mail_and_chat_are_excluded", "crates/core/tests/search/embeddings.rs::a_remote_endpoint_needs_an_explicit_confirmation_and_is_audited", "crates/core/tests/search/embeddings.rs::a_local_embedder_needs_no_confirmation"]
+endpoints = ["GET /search/full", "GET /admin/search/settings", "PUT /admin/search/settings"]
+tests = ["server/tests/search.rs::only_administrators_read_and_change_the_embedding_settings_and_remote_needs_confirmation", "crates/core/tests/search/vectors.rs::meaning_search_finds_what_words_do_not_and_respects_permissions", "crates/core/tests/search/vectors.rs::embeddings_are_cached_by_content_and_model_and_switched_off_means_no_semantic", "crates/core/tests/search/vectors.rs::a_stale_vector_row_of_a_moved_or_deleted_document_never_leaks", "crates/embed/tests/client.rs::texts_go_to_the_local_url_with_the_key_and_come_back_in_order", "crates/embed/tests/client.rs::the_admin_endpoint_is_used_only_when_remote_is_on", "crates/embed/tests/client.rs::wrong_dimensions_and_unreachable_endpoints_are_refused", "crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_and_mail_and_chat_are_excluded", "crates/core/tests/search/embeddings.rs::a_remote_endpoint_needs_an_explicit_confirmation_and_is_audited", "crates/core/tests/search/embeddings.rs::a_local_embedder_needs_no_confirmation"]
 [feature.ui]
 route = "/home"
 control = "Administration, Search, to be built"
+
+[[feature]]
+id = "search.mail-chat"
+area = "search"
+title = "Mail and unencrypted chat are searchable by their owners and members only: mail outside Drafts, Spam and Trash without quotes and signatures, chat only inside the spans in which the person was joined, edits applied, redactions removed, and a room that becomes encrypted purged from the index"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/mail_chat.rs::mail_is_found_by_its_owner_only_and_drafts_trash_and_quotes_are_not_indexed", "crates/core/tests/search/mail_chat.rs::a_deleted_mail_is_hidden_at_once_and_unindexed_later", "crates/core/tests/search/mail_chat.rs::chat_follows_joined_history_visibility_and_leaving_hides_it", "crates/core/tests/search/mail_chat.rs::an_encrypted_room_is_purged_and_never_indexed_again", "crates/core/tests/search/mail_chat.rs::edits_replace_the_text_and_redactions_remove_it"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"

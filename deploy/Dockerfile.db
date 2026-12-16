@@ -1,0 +1,13 @@
+ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8
+
+FROM ${POSTGRES_IMAGE} AS build
+ARG PGVECTOR_VERSION=0.8.1
+RUN apk add --no-cache --virtual .build-deps build-base clang19 llvm19 curl \
+    && curl -fsSL -o /tmp/pgvector.tar.gz "https://github.com/pgvector/pgvector/archive/refs/tags/v${PGVECTOR_VERSION}.tar.gz" \
+    && mkdir /tmp/pgvector \
+    && tar -xzf /tmp/pgvector.tar.gz -C /tmp/pgvector --strip-components=1 \
+    && make -C /tmp/pgvector OPTFLAGS="" \
+    && make -C /tmp/pgvector install DESTDIR=/out
+
+FROM ${POSTGRES_IMAGE}
+COPY --from=build /out/usr/local/ /usr/local/

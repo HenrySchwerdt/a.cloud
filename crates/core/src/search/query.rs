@@ -194,6 +194,8 @@ impl Search {
                 author_name: None,
                 modified_at: 0,
                 score: 0.0,
+                parent_id: None,
+                is_folder: false,
             })
             .collect();
         hits.sort_by_key(|hit| ids.iter().position(|id| *id == hit.id));

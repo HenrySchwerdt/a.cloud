@@ -135,6 +135,53 @@ pub struct SearchChip {
     pub value: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchEmbeddingSettings {
+    pub enabled: bool,
+    pub remote: bool,
+    pub endpoint: String,
+    pub model: String,
+    #[ts(type = "number | null")]
+    pub confirmed_by: Option<i64>,
+    pub kinds: Vec<SearchKind>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchBacklog {
+    #[ts(type = "number")]
+    pub pending: i64,
+    #[ts(type = "number")]
+    pub claimed: i64,
+    #[ts(type = "number")]
+    pub dead: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchSettings {
+    pub embeddings: SearchEmbeddingSettings,
+    pub backlog: SearchBacklog,
+    pub vectors_available: bool,
+    pub embedder_available: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSearchEmbeddings {
+    pub enabled: bool,
+    pub remote: bool,
+    pub endpoint: String,
+    pub model: String,
+    pub confirm_remote: bool,
+    pub kinds: Option<Vec<SearchKind>>,
+}
+
 pub fn export_search_types(config: &Config) -> Result<(), ExportError> {
     CalendarSearchHit::export_all(config)?;
     CalendarSearchAnswer::export_all(config)?;
@@ -148,5 +195,9 @@ pub fn export_search_types(config: &Config) -> Result<(), ExportError> {
     SearchDateCount::export_all(config)?;
     SearchFacets::export_all(config)?;
     SearchChip::export_all(config)?;
+    SearchEmbeddingSettings::export_all(config)?;
+    SearchBacklog::export_all(config)?;
+    SearchSettings::export_all(config)?;
+    UpdateSearchEmbeddings::export_all(config)?;
     Ok(())
 }

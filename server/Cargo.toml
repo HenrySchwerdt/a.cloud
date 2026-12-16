@@ -17,6 +17,7 @@ path = "src/main.rs"
 acloud-api.workspace = true
 acloud-core.workspace = true
 acloud-dav.workspace = true
+acloud-embed.workspace = true
 acloud-extract.workspace = true
 acloud-mail.workspace = true
 acloud-matrix.workspace = true

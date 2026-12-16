@@ -426,4 +426,6 @@ Tantivy, Meilisearch and Typesense were not installed or measured; their rows in
 | Worker | `server/src/console/search_work.rs` | The command `search:work` and a two-second tick in `serve`. |
 | API | `crates/api/routes.toml` | `GET /search` (instant groups) and `GET /search/full` (facets, snippets, cursor). |
 
-Not done: the `embed` container with granite and ONNX, an HTTP client for OpenAI-compatible endpoints, the admin page and its routes, the indexers for mail and chat (their kinds and the `touch` call exist), the reranker, "Fragen", the web interface. The vector lane is written and compiles but could not be run in the build environment because pgvector 0.8 was not installable there.
+Added afterwards: mail and unencrypted chat indexers (`index_mail.rs`, `index_chat.rs`, migration `0755`; one document per chat message rather than windows of ten, edits applied, redactions removed, rooms purged on `m.room.encryption`), `crates/embed` (client for any OpenAI-compatible endpoint, and with the feature `onnx` the `acloud-embed` service on `fastembed`), `deploy/Dockerfile.db` (pgvector 0.8.1), `deploy/Dockerfile.embed`, `deploy/compose.embed.yml`, `deploy/embed.md`, the admin routes `GET` and `PUT /admin/search/settings`, and file hits that open the parent folder with `?select=<id>`.
+
+Not done: the web interface, the reranker, "Fragen", windows of chat messages, an xtask benchmark. The vector tests in `crates/core/tests/search/vectors.rs` return early when pgvector 0.8 is missing; they have not run in the environment that wrote them.

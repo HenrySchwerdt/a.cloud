@@ -6,7 +6,7 @@
 "GET /home" = { page = "home/Home", props = "home: HomeView; ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
-"GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView", access = "session" }
+"GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }
 "GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
 "GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
@@ -267,6 +267,8 @@ me = "Me | null"
 "GET /wiki/pages/{id}/versions/{number}" = { output = "WikiVersionContent", access = "session" }
 "GET /wiki/pages/{id}/restrictions" = { output = "WikiRestriction[]; editors only", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
+"GET /admin/search/settings" = { output = "SearchSettings; the embedding switches, the endpoint and model, the outbox backlog (pending, claimed, dead letters) and whether pgvector and an embedder are available", access = "admin", caller = "admin search page, to be built" }
+"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds", access = "admin", caller = "admin search page, to be built" }
 
 [streams]
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }

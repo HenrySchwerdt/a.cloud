@@ -3,18 +3,18 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, address_books, admin, admin_audit, admin_mail, admin_second_factors,
-    admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page,
-    calendar_search, calendar_shares, calendars, contact_shares, contact_transfers, contacts,
-    contacts_page, file_content, file_copies, file_relocations, file_restores, file_selections,
-    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
-    files_home, folder_children, folder_entries, folders, global_search, group_members, groups,
-    home, login_flows, office_copies, office_creations, office_editors, office_media,
-    office_models, office_patches, office_saves, profile, project_issues, project_pages,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
-    starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
-    users, version_restores,
+    account_passwords, address_books, admin, admin_audit, admin_mail, admin_search,
+    admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy,
+    calendar_page, calendar_search, calendar_shares, calendars, contact_shares, contact_transfers,
+    contacts, contacts_page, file_content, file_copies, file_relocations, file_restores,
+    file_selections, file_shares, file_stars, file_suggestions, file_thumbnails, file_trash,
+    file_versions, files, files_home, folder_children, folder_entries, folders, global_search,
+    group_members, groups, home, login_flows, office_copies, office_creations, office_editors,
+    office_media, office_models, office_patches, office_saves, profile, project_issues,
+    project_pages, project_work, projects_pages, projects_write, public_files, public_shares,
+    recent_files, search_full, search_results, security, sessions, setup, share_targets,
+    shared_files, shares, starred_files, team_folder_groups, team_folders, trashed_files,
+    user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -317,4 +317,6 @@ fn administration(route: &mut Router) {
     route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
     route.get("/audit", admin_audit::index);
     route.put("/audit/settings", admin_audit::update_settings);
+    route.get("/search/settings", admin_search::show);
+    route.put("/search/settings", admin_search::update);
 }
