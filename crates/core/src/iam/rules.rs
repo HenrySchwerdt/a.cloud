@@ -90,7 +90,8 @@ impl Iam {
             Kind::Space => "wiki_spaces",
             Kind::Page => "wiki_pages",
             Kind::Project => "projects",
-            Kind::System | Kind::Room | Kind::Call | Kind::Mailbox => {
+            Kind::Collection => "dav_collections",
+            Kind::System | Kind::Room | Kind::Call | Kind::Mailbox | Kind::Node => {
                 return Err(Error::invalid("scope", "use a space, page or project"));
             }
         };

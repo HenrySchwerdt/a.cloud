@@ -8,16 +8,20 @@ pub enum Ladder {
     Chat,
     Calls,
     Mail,
+    Collections,
+    Files,
 }
 
 impl Ladder {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Site,
         Self::Wiki,
         Self::Projects,
         Self::Chat,
         Self::Calls,
         Self::Mail,
+        Self::Collections,
+        Self::Files,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -28,6 +32,8 @@ impl Ladder {
             Self::Chat => "chat",
             Self::Calls => "calls",
             Self::Mail => "mail",
+            Self::Collections => "collections",
+            Self::Files => "files",
         }
     }
 
@@ -39,6 +45,8 @@ impl Ladder {
             Self::Chat => "Chat",
             Self::Calls => "Calls",
             Self::Mail => "Mail",
+            Self::Collections => "Calendars and contacts",
+            Self::Files => "Files",
         }
     }
 
@@ -56,10 +64,12 @@ pub enum Kind {
     Room,
     Call,
     Mailbox,
+    Collection,
+    Node,
 }
 
 impl Kind {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::System,
         Self::Space,
         Self::Page,
@@ -67,6 +77,8 @@ impl Kind {
         Self::Room,
         Self::Call,
         Self::Mailbox,
+        Self::Collection,
+        Self::Node,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -78,6 +90,8 @@ impl Kind {
             Self::Room => "room",
             Self::Call => "call",
             Self::Mailbox => "mailbox",
+            Self::Collection => "collection",
+            Self::Node => "node",
         }
     }
 
@@ -89,6 +103,8 @@ impl Kind {
             Self::Room => Ladder::Chat,
             Self::Call => Ladder::Calls,
             Self::Mailbox => Ladder::Mail,
+            Self::Collection => Ladder::Collections,
+            Self::Node => Ladder::Files,
         }
     }
 
