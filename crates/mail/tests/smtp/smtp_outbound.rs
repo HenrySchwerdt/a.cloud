@@ -46,11 +46,6 @@ fn worker(world: &World, port: u16, allow_local: bool) -> Worker {
     Worker::new(world.cloud.clone(), Arc::new(config), shutdown)
 }
 
-async fn make_due(world: &World) {
-    let items = world.cloud.mail.claim_due(100).await.unwrap();
-    assert!(items.is_empty() || items.iter().all(|i| i.attempts >= 1));
-}
-
 fn mail(subject: &str) -> Bytes {
     Bytes::from(format!(
         "From: alice@here.example\r\nTo: carol@remote.example\r\nSubject: {subject}\r\nMessage-ID: <{subject}@here.example>\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\n\r\nbody text\r\n"
@@ -87,7 +82,6 @@ async fn submitted_mail_for_another_server_is_delivered_with_opportunistic_tls()
     let raw = String::from_utf8(raw_of(&pair.remote, &received[0]).await).unwrap();
     assert!(raw.contains("with ESMTPS"), "{raw}");
     assert!(raw.contains("Return-Path: <alice@here.example>"));
-    make_due(&pair.local).await;
 }
 
 #[tokio::test]
@@ -95,12 +89,14 @@ async fn qu_02_addresses_in_private_ranges_are_never_connected_to() {
     let pair = pair().await;
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    queue(&pair.local, &["carol@remote.example"], mail("ssrf"), "alice@here.example").await;
+    let id = queue(&pair.local, &["carol@remote.example"], mail("ssrf"), "alice@here.example").await;
     let handled = worker(&pair.local, port, false).run_once().await;
     assert_eq!(handled, 1);
     assert!(tokio::time::timeout(Duration::from_millis(200), listener.accept()).await.is_err());
-    let item = pair.local.cloud.mail.queue_item(1).await.ok();
-    assert!(item.is_none() || item.is_some_and(|i| i.recipients.iter().all(|r| r.status == "deferred")));
+    let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
+    assert!(item.finished_at.is_none());
+    assert!(item.recipients.iter().all(|r| r.status == "deferred"));
+    assert!(messages(&pair.remote, pair.remote.alice).await.is_empty());
 }
 
 #[tokio::test]
