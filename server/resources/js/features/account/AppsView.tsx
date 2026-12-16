@@ -55,7 +55,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
       </Card>
       <Card title={t('account.apps.connected')}>
         {tokens.length === 0 ? (
-          <EmptyState illustration="lock" title={t('account.apps.empty.title')} body={t('account.apps.empty.body')} />
+          <EmptyState icon="lock" title={t('account.apps.empty.title')} body={t('account.apps.empty.body')} />
         ) : (
           <ul className={styles.rows}>
             {tokens.map((token) => (

@@ -90,7 +90,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
         </Box>
       </Box>
       <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', px: { xs: 1, sm: 3 } }}>
-        <Box component="section" sx={{ flex: '1 1 540px', minWidth: 0, maxWidth: 780, bgcolor: 'background.paper', borderRadius: '24px', p: { xs: 2, sm: 3 }, display: 'grid', gridTemplateColumns: '24px minmax(0, 1fr)', alignItems: 'center', gap: 2, color: 'text.secondary' }}>
+        <Box component="section" sx={{ flex: '1 1 540px', minWidth: 0, maxWidth: 780, bgcolor: 'background.paper', borderRadius: 2, p: { xs: 2, sm: 3 }, display: 'grid', gridTemplateColumns: '24px minmax(0, 1fr)', alignItems: 'center', gap: 2, color: 'text.secondary' }}>
           <Typography component="h2" variant="subtitle2" sx={{ gridColumn: 2, color: 'primary.main', borderBottom: '1px solid', borderColor: 'divider', pb: 1.5 }}>{t('cal.details')}</Typography>
           <CalendarIcon name="location_on" size={20} />
           <InlineInput variant="filled" height={44} label={t('cal.location')} placeholder={t('cal.location.add')} value={draft.location} onChange={(event) => set({ location: event.target.value })} />

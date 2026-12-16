@@ -72,13 +72,13 @@ export function Sidebar(props: Props) {
     )
   }
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', p: 1.5, pt: 1, overflowY: 'auto', height: '100%' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', pt: 0.5, overflowY: 'auto', height: '100%' }}>
       <Box sx={{ mb: 2, alignSelf: 'flex-start' }}>
         <Button variant="raised" icon="add" onClick={props.onCreate}>{t('cal.create')}</Button>
       </Box>
       <MiniMonth anchorDay={props.anchorDay} today={props.today} rangeFrom={props.rangeFrom} rangeTo={props.rangeTo} counts={props.counts} onPick={props.onPick} onMonth={props.onMonth} />
       {props.canFindTime ? (
-      <Box sx={{ mt: 2, '& .MuiButton-root': { justifyContent: 'flex-start', height: 44, borderRadius: 2, color: 'text.secondary', bgcolor: props.findTimeOpen ? undefined : 'surfaceContainer' } }}>
+      <Box sx={{ mt: 2, '& .MuiButton-root': { justifyContent: 'flex-start', height: 36, borderRadius: 2, color: 'text.secondary', bgcolor: props.findTimeOpen ? undefined : 'surfaceContainer' } }}>
         <Button variant={props.findTimeOpen ? 'tonal' : 'text'} icon="group" block onClick={props.onFindTime} aria-pressed={props.findTimeOpen}>{t('cal.searchPeople')}</Button>
       </Box>
       ) : null}

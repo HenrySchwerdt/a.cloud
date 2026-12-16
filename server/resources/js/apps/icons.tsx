@@ -1,18 +1,13 @@
-import { LogoMark } from '@/ui/Logo'
-import account from './marks/account.svg'
-import admin from './marks/admin.svg'
-import calendar from './marks/calendar.svg'
-import contacts from './marks/contacts.svg'
-import files from './marks/files.svg'
+import { Icon, type IconName } from '@/ui/Icon'
 
-const icons = { files, calendar, contacts, admin, account }
+const icons = { files: 'folder', calendar: 'calendar_month', contacts: 'group', admin: 'shield', account: 'manage_accounts' } as const satisfies Record<string, IconName>
 
 export type AppId = keyof typeof icons | 'home'
 
-export function markUrl(app: AppId): string {
-  return app === 'home' ? '/favicon.svg?v=3' : icons[app]
+export function markUrl(): string {
+  return '/favicon.svg?v=3'
 }
 
-export function AppIcon({ app, size = 40 }: { app: AppId; size?: number }) {
-  return app === 'home' ? <LogoMark size={size} /> : <img src={icons[app]} width={size} height={size} alt="" />
+export function AppIcon({ app, size = 24 }: { app: AppId; size?: number }) {
+  return <Icon name={app === 'home' ? 'home' : icons[app]} size={size} sx={{ color: 'primary.main' }} />
 }

@@ -63,16 +63,16 @@ export function ContactRow({ contact, columns, selected, selecting, tabIndex, on
       }}
     >
       <RowFrame columns={columns}>
-        <Box sx={{ position: 'relative', width: 40, height: 40 }} onClick={stop}>
+        <Box sx={{ position: 'relative', width: 32, height: 32 }} onClick={stop}>
           <Box className="row-avatar" sx={{ position: 'absolute', inset: 0, opacity: selecting || selected ? 0 : 1, pointerEvents: 'none' }}>
-            <ContactAvatar name={name} seed={contact.uid} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
+            <ContactAvatar name={name} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
           </Box>
           <MuiCheckbox
             className="row-check"
             checked={selected}
             onChange={() => onToggle(contact)}
             slotProps={{ input: { 'aria-label': t('con.select', { name }) } }}
-            sx={{ position: 'absolute', inset: 0, m: 0, p: 0, opacity: selecting || selected ? 1 : 0, '&:focus-within': { opacity: 1 }, '& .MuiSvgIcon-root': { width: 24, height: 24, m: 'auto' } }}
+            sx={{ position: 'absolute', inset: 0, m: 0, p: 0, opacity: selecting || selected ? 1 : 0, '&:focus-within': { opacity: 1 }, '& .MuiSvgIcon-root': { width: 20, height: 20, m: 'auto' } }}
           />
         </Box>
         <Box sx={{ minWidth: 0 }}>

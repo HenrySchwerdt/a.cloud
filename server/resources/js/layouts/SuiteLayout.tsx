@@ -21,7 +21,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
     <Head>
-      <link head-key="favicon" rel="icon" type="image/svg+xml" href={markUrl(app.id)} />
+      <link head-key="favicon" rel="icon" type="image/svg+xml" href={markUrl()} />
     </Head>
     <Shell
       app={describe(app)}

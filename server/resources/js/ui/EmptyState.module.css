@@ -3,17 +3,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-height: 320px;
+  gap: var(--space-1);
+  min-height: 240px;
   padding: var(--space-6) var(--space-4);
   text-align: center;
 }
 
 .title {
-  margin-top: var(--space-3);
-  font-size: var(--text-lg);
-  font-weight: 400;
-  line-height: 28px;
+  margin-top: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 24px;
   color: var(--c-text);
 }
 

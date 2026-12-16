@@ -16,7 +16,7 @@ const quickSx = { display: 'flex', flexDirection: 'column', alignItems: 'center'
 function QuickAction({ icon, label, href, onClick }: Item) {
   const body = (
     <>
-      <Box className="quick-disc" sx={{ width: 48, height: 48, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText' }}>
+      <Box className="quick-disc" sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
         <ContactsIcon name={icon} size={22} />
       </Box>
       <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{label}</Typography>

@@ -43,7 +43,7 @@ export function TableBar({ engine, layout }: Props) {
   ]
   return (
     <RovingContext value={{ active: null, first: 'cellColor' }}>
-      <Box role="toolbar" aria-label={t('office.cmd.tableMenu')} sx={{ position: 'absolute', left: layout.left, top: Math.max(0, layout.top - 62), display: 'flex', alignItems: 'center', p: 0.5, borderRadius: '20px', bgcolor: 'background.paper', boxShadow: 3, zIndex: 3 }}>
+      <Box role="toolbar" aria-label={t('office.cmd.tableMenu')} sx={{ position: 'absolute', left: layout.left, top: Math.max(0, layout.top - 62), display: 'flex', alignItems: 'center', p: 0.5, borderRadius: 2, bgcolor: 'background.paper', boxShadow: 3, zIndex: 3 }}>
         {items.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}

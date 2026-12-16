@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react'
+import { Page } from '@/ui/Page'
 import styles from './account.module.css'
 
 type Props = { title: string; lead?: string; children: ReactNode }
 
 export function AccountPage({ title, lead, children }: Props) {
   return (
-    <div className={`${styles.page} scroll-thin`}>
-      <div className={styles.column}>
-        <h1 className={styles.title}>{title}</h1>
-        {lead ? <p className={styles.lead}>{lead}</p> : null}
-        {children}
-      </div>
-    </div>
+    <Page title={title} lead={lead} width="narrow">
+      <div className={styles.column}>{children}</div>
+    </Page>
   )
 }
 

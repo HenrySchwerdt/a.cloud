@@ -7,11 +7,11 @@ type Props = { label: string; icon?: ReactNode; tone?: ChipTone; outlined?: bool
 
 export function StatusChip({ label, icon, tone = 'neutral', outlined = false, href, title, spaced }: Props) {
   const colors = {
-    neutral: { backgroundColor: 'surfaceContainer', color: 'text.secondary' },
-    primary: { backgroundColor: 'primaryContainer.main', color: 'primaryContainer.contrastText' },
-    success: { backgroundColor: 'surfaceContainer', color: 'success.main' },
-    warning: { backgroundColor: 'surfaceContainer', color: 'warning.main' },
-    error: { backgroundColor: 'errorContainer.main', color: 'errorContainer.contrastText' },
+    neutral: 'text.secondary',
+    primary: 'primary.main',
+    success: 'success.main',
+    warning: 'warning.main',
+    error: 'error.main',
   }
   return (
     <Chip
@@ -23,7 +23,7 @@ export function StatusChip({ label, icon, tone = 'neutral', outlined = false, hr
       clickable={Boolean(href)}
       title={title}
       variant={outlined ? 'outlined' : 'filled'}
-      sx={{ ...colors[tone], height: 'auto', minHeight: 24, ...(spaced && { mb: 2 }), '& .MuiChip-label': { py: 0.25, whiteSpace: 'normal' }, '& .MuiChip-icon': { display: 'inline-flex', color: 'inherit' } }}
+      sx={{ color: colors[tone], backgroundColor: 'transparent', border: '1px solid', borderColor: 'divider', height: 'auto', minHeight: 24, ...(spaced && { mb: 2 }), '& .MuiChip-label': { py: 0.25, whiteSpace: 'normal' }, '& .MuiChip-icon': { display: 'inline-flex', color: 'inherit' } }}
     />
   )
 }

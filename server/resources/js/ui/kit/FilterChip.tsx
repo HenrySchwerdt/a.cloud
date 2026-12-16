@@ -1,6 +1,7 @@
 import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import { Icon, type IconName } from '../Icon'
+import { tokens } from '../theme/tokens'
 import { Menu, type MenuEntry } from '../Menu'
 
 type Props = { label: string; icon?: IconName; value: string | null; entries: MenuEntry[]; onClear: () => void }
@@ -22,13 +23,14 @@ export function FilterChip({ label, icon, value, entries, onClear }: Props) {
           }
           onDelete={active ? onClear : undefined}
           sx={{
-            height: 36,
-            borderRadius: '999px',
-            border: 0,
-            backgroundColor: active ? 'secondaryContainer.main' : 'surfaceContainer',
-            color: active ? 'secondaryContainer.contrastText' : 'text.secondary',
-            '& .MuiChip-label': { px: 1.5 },
-            '&:hover': { backgroundColor: active ? 'secondaryContainer.main' : 'surfaceContainerHigh' },
+            height: tokens.density.dense,
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: active ? 'primary.main' : 'outlineVariant',
+            backgroundColor: active ? 'primaryContainer.main' : 'background.paper',
+            color: active ? 'primaryContainer.contrastText' : 'text.primary',
+            '& .MuiChip-label': { px: 1 },
+            '&:hover': { backgroundColor: active ? 'primaryContainer.main' : 'action.hover' },
             '@media (pointer: coarse)': { height: 44 },
           }}
         />

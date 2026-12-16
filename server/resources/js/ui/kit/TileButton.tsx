@@ -9,13 +9,13 @@ export function TileButton({ children, onClick, outlined = false }: { children: 
       justifyContent: 'flex-start',
       gap: 1.5,
       minWidth: 0,
-      height: 56,
+      height: 48,
       px: 2,
-      borderRadius: '12px',
+      borderRadius: 2,
       textAlign: 'left',
-      bgcolor: outlined ? 'transparent' : 'surfaceContainer',
-      border: outlined ? '1px solid' : 0,
-      borderColor: 'outlineVariant',
+      bgcolor: 'background.paper',
+      border: '1px solid',
+      borderColor: outlined ? 'outlineVariant' : 'divider',
       '&:hover': { bgcolor: 'action.hover' },
     }}>
       {children}

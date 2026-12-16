@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import Box from '@mui/material/Box'
 import { StatusChip } from '@/ui/kit'
-import { SearchInput } from '@/ui/kit'
+import { SearchField } from '@/ui/kit'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -16,7 +16,6 @@ import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
-import { Icon } from '@/ui/Icon'
 import { Menu } from '@/ui/Menu'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
@@ -26,7 +25,7 @@ import { DeletedAccounts } from './DeletedAccounts'
 import { UserDialogs } from './UserDialogs'
 
 const PAGE_SIZE = 100
-const headSx = { fontWeight: 450, color: 'text.secondary', height: 48, py: 0 } as const
+const headSx = { fontWeight: 450, color: 'text.secondary', height: 40, py: 0 } as const
 const cellSx = { py: 1.25 } as const
 const narrow = { display: { xs: 'none', md: 'table-cell' } } as const
 
@@ -98,14 +97,13 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
         </Button>
       }
     >
-      <Paper elevation={0} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 48, px: 2, mb: 2, maxWidth: 420, borderRadius: '24px', backgroundColor: 'surfaceContainerHigh' }}>
-        <Icon name="search" size={20} sx={{ color: 'text.secondary' }} />
-        <SearchInput fullWidth type="search" defaultValue={query} placeholder={t('admin.users.search')} slotProps={{ input: { 'aria-label': t('admin.users.search') } }} onChange={(event) => search(event.target.value)} />
-      </Paper>
+      <Box sx={{ mb: 2, maxWidth: 420 }}>
+        <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
+      </Box>
       {users.length === 0 ? (
-        <EmptyState illustration="users" title={t('admin.users.empty.title')} body={query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')} />
+        <EmptyState icon="group" title={t('admin.users.empty.title')} body={query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')} />
       ) : (
-        <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', borderColor: 'divider' }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'divider' }}>
           <TableContainer>
             <Table>
               <TableHead>

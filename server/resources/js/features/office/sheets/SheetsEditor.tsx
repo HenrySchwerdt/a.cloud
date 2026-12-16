@@ -2,7 +2,6 @@ import { use, useState } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useLocale, useT } from '@/i18n'
-import sheetsMark from '@/apps/marks/sheets.svg'
 import { execClipboard, readText } from '@/ui/hooks/clipboard'
 import type { CommandHandlers } from '../commands/types'
 import { SHEETS_COMMANDS } from '../commands/definitions'
@@ -77,7 +76,7 @@ function Workspace({ session, initial }: Props & { initial: SheetsModel }) {
   const { commands, context } = useEditorChrome(SHEETS_COMMANDS, session.actions, handlers, { active: new Set([...styleToggles(style), ...(view.formulaBar ? ['formulaBar'] : [])]) })
   const toolbar = sheetsToolbar(context, store, { zoom, onZoom: (next) => store.set({ zoom: next }) })
   return (
-    <EditorShell file={session.file} user={session.user} mark={sheetsMark} markLabel={t('office.header.back')} homeHref="/files"
+    <EditorShell file={session.file} user={session.user} mark="table_chart" markLabel={t('office.header.back')} homeHref="/files"
       menus={SHEETS_MENUS} commands={commands} toolbar={toolbar} status={status}
       readOnly={!writable} showHistory={false} mode={mode}
       onModeChange={(next) => { commitEdit(store); setMode(next) }}

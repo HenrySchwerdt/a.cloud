@@ -19,7 +19,6 @@ export function NavRow({ icon, label, count, active, onClick, href, trailing }: 
         sx={{
           gap: 1.5,
           pr: trailing ? 6 : 2,
-          '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primaryContainer.main', color: 'primaryContainer.contrastText' },
         }}
       >
         <Box sx={{ display: 'flex', color: 'inherit' }}>{icon}</Box>

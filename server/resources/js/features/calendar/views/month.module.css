@@ -75,7 +75,7 @@
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   font-size: 12px;
   color: var(--mui-palette-text-primary);
 }
@@ -109,7 +109,7 @@
 .bar {
   text-align: left;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   background: var(--ev-fill);
   color: var(--ev-text);
@@ -130,7 +130,7 @@
   align-items: center;
   gap: 5px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--mui-palette-text-primary);
 }
 
@@ -172,7 +172,7 @@
 
 .more {
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   color: var(--mui-palette-text-secondary);
 }

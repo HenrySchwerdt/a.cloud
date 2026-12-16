@@ -36,7 +36,7 @@ export function FindTimePanel(props: Props) {
   const organizerDay = (ms: number) => dayNumberOf(zoneTable(displayZone).instantToLocal(ms))
   const chosen = ['me', ...props.selected].map((id) => byId.get(id)).filter((person): person is Person => person !== undefined)
   return (
-    <Box component="aside" aria-label={t('cal.ft.title')} sx={{ width: { xs: '100%', md: 360 }, flex: 'none', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', borderRadius: 4, overflow: 'hidden', ml: { md: 2 } }}>
+    <Box component="aside" aria-label={t('cal.ft.title')} sx={{ width: { xs: '100%', md: 360 }, flex: 'none', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', borderRadius: 2, overflow: 'hidden', ml: { md: 2 } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', pl: 2.5, pr: 1, pt: 1.5 }}>
         <Typography variant="h6" component="h2" sx={{ flex: 1 }}>{t('cal.ft.title')}</Typography>
         <IconButton icon="close" label={t('cal.close')} onClick={props.onClose} />
@@ -70,7 +70,7 @@ export function FindTimePanel(props: Props) {
           const day = organizerDay(suggestion.startMs)
           return (
             <Pressable key={suggestion.startMs} onClick={() => props.onPick(index)} aria-pressed={props.picked === index}
-              sx={{ display: 'flex', width: '100%', p: 1.5, borderRadius: 3, flexDirection: 'column', alignItems: 'stretch', gap: 0.5, bgcolor: props.picked === index ? 'secondaryContainer.main' : undefined }}>
+              sx={{ display: 'flex', width: '100%', p: 1.5, borderRadius: 2, flexDirection: 'column', alignItems: 'stretch', gap: 0.5, bgcolor: props.picked === index ? 'secondaryContainer.main' : undefined }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="subtitle2" sx={{ flex: 1 }}>{fmt.dayMedium(day)} · {fmt.time(suggestion.startMs)} – {fmt.time(suggestion.endMs)}</Typography>
                 {suggestion.everyoneFree && <StatusChip tone="success" outlined label={t('cal.ft.everyone')} />}

@@ -26,7 +26,7 @@ export function GridPicker({ rows = 8, columns = 10, caption, onPick, onHighligh
               onMouseEnter={() => set(row, column)}
               onFocus={() => set(row, column)}
               onClick={() => onPick(row, column)}
-              sx={{ width: 18, height: 18, border: '1px solid', borderColor: active ? 'primary.main' : 'outlineVariant', bgcolor: active ? 'primaryContainer.main' : 'transparent', borderRadius: '2px' }}
+              sx={{ width: 18, height: 18, border: '1px solid', borderColor: active ? 'primary.main' : 'outlineVariant', bgcolor: active ? 'primaryContainer.main' : 'transparent', borderRadius: 1 }}
             />
           )
         })}

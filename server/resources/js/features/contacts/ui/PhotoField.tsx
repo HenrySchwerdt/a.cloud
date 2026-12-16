@@ -10,9 +10,9 @@ import { ContactAvatar } from './ContactAvatar'
 import { ContactsIcon } from './ContactsIcon'
 import { CropDialog } from './CropDialog'
 
-type Props = { name: string; seed: string; existing: { book: string; uid: string; etag: string } | null; photo: string | null | undefined; onChange: (photo: string | null) => void }
+type Props = { name: string; existing: { book: string; uid: string; etag: string } | null; photo: string | null | undefined; onChange: (photo: string | null) => void }
 
-export function PhotoField({ name, seed, existing, photo, onChange }: Props) {
+export function PhotoField({ name, existing, photo, onChange }: Props) {
   const t = useContactsT()
   const input = useRef<HTMLInputElement>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -33,7 +33,7 @@ export function PhotoField({ name, seed, existing, photo, onChange }: Props) {
   }
   return (
     <Box sx={{ position: 'relative', width: 112, height: 112, flex: 'none' }}>
-      <ContactAvatar name={name} seed={seed} size={112} photo={shown} src={typeof photo === 'string' ? photo : null} />
+      <ContactAvatar name={name} size={112} photo={shown} src={typeof photo === 'string' ? photo : null} />
       <Menu
         align="end"
         trigger={

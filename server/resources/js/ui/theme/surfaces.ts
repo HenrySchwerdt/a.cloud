@@ -1,3 +1,4 @@
+import { rootVars } from './cssVars'
 import { tokens } from './tokens'
 import { v } from './vars'
 import type { Components, Theme } from '@mui/material/styles'
@@ -5,8 +6,8 @@ import type { Components, Theme } from '@mui/material/styles'
 export const surfaces: Components<Theme> = {
   MuiCssBaseline: {
     styleOverrides: () => ({
+      ':root': rootVars,
       html: { height: '100%' },
-      '@media (pointer: fine)': { 'html:root': { '--topbar-height': '56px' } },
       body: { height: '100%', backgroundColor: v.background, overscrollBehavior: 'none' },
       '#app': { height: '100%' },
     }),
@@ -31,9 +32,9 @@ export const surfaces: Components<Theme> = {
     defaultProps: { elevation: 0 },
     styleOverrides: {
       root: () => ({
-        borderRadius: 12,
-        backgroundColor: v.surfaceContainer,
-        border: `1px solid transparent`,
+        borderRadius: tokens.radius.surface,
+        backgroundColor: v.surface,
+        border: `1px solid ${v.divider}`,
         transition: 'background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1)',
       }),
     },
@@ -41,7 +42,7 @@ export const surfaces: Components<Theme> = {
   MuiDialog: {
     styleOverrides: {
       paper: ({ theme }) => ({
-        borderRadius: 28,
+        borderRadius: tokens.radius.dialog,
         backgroundColor: v.surface,
         boxShadow: theme.shadows[3],
         ...theme.applyStyles('dark', { backgroundColor: v.surfaceHigh }),
@@ -49,9 +50,9 @@ export const surfaces: Components<Theme> = {
       }),
     },
   },
-  MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.5rem', lineHeight: '2rem', fontWeight: 400, padding: '24px 24px 16px' } } },
-  MuiDialogContent: { styleOverrides: { root: { padding: '8px 24px 8px' } } },
-  MuiDialogActions: { styleOverrides: { root: { padding: '16px 24px 24px', gap: 8 } } },
+  MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.25rem', lineHeight: '1.75rem', fontWeight: 500, padding: '20px 24px 12px' } } },
+  MuiDialogContent: { styleOverrides: { root: { padding: '8px 24px', display: 'flex', flexDirection: 'column', gap: 16, '&.MuiDialogContent-root': { paddingTop: 8 }, '& .MuiTextField-root:first-of-type, & .MuiFormControl-root:first-of-type': { marginTop: 4 } } } },
+  MuiDialogActions: { styleOverrides: { root: { padding: '8px 16px 16px', gap: 8 } } },
   MuiMenu: {
     defaultProps: { transitionDuration: tokens.motion.open },
     styleOverrides: {
@@ -96,20 +97,36 @@ export const surfaces: Components<Theme> = {
       }),
     },
   },
+  MuiAlert: {
+    defaultProps: { variant: 'outlined' },
+    styleOverrides: {
+      root: () => ({
+        borderRadius: tokens.radius.surface,
+        padding: '4px 12px',
+        alignItems: 'center',
+        fontSize: '0.875rem',
+        '&.MuiAlert-outlined': { color: v.text, backgroundColor: v.surface, borderColor: v.outlineVariant },
+        '& .MuiAlert-icon': { color: v.textVariant, padding: '7px 0', marginRight: 12 },
+        '& .MuiAlert-message': { padding: '8px 0' },
+        '& .MuiAlert-action': { padding: 0, marginRight: 0, alignItems: 'center' },
+      }),
+    },
+  },
   MuiDivider: { styleOverrides: { root: () => ({ borderColor: v.divider }) } },
   MuiListItemIcon: { styleOverrides: { root: { minWidth: 0 } } },
+  MuiListItem: { styleOverrides: { root: { '& > .MuiListItemIcon-root': { marginRight: 12, alignSelf: 'center' }, '& .MuiListItemText-root': { marginTop: 0, marginBottom: 0 } } } },
   MuiListItemButton: {
     styleOverrides: {
       root: () => ({
-        borderRadius: 100,
-        minHeight: 36,
-        padding: '0 12px 0 12px',
-        gap: 16,
+        borderRadius: tokens.radius.control,
+        minHeight: tokens.density.control,
+        padding: '0 12px',
+        gap: 12,
         '&.Mui-selected': {
           backgroundColor: v.secondaryContainer,
           color: v.onSecondaryContainer,
           '&:hover': { backgroundColor: v.secondaryContainer },
-          '& .MuiListItemIcon-root': { color: v.onSecondaryContainer },
+          '& .MuiListItemIcon-root': { color: v.primary },
           '& .MuiListItemText-primary': { fontWeight: 500 },
         },
       }),
@@ -117,7 +134,7 @@ export const surfaces: Components<Theme> = {
   },
   MuiLinearProgress: {
     styleOverrides: {
-      root: () => ({ height: 4, borderRadius: 4, backgroundColor: v.surfaceHighest }),
+      root: () => ({ height: 3, borderRadius: 3, backgroundColor: v.surfaceHighest }),
       bar: { borderRadius: 4 },
     },
   },

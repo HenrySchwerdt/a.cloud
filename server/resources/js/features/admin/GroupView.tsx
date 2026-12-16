@@ -28,7 +28,7 @@ function Candidates({ q, members, group }: { q: string; members: readonly Person
   const found = useResource(targetsCache, q, loaders.targets(q)).people.filter((person) => !members.some((member) => member.id === person.id))
   if (found.length === 0) return <Typography color="text.secondary">{t('share.noMatches')}</Typography>
   return (
-    <List dense sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '12px', mb: 2 }}>
+    <List dense sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, mb: 2 }}>
       {found.map((person) => (
         <ListItem key={person.id} disablePadding>
           <ListAction onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
@@ -57,7 +57,7 @@ export function GroupDetail({ group, members }: { group: Group; members: Person[
         </Button>
       }
     >
-      <Paper component="section" aria-label={t('admin.groups.members')} variant="outlined" sx={{ p: 3, borderRadius: '12px', maxWidth: 720, borderColor: 'divider' }}>
+      <Paper component="section" aria-label={t('admin.groups.members')} variant="outlined" sx={{ p: 3, borderRadius: 2, maxWidth: 720, borderColor: 'divider' }}>
         <TextField label={t('admin.groups.addMember')} value={q} autoComplete="off" onChange={(event) => setQ(event.target.value)} trailing={<Icon name="person_add" size={20} />} />
         <Box sx={{ mt: 2 }}>
           {debounced ? (

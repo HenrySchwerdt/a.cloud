@@ -9,8 +9,8 @@ import { AdminPage } from './AdminPage'
 
 function Stat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <Card sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
-      <Box sx={{ width: 48, height: 48, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'primaryContainer.main', color: 'primaryContainer.contrastText' }}>
+    <Card sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
         <Icon name={icon} size={24} />
       </Box>
       <Box>
@@ -28,7 +28,7 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
 function Shortcut({ href, icon, title, body }: { href: string; icon: IconName; title: string; body: string }) {
   return (
     <Card>
-      <CardActionArea href={href} sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
+      <CardActionArea href={href} sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
         <Icon name={icon} size={28} sx={{ color: 'primary.main' }} />
         <Box sx={{ flex: 1 }}>
           <Typography variant="subtitle1">{title}</Typography>

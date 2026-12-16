@@ -11,14 +11,14 @@ export function Continue({ entries }: { entries: FileEntry[] }) {
   const format = useFormat()
   return (
     <Box component="section" aria-labelledby="home-continue">
-      <Typography id="home-continue" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
+      <Typography id="home-continue" variant="h6" component="h2" sx={{ mb: 1 }}>
         {t('home.continue')}
       </Typography>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
         {entries.slice(0, 4).map((entry) => (
           <li key={entry.id}>
-            <CardActionArea href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} sx={{ borderRadius: 3, overflow: 'hidden', backgroundColor: 'surfaceContainer' }}>
-              <Box sx={{ height: 72, position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
+            <CardActionArea href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} sx={{ borderRadius: 2, overflow: 'hidden', backgroundColor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+              <Box sx={{ height: 72, position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainer' }}>
                 {entry.hasThumbnail ? <Box component="img" src={`/files/${entry.id}/thumbnail`} alt="" loading="lazy" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={false} />}
               </Box>
               <Box sx={{ px: 1.5, py: 1 }}>

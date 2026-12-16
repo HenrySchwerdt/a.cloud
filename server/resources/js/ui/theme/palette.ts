@@ -1,6 +1,41 @@
 import type { PaletteOptions } from '@mui/material/styles'
 import { DARK, LIGHT, TYPE_DARK, TYPE_LIGHT, type FileTypeColors, type Roles } from './roles'
 
+const NEUTRAL_LIGHT: Partial<Roles> = {
+  background: '#f5f6f8',
+  surface: '#ffffff',
+  primaryContainer: '#e7eefb',
+  onPrimaryContainer: '#0b3b8c',
+  secondaryContainer: '#e9edf3',
+  onSecondaryContainer: '#1f1f1f',
+  errorContainer: '#fbe9e7',
+  surfaceContainerLowest: '#ffffff',
+  surfaceContainerLow: '#fafbfc',
+  surfaceContainer: '#f3f4f6',
+  surfaceContainerHigh: '#eceef1',
+  surfaceContainerHighest: '#e3e6ea',
+  outline: '#9aa0a8',
+  outlineVariant: '#d5d9de',
+  divider: '#e2e5e9',
+}
+
+const NEUTRAL_DARK: Partial<Roles> = {
+  background: '#121316',
+  surface: '#1a1b1f',
+  primaryContainer: '#1c2b47',
+  onPrimaryContainer: '#d3e3fd',
+  secondaryContainer: '#2a2d33',
+  onSecondaryContainer: '#e3e3e3',
+  surfaceContainerLowest: '#0f1012',
+  surfaceContainerLow: '#17181b',
+  surfaceContainer: '#212328',
+  surfaceContainerHigh: '#2a2c32',
+  surfaceContainerHighest: '#33353b',
+  outline: '#868a92',
+  outlineVariant: '#3d4047',
+  divider: '#2e3036',
+}
+
 function alpha(rgb: string, value: number): string {
   return `rgb(${rgb} / ${value})`
 }
@@ -45,5 +80,5 @@ function build(roles: Roles, types: FileTypeColors, mode: 'light' | 'dark'): Pal
   }
 }
 
-export const lightPalette = build(LIGHT, TYPE_LIGHT, 'light')
-export const darkPalette = build(DARK, TYPE_DARK, 'dark')
+export const lightPalette = build({ ...LIGHT, ...NEUTRAL_LIGHT }, TYPE_LIGHT, 'light')
+export const darkPalette = build({ ...DARK, ...NEUTRAL_DARK }, TYPE_DARK, 'dark')

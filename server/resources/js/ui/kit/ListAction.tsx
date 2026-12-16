@@ -15,7 +15,7 @@ type Props = {
 export function ListAction({ href, onClick, children, variant = 'flush', selected, disabled, tabIndex, trailingSpace }: Props) {
   const sx = {
     minHeight: variant === 'compact' ? 48 : 56,
-    borderRadius: variant === 'rounded' ? '12px' : 0,
+    borderRadius: variant === 'rounded' ? 2 : 0,
     gap: variant === 'flush' ? 2 : undefined,
     ...(variant === 'card' && { py: 1.5, pr: trailingSpace ? 30 : 16, alignItems: 'flex-start' }),
   }

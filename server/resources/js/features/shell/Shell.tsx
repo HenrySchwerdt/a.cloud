@@ -70,7 +70,7 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
             {sidebar}
           </Drawer>
         ) : (
-          <Drawer variant="temporary" open={drawerOpen} onClose={() => setOpenAt(null)} slotProps={{ paper: { className: styles.paper, sx: { width: 'min(320px, 86vw)', borderRadius: '0 16px 16px 0' } } }}>
+          <Drawer variant="temporary" open={drawerOpen} onClose={() => setOpenAt(null)} slotProps={{ paper: { className: styles.paper, sx: { width: 'min(320px, 86vw)', borderRadius: '0 8px 8px 0' } } }}>
             {sidebar}
           </Drawer>
         )}

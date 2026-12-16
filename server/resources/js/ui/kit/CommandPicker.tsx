@@ -22,7 +22,7 @@ export function CommandPicker({ options, label, placeholder, emptyText, icon, on
         <InputBase id={params.id} ref={params.slotProps.input.ref} onMouseDown={params.slotProps.input.onMouseDown}
           slotProps={{ input: { ...params.slotProps.htmlInput, 'aria-label': label } }} placeholder={placeholder}
           startAdornment={icon}
-          sx={{ height: 28, borderRadius: '14px', bgcolor: 'background.paper', fontSize: 14, width: '100%', pr: 1, '& input::placeholder': { color: 'text.primary', opacity: 1 } }} />
+          sx={{ height: 28, borderRadius: 2, bgcolor: 'background.paper', fontSize: 14, width: '100%', pr: 1, '& input::placeholder': { color: 'text.primary', opacity: 1 } }} />
       )} />
   )
 }

@@ -13,7 +13,7 @@ export default function Error({ error }: Props) {
       <Head title={`${status}`} />
       <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
         <EmptyState
-          illustration="error"
+          icon="error"
           role="alert"
           title={status === 404 ? t('error.notFound.title') : status === 403 ? t('error.forbidden.title') : t('error.generic.title')}
           body={status === 404 ? t('error.notFound.body') : status === 403 ? t('error.forbidden') : t('error.generic')}

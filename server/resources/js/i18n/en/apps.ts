@@ -253,6 +253,7 @@ export const enApps = {
   'home.continue': 'Continue',
   'home.apps': 'Apps',
   'home.admin.backup_old': 'The last backup is {days} days old',
+  'home.admin.backup_never': 'There is no backup yet',
   'home.admin.update_available': 'Version {version} is available',
   'home.admin.storage_low': 'The server disk is {percent} % full',
   'home.admin.open': 'Open admin',

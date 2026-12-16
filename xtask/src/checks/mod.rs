@@ -12,6 +12,7 @@ mod laravel;
 mod laravel_extractors;
 mod manifests;
 mod paths;
+mod radius;
 mod react;
 mod routes_toml;
 mod secrets;
@@ -61,6 +62,10 @@ pub const ALL: &[Check] = &[
     Check {
         name: "react",
         run: react::run,
+    },
+    Check {
+        name: "radius",
+        run: radius::run,
     },
     Check {
         name: "feature-map",

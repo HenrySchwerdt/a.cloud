@@ -20,7 +20,7 @@ Rules are enforced by `cargo xtask verify`, not by this file. If a correction is
 - No code comments. Make the code say it, or fix the cause.
 - SQL lives only in `crates/core`.
 - The frontend is part of the Laravel app. Pages get their data as Inertia props, changes are Inertia visits. No separate single page app, client router or server-state cache.
-- The interface looks like Google Workspace. Every control is a Material UI component, styled only through the one Material 3 theme. No handmade buttons, fields, menus or dialogs, no own visual style.
+- The interface is a strict, dense professional tool: radii 4 to 8 px instead of pills, neutral white and grey surfaces with thin dividers instead of tinted fills, 40 px rows and fields, one accent colour, monochrome icons, no illustrations. Every control is a Material UI component, styled only through the one Material 3 theme. No handmade buttons, fields, menus or dialogs, no own visual style, no border radius outside the theme (`cargo xtask verify` checks it). Page header, padding and width come from `ui/Page`.
 - Features use the components of `server/resources/js/ui`. Menus, popovers, dialogs, buttons, fields and pickers exist there once, for every app and editor. Something missing is added there, not built locally.
 - Change `crates/api` first when the server and the web need something new.
 - Every user-visible feature is listed in `docs/feature-map.toml` with the test that proves it.

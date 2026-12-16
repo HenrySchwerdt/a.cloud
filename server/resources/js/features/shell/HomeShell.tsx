@@ -25,7 +25,7 @@ export function HomeShell({ apps, bottomItems, children }: Props) {
       </a>
       <AppBar position="relative" className={styles.topbar}>
         <Toolbar disableGutters className={styles.toolbar}>
-          <Brand icon={<LogoMark size={40} />} name={props.product} href="/home" />
+          <Brand icon={<LogoMark size={28} />} name={props.product} href="/home" />
           <div className={styles.end}>
             {me ? <AppSwitcher apps={apps} current="home" /> : null}
             {me ? <UserMenu me={me} /> : null}

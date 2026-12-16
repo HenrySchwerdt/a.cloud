@@ -1,9 +1,8 @@
-import { Suspense, useReducer, useRef, type FormEvent } from 'react'
+import { Suspense, useReducer, useRef } from 'react'
 import { router, usePage } from '@inertiajs/react'
-import { SearchInput } from '@/ui/kit'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
-import { ListAction } from '@/ui/kit'
+import { ListAction, SearchField } from '@/ui/kit'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
@@ -13,8 +12,6 @@ import { loaders, suggestCache } from '@/http/resources'
 import { withQuery } from '@/http/url'
 import { useT } from '@/i18n'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Icon } from '@/ui/Icon'
-import { IconButton } from '@/ui/Button'
 import { Skeleton } from '@/ui/Skeleton'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
@@ -52,7 +49,7 @@ function Results({ q, active }: { q: string; active: number }) {
   )
 }
 
-export function SearchBox({ home = false }: { home?: boolean }) {
+export function SearchBox() {
   const t = useT()
   const { props } = usePage<{ query?: string }>()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -86,72 +83,36 @@ export function SearchBox({ home = false }: { home?: boolean }) {
 
   return (
     <div ref={rootRef} className={styles.root} data-open={showResults || undefined}>
-      <Paper
-        component="form"
-        role="search"
-        elevation={0}
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault()
-          submit()
+      <SearchField
+        inputRef={inputRef}
+        label={t('search.label')}
+        placeholder={t('search.placeholder')}
+        clearLabel={t('search.clear')}
+        value={value}
+        squareBottom={showResults}
+        onSubmit={submit}
+        onFocus={() => dispatch({ type: 'open' })}
+        onChange={(text) => dispatch({ type: 'type', value: text })}
+        onClear={() => {
+          dispatch({ type: 'type', value: '' })
+          inputRef.current?.focus()
         }}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          height: home ? 50 : 48,
-          pl: 2,
-          pr: 1,
-          gap: 1.5,
-          borderRadius: showResults ? '25px 25px 0 0' : '25px',
-          backgroundColor: 'surfaceContainerHigh',
-          transition: 'background-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1)',
-          '&:hover': { boxShadow: 1 },
-          '&:focus-within': { backgroundColor: 'background.paper', boxShadow: 2 },
+        onKeyDown={(event) => {
+          if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault()
+            dispatch({ type: 'step', delta: event.key === 'ArrowDown' ? 1 : -1, count: known.length })
+          } else if (event.key === 'Escape') dispatch({ type: 'close' })
         }}
-      >
-        <Icon name="search" sx={{ color: 'text.secondary' }} />
-        <SearchInput
-          inputRef={inputRef}
-          type="search"
-          fullWidth
-          placeholder={t('search.placeholder')}
-          value={value}
-          autoComplete="off"
-          onFocus={() => dispatch({ type: 'open' })}
-          onChange={(event) => dispatch({ type: 'type', value: event.target.value })}
-          onKeyDown={(event) => {
-            if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-              event.preventDefault()
-              dispatch({ type: 'step', delta: event.key === 'ArrowDown' ? 1 : -1, count: known.length })
-            }
-            else if (event.key === 'Escape') dispatch({ type: 'close' })
-          }}
-          slotProps={{
-            input: {
-              role: 'combobox',
-              'aria-expanded': showResults,
-              'aria-controls': showResults ? 'search-results' : undefined,
-              'aria-activedescendant': showResults && known[state.active] ? `suggest-${known[state.active].id}` : undefined,
-              'aria-autocomplete': 'list',
-              'aria-label': t('search.label'),
-              className: styles.input,
-            },
-          }}
-          sx={{ fontSize: '1rem', '& input::placeholder': { color: 'text.secondary', opacity: 1 } }}
-        />
-        {value ? (
-          <IconButton
-            small
-            icon="close"
-            label={t('search.clear')}
-            onClick={() => {
-              dispatch({ type: 'type', value: '' })
-              inputRef.current?.focus()
-            }}
-          />
-        ) : null}
-      </Paper>
+        inputProps={{
+          role: 'combobox',
+          'aria-expanded': showResults,
+          'aria-controls': showResults ? 'search-results' : undefined,
+          'aria-activedescendant': showResults && known[state.active] ? `suggest-${known[state.active].id}` : undefined,
+          'aria-autocomplete': 'list',
+        }}
+      />
       {showResults ? (
-        <Paper id="search-results" elevation={2} className={styles.dropdown} sx={{ borderRadius: '0 0 24px 24px', backgroundColor: 'background.paper', borderTop: '1px solid', borderColor: 'divider', overflow: 'hidden', py: 1 }}>
+        <Paper id="search-results" elevation={2} className={styles.dropdown} sx={{ borderRadius: '0 0 8px 8px', backgroundColor: 'background.paper', border: '1px solid', borderTop: 0, borderColor: 'outlineVariant', overflow: 'hidden', py: 0.5 }}>
           <Suspense
             fallback={
               <div className={styles.loading}>

@@ -40,7 +40,7 @@ function Browser({ folderId, moving, disableAt, onOpen, onChoose }: BrowserProps
         {parent ? <IconButton icon="arrow_back" label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
         <Typography variant="subtitle1">{view.crumbs.length === 1 ? t('nav.myFiles') : view.folder.name}</Typography>
       </Box>
-      <List className="scroll-thin" disablePadding sx={{ height: 240, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: '12px' }}>
+      <List className="scroll-thin" disablePadding sx={{ height: 240, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
         {folders.map((folder) => {
           const disabled = moving.has(folder.id)
           return (

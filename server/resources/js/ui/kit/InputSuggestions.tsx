@@ -16,7 +16,7 @@ export function InputSuggestions({ anchor, label, options, active, onPick, id }:
 }) {
   return (
     <Popper open={anchor !== null && options.length > 0} anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal' }}>
-      <Paper id={id} role="listbox" aria-label={label} elevation={3} sx={{ minWidth: 200, maxHeight: 280, overflowY: 'auto', borderRadius: '8px', py: 0.5 }}>
+      <Paper id={id} role="listbox" aria-label={label} elevation={3} sx={{ minWidth: 200, maxHeight: 280, overflowY: 'auto', borderRadius: 2, py: 0.5 }}>
         {options.map((option, index) => (
           <ButtonBase key={option.id} id={`${id}-${index}`} role="option" aria-selected={index === active} tabIndex={-1}
             onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(index)}

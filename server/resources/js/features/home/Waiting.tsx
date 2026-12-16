@@ -36,7 +36,7 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
   }
   return (
     <Box component="section" aria-labelledby="home-waiting">
-      <Typography id="home-waiting" variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 500, color: 'text.primary', mb: 1 }}>
+      <Typography id="home-waiting" variant="h6" component="h2" sx={{ mb: 1 }}>
         {t('home.waiting.title')}
       </Typography>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>

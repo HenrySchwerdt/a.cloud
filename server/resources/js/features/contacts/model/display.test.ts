@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressLines, companyLine, avatarColor, initialsOf, listName, telHref, websiteHref } from './display'
+import { addressLines, companyLine, initialsOf, listName, telHref, websiteHref } from './display'
 
 describe('display helpers', () => {
   it('builds initials from the first and last word', () => {
@@ -16,11 +16,6 @@ describe('display helpers', () => {
   it('joins job title and company', () => {
     expect(companyLine('Acme', 'CTO')).toBe('CTO, Acme')
     expect(companyLine('Acme', '')).toBe('Acme')
-  })
-
-  it('keeps the colour stable per contact', () => {
-    expect(avatarColor('abc')).toBe(avatarColor('abc'))
-    expect(avatarColor('abc')).toMatch(/^#[0-9a-f]{6}$/)
   })
 
   it('makes link targets', () => {

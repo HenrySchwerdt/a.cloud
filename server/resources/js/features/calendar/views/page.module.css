@@ -25,7 +25,7 @@
   min-width: 0;
   min-height: 0;
   margin: 0 var(--space-4) var(--space-4) 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--c-surface);
   overflow: hidden;
   display: flex;
@@ -55,7 +55,7 @@
   bottom: 10px;
   z-index: 8;
   padding: 2px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 11px;
   background: var(--c-surface-high, rgb(0 0 0 / 0.06));
   color: var(--c-text-variant);
@@ -88,7 +88,7 @@
 @media (max-width: 719px) {
   .main {
     margin: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 
   .panel {

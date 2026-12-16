@@ -132,7 +132,7 @@ export function AuditView({ page, settings }: Props) {
           {t('audit.search')}
         </Button>
       </Box>
-      <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', borderColor: 'divider' }}>
+      <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'divider' }}>
         <TableContainer>
           <Table aria-label={t('audit.title')}>
             <TableHead>

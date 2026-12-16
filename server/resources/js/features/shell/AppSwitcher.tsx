@@ -23,10 +23,10 @@ export function AppSwitcher({ apps, current }: Props) {
                                 href={app.href}
                 onClick={() => setAnchor(null)}
                 aria-current={app.id === current ? 'page' : undefined}
-                sx={{ width: '100%', flexDirection: 'column', gap: 1, p: 1.5, borderRadius: '16px', backgroundColor: app.id === current ? 'secondaryContainer.main' : 'transparent' }}
+                sx={{ width: '100%', flexDirection: 'column', gap: 0.75, p: 1.5, borderRadius: 2, backgroundColor: app.id === current ? 'secondaryContainer.main' : 'transparent' }}
               >
                 {app.icon}
-                <Typography variant="body1" component="span">
+                <Typography variant="subtitle2" component="span">
                   {app.label}
                 </Typography>
               </Pressable>

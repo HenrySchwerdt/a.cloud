@@ -40,13 +40,13 @@ function tileSx(selected: boolean, over: boolean, left: number, top: number, wid
     cursor: 'default',
     overflow: 'hidden',
     transition: surfaceTransition,
-    backgroundColor: selected ? 'secondaryContainer.main' : 'surfaceContainer',
+    backgroundColor: selected ? 'secondaryContainer.main' : 'background.paper',
     color: selected ? 'secondaryContainer.contrastText' : 'text.primary',
-    borderColor: over ? 'primary.main' : 'transparent',
-    borderWidth: 2,
+    borderColor: over || selected ? 'primary.main' : 'divider',
+    borderWidth: 1,
     borderStyle: 'solid',
     boxSizing: 'border-box',
-    '&:hover': { backgroundColor: selected ? 'secondaryContainer.main' : 'surfaceContainerHigh' },
+    '&:hover': { backgroundColor: selected ? 'secondaryContainer.main' : 'action.hover' },
   } as const
 }
 
@@ -83,16 +83,16 @@ export function EntryTile({ entry, index, left, top, width, height, selected, ac
   }
   if (entry.isDir) {
     return (
-      <Card role="gridcell" aria-colindex={index + 1} sx={{ ...tileSx(selected, drop.isOver, left, top, width, height), justifyContent: 'center', borderRadius: '12px' }} {...common}>
+      <Card role="gridcell" aria-colindex={index + 1} sx={{ ...tileSx(selected, drop.isOver, left, top, width, height), justifyContent: 'center', borderRadius: 2 }} {...common}>
         <Header entry={entry} binding={binding} size={24} compact={width < 200} />
       </Card>
     )
   }
   const showThumb = entry.hasThumbnail && !broken
   return (
-    <Card role="gridcell" aria-colindex={index + 1} sx={{ ...tileSx(selected, drop.isOver, left, top, width, height), borderRadius: '12px' }} {...common}>
+    <Card role="gridcell" aria-colindex={index + 1} sx={{ ...tileSx(selected, drop.isOver, left, top, width, height), borderRadius: 2 }} {...common}>
       <Header entry={entry} binding={binding} size={20} compact={width < 200} />
-      <Box sx={{ flex: 1, minHeight: 0, mx: 1, mb: 1, borderRadius: '8px', overflow: 'hidden', backgroundColor: showThumb ? 'background.paper' : `color-mix(in srgb, var(--mui-palette-fileType-${fileKind(entry.mime, entry.name, false)}) 7%, var(--mui-palette-background-paper))`, display: 'grid', placeItems: 'center' }}>
+      <Box sx={{ flex: 1, minHeight: 0, mx: 1, mb: 1, borderRadius: 2, overflow: 'hidden', backgroundColor: showThumb ? 'background.paper' : `color-mix(in srgb, var(--mui-palette-fileType-${fileKind(entry.mime, entry.name, false)}) 7%, var(--mui-palette-background-paper))`, display: 'grid', placeItems: 'center' }}>
         {showThumb ? (
           <Box component="img" src={urls.thumbnail(entry)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         ) : (

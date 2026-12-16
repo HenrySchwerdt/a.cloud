@@ -1,4 +1,5 @@
 import { RouterLink } from '../RouterLink'
+import { tokens } from './tokens'
 import { v } from './vars'
 import type { Components, Theme } from '@mui/material/styles'
 
@@ -10,13 +11,13 @@ export const buttons: Components<Theme> = {
     defaultProps: { disableElevation: true },
     styleOverrides: {
       root: {
-        borderRadius: 20,
-        minHeight: 40,
-        padding: '0 24px',
+        borderRadius: tokens.radius.control,
+        minHeight: tokens.density.control,
+        padding: '0 16px',
         gap: 8,
         transition: `background-color 200ms ${emphasized}, box-shadow 200ms ${emphasized}, border-color 200ms ${emphasized}`,
       },
-      sizeSmall: { minHeight: 32, padding: '0 16px', borderRadius: 16 },
+      sizeSmall: { minHeight: tokens.density.dense, padding: '0 12px', borderRadius: tokens.radius.control },
       text: { padding: '0 12px' },
       outlined: () => ({ borderColor: v.outline, color: v.primary }),
       startIcon: { marginLeft: -4, marginRight: 0 },
@@ -25,33 +26,33 @@ export const buttons: Components<Theme> = {
   MuiIconButton: {
     styleOverrides: {
       root: () => ({
-        padding: 8,
+        padding: 6,
         color: v.textVariant,
         transition: `background-color 200ms ${emphasized}`,
       }),
-      sizeSmall: { padding: 6 },
+      sizeSmall: { padding: 4 },
     },
   },
   MuiFab: {
     styleOverrides: {
-      root: ({ theme }) => ({
+      root: {
         textTransform: 'none',
         fontWeight: 500,
         letterSpacing: 0,
-        boxShadow: theme.shadows[1],
-        transition: `box-shadow 200ms ${emphasized}, background-color 200ms ${emphasized}`,
-        '&:hover': { boxShadow: theme.shadows[3] },
-      }),
-      extended: { height: 56, minWidth: 112, padding: '0 24px 0 16px', borderRadius: 16, gap: 12 },
-      primary: () => ({ backgroundColor: v.surface, color: v.text, '&:hover': { backgroundColor: v.surfaceLow } }),
+        boxShadow: 'none',
+        transition: `background-color 200ms ${emphasized}`,
+        '&:hover, &:active, &.Mui-focusVisible': { boxShadow: 'none' },
+      },
+      extended: { height: tokens.density.toolbar, minWidth: 96, padding: '0 16px 0 12px', borderRadius: tokens.radius.surface, gap: 8 },
+      primary: () => ({ backgroundColor: v.surface, color: v.text, border: `1px solid ${v.outlineVariant}`, '&:hover': { backgroundColor: v.surfaceLow } }),
     },
   },
   MuiToggleButtonGroup: {
     styleOverrides: {
-      root: { borderRadius: 20, '& .MuiToggleButtonGroup-grouped': { borderRadius: 0 } },
+      root: { borderRadius: tokens.radius.control, '& .MuiToggleButtonGroup-grouped': { borderRadius: 0 } },
       grouped: {
-        '&:first-of-type': { borderRadius: '20px 0 0 20px' },
-        '&:last-of-type': { borderRadius: '0 20px 20px 0' },
+        '&:first-of-type': { borderRadius: `${tokens.radius.control}px 0 0 ${tokens.radius.control}px` },
+        '&:last-of-type': { borderRadius: `0 ${tokens.radius.control}px ${tokens.radius.control}px 0` },
       },
     },
   },
@@ -59,8 +60,8 @@ export const buttons: Components<Theme> = {
     styleOverrides: {
       root: () => ({
         textTransform: 'none',
-        height: 40,
-        padding: '0 14px',
+        height: tokens.density.control,
+        padding: '0 12px',
         gap: 8,
         borderColor: v.outline,
         color: v.textVariant,
@@ -75,8 +76,8 @@ export const buttons: Components<Theme> = {
   MuiChip: {
     styleOverrides: {
       root: () => ({
-        borderRadius: 8,
-        height: 32,
+        borderRadius: tokens.radius.chip,
+        height: tokens.density.dense,
         fontWeight: 500,
         fontSize: '0.875rem',
         letterSpacing: 0,
@@ -97,7 +98,7 @@ export const buttons: Components<Theme> = {
         fontSize: '0.75rem',
         lineHeight: '1rem',
         padding: '4px 8px',
-        borderRadius: 4,
+        borderRadius: tokens.radius.control,
       }),
     },
   },

@@ -23,7 +23,7 @@ export function ImageBar({ engine, layout, dispatch }: Props) {
   ]
   return (
     <RovingContext value={{ active: null, first: 'left' }}>
-      <Box role="toolbar" aria-label={t('office.image.title')} sx={{ position: 'absolute', left: layout.left, top: layout.top - 52, display: 'flex', alignItems: 'center', p: 0.5, borderRadius: '20px', bgcolor: 'background.paper', boxShadow: 3, zIndex: 5 }}>
+      <Box role="toolbar" aria-label={t('office.image.title')} sx={{ position: 'absolute', left: layout.left, top: layout.top - 52, display: 'flex', alignItems: 'center', p: 0.5, borderRadius: 2, bgcolor: 'background.paper', boxShadow: 3, zIndex: 5 }}>
         {items.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}

@@ -6,9 +6,9 @@ import type { MenuEntry } from '@/ui/Menu'
 import { FilterChip } from '@/ui/kit'
 import { isFiltering, KIND_OPTIONS, MODIFIED_OPTIONS, noFilters, ownersOf, placesOf, type Filters } from './filters'
 
-type Props = { centered?: boolean; places?: boolean; entries: readonly FileEntry[]; filters: Filters; onChange: (filters: Filters) => void }
+type Props = { flush?: boolean; places?: boolean; entries: readonly FileEntry[]; filters: Filters; onChange: (filters: Filters) => void }
 
-export function FilterChips({ centered, places, entries, filters, onChange }: Props) {
+export function FilterChips({ flush, places, entries, filters, onChange }: Props) {
   const t = useT()
   const owners = ownersOf(entries)
   const kindEntries: MenuEntry[] = KIND_OPTIONS.map((kind) => ({ id: kind, label: t(`files.filter.kind.${kind}`), checked: filters.kind === kind, onSelect: () => onChange({ ...filters, kind }) }))
@@ -19,7 +19,7 @@ export function FilterChips({ centered, places, entries, filters, onChange }: Pr
   const placeName = placeList.find((place) => place.key === filters.place)?.name ?? null
   const ownerName = owners.find((owner) => owner.id === filters.owner)?.name ?? null
   return (
-    <Stack direction="row" role="group" aria-label={t('files.home.filters')} sx={{ gap: 1, px: centered ? 0 : 2, pb: centered ? 0 : 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: centered ? 'center' : 'flex-start' }}>
+    <Stack direction="row" role="group" aria-label={t('files.home.filters')} sx={{ gap: 1, px: flush ? 0 : 2, pb: flush ? 0 : 1, flexWrap: 'wrap', alignItems: 'center' }}>
       <FilterChip icon="description" label={t('files.filter.type')} value={filters.kind ? t(`files.filter.kind.${filters.kind}`) : null} entries={kindEntries} onClear={() => onChange({ ...filters, kind: null })} />
       <FilterChip icon="person" label={t('files.filter.people')} value={ownerName} entries={ownerEntries} onClear={() => onChange({ ...filters, owner: null })} />
       <FilterChip icon="schedule" label={t('files.filter.modified')} value={filters.modified ? t(`files.filter.when.${filters.modified}`) : null} entries={whenEntries} onClear={() => onChange({ ...filters, modified: null })} />

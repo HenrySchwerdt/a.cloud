@@ -29,18 +29,10 @@ export function NavItem({ href, icon, label, active, filledWhenActive = false, d
       onPointerEnter={() => (prefetch ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
       selected={active}
       aria-current={active ? 'page' : undefined}
-      sx={{
-        gap: 1.5,
-        '&.Mui-selected, &.Mui-selected:hover': {
-          bgcolor: 'primaryContainer.main',
-          color: 'primaryContainer.contrastText',
-          '& .MuiListItemIcon-root': { color: 'inherit' },
-        },
-        ...(drop?.isOver && { outline: '2px solid var(--mui-palette-primary-main)' }),
-      }}
+      sx={drop?.isOver ? { outline: '2px solid var(--mui-palette-primary-main)' } : undefined}
       {...drop?.bind}
     >
-      <ListItemIcon sx={{ color: 'inherit' }}>
+      <ListItemIcon sx={{ color: active ? 'primary.main' : 'text.secondary' }}>
         <Icon name={icon} filled={active && filledWhenActive} size={20} />
       </ListItemIcon>
       <ListItemText sx={{ my: 0 }} primary={label} slotProps={{ primary: { variant: 'subtitle2', color: 'inherit', sx: { fontWeight: active ? 500 : 400 } } }} />
