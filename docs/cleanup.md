@@ -61,3 +61,9 @@ because the links of `ui` render a plain `<a>` instead of an Inertia visit.
 
 Filled in from a release build of this commit: `cargo xtask bench` for WebDAV and the response time of
 each page.
+
+## Decisions
+
+- 2026-12-16: data loading uses Inertia's own features (props, partial reloads, deferred, merge and
+  prefetch), not TanStack Query. The hand-built server-state cache in `http/resource.ts` and the stores
+  that hold server data go. `@tanstack/react-virtual` stays for long lists.
