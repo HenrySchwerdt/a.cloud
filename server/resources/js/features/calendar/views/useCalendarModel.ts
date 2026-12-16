@@ -1,4 +1,5 @@
 import { useStoreState, type CalendarEnv } from '../state/env'
+import { isMe } from '../engine/identity'
 import { suggestSlots, type Suggestion } from '../engine/availability'
 import { indexFor, occurrencesBetween } from '../engine/index'
 import type { BusyInterval, Person } from '../engine/model'
@@ -8,7 +9,7 @@ import type { Interval } from '../interaction/machine'
 import { gridDays, isGridView, monthWeekStarts, visibleRange } from '../state/range'
 import type { StoreState } from '../state/store'
 import type { ViewState } from '../state/viewState'
-import { FIND_WINDOW_MS, laneColor } from '../ui/FindTimePanel'
+import { FIND_WINDOW_MS, laneSignal } from '../ui/FindTimePanel'
 import type { Lane } from './DayColumns'
 
 export type CalendarModel = {
@@ -20,7 +21,6 @@ export type CalendarModel = {
   days: number[]
   weekStarts: number[]
   range: { fromDay: number; toDay: number }
-  counts: Map<number, number>
   lanes: Lane[]
   suggestions: Suggestion[]
   suggestionInterval: Interval | null
@@ -40,17 +40,13 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   const state = useStoreState(env.store)
   const zone = env.displayZone
   const table = zoneTable(zone)
-  const ctx = { displayZone: zone, myEmail: env.myEmail }
+  const ctx = { displayZone: zone, myAddresses: env.myAddresses }
   const index = indexFor(state.events)
   const range = visibleRange(view.view, view.anchorDay, env.weekStart)
   const visible = new Set(state.calendars.filter((calendar) => calendar.isVisible).map((calendar) => calendar.id))
   const occurrences = occurrencesBetween(index, table.localToInstant(range.fromDay * MS_DAY), table.localToInstant(range.toDay * MS_DAY), ctx).filter((o) => visible.has(o.calendarId))
-  const monthRange = visibleRange('month', view.anchorDay, env.weekStart)
-  const monthOccurrences = view.view === 'month' ? occurrences : occurrencesBetween(index, table.localToInstant(monthRange.fromDay * MS_DAY), table.localToInstant(monthRange.toDay * MS_DAY), ctx).filter((o) => visible.has(o.calendarId))
-  const counts = new Map<number, number>()
-  for (const o of monthOccurrences) for (let day = Math.max(o.startDay, monthRange.fromDay); day < Math.min(o.endDay, monthRange.toDay); day += 1) counts.set(day, (counts.get(day) ?? 0) + 1)
 
-  const me = env.people.find((person) => person.email === env.myEmail)
+  const me = env.people.find((person) => isMe(env.myAddresses, person.email))
   const find = view.findTime
   let suggestions: Suggestion[] = []
   let lanes: Lane[] = []
@@ -61,7 +57,7 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
     const busy = new Map(env.busy)
     busy.set(me.id, meBusy)
     suggestions = suggestSlots(people, busy, { fromMs: from, toMs: from + FIND_WINDOW_MS, durationMinutes: find.duration, stepMinutes: 30, limit: 6, organizerZone: zone, allowOutsideHours: find.relax })
-    lanes = people.map((person) => ({ id: person.id, name: person.name, color: laneColor(person), person, busy: busy.get(person.id) ?? [] }))
+    lanes = people.map((person) => ({ id: person.id, name: person.name, signal: laneSignal(person), person, busy: busy.get(person.id) ?? [] }))
   }
   const picked = find.picked === null ? undefined : suggestions[find.picked]
   const suggestionInterval: Interval | null = picked
@@ -77,7 +73,6 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
     days: isGridView(view.view) ? gridDays(view.view, view.anchorDay, env.weekStart) : [],
     weekStarts: monthWeekStarts(view.anchorDay, env.weekStart),
     range,
-    counts,
     lanes,
     suggestions,
     suggestionInterval,

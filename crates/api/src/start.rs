@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::{Config, ExportError, TS};
 
 use crate::files::FileEntry;
+use crate::wiki::WikiRecent;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
@@ -94,11 +95,24 @@ pub struct AdminNote {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
+pub struct HomeIssue {
+    pub key: String,
+    pub project_key: String,
+    pub summary: String,
+    pub priority: i32,
+    pub due_date: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct HomeView {
     pub events: Option<HomeEvents>,
     pub waiting: Option<Vec<WaitingItem>>,
     pub recent: Option<Vec<FileEntry>>,
+    pub wiki: Option<Vec<WikiRecent>>,
     pub notes: Option<Vec<AdminNote>>,
+    pub issues: Vec<HomeIssue>,
     pub start_page: String,
 }
 
@@ -115,6 +129,7 @@ pub fn export_start_types(config: &Config) -> Result<(), ExportError> {
     HomeEvents::export_all(config)?;
     WaitingItem::export_all(config)?;
     AdminNote::export_all(config)?;
+    HomeIssue::export_all(config)?;
     HomeView::export_all(config)?;
     StartPageRequest::export_all(config)?;
     crate::files::SelectedIds::export_all(config)?;

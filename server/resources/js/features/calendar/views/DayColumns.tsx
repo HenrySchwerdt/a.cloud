@@ -6,13 +6,13 @@ import { isoWeekday, zoneTable } from '../engine/time'
 import { dayShape, wallMinute } from '../layout/day'
 import type { DayLayout } from '../layout/timegrid'
 import type { MachineStore } from '../interaction/store'
-import { swatchFor } from '../ui/palette'
-import type { CssVars } from './css-vars'
+import { SIGNAL_BG, type Signal } from '@/ui/theme/signal'
+import { cn } from '@/ui/shadcn/utils'
+import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 import { EventBlock } from './EventBlock'
 import { LANE_PX } from './geometry'
-import styles from './timegrid.module.css'
 
-export type Lane = { id: string; name: string; color: string; person: Person; busy: readonly BusyInterval[] }
+export type Lane = { id: string; name: string; signal: Signal; person: Person; busy: readonly BusyInterval[] }
 
 type Props = {
   days: readonly number[]
@@ -58,59 +58,54 @@ export const DayColumns = memo(function DayColumns(props: Props) {
         const weekday = isoWeekday(day)
         const weekend = weekday >= 6
         const shape = dayShape(zone, day)
-        const cellStyle: CssVars = { left: `${(index / count) * 100}%`, width: `${100 / count}%`, '--lane-pad': `${lanePad}px` }
+        const cellStyle = { left: `${(index / count) * 100}%`, width: `${100 / count}%` }
         return (
           <div
             key={day}
             role="gridcell"
-            className={`${styles.cell} ${weekend ? styles.weekend : ''}`}
+            className={cn('absolute inset-y-0 border-l border-border outline-none', weekend && 'bg-sidebar')}
             style={cellStyle}
             data-day={day}
             aria-label={t('cal.gridCell', { day: fmt.dayLong(day), count: layout.blocks.length })}
           >
             {weekend ? null : (
               <>
-                <div className={styles.nonwork} style={{ top: 0, height: px(props.workStart) }} />
-                <div className={styles.nonwork} style={{ top: px(props.workEnd), bottom: 0 }} />
+                <div className="pointer-events-none absolute inset-x-0 bg-sidebar" style={{ top: 0, height: px(props.workStart) }} />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-sidebar" style={{ top: px(props.workEnd) }} />
               </>
             )}
             {shape.irregular ? (
               <div
-                className={`${styles.dst} ${shape.irregular.kind === 'fold' ? styles.dstFold : ''}`}
+                className={cn('pointer-events-none absolute inset-x-0 border-y border-dashed border-input', shape.irregular.kind === 'fold' ? 'bg-selected' : 'bg-accent')}
                 style={{ top: px(shape.irregular.fromMinute), height: px(shape.irregular.toMinute - shape.irregular.fromMinute) }}
                 title={shape.irregular.kind === 'gap' ? t('cal.gap') : t('cal.fold')}
               />
             ) : null}
             {props.lanes.length > 0 ? (
-              <div className={styles.lanes}>
+              <div className="pointer-events-none absolute inset-y-0 left-0" style={{ width: lanePad }}>
                 {props.lanes.map((lane, laneIndex) => {
                   const segments = laneSegments(lane, zone, day)
-                  const laneStyle: CssVars = { left: laneIndex * LANE_PX + 1, '--lane': lane.color }
                   return (
-                    <div key={lane.id} className={styles.lane} style={laneStyle} title={lane.name}>
+                    <div key={lane.id} className="absolute inset-y-0 w-1 overflow-hidden rounded-sm bg-accent" style={{ left: laneIndex * LANE_PX + 1 }} title={lane.name}>
                       {segments.work.map(([from, to], workIndex) => (
-                        <div key={workIndex} className={styles.laneWork} style={{ top: px(from), height: px(to - from) }} />
+                        <div key={workIndex} className="absolute inset-x-0 bg-background" style={{ top: px(from), height: px(to - from) }} />
                       ))}
                       {segments.busy.map((item, busyIndex) => (
-                        <div
-                          key={busyIndex}
-                          className={`${styles.laneBusy} ${item.tentative ? styles.laneTentative : ''}`}
-                          style={{ top: px(item.from), height: Math.max(2, px(item.to - item.from)) }}
-                        />
+                        <div key={busyIndex} className={cn('absolute inset-x-0', SIGNAL_BG[lane.signal], item.tentative && 'opacity-50')} style={{ top: px(item.from), height: Math.max(2, px(item.to - item.from)) }} />
                       ))}
                     </div>
                   )
                 })}
               </div>
             ) : null}
-            <div className={styles.events} data-zone="timed">
+            <div className="absolute inset-y-0 right-0" style={{ left: lanePad }} data-zone="timed">
               {layout.blocks.map((block) => (
                 <EventBlock
                   key={`${block.occurrence.id}@${block.day}`}
                   block={block}
                   hourHeight={hourHeight}
                   columnPx={(props.dayWidth - lanePad) * (block.span / block.columns)}
-                  swatch={swatchFor(block.occurrence.color ?? props.colors.get(block.occurrence.calendarId) ?? '#039be5')}
+                  signal={signalFor(block.occurrence.color ?? props.colors.get(block.occurrence.calendarId) ?? DEFAULT_COLOR)}
                   tabbable={props.tabbableId === block.occurrence.id && !block.continuesBefore}
                   selected={props.selectedId === block.occurrence.id}
                   editable={props.editableCalendars.has(block.occurrence.calendarId)}

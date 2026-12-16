@@ -1,9 +1,8 @@
-import { Head, router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import { Head, Link, router } from '@inertiajs/react'
 import { useT } from '@/i18n'
-import { EmptyState } from '@/ui/EmptyState'
-import { FilterChip, Pressable } from '@/ui/kit'
+import { Empty } from '@/ui/Empty'
+import { Page } from '@/ui/Page'
+import { FilterChip } from '@/ui/kit'
 import type { WikiPageHit, WikiSpaceView } from '@/types/api'
 import { HitText } from './HitText'
 import { ClockIcon, FolderIcon, SearchIcon, TagIcon } from 'lucide-react'
@@ -22,33 +21,28 @@ export function SearchScreen({ query, hits, spaces, label, space, days }: Props)
   }
   const current = spaces.find((entry) => entry.id === space)
   return (
-    <Box sx={{ maxWidth: 880, mx: 'auto', px: { xs: 2, md: 6 }, py: 4 }}>
+    <Page title={query ? t('wiki.search.results', { query }) : t('wiki.nav.search')} width="narrow">
       <Head title={t('wiki.nav.search')} />
-      <Typography component="h1" variant="h5" sx={{ mb: 2 }}>
-        {query ? t('wiki.search.results', { query }) : t('wiki.nav.search')}
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 3 }}>
+      <div className="mb-4 flex flex-wrap gap-2">
         <FilterChip label={t('wiki.search.space')} icon={FolderIcon} value={current?.name ?? null} onClear={() => go({ space: null })} entries={spaces.map((entry) => ({ id: String(entry.id), label: `${entry.emoji} ${entry.name}`, onSelect: () => go({ space: entry.id }) }))} />
         <FilterChip label={t('wiki.search.date')} icon={ClockIcon} value={days ? t('wiki.search.lastDays', { n: days }) : null} onClear={() => go({ days: null })} entries={DAYS.map((n) => ({ id: String(n), label: t('wiki.search.lastDays', { n }), onSelect: () => go({ days: n }) }))} />
         {label ? <FilterChip label={t('wiki.labels')} icon={TagIcon} value={label} onClear={() => go({ label: '' })} entries={[]} /> : null}
-      </Box>
-      {hits.length === 0 ? <EmptyState icon={SearchIcon} title={t('wiki.search.empty')} body={t('wiki.search.empty.body')} /> : null}
-      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 2 }}>
+      </div>
+      {hits.length === 0 ? <Empty icon={SearchIcon} title={t('wiki.search.empty')} body={t('wiki.search.empty.body')} /> : null}
+      <ol data-keynav className="m-0 list-none p-0 grid gap-4">
         {hits.map((hit) => (
-          <Box component="li" key={hit.id}>
-            <Pressable href={`/wiki/pages/${hit.id}`} sx={{ display: 'block', textAlign: 'left', color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}>
-              <Typography variant="subtitle1">
-                {hit.emoji} {hit.title}
-              </Typography>
-            </Pressable>
-            <Typography variant="caption" color="text.secondary" component="div">
+          <li key={hit.id}>
+            <Link href={`/wiki/pages/${hit.id}`} className="text-md font-medium text-foreground no-underline hover:underline">
+              {hit.emoji} {hit.title}
+            </Link>
+            <div className="text-xs text-muted-foreground">
               {hit.spaceName}
               {hit.lastEditor ? ` · ${hit.lastEditor}` : ''}
-            </Typography>
+            </div>
             <HitText text={hit.excerpt} />
-          </Box>
+          </li>
         ))}
-      </Box>
-    </Box>
+      </ol>
+    </Page>
   )
 }

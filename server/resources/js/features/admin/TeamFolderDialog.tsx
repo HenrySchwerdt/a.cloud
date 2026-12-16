@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Divider from '@mui/material/Divider'
 import type { GroupView, TeamFolderView } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
@@ -41,24 +39,31 @@ export function TeamFolderDialog({ folder, groups, onClose }: Props) {
     )
   }
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={folder.name} width={640}>
-      <Box component="form" id="team-folder-form" onSubmit={save} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.4fr 1fr' }, gap: 2, pt: 1, mb: 3 }}>
-        <TextField name="name" label={t('admin.teams.name')} defaultValue={folder.name} required />
-        <TextField name="quota" type="number" label={t('admin.teams.quota')} defaultValue={gigabytesFromBytes(folder.quotaBytes)} />
-      </Box>
-      <Divider sx={{ mb: 3 }} />
-      <TeamFolderGroups folder={folder} groups={groups} />
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
-        <Button variant="text" onClick={() => setConfirming(true)}>
-          {t('admin.teams.delete')}
-        </Button>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+    <Dialog
+      open
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={folder.name}
+      description={t('admin.teams.editBody')}
+      width={640}
+      actions={
+        <>
+          <Button variant="danger" className="mr-auto" onClick={() => setConfirming(true)}>
+            {t('admin.teams.delete')}
+          </Button>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="team-folder-form" variant="filled">
             {t('admin.teams.save')}
           </Button>
-        </Box>
-      </Box>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <form id="team-folder-form" onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+          <TextField name="name" label={t('admin.teams.name')} defaultValue={folder.name} required />
+          <TextField name="quota" type="number" label={t('admin.teams.quota')} defaultValue={gigabytesFromBytes(folder.quotaBytes)} />
+        </form>
+        <TeamFolderGroups folder={folder} groups={groups} />
+      </div>
     </Dialog>
   )
 }

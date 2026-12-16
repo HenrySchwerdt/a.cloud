@@ -1,8 +1,9 @@
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    wiki_browse, wiki_comments, wiki_json, wiki_page_actions, wiki_pages, wiki_spaces,
+    wiki_browse, wiki_comments, wiki_exports, wiki_files, wiki_json, wiki_page_actions, wiki_pages,
+    wiki_spaces,
 };
 
 pub fn routes(route: &mut Router) {
@@ -11,6 +12,7 @@ pub fn routes(route: &mut Router) {
     pages(route);
     page_state(route);
     comments(route);
+    files(route);
 }
 
 fn browsing(route: &mut Router) {
@@ -80,4 +82,22 @@ fn comments(route: &mut Router) {
         .middleware(Throttle::per_minute(60).bucket("wiki-comment"));
     route.put("/wiki/comments/{id}", wiki_comments::update);
     route.delete("/wiki/comments/{id}", wiki_comments::destroy);
+}
+
+fn files(route: &mut Router) {
+    route.get("/wiki/pages/{id}/attachments", wiki_files::index);
+    route
+        .post("/wiki/pages/{id}/attachments", wiki_files::store)
+        .middleware((
+            LimitBody::megabytes(26),
+            Throttle::per_minute(60).bucket("wiki-attachment"),
+        ));
+    route.get("/wiki/attachments/{id}", wiki_files::show);
+    route.delete("/wiki/attachments/{id}", wiki_files::destroy);
+    route
+        .get("/wiki/pages/{id}/export.docx", wiki_exports::docx)
+        .middleware(Throttle::per_minute(30).bucket("wiki-export"));
+    route
+        .get("/wiki/pages/{id}/export.pdf", wiki_exports::pdf)
+        .middleware(Throttle::per_minute(30).bucket("wiki-export"));
 }

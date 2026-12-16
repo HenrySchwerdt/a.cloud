@@ -2,7 +2,7 @@ import { STYLE_CHOICES, insertTable, setStyle, toggleList, type DocsEngine } fro
 import type { MessageKey } from '@/i18n'
 import type { LucideIcon } from '@/ui/Icon'
 import { insertAtom, insertCodeBlock, insertExpand, insertPanel, removeRange } from './blocks'
-import { AtSignIcon, ChevronDownIcon, CircleCheckIcon, CodeIcon, HeadingIcon, InfoIcon, LinkIcon, ListChecksIcon, ListIcon, ListOrderedIcon, NetworkIcon, NotebookPenIcon, SheetIcon, TableOfContentsIcon, TagIcon, TriangleAlertIcon } from 'lucide-react'
+import { AtSignIcon, ChevronDownIcon, PaperclipIcon, CircleCheckIcon, CodeIcon, HeadingIcon, InfoIcon, LinkIcon, ListChecksIcon, ListIcon, ListOrderedIcon, NetworkIcon, NotebookPenIcon, SheetIcon, TableOfContentsIcon, TagIcon, TriangleAlertIcon } from 'lucide-react'
 
 export type SlashItem = {
   id: string
@@ -13,7 +13,7 @@ export type SlashItem = {
   run: (engine: DocsEngine, actions: SlashActions) => void
 }
 
-export type SlashActions = { status: () => void; mention: () => void; page: () => void }
+export type SlashActions = { status: () => void; mention: () => void; page: () => void; attach?: () => void }
 
 function heading(id: string): (engine: DocsEngine) => void {
   const choice = STYLE_CHOICES.find((entry) => entry.style.id === id)
@@ -38,6 +38,7 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { id: 'expand', label: 'rt.slash.expand', hint: 'rt.slash.expand.hint', icon: ChevronDownIcon, group: 'rt.group.panels', run: (engine) => void engine.exec(insertExpand()) },
   { id: 'toc', label: 'rt.slash.toc', hint: 'rt.slash.toc.hint', icon: TableOfContentsIcon, group: 'rt.group.macros', run: (engine) => void engine.exec(insertAtom('toc')) },
   { id: 'children', label: 'rt.slash.children', hint: 'rt.slash.children.hint', icon: NetworkIcon, group: 'rt.group.macros', run: (engine) => void engine.exec(insertAtom('childList')) },
+  { id: 'attach', label: 'rt.slash.attach', hint: 'rt.slash.attach.hint', icon: PaperclipIcon, group: 'rt.group.blocks', run: (_engine, actions) => actions.attach?.() },
   { id: 'status', label: 'rt.slash.status', hint: 'rt.slash.status.hint', icon: TagIcon, group: 'rt.group.macros', run: (_engine, actions) => actions.status() },
   { id: 'page', label: 'rt.slash.page', hint: 'rt.slash.page.hint', icon: LinkIcon, group: 'rt.group.macros', run: (_engine, actions) => actions.page() },
   { id: 'mention', label: 'rt.slash.mention', hint: 'rt.slash.mention.hint', icon: AtSignIcon, group: 'rt.group.macros', run: (_engine, actions) => actions.mention() },

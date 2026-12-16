@@ -3,8 +3,7 @@ import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { triggerDownload } from '@/http/download'
 import { contactsApi } from '../data/contactsApi'
 import { isForbidden, isStale } from '../data/errors'
-import { ContactIndex } from './index'
-import { useContacts } from './context'
+import { refresh, useContacts } from './context'
 
 export type Target = { addressBookId: string; uid: string; etag: string }
 
@@ -35,6 +34,7 @@ export function useContactActions() {
   const undo = async () => {
     try {
       const entry = await session.undo()
+      if (entry) refresh()
       if (entry) notify(t('con.undone', { label: entry.label }))
     } catch (cause) {
       notifyError(isStale(cause) ? t('con.undoStale') : t('con.undoFailed'))
@@ -44,14 +44,16 @@ export function useContactActions() {
   const redo = async () => {
     try {
       const entry = await session.redo()
+      if (entry) refresh()
       if (entry) notify(t('con.redone', { label: entry.label }))
     } catch {
       notifyError(t('con.undoFailed'))
     }
   }
 
-  const done = (label: string, changes: ContactChanges | readonly ContactChanges[]) => {
+  const done = (label: string, changes: ContactChanges | readonly ContactChanges[], reload = true) => {
     session.commit(label, changes)
+    if (reload) refresh()
     notify(label, { action: { label: t('con.undo'), run: () => void undo() } })
   }
 
@@ -67,14 +69,14 @@ export function useContactActions() {
   const create = (book: string, fields: ContactFields, photo?: string) =>
     guard(async () => {
       const changes = await contactsApi.create(book, fields, photo)
-      done(t('con.created'), changes)
+      done(t('con.created'), changes, false)
       return changes.changes[0]?.after ?? null
     })
 
   const update = async (book: string, uid: string, patch: ContactPatch, etag: string): Promise<ContactView | 'stale' | null> => {
     try {
       const changes = await contactsApi.update(book, uid, patch, etag)
-      done(t('con.saved'), changes)
+      done(t('con.saved'), changes, false)
       return changes.changes[0]?.after ?? null
     } catch (cause) {
       if (isStale(cause)) return 'stale'
@@ -92,10 +94,10 @@ export function useContactActions() {
       return true
     })
 
-  const remove = (targets: readonly Target[]) =>
+  const remove = (targets: readonly Target[], reload = true) =>
     guard(async () => {
       const changes = await inBatches(targets, (target) => contactsApi.remove(target.addressBookId, target.uid, target.etag))
-      done(t.plural('con.deleted', targets.length), changes)
+      done(t.plural('con.deleted', targets.length), changes, reload)
       return true
     })
 
@@ -110,14 +112,14 @@ export function useContactActions() {
 
   const renameLabel = (from: string, to: string) =>
     guard(async () => {
-      const all = await new ContactIndex({ book: null, q: '', label: from }, contactsApi.list).loadAll()
+      const all = await contactsApi.everyone({ label: from })
       await relabel(all, [to], [from], t('con.labelRenamed', { name: to }))
       return true
     })
 
   const deleteLabel = (name: string) =>
     guard(async () => {
-      const all = await new ContactIndex({ book: null, q: '', label: name }, contactsApi.list).loadAll()
+      const all = await contactsApi.everyone({ label: name })
       if (all.length > 0) await relabel(all, [], [name], t('con.labelDeleted', { name }))
       return true
     })
@@ -132,7 +134,7 @@ export function useContactActions() {
   const importText = (book: string, text: string) => guard(() => contactsApi.importText(book, text))
 
   const finishImport = (created: number, changeIds: readonly string[]) => {
-    if (changeIds.length === 0) session.touch()
+    if (changeIds.length === 0) refresh()
     else done(t.plural('con.imported', created), changeIds.map((changeId) => ({ changeId, changes: [] })))
   }
 

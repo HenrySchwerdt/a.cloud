@@ -1,25 +1,30 @@
 .root {
   position: relative;
-  --rt-ink: var(--mui-palette-text-primary);
-  --rt-muted: var(--mui-palette-text-secondary);
-  --rt-line: var(--mui-palette-outlineVariant, #c4c7c5);
+  --rt-ink: var(--foreground);
+  --rt-muted: var(--muted-foreground);
+  --rt-line: var(--border);
 }
 
 .root :global(.ProseMirror) {
   min-height: 320px;
   outline: none;
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--rt-ink);
   white-space: pre-wrap;
-  caret-color: var(--mui-palette-primary-main);
+  caret-color: var(--primary);
 }
+
+.root :global(.ProseMirror[contenteditable='false']) { min-height: 0; }
 
 .compact :global(.ProseMirror) {
   min-height: 96px;
   font-size: 14px;
   line-height: 1.55;
 }
+
+.field :global(.ProseMirror) { min-height: 1.6em; }
+.field :global(.ProseMirror) p { margin: 0; }
 
 .root :global(.ProseMirror) p,
 .root :global(.ProseMirror) h1,
@@ -31,9 +36,9 @@
   color: inherit;
 }
 
-.root :global(.ProseMirror) h1 { font-size: 1.9em; line-height: 1.25; font-weight: 500; margin-top: 1.1em; }
-.root :global(.ProseMirror) h2 { font-size: 1.5em; line-height: 1.3; font-weight: 500; margin-top: 1em; }
-.root :global(.ProseMirror) h3 { font-size: 1.2em; line-height: 1.35; font-weight: 500; margin-top: 0.9em; }
+.root :global(.ProseMirror) h1 { font-size: 1.6em; line-height: 1.25; font-weight: 600; margin-top: 1.1em; }
+.root :global(.ProseMirror) h2 { font-size: 1.3em; line-height: 1.3; font-weight: 600; margin-top: 1em; }
+.root :global(.ProseMirror) h3 { font-size: 1.1em; line-height: 1.35; font-weight: 600; margin-top: 0.9em; }
 .root :global(.ProseMirror) h4 { font-size: 1.05em; font-weight: 500; }
 
 .root :global(.ProseMirror) p:empty::after,
@@ -57,12 +62,12 @@
 }
 
 .root :global(.ProseMirror) tr:first-child td {
-  background: color-mix(in srgb, var(--mui-palette-primary-main) 6%, transparent);
+  background: var(--muted);
   font-weight: 500;
 }
 
 .root :global(.ProseMirror) a {
-  color: var(--mui-palette-primary-main);
+  color: var(--primary);
 }
 
 .root :global(.ProseMirror) img {
@@ -76,16 +81,16 @@
   margin: 0.6em 0 1em;
   padding: 10px 16px;
   border-radius: 8px;
-  border-left: 4px solid var(--panel-accent, #1a73e8);
-  background: var(--panel-bg, #e8f0fe);
-  color: #1f1f1f;
+  border-left: 3px solid var(--panel-accent, var(--signal-blue));
+  background: color-mix(in srgb, var(--panel-accent, var(--signal-blue)) 10%, var(--background));
+  color: var(--rt-ink);
 }
 
 .panel p:last-child { margin-bottom: 0; }
-.panel_info { --panel-accent: #1a73e8; --panel-bg: #e8f0fe; }
-.panel_note { --panel-accent: #9334e6; --panel-bg: #f3e8fd; }
-.panel_warning { --panel-accent: #e37400; --panel-bg: #fef7e0; }
-.panel_success { --panel-accent: #188038; --panel-bg: #e6f4ea; }
+.panel_info { --panel-accent: var(--signal-blue); }
+.panel_note { --panel-accent: var(--signal-violet); }
+.panel_warning { --panel-accent: var(--signal-amber); }
+.panel_success { --panel-accent: var(--signal-green); }
 
 .expand {
   margin: 0.6em 0 1em;
@@ -120,8 +125,8 @@
   margin: 0.4em 0 1em;
   padding: 12px 16px;
   border-radius: 8px;
-  background: #f1f3f4;
-  color: #1f1f1f;
+  background: var(--muted);
+  color: var(--rt-ink);
   font-family: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
   font-size: 13px;
   line-height: 1.55;
@@ -133,7 +138,7 @@
   margin: 0.4em 0 1em;
   padding: 12px 16px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--mui-palette-primary-main) 6%, transparent);
+  background: var(--muted);
   display: grid;
   gap: 4px;
 }
@@ -156,36 +161,38 @@
   padding: 0 6px;
   border-radius: 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 18px;
   letter-spacing: 0.3px;
   vertical-align: baseline;
-  background: var(--status-bg, #e8eaed);
-  color: var(--status-ink, #3c4043);
+  background: color-mix(in srgb, var(--status, var(--signal-gray)) 16%, var(--background));
+  color: var(--rt-ink);
+  box-shadow: inset 2px 0 0 var(--status, var(--signal-gray));
   cursor: default;
 }
 
-.status_blue { --status-bg: #d2e3fc; --status-ink: #174ea6; }
-.status_green { --status-bg: #ceead6; --status-ink: #0d652d; }
-.status_yellow { --status-bg: #feefc3; --status-ink: #7a4f01; }
-.status_red { --status-bg: #fad2cf; --status-ink: #a50e0e; }
-.status_purple { --status-bg: #e9d2fd; --status-ink: #681da8; }
+.status_blue { --status: var(--signal-blue); }
+.status_green { --status: var(--signal-green); }
+.status_yellow { --status: var(--signal-amber); }
+.status_red { --status: var(--signal-red); }
+.status_purple { --status: var(--signal-violet); }
 
 .mention {
   padding: 0 4px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--mui-palette-primary-main) 12%, transparent);
-  color: var(--mui-palette-primary-main);
+  background: var(--muted);
+  color: var(--rt-ink);
+  font-weight: 500;
 }
 
 .commented {
-  background: #fff3b0;
-  border-bottom: 2px solid #f9ab00;
+  background: color-mix(in srgb, var(--signal-amber) 22%, transparent);
+  border-bottom: 2px solid var(--signal-amber);
   cursor: pointer;
 }
 
 .commentedActive {
-  background: #ffe066;
+  background: color-mix(in srgb, var(--signal-amber) 40%, transparent);
 }
 
 .placeholder::before {
@@ -198,4 +205,36 @@
 
 @media print {
   .root :global(.ProseMirror) { min-height: 0; }
+}
+
+.root :global(.ProseMirror) [data-marker]::before {
+  content: attr(data-marker);
+  display: inline-block;
+  width: 18pt;
+  text-indent: 0;
+  white-space: pre;
+  color: var(--rt-muted);
+}
+
+.root :global(.ProseMirror) [data-check]::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border: 1.5px solid var(--rt-muted);
+  border-radius: 3px;
+  vertical-align: -1px;
+  cursor: pointer;
+}
+
+.root :global(.ProseMirror) [data-check='done']::before {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--background);
+}
+
+.root :global(.ProseMirror) [data-check='done'] {
+  text-decoration: line-through;
+  color: var(--rt-muted);
 }

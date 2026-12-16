@@ -195,9 +195,9 @@ impl Search {
         filter: &Filter,
         words: &str,
     ) -> Result<Option<Vec<Candidate>>> {
-        let Some(embedder) = self.embedder.get() else {
+        if !self.has_embedder() {
             return Ok(None);
-        };
+        }
         let mut connection = self.db.acquire().await?;
         if words.trim().is_empty() || !vectors_present(&mut connection).await? {
             return Ok(None);
@@ -205,6 +205,7 @@ impl Search {
         let Some(vector) = self.embed_query(words).await else {
             return Ok(None);
         };
+        let model = self.embedding_settings().await?.model;
         let mut tx = sqlx::Connection::begin(&mut *connection).await?;
         sqlx::query("SET LOCAL hnsw.iterative_scan = relaxed_order")
             .execute(&mut *tx)
@@ -217,7 +218,7 @@ impl Search {
             .bind(filter.after)
             .bind(filter.before)
             .bind(&filter.within)
-            .bind(embedder.model())
+            .bind(model)
             .bind(literal(&vector))
             .fetch_all(&mut *tx)
             .await?;

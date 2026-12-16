@@ -31,6 +31,7 @@ test('share dialog: add a person, create a protected link, open it as a guest', 
   await dialog.getByLabel('New password').fill('open sesame')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('switch', { name: 'Protect with a password' })).toBeChecked()
+  await expect(dialog.getByRole('textbox', { name: 'Change', exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Copy link' }).click()
 
   const shares: { grantee: { kind: string; url?: string } }[] = await (
@@ -39,7 +40,7 @@ test('share dialog: add a person, create a protected link, open it as a guest', 
   const url = shares.find((share) => share.grantee.kind === 'link')?.grantee.url
   if (!url) throw new Error('no link share')
 
-  const guest = await browser.newContext({ baseURL: page.url().split('/files')[0] })
+  const guest = await browser.newContext({ baseURL: page.url().split('/files')[0], storageState: { cookies: [], origins: [] } })
   const guestPage = await guest.newPage()
   await guestPage.goto(url)
   await expect(guestPage.getByRole('heading', { name: 'This link is password protected' }).first()).toBeVisible()

@@ -1,0 +1,39 @@
+import type { MailAttachmentView, MailRef } from '@/types/api'
+import { useFormat } from '@/i18n'
+import { Button } from '@/ui/Button'
+import { DownloadIcon } from 'lucide-react'
+
+export function attachmentUrl(ref: MailRef, attachment: MailAttachmentView, inline = false): string {
+  return `/mail/messages/${ref.mailboxId}/${ref.uid}/attachments/${attachment.index}${inline ? '?inline=1' : ''}`
+}
+
+const RASTER = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+
+export function Attachments({ message, items }: { message: MailRef; items: MailAttachmentView[] }) {
+  const format = useFormat()
+  if (items.length === 0) return null
+  const pictures = items.filter((item) => RASTER.includes(item.contentType))
+  return (
+    <div className="flex flex-col gap-2">
+      {pictures.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {pictures.slice(0, 4).map((item) => (
+            <a key={item.index} href={attachmentUrl(message, item)} download className="block overflow-hidden rounded-md border border-border">
+              <img src={attachmentUrl(message, item, true)} alt={item.name} className="size-24 object-cover" loading="lazy" />
+            </a>
+          ))}
+        </div>
+      ) : null}
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+        {items.map((item) => (
+          <li key={item.index} className="list-none">
+            <Button variant="outlined" compact href={attachmentUrl(message, item)} download icon={DownloadIcon}>
+              <span className="max-w-60 truncate">{item.name}</span>
+              <span className="text-xs text-subtle">{format.bytes(item.size)}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

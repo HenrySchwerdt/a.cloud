@@ -1,20 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import { StatusChip } from '@/ui/kit'
-import List from '@mui/material/List'
-import Paper from '@mui/material/Paper'
 import type { GroupView, TeamFolderView } from '@/types/api'
 import { useT } from '@/i18n'
 import { serverError } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
-import { Dialog } from '@/ui/Dialog'
+import { Callout } from '@/ui/Callout'
+import { Dialog, DialogActions } from '@/ui/Dialog'
+import { EmptyNote } from '@/ui/EmptyNote'
 import { TextField } from '@/ui/Fields'
-import { Icon } from '@/ui/Icon'
-import { AdminPage } from './AdminPage'
+import { Page } from '@/ui/Page'
+import { Toolbar } from '@/ui/Toolbar'
 import { TeamFolderCard } from './TeamFolderCard'
 import { bytesFromGigabytes } from './teamFolderQuota'
-import { InfoIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 
@@ -40,46 +38,44 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
     )
   }
 
+  const add = (
+    <Button variant="filled" icon={PlusIcon} onClick={() => setCreating(true)}>
+      {t('admin.teams.create')}
+    </Button>
+  )
   return (
-    <AdminPage
-      title={t('admin.teams.title')}
-      lead={t('admin.teams.lead')}
-      actions={
-        <Button variant="filled" icon={PlusIcon} onClick={() => setCreating(true)}>
-          {t('admin.teams.create')}
-        </Button>
-      }
-    >
-      {folders.length === 0 ? <StatusChip icon={<Icon icon={InfoIcon} size={18} />} label={t('admin.teams.empty')} /> : null}
-      {folders.some((folder) => folder.deletedAt !== null) ? <StatusChip icon={<Icon icon={InfoIcon} size={18} />} label={t('admin.teams.deletedNote')} spaced /> : null}
-      {folders.length > 0 ? (
-        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', maxWidth: 900, borderColor: 'divider' }}>
-          <List disablePadding aria-label={t('admin.teams.title')}>
+    <Page title={t('admin.teams.title')} lead={t('admin.teams.lead')}>
+      <Toolbar label={t('admin.teams.title')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.teams.count', { n: folders.length })}</span>
+      </Toolbar>
+      <div className="grid gap-4">
+        {folders.some((folder) => folder.deletedAt !== null) ? <Callout>{t('admin.teams.deletedNote')}</Callout> : null}
+        {folders.length === 0 ? (
+          <EmptyNote title={t('admin.teams.empty')} action={add}>
+            {t('admin.teams.emptyBody')}
+          </EmptyNote>
+        ) : (
+          <ul aria-label={t('admin.teams.title')} className="overflow-hidden rounded-md border border-border">
             {folders.map((folder) => (
               <TeamFolderCard key={folder.id} folder={folder} groups={groups} />
             ))}
-          </List>
-        </Paper>
-      ) : null}
+          </ul>
+        )}
+      </div>
       {creating ? (
-        <Dialog
-          open
-          onOpenChange={(open) => (open ? undefined : setCreating(false))}
-          title={t('admin.teams.create')}
-          width={480}
-        >
-          <Box component="form" onSubmit={create} sx={{ display: 'grid', gap: 2, pt: 1 }}>
+        <Dialog open onOpenChange={(open) => (open ? undefined : setCreating(false))} title={t('admin.teams.create')} description={t('admin.teams.createBody')} width={480}>
+          <form onSubmit={create} className="grid gap-3">
             <TextField name="name" label={t('admin.teams.name')} required autoFocus error={error} />
             <TextField name="quota" type="number" label={t('admin.teams.quota')} />
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+            <DialogActions>
               <Button onClick={() => setCreating(false)}>{t('common.cancel')}</Button>
               <Button type="submit" variant="filled">
                 {t('admin.teams.create')}
               </Button>
-            </Box>
-          </Box>
+            </DialogActions>
+          </form>
         </Dialog>
       ) : null}
-    </AdminPage>
+    </Page>
   )
 }

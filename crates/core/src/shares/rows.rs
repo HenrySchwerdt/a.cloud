@@ -58,6 +58,7 @@ impl ShareRow {
                 is_disabled: self.u_is_disabled.unwrap_or(false),
                 quota_bytes: self.u_quota_bytes,
                 created_at: self.u_created_at.unwrap_or(0),
+                start_page: "home".to_owned(),
             }));
         }
         if let (Some(id), Some(name)) = (self.g_id, &self.g_name) {

@@ -13,6 +13,16 @@ pub struct IamResourceRef {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
+pub struct IamResourceOption {
+    pub kind: String,
+    #[ts(type = "number")]
+    pub id: i64,
+    pub label: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct IamActionView {
     pub id: String,
     pub app: String,
@@ -174,6 +184,7 @@ pub struct IamWhatCanView {
 }
 
 pub fn export_iam_types(config: &Config) -> Result<(), ExportError> {
+    IamResourceOption::export_all(config)?;
     IamCatalogueView::export_all(config)?;
     IamRuleView::export_all(config)?;
     IamRuleRequest::export_all(config)?;

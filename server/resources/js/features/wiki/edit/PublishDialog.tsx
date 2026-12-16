@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { HttpFailure } from '@/http/client'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
@@ -42,20 +40,20 @@ export function PublishDialog({ first, onPublish, onClose }: Props) {
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <div className="grid gap-4 pt-1">
         {conflict ? (
-          <Typography role="alert" color="error">
+          <p role="alert" className="text-sm text-destructive">
             {t('wiki.publish.conflict')}
-          </Typography>
+          </p>
         ) : (
           <TextField label={t('wiki.publish.summary')} helper={t('wiki.publish.summary.help')} value={summary} autoFocus onChange={(event) => edit({ summary: event.target.value })} />
         )}
         {failed ? (
-          <Typography role="alert" color="error">
+          <p role="alert" className="text-sm text-destructive">
             {t('wiki.publish.failed')}
-          </Typography>
+          </p>
         ) : null}
-      </Box>
+      </div>
     </Dialog>
   )
 }

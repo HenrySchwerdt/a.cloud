@@ -82,7 +82,7 @@ async fn folder_named(server: &mut Running, parent: i64, name: &str) -> i64 {
         .await;
     assert_eq!(status, 302);
     let (_, html) = server.send(Request::get("/files")).await;
-    page_props(&html)["view"]["entries"]
+    page_props(&html)["entries"]["data"]
         .as_array()
         .expect("entries")
         .iter()
@@ -135,9 +135,7 @@ async fn set_root_quota(server: &mut Running, quota: Option<i64>) {
 async fn root_id(server: &mut Running) -> i64 {
     let (status, html) = server.send(Request::get("/files")).await;
     assert_eq!(status, 200);
-    page_props(&html)["view"]["folder"]["id"]
-        .as_i64()
-        .expect("root id")
+    page_props(&html)["folder"]["id"].as_i64().expect("root id")
 }
 
 async fn upload(server: &mut Running, parent: i64, name: &str, bytes: Vec<u8>) -> i64 {
@@ -356,6 +354,8 @@ async fn reject_forged_reference(server: &mut Running, id: i64, mut document: Va
 
 #[path = "office/corpus.rs"]
 mod corpus;
+#[path = "office/saves.rs"]
+mod saves;
 #[path = "office/security.rs"]
 mod security;
 #[path = "office/sheets.rs"]

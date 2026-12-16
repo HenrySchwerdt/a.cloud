@@ -1,0 +1,56 @@
+use laravel::auth::Authenticate;
+use laravel::http::middleware::{LimitBody, Throttle, Timeout};
+use laravel::prelude::*;
+
+use crate::http::handlers::{
+    chat_calls, chat_events, chat_media, chat_messages, chat_pages, chat_rooms,
+};
+use crate::identity::guard::bound_session;
+
+const UPLOAD_MEGABYTES: usize = 100;
+
+pub fn routes(route: &mut Router) {
+    route
+        .middleware((Authenticate, bound_session))
+        .group(members);
+}
+
+fn members(route: &mut Router) {
+    route.get("/chat", chat_pages::index);
+    route
+        .get("/chat/events", chat_events::show)
+        .middleware(Timeout::none());
+    route
+        .get("/chat/media/{id}", chat_media::show)
+        .middleware(Timeout::none());
+    route
+        .post("/chat/uploads", chat_media::store)
+        .middleware((LimitBody::megabytes(UPLOAD_MEGABYTES), Timeout::none()));
+    route.get("/chat/{room}", chat_pages::show);
+    route
+        .post("/chat/rooms", chat_rooms::store)
+        .middleware(Throttle::per_minute(20).bucket("chat-create"));
+    messages(route);
+    route.post("/chat/rooms/{room}/read", chat_messages::read);
+    route.put("/chat/rooms/{room}/typing", chat_messages::typing);
+    route.post("/chat/rooms/{room}/members", chat_rooms::invite);
+    route.post("/chat/rooms/{room}/join", chat_rooms::join);
+    route.post("/chat/rooms/{room}/leave", chat_rooms::leave);
+    route
+        .post("/chat/rooms/{room}/call", chat_calls::store)
+        .middleware(Throttle::per_minute(30).bucket("chat-call"));
+    route.delete("/chat/rooms/{room}/call", chat_calls::destroy);
+}
+
+fn messages(route: &mut Router) {
+    route.post("/chat/rooms/{room}/messages", chat_messages::store);
+    route.put("/chat/rooms/{room}/messages/{event}", chat_messages::update);
+    route.delete(
+        "/chat/rooms/{room}/messages/{event}",
+        chat_messages::destroy,
+    );
+    route.post(
+        "/chat/rooms/{room}/messages/{event}/reactions",
+        chat_messages::react,
+    );
+}

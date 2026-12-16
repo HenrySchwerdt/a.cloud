@@ -26,7 +26,11 @@ fn count(value: usize) -> u32 {
 fn open(hit: &Hit) -> String {
     let title = utf8_percent_encode(&hit.title, NON_ALPHANUMERIC);
     match hit.kind {
-        Kind::File => format!("/files/search?q={title}"),
+        Kind::File if hit.is_folder => format!("/files/folders/{}", hit.id),
+        Kind::File => match hit.parent_id {
+            Some(parent) => format!("/files/folders/{parent}?select={}", hit.id),
+            None => format!("/files/search?q={title}"),
+        },
         Kind::Wiki => format!("/wiki/pages/{}", hit.id),
         Kind::Issue => format!("/projects/search?issue={}", hit.id),
         Kind::Event => "/calendar".to_owned(),
@@ -79,6 +83,7 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         people: Vec::new(),
         events: Vec::new(),
         pages: Vec::new(),
+        issues: Vec::new(),
         late: found.late.iter().map(|k| k.name().to_owned()).collect(),
         groups: found.groups.iter().map(group).collect(),
         facets: SearchFacets {

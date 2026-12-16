@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { hrefOf, viewOf, type ContactsView } from './route'
+import { hrefOf, listView, viewOf, type ContactsView } from './route'
 
 const VIEWS: ContactsView[] = [
-  { kind: 'list', label: null, book: null },
-  { kind: 'list', label: 'Family & friends', book: 'b' },
+  listView(),
+  listView({ label: 'Family & friends', book: 'b' }),
+  listView({ q: 'ada berg', offset: 200 }),
   { kind: 'detail', book: 'b', uid: 'u1' },
   { kind: 'edit', book: 'b', uid: 'u1' },
   { kind: 'new', book: null },
@@ -17,6 +18,6 @@ describe('contacts route', () => {
   })
 
   it('falls back to the list for unknown parameters', () => {
-    expect(viewOf('/contacts?mode=edit')).toEqual({ kind: 'list', label: null, book: null })
+    expect(viewOf('/contacts?mode=edit')).toEqual(listView())
   })
 })

@@ -280,3 +280,15 @@ pub struct TemplateInfo {
     pub description: String,
     pub custom: bool,
 }
+
+#[derive(Clone, Debug, FromRow)]
+pub struct Attachment {
+    pub id: i64,
+    pub page_id: i64,
+    pub owner_id: Option<i64>,
+    pub name: String,
+    pub mime: String,
+    pub size: i64,
+    pub blob: String,
+    pub created_at: i64,
+}

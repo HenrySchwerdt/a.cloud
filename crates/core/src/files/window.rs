@@ -4,7 +4,7 @@ use sqlx::PgConnection;
 
 use super::paging::{Light, PageQuery, Plan, filtered, plan};
 use super::rows::ChildRow;
-use super::{Entry, Files, mounts, read};
+use super::{Entry, Files, mounts};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -60,15 +60,15 @@ fn assemble(planned: Plan, mut by_id: HashMap<i64, Entry>) -> Window {
 async fn index(
     conn: &mut PgConnection,
     user_id: i64,
-    node_id: i64,
+    folder: &Entry,
 ) -> Result<(Vec<Light>, HashMap<i64, Entry>)> {
+    let node_id = folder.node.id;
     let mut items: Vec<Light> = sqlx::query_as(super::sql::CHILDREN_LIGHT.as_str())
         .bind(user_id)
         .bind(unix_now())
         .bind(node_id)
         .fetch_all(&mut *conn)
         .await?;
-    let folder = read::find(conn, user_id, node_id).await?;
     let mut mounted = HashMap::new();
     if folder.node.parent_id.is_none() && folder.node.owner_id == user_id {
         let taken: std::collections::HashSet<String> =
@@ -113,8 +113,20 @@ impl Files {
         node_id: i64,
         query: &PageQuery,
     ) -> Result<Window> {
+        let folder = self.find(user_id, node_id).await?;
+
+        self.children_window_of(user_id, &folder, query).await
+    }
+
+    pub async fn children_window_of(
+        &self,
+        user_id: i64,
+        folder: &Entry,
+        query: &PageQuery,
+    ) -> Result<Window> {
+        let node_id = folder.node.id;
         let mut conn = self.db.acquire().await?;
-        let (items, mounted) = index(&mut conn, user_id, node_id).await?;
+        let (items, mounted) = index(&mut conn, user_id, folder).await?;
         let planned = plan(items, query, unix_now())?;
         let wanted: Vec<i64> = planned
             .ids
@@ -134,8 +146,9 @@ impl Files {
         node_id: i64,
         query: &PageQuery,
     ) -> Result<Vec<i64>> {
+        let folder = self.find(user_id, node_id).await?;
         let mut conn = self.db.acquire().await?;
-        let (items, _) = index(&mut conn, user_id, node_id).await?;
+        let (items, _) = index(&mut conn, user_id, &folder).await?;
         let kept = filtered(items, query, unix_now())?;
         if kept.len() > MAX_SELECTION {
             return Err(Error::invalid(

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { Button } from '@/ui/Button'
-import { SelectField } from '@/ui/Fields'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import type { GroupView, TeamFolderView, TeamRole } from '@/types/api'
 import { useT } from '@/i18n'
+import { Button, IconButton } from '@/ui/Button'
+import { SelectField } from '@/ui/Fields'
+import { XIcon } from 'lucide-react'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 const ROLES: TeamRole[] = ['viewer', 'editor', 'manager']
@@ -24,9 +23,23 @@ const LABELS = {
 function RoleSelect({ value, label, onChange }: { value: TeamRole; label: string; onChange: (role: TeamRole) => void }) {
   const t = useT()
   return (
-    <SelectField label={label} value={value} onChange={(event) => { if (isRole(event.target.value)) onChange(event.target.value) }}>
-      {value === 'custom' ? <option value="custom" disabled>{t('admin.teams.role.custom')}</option> : null}
-      {ROLES.map((role) => <option key={role} value={role}>{t(LABELS[role])}</option>)}
+    <SelectField
+      label={label}
+      value={value}
+      onChange={(event) => {
+        if (isRole(event.target.value)) onChange(event.target.value)
+      }}
+    >
+      {value === 'custom' ? (
+        <option value="custom" disabled>
+          {t('admin.teams.role.custom')}
+        </option>
+      ) : null}
+      {ROLES.map((role) => (
+        <option key={role} value={role}>
+          {t(LABELS[role])}
+        </option>
+      ))}
     </SelectField>
   )
 }
@@ -37,34 +50,35 @@ export function TeamFolderGroups({ folder, groups }: { folder: TeamFolderView; g
   const [role, setRole] = useState<TeamRole>('editor')
   const free = groups.filter((group) => !folder.groups.some((granted) => granted.groupId === group.id))
   return (
-    <Stack spacing={2}>
-      <Typography variant="subtitle1" component="h3">
-        {t('admin.teams.groups')}
-      </Typography>
-      {folder.groups.length === 0 ? <Typography color="text.secondary">{t('admin.teams.noGroups')}</Typography> : null}
+    <section aria-label={t('admin.teams.groups')} className="grid gap-3">
+      <div>
+        <h3 className="text-base font-semibold">{t('admin.teams.groups')}</h3>
+        <p className="text-sm text-muted-foreground">{t('admin.teams.groupsBody')}</p>
+      </div>
+      {folder.groups.length === 0 ? <p className="text-sm text-muted-foreground">{t('admin.teams.noGroups')}</p> : null}
       {folder.groups.map((granted) => (
-        <Stack key={granted.groupId} direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Typography sx={{ minWidth: 160 }}>{granted.name}</Typography>
-          <RoleSelect value={granted.role} label={t('admin.teams.role')} onChange={(next) => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId: granted.groupId, role: next }, keep)} />
-          <Button variant="danger" onClick={() => router.delete(`/admin/team-folders/${folder.id}/groups/${granted.groupId}`, keep)}>
-            {t('admin.teams.removeGroup', { name: granted.name })}
-          </Button>
-        </Stack>
+        <div key={granted.groupId} className="flex items-end gap-2">
+          <p className="flex-1 pb-1.5 text-base">{granted.name}</p>
+          <div className="w-40"><RoleSelect value={granted.role} label={t('admin.teams.role')} onChange={(next) => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId: granted.groupId, role: next }, keep)} /></div>
+          <IconButton icon={XIcon} label={t('admin.teams.removeGroup', { name: granted.name })} onClick={() => router.delete(`/admin/team-folders/${folder.id}/groups/${granted.groupId}`, keep)} />
+        </div>
       ))}
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <SelectField label={t('admin.teams.addGroup')} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
-          <option value="" disabled>—</option>
-          {free.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-        </SelectField>
-        <RoleSelect value={role} label={t('admin.teams.role')} onChange={setRole} />
-        <Button
-          variant="outlined"
-          disabled={groupId === ''}
-          onClick={() => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId, role }, { ...keep, onSuccess: () => setGroupId('') })}
-        >
+      <div className="flex items-end gap-2">
+        <div className="flex-1"><SelectField label={t('admin.teams.addGroup')} value={groupId} onChange={(event) => setGroupId(Number(event.target.value))}>
+          <option value="" disabled>
+            —
+          </option>
+          {free.map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.name}
+            </option>
+          ))}
+        </SelectField></div>
+        <div className="w-40"><RoleSelect value={role} label={t('admin.teams.role')} onChange={setRole} /></div>
+        <Button variant="outlined" disabled={groupId === ''} onClick={() => router.put(`/admin/team-folders/${folder.id}/groups`, { groupId, role }, { ...keep, onSuccess: () => setGroupId('') })}>
           {t('admin.teams.add')}
         </Button>
-      </Stack>
-    </Stack>
+      </div>
+    </section>
   )
 }

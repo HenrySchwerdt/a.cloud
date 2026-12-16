@@ -40,6 +40,14 @@ pub fn catalogue() -> api::IamCatalogueView {
     api::IamCatalogueView { apps, actions }
 }
 
+pub fn option((resource, label): &(Resource, String)) -> api::IamResourceOption {
+    api::IamResourceOption {
+        kind: resource.kind.as_str().to_owned(),
+        id: resource.id,
+        label: label.clone(),
+    }
+}
+
 fn resource_ref(resource: Resource) -> api::IamResourceRef {
     api::IamResourceRef {
         kind: resource.kind.as_str().to_owned(),

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { useT, type MessageKey } from '@/i18n'
 import { Gallery, GridPicker } from '@/ui/kit'
 import { insertTable } from './commands/insert'
@@ -30,13 +29,13 @@ export function TableMenu({ engine, close }: Props) {
     if (template) engine.exec(applyTemplate(template))
   }
   return (
-    <Box sx={{ display: 'grid', gap: 1.5, p: 0.5, width: 'max-content' }}>
+    <div className="grid w-max gap-3 p-1">
       <GridPicker columns={12} rows={8} caption={(rows, columns) => t('office.table.size', { rows, cols: columns })} onHighlight={(next) => (next ? setSize(next) : undefined)} onPick={(rows, columns) => insert(rows, columns, 'plain')} />
       <Gallery
         columns={3}
         items={TABLE_TEMPLATES.map((template) => ({ id: template.id, label: t(NAMES[template.id] ?? 'office.table.style.plain'), preview: <TableSample template={template} /> }))}
         onPick={(id) => insert(size.rows, size.columns, id)}
       />
-    </Box>
+    </div>
   )
 }

@@ -1,9 +1,5 @@
 import { useState } from 'react'
 import { usePage } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import TableCell from '@mui/material/TableCell'
-import TableRow from '@mui/material/TableRow'
-import Typography from '@mui/material/Typography'
 import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
@@ -12,23 +8,25 @@ import { Icon } from '@/ui/Icon'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry, type MenuItemEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
+import { cn } from '@/ui/shadcn/utils'
 import { prefetchFolder, type EntryBinding } from './binding'
-import { DownloadIcon, EllipsisVerticalIcon, PenLineIcon, StarIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { EllipsisVerticalIcon, StarIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 
-const QUICK_ORDER = ['share', 'download', 'rename', 'star', 'unstar'] as const
-const QUICK_ICONS = { share: UserPlusIcon, download: DownloadIcon, rename: PenLineIcon, star: StarIcon, unstar: StarIcon } as const
+type Props = { entry: FileEntry; index: number; selected: boolean; active: boolean; binding: EntryBinding }
 
-function isQuick(entry: MenuEntry): entry is MenuItemEntry & { id: keyof typeof QUICK_ICONS; onSelect: () => void } {
-  return (entry.kind === undefined || entry.kind === 'item') && entry.id in QUICK_ICONS && entry.onSelect !== undefined
+function isShare(entry: MenuEntry): entry is MenuItemEntry & { onSelect: () => void } {
+  return (entry.kind === undefined || entry.kind === 'item') && entry.id === 'share' && entry.onSelect !== undefined
 }
 
-export type Columns = { compact: boolean; owner: boolean; modified: boolean; size: boolean; quick: boolean }
+export const CELL = 'flex h-row min-w-0 items-center px-2'
+export const COLUMNS = {
+  owner: 'hidden w-48 flex-none @3xl:flex',
+  modified: 'hidden w-48 flex-none @lg:flex',
+  size: 'hidden w-24 flex-none @2xl:flex',
+  actions: 'w-20 flex-none justify-end',
+}
 
-type Props = { entry: FileEntry; index: number; selected: boolean; active: boolean; binding: EntryBinding; columns: Columns }
-
-const muted = { color: 'text.secondary' } as const
-
-export function EntryRow({ entry, index, selected, active, binding, columns }: Props) {
+export function EntryRow({ entry, index, selected, active, binding }: Props) {
   const t = useT()
   const format = useFormat()
   const me = usePage().props.me
@@ -37,18 +35,15 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
   const drop = useDropTarget({ enabled: entry.isDir && binding.canDrop, onEntries: binding.onDropEntries, onFiles: binding.onDropFiles })
   const when = format.modified(entry.modifiedAt)
   const modifier = entry.modifiedBy ?? null
-  const byMe = modifier !== null && modifier.id === me?.id
-  const modifiedText = modifier === null ? when : byMe ? t('files.modifiedByMe', { when }) : t('files.modifiedBy', { when, name: modifier.displayName })
+  const modifiedText = modifier === null ? when : modifier.id === me?.id ? t('files.modifiedByMe', { when }) : t('files.modifiedBy', { when, name: modifier.displayName })
   const entries = showActions ? binding.menu() : []
-  const quick = columns.quick && showActions ? QUICK_ORDER.flatMap((id) => entries.filter((candidate) => isQuick(candidate) && candidate.id === id)).filter(isQuick) : []
+  const share = entries.find(isShare)
   return (
-    <TableRow
+    <div
       id={`entry-${entry.id}`}
       role="row"
       aria-rowindex={index + 2}
       aria-selected={selected}
-      selected={selected}
-      hover
       data-entry={entry.id}
       data-active={active || undefined}
       draggable={binding.draggable}
@@ -63,59 +58,32 @@ export function EntryRow({ entry, index, selected, active, binding, columns }: P
       }}
       onPointerLeave={() => setHovered(false)}
       {...drop.bind}
-      sx={{ cursor: 'default', outline: drop.isOver ? '2px solid var(--mui-palette-primary-main)' : 'none', outlineOffset: -2, '&:hover .row-actions, &:focus-within .row-actions': { opacity: 1 } }}
+      className={cn('group flex h-row cursor-default items-center border-b border-border text-sm', selected ? 'bg-selected' : 'hover:bg-accent', drop.isOver && 'ring-2 ring-inset ring-primary')}
     >
-      <TableCell role="gridcell">
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-          <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={entry.isShared} />
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="body1" noWrap sx={{ color: 'text.primary', fontWeight: 450 }}>
-              {entry.name}
-            </Typography>
-            {columns.compact ? (
-              <Typography variant="body2" noWrap sx={muted}>
-                {entry.isDir ? modifiedText : `${modifiedText} · ${format.bytes(entry.size)}`}
-              </Typography>
-            ) : null}
-          </Box>
-          {entry.isStarred ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', ...muted }}><Icon icon={StarIcon} filled size={16} /></Box> : null}
-          {entry.isShared ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', ...muted }}><Icon icon={UsersIcon} size={16} /></Box> : null}
-        </Box>
-      </TableCell>
-      {columns.owner ? (
-        <TableCell role="gridcell">
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-            <Avatar name={entry.owner.displayName} id={entry.owner.id} size={24} />
-            <Typography variant="body1" noWrap sx={muted}>
-              {entry.owner.id === me?.id ? t('files.owner.me') : entry.owner.displayName}
-            </Typography>
-          </Box>
-        </TableCell>
-      ) : null}
-      {columns.modified ? (
-        <TableCell role="gridcell">
-          <Typography variant="body1" noWrap sx={muted}>
-            {modifiedText}
-          </Typography>
-        </TableCell>
-      ) : null}
-      {columns.size ? (
-        <TableCell role="gridcell">
-          <Typography variant="body1" noWrap sx={muted}>
-            {entry.isDir ? t('files.folderSize') : format.bytes(entry.size)}
-          </Typography>
-        </TableCell>
-      ) : null}
-      <TableCell role="gridcell" align="right">
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <Box className="row-actions" sx={{ display: 'flex', opacity: 0, transition: 'opacity 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
-            {quick.map((item) => (
-              <IconButton key={item.id} small icon={QUICK_ICONS[item.id]} filled={item.id === 'unstar'} label={typeof item.label === 'string' ? item.label : item.id} onClick={item.onSelect} />
-            ))}
-          </Box>
-          {showActions ? <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} /> : <Box sx={{ width: 40, height: 40 }} />}
-        </Box>
-      </TableCell>
-    </TableRow>
+      <div role="gridcell" className={cn(CELL, 'flex-1 gap-3 pl-4')}>
+        <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={entry.isShared} size={20} />
+        <span className="truncate font-medium text-foreground">{entry.name}</span>
+        {entry.isStarred ? <Icon icon={StarIcon} filled size={14} className="text-signal-amber" /> : null}
+        {entry.isShared ? <Icon icon={UsersIcon} size={14} className="text-subtle" /> : null}
+      </div>
+      <div role="gridcell" className={cn(CELL, COLUMNS.owner, 'gap-2 text-muted-foreground')}>
+        <Avatar name={entry.owner.displayName} id={entry.owner.id} size={20} />
+        <span className="truncate">{entry.owner.id === me?.id ? t('files.owner.me') : entry.owner.displayName}</span>
+      </div>
+      <div role="gridcell" className={cn(CELL, COLUMNS.modified, 'text-muted-foreground')}>
+        <span className="truncate">{modifiedText}</span>
+      </div>
+      <div role="gridcell" className={cn(CELL, COLUMNS.size, 'text-muted-foreground')}>
+        <span className="truncate">{entry.isDir ? t('files.folderSize') : format.bytes(entry.size)}</span>
+      </div>
+      <div role="gridcell" className={cn(CELL, COLUMNS.actions, 'gap-0.5 pr-2')}>
+        {showActions ? (
+          <>
+            {share ? <IconButton small icon={UserPlusIcon} label={t('files.action.share')} onClick={share.onSelect} /> : null}
+            <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} />
+          </>
+        ) : null}
+      </div>
+    </div>
   )
 }

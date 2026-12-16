@@ -1,16 +1,17 @@
 import { useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { Pressable } from '@/ui/kit'
+import { RowButton } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
+import { SIGNAL_BG } from '@/ui/theme/signal'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useEnv } from '../state/env'
 import type { Cell, Emit, MachineState } from '../interaction/machine'
 import type { Occurrence } from '../engine/occurrence'
 import { dayNumberOf, isoWeekNumber, isoWeekday, zoneTable, ymdOfDay } from '../engine/time'
 import { layoutMonthWeek } from '../layout/month'
-import { swatchFor } from '../ui/palette'
-import type { CssVars } from './css-vars'
+import { DEFAULT_COLOR, signalFor } from '../ui/palette'
+import { chipClass, SignalBar } from './chip'
 import { clamp } from './geometry'
 import { useGridInteraction, intervalOf } from './gridInteraction'
-import styles from './month.module.css'
 
 type Props = {
   weekStarts: readonly number[]
@@ -65,10 +66,12 @@ export function MonthView(props: Props) {
   })
   const ghost = useSyncExternalStore(interaction.store.subscribe, () => intervalOf(interaction.store.get()), () => null)
 
+  const columns = { gridTemplateColumns: props.compact ? 'repeat(7, minmax(0, 1fr))' : '2.25rem repeat(7, minmax(0, 1fr))' }
+  const cellColumns = { gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }
   return (
     <div
       ref={rootRef}
-      className={`${styles.root} ${props.compact ? styles.compact : ''}`}
+      className="flex h-full min-h-0 touch-pan-y flex-col bg-background select-none"
       role="grid"
       aria-label={fmt.monthYear(props.anchorMonth)}
       {...interaction.handlers}
@@ -78,45 +81,43 @@ export function MonthView(props: Props) {
         if (occurrence) props.onEventKey(occurrence, event)
       }}
     >
-      <div className={styles.head} role="row">
-        <span />
+      <div className="grid flex-none border-b border-border py-1.5" style={columns} role="row">
+        {props.compact ? null : <span />}
         {Array.from({ length: 7 }, (_, index) => first + index).map((day) => (
-          <div key={day} role="columnheader" className={styles.headName}>
+          <div key={day} role="columnheader" className="text-center text-xs font-medium tracking-wide text-subtle uppercase">
             {fmt.weekdayShort(day)}
           </div>
         ))}
       </div>
-      <div ref={weeksRef} className={styles.weeks}>
+      <div ref={weeksRef} className="flex min-h-0 flex-1 flex-col">
         {props.weekStarts.map((weekFirst) => {
           const week = layoutMonthWeek(props.occurrences, weekFirst, capacity)
           return (
-            <div key={weekFirst} className={styles.week} role="row">
-              <div className={styles.weekNum}>{isoWeekNumber(weekFirst + 3)}</div>
-              <div className={styles.cells} data-zone="month">
+            <div key={weekFirst} className="grid min-h-0 flex-1 border-b border-border" style={{ gridTemplateColumns: props.compact ? '1fr' : '2.25rem 1fr' }} role="row">
+              {props.compact ? null : <div className="pt-2 pr-1 text-right text-xs text-subtle">{isoWeekNumber(weekFirst + 3)}</div>}
+              <div className="relative grid" style={cellColumns} data-zone="month">
                 {Array.from({ length: 7 }, (_, column) => weekFirst + column).map((day, column) => {
                   const ymd = ymdOfDay(day)
+                  const isToday = day === today
                   return (
                     <div
                       key={day}
                       role="gridcell"
                       aria-label={t('cal.gridCell', { day: fmt.dayLong(day), count: week.totals[column] ?? 0 })}
-                      className={`${styles.cell} ${isoWeekday(day) >= 6 ? styles.weekend : ''} ${ymd.month !== month ? styles.otherMonth : ''}`}
+                      className={cn('border-l border-border pt-1 text-center', isoWeekday(day) >= 6 && 'bg-sidebar', ymd.month !== month && 'text-subtle')}
                     >
-                      <Pressable className={`${styles.dayLabel} ${day === today ? styles.todayLabel : ''}`} sx={{ borderRadius: 1, ...(day === today ? { borderRadius: '50%', minWidth: 26, width: 26, p: 0, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 500, '&:hover': { bgcolor: 'primary.main' } } : {}) }} onClick={() => props.onGotoDay(day)} aria-label={fmt.dayLong(day)}>
+                      <RowButton
+                        className={cn('inline-flex h-6 min-h-0! w-auto min-w-6 justify-center px-1.5 text-xs', ymd.month !== month && 'text-subtle', isToday && 'h-6 w-6 min-h-0! min-w-6 rounded-md bg-primary p-0 font-medium text-primary-foreground hover:bg-primary')}
+                        onClick={() => props.onGotoDay(day)}
+                        aria-label={fmt.dayLong(day)}
+                      >
                         {ymd.day === 1 ? `${ymd.day}. ${fmt.monthShort(day)}` : ymd.day}
-                      </Pressable>
+                      </RowButton>
                       {week.bars
                         .filter((bar) => bar.fromColumn === column)
                         .map((bar) => {
                           const o = bar.occurrence
-                          const swatch = swatchFor(o.color ?? props.colors.get(o.calendarId) ?? '#039be5')
-                          const style: CssVars = {
-                            top: itemTop + bar.lane * lineHeight,
-                            left: `calc(${(bar.fromColumn / 7) * 100}% + 2px)`,
-                            width: `calc(${((bar.toColumn - bar.fromColumn + 1) / 7) * 100}% - 4px)`,
-                            '--ev-fill': swatch.fill,
-                            '--ev-text': swatch.text,
-                          }
+                          const signal = signalFor(o.color ?? props.colors.get(o.calendarId) ?? DEFAULT_COLOR)
                           return (
                             <div
                               key={`${o.id}@${bar.fromColumn}`}
@@ -124,12 +125,13 @@ export function MonthView(props: Props) {
                               role="button"
                               tabIndex={-1}
                               data-occ={o.id}
-                              className={`${styles.bar} ${bar.continuesBefore ? styles.barCutStart : ''} ${bar.continuesAfter ? styles.barCutEnd : ''} ${props.selectedId === o.id ? styles.selected : ''}`}
-                              style={style}
+                              className={cn(chipClass(o, props.selectedId === o.id), 'h-4.5 truncate text-left text-xs leading-4.5 font-medium whitespace-nowrap', props.compact ? 'h-1.5 pl-1.5' : 'pr-1.5 pl-2.5', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
+                              style={{ top: itemTop + bar.lane * lineHeight, left: `calc(${(bar.fromColumn / 7) * 100}% + 2px)`, width: `calc(${((bar.toColumn - bar.fromColumn + 1) / 7) * 100}% - 4px)` }}
                               title={o.title}
                               aria-label={`${o.title}, ${fmt.dateTimeRange(o.startMs, o.endMs, o.allDay, o.startDay, o.endDay)}`}
                             >
-                              {o.title}
+                              <SignalBar signal={signal} />
+                              {props.compact ? null : o.title}
                             </div>
                           )
                         })}
@@ -137,8 +139,7 @@ export function MonthView(props: Props) {
                         .filter((line) => line.column === column)
                         .map((line) => {
                           const o = line.occurrence
-                          const swatch = swatchFor(o.color ?? props.colors.get(o.calendarId) ?? '#039be5')
-                          const style: CssVars = { top: itemTop + line.lane * lineHeight, left: `calc(${(line.column / 7) * 100}% + 2px)`, width: `calc(${100 / 7}% - 4px)`, '--ev-fill': swatch.fill }
+                          const signal = signalFor(o.color ?? props.colors.get(o.calendarId) ?? DEFAULT_COLOR)
                           return (
                             <div
                               key={`${o.id}@${line.column}`}
@@ -146,32 +147,36 @@ export function MonthView(props: Props) {
                               role="button"
                               tabIndex={-1}
                               data-occ={o.id}
-                              className={`${styles.line} ${o.myStatus === 'declined' ? styles.declined : ''} ${props.selectedId === o.id ? styles.selected : ''}`}
-                              style={style}
+                              className={cn('absolute box-border flex h-4.5 cursor-pointer items-center gap-1.5 overflow-hidden rounded-sm px-1 text-xs leading-4.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60', o.myStatus === 'declined' && 'line-through opacity-60', props.selectedId === o.id && 'ring-2 ring-primary', props.compact && 'h-2 px-0')}
+                              style={{ top: itemTop + line.lane * lineHeight, left: `calc(${(line.column / 7) * 100}% + 2px)`, width: `calc(${100 / 7}% - 4px)` }}
                               title={`${o.title}\n${fmt.time(o.startMs)}`}
                               aria-label={`${o.title}, ${fmt.time(o.startMs)}`}
                             >
-                              <span className={styles.dot} />
-                              <span className={styles.lineTime}>{fmt.time(o.startMs)}</span>
-                              <span className={styles.lineTitle}>{o.title}</span>
+                              <span className={cn('size-2 flex-none rounded-full', SIGNAL_BG[signal], props.compact && 'size-1.5')} />
+                              {props.compact ? null : (
+                                <>
+                                  <span className="flex-none text-subtle">{fmt.time(o.startMs)}</span>
+                                  <span className="truncate font-medium">{o.title}</span>
+                                </>
+                              )}
                             </div>
                           )
                         })}
                       {!props.compact && (week.more[column] ?? 0) > 0 ? (
-                        <Pressable
-                          className={styles.more}
-                          style={{ position: 'absolute', top: itemTop + (capacity - 1) * lineHeight, left: `calc(${(column / 7) * 100}% + 2px)`, width: `calc(${100 / 7}% - 4px)`, justifyContent: 'flex-start' }}
+                        <RowButton
+                          className="absolute min-h-0 px-1.5 text-xs font-medium text-muted-foreground"
+                          style={{ top: itemTop + (capacity - 1) * lineHeight, left: `calc(${(column / 7) * 100}% + 2px)`, width: `calc(${100 / 7}% - 4px)` }}
                           onClick={() => props.onGotoDay(weekFirst + column)}
                         >
                           {t('cal.moreCount', { n: week.more[column] ?? 0 })}
-                        </Pressable>
+                        </RowButton>
                       ) : null}
                     </div>
                   )
                 })}
                 {ghost
                   ? Array.from({ length: 7 }, (_, column) => weekFirst + column).map((day, column) =>
-                      day >= Math.floor(ghost.start / 1440) && day <= Math.floor((ghost.end - 1) / 1440) ? <div key={day} className={styles.target} style={{ left: `${(column / 7) * 100}%`, width: `${100 / 7}%` }} aria-hidden="true" /> : null,
+                      day >= Math.floor(ghost.start / 1440) && day <= Math.floor((ghost.end - 1) / 1440) ? <div key={day} className="pointer-events-none absolute inset-y-0 z-3 bg-selected/50 ring-2 ring-primary ring-inset" style={{ left: `${(column / 7) * 100}%`, width: `${100 / 7}%` }} aria-hidden="true" /> : null,
                     )
                   : null}
               </div>
@@ -182,4 +187,3 @@ export function MonthView(props: Props) {
     </div>
   )
 }
-

@@ -1,5 +1,6 @@
 mod audit;
 pub mod catalogue;
+mod choices;
 mod evaluate;
 mod explain;
 mod held;
@@ -15,6 +16,7 @@ use sqlx::PgPool;
 use crate::identity::Audit;
 use crate::{Error, Result};
 
+pub use choices::Choices;
 pub use evaluate::{Decision, Source, Step, Verdict};
 pub use explain::{Explanation, Holding, Person, WhatCan, WhoCan};
 pub use held::Held;

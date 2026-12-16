@@ -12,7 +12,7 @@ async fn only_administrators_reach_the_mail_domain_routes(app: Application) {
     let member = support::member(&app, "alice", false).await;
     support::member(&app, "root", true).await;
 
-    app.get("/admin/mail/domains")
+    app.get("/admin/mail")
         .acting_as(&member)
         .await
         .assert_forbidden();
@@ -62,14 +62,23 @@ async fn a_domain_is_switched_off_listed_and_removed(app: Application) {
         .json(json!({ "isEnabled": false }))
         .await;
     assert_eq!(switched.json()["isEnabled"], false);
-    let listed = app.get("/admin/mail/domains").acting_as(&admin).await;
-    assert_eq!(listed.json().as_array().expect("list").len(), 1);
+    app.get("/admin/mail")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("admin/Mail")
+        .has("domains.0.name")
+        .equals("domains.0.isEnabled", false);
     app.delete(format!("/admin/mail/domains/{id}"))
         .acting_as(&admin)
         .await
         .assert_status(204);
-    let listed = app.get("/admin/mail/domains").acting_as(&admin).await;
-    assert!(listed.json().as_array().expect("list").is_empty());
+    app.get("/admin/mail")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("domains", 0);
 }
 
 #[laravel::test(app = support::app)]

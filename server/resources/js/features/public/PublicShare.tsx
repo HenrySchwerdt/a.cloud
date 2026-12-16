@@ -1,23 +1,18 @@
 import { Form, Link, router, usePage } from '@inertiajs/react'
 import { Suspense, type ReactNode } from 'react'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import type { FileEntry, FolderView, PublicShare as PublicShareData } from '@/types/api'
 import { urls } from '@/http/url'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Viewer } from '@/features/viewer'
 import { Button, IconLink } from '@/ui/Button'
-import { ListAction } from '@/ui/kit'
+import { RowButton } from '@/ui/kit'
 import { EmptyState } from '@/ui/EmptyState'
 import { TextField } from '@/ui/Fields'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
 import { LogoMark } from '@/ui/Logo'
 import { withParams, parseOpen } from './publicUrl'
-import styles from './public.module.css'
 import { serverError } from '@/i18n/serverErrors'
 import { ChevronRightIcon, DownloadIcon, FolderIcon, LockIcon } from 'lucide-react'
 
@@ -25,9 +20,9 @@ type Props = { share: PublicShareData; view: FolderView | null }
 
 function Header({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className={styles.header}>
-      <LogoMark size={32} />
-      <h1 className={styles.title}>{title}</h1>
+    <header className="flex h-toolbar items-center gap-3 border-b border-border px-4 md:px-6">
+      <LogoMark size={24} />
+      <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
       {children}
       <LocaleSelect />
     </header>
@@ -45,11 +40,11 @@ export function PublicShare({ share, view }: Props) {
   const folderEntries: readonly FileEntry[] = view?.entries ?? []
   if (needsPassword || !entry) {
     return (
-      <div className={styles.page}>
+      <div className="flex min-h-dvh flex-col bg-background text-foreground">
         <Header title={t('public.protected')} />
-        <main className={styles.center}>
+        <main className="flex flex-1 flex-col items-center gap-4 p-6">
           <EmptyState icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
-          <Form action={`/s/${token}/unlock`} method="post" className={styles.unlock} resetOnError>
+          <Form action={`/s/${token}/unlock`} method="post" className="flex w-full max-w-90 flex-col gap-3" resetOnError>
             {({ errors, processing }) => (
               <>
                 <TextField name="password" type="password" label={t('auth.password')} error={serverError(t, errors.password)} autoFocus required />
@@ -66,26 +61,24 @@ export function PublicShare({ share, view }: Props) {
   const rows = entry.isDir ? folderEntries : [entry]
   const viewerItems = rows.filter((row) => !row.isDir)
   return (
-    <div className={styles.page}>
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <Header title={entry.name}>
         {!entry.isDir ? (
-          <a href={urls.publicContent(token, entry.id, true)} download className={styles.download}>
-            <Button variant="filled" icon={DownloadIcon}>
-              {t('files.action.download')}
-            </Button>
-          </a>
+          <Button variant="filled" icon={DownloadIcon} href={urls.publicContent(token, entry.id, true)} download>
+            {t('files.action.download')}
+          </Button>
         ) : null}
       </Header>
-      <main className={styles.surface}>
+      <main className="mx-auto w-full max-w-220 flex-1 px-4 py-3 md:px-6">
         {entry.isDir && view ? (
-          <nav aria-label={t('files.breadcrumbs')} className={styles.crumbs}>
+          <nav aria-label={t('files.breadcrumbs')} className="mb-2 flex min-h-toolbar flex-wrap items-center text-base">
             {view.crumbs.map((crumb, index) => (
-              <span key={crumb.id} className={styles.crumb}>
-                {index > 0 ? <Icon icon={ChevronRightIcon} size={20} /> : null}
+              <span key={crumb.id} className="inline-flex items-center">
+                {index > 0 ? <Icon icon={ChevronRightIcon} size={16} /> : null}
                 {index === view.crumbs.length - 1 ? (
                   <strong aria-current="page">{crumb.name}</strong>
                 ) : (
-                  <Link href={index === 0 ? `/s/${token}` : `/s/${token}/folders/${crumb.id}`} className={`${styles.link} sl`}>
+                  <Link href={index === 0 ? `/s/${token}` : `/s/${token}/folders/${crumb.id}`} className="inline-flex h-8 items-center rounded-md px-2 text-muted-foreground hover:bg-accent">
                     {crumb.name}
                   </Link>
                 )}
@@ -96,38 +89,33 @@ export function PublicShare({ share, view }: Props) {
         {rows.length === 0 ? (
           <EmptyState icon={FolderIcon} title={t('empty.folder.title')} />
         ) : (
-          <List disablePadding sx={{ width: 'min(100%, 880px)', mx: 'auto' }}>
-            {rows.map((row) => (
-              <ListItem
-                key={row.id}
-                disablePadding
-                divider
-                secondaryAction={
-                  row.isDir ? undefined : (
-                    <IconLink href={urls.publicContent(token, row.id, true)} icon={DownloadIcon} label={t('files.action.download')} download />
-                  )
-                }
-              >
-                {row.isDir ? (
-                  <ListAction href={`/s/${token}/folders/${row.id}`}>
-                  <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} />
-                  <ListItemText primary={row.name} slotProps={{ primary: { noWrap: true } }} />
-                  <Typography variant="body2" color="text.secondary" sx={{ pr: row.isDir ? 0 : 5 }}>
-                    {row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)}
-                  </Typography>
-                  </ListAction>
-                ) : (
-                  <ListAction onClick={() => router.replace({ url: withParams(page.url, row.id), preserveScroll: true, preserveState: true })}>
-                  <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} />
-                  <ListItemText primary={row.name} slotProps={{ primary: { noWrap: true } }} />
-                  <Typography variant="body2" color="text.secondary" sx={{ pr: row.isDir ? 0 : 5 }}>
-                    {row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)}
-                  </Typography>
-                  </ListAction>
-                )}
-              </ListItem>
-            ))}
-          </List>
+          <ul>
+            {rows.map((row) => {
+              const meta = row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)
+              const body = (
+                <>
+                  <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} size={20} />
+                  <span className="min-w-0 flex-1 truncate text-sm">{row.name}</span>
+                  <span className="text-xs text-muted-foreground">{meta}</span>
+                </>
+              )
+              const rowClass = 'flex h-row min-w-0 flex-1 cursor-pointer items-center gap-3 px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40'
+              return (
+                <li key={row.id} className="flex items-center border-b border-border">
+                  {row.isDir ? (
+                    <Link href={`/s/${token}/folders/${row.id}`} className={rowClass}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <RowButton className={rowClass} onClick={() => router.replace({ url: withParams(page.url, row.id), preserveScroll: true, preserveState: true })}>
+                      {body}
+                    </RowButton>
+                  )}
+                  {row.isDir ? null : <IconLink href={urls.publicContent(token, row.id, true)} icon={DownloadIcon} label={t('files.action.download')} download />}
+                </li>
+              )
+            })}
+          </ul>
         )}
       </main>
       <Suspense fallback={null}>

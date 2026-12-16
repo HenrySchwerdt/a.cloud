@@ -1,4 +1,4 @@
-import { Suspense, lazy, useReducer } from 'react'
+import { Suspense, lazy, useReducer, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import type { Crumb, FileEntry } from '@/types/api'
 import { urls } from '@/http/url'
@@ -6,8 +6,6 @@ import { useT } from '@/i18n'
 import { useLocale } from '@/i18n/locale'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useStoredValue, writeStored } from '@/ui/hooks/useStoredValue'
@@ -23,14 +21,13 @@ import { Toolbar } from './Toolbar'
 import { perform, shortcut, type CommandContext } from './browserCommands'
 import { noDialog, reduceDialog } from './dialogState'
 import { availableActions } from './entryActions'
-import { applyFilters, isFiltering } from './filters'
+import { applyFilters, isFiltering, noFilters, type Filters } from './filters'
 import { buildMenu } from './entryMenu'
 import { moveEntries } from './fileVisits'
 import { emptySelection, prune, reduceSelection } from './selection'
-import { usePagedList } from './usePagedList'
 import { sortEntries } from './sorting'
-import { nextSorting, parseParams, sortingFrom, withParams, type ViewKind, type ViewParams } from './viewState'
-import styles from './browser-page.module.css'
+import { selectEverything as selectEverythingIn, nextCursor } from './selectEverything'
+import { filterParams, filtersFrom, nextSorting, parseParams, sortingFrom, withParams, type SortKey, type ViewKind, type ViewParams } from './viewState'
 import { SearchIcon } from 'lucide-react'
 
 export type BrowserSource = {
@@ -39,7 +36,6 @@ export type BrowserSource = {
   folder: FileEntry | null
   crumbs: readonly Crumb[]
   query: string
-  next?: string | null
 }
 
 const LAYOUT_KEY = 'acloud.layout'
@@ -56,9 +52,10 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
   const sorting = sortingFrom(view, params)
   const layout = useStoredValue(LAYOUT_KEY, 'list') === 'grid' ? 'grid' : 'list'
   const now = useNowSeconds()
-  const paged = usePagedList({ parentId, firstPage: source.entries, firstNext: source.next ?? null, sorting })
-  const { filters, busy, next } = paged
-  const entries = parentId === null ? sortEntries(applyFilters(source.entries, filters, now), sorting, locale) : paged.entries
+  const cursor = nextCursor(page.scrollProps)
+  const [rawFilters, setRawFilters] = useState(noFilters)
+  const filters = parentId === null ? rawFilters : filtersFrom(params)
+  const entries = parentId === null ? sortEntries(applyFilters(source.entries, filters, now), sorting, locale) : source.entries
   const allEntries = source.entries
   const ordered = entries.map((entry) => entry.id)
   const [rawSelection, dispatchSelection] = useReducer(reduceSelection, emptySelection)
@@ -68,12 +65,19 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
   const detailsEntry = selected.length === 1 ? selected[0] : selected.length === 0 ? folder : null
   const canUpload = parentId !== null && folder?.canEdit !== false
 
-  const selectEverything = () => void paged.selectEverything().then((ids) => dispatchSelection({ type: 'selectAll', ordered: ids }))
+  const selectEverything = () => {
+    if (parentId !== null) void selectEverythingIn(parentId, sorting, filters, cursor).then((ids) => dispatchSelection({ type: 'selectAll', ordered: ids }))
+  }
 
   const setParams = (changes: Partial<Record<keyof ViewParams, string | number | null>>, push = false) => {
     const url = withParams(page.url, changes)
     if (push) router.push({ url, preserveScroll: true, preserveState: true })
-    else router.replace({ url, preserveScroll: true, preserveState: true })
+    else router.visit(url, { replace: true, preserveScroll: true, preserveState: true, reset: ['entries'] })
+  }
+  const changeFilters = (next: Filters) => (parentId === null ? setRawFilters(next) : setParams(filterParams(next)))
+  const changeSorting = (key: SortKey) => {
+    const changed = nextSorting(sorting, key)
+    setParams({ sort: changed.key, dir: changed.dir })
   }
 
   const context: CommandContext = {
@@ -83,7 +87,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
     allIds: ordered,
     openDialog: (next) => dispatchDialog({ type: 'open', dialog: next }),
     setParams,
-    selectAll: (ids) => (next === null ? dispatchSelection({ type: 'selectAll', ordered: ids }) : selectEverything()),
+    selectAll: (ids) => (cursor === null ? dispatchSelection({ type: 'selectAll', ordered: ids }) : selectEverything()),
     clear: () => dispatchSelection({ type: 'clear' }),
   }
   const actionContext = { view, inFolder: parentId !== null }
@@ -117,9 +121,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
       onDropEntries={(ids, id) => dropEntries(ids, { id, name: crumbs.find((crumb) => crumb.id === id)?.name ?? '' })}
     />
   ) : (
-    <Typography variant="h6" component="h1" noWrap>
-      {view === 'search' ? t('nav.title.searchFor', { q: source.query }) : title}
-    </Typography>
+    <h1 className="truncate text-md font-semibold">{view === 'search' ? t('nav.title.searchFor', { q: source.query }) : title}</h1>
   )
   const selectionBar = (
     <SelectionBar
@@ -133,18 +135,14 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
   const showChips = source.entries.length > 0 && view !== 'trash'
 
   return (
-    <div className={styles.page}>
-      <div className={styles.main}>
+    <div className="flex h-full min-h-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Toolbar
           lead={lead}
           layout={layout}
           onLayout={(next) => writeStored(LAYOUT_KEY, next)}
           sorting={sorting}
-          onSort={(key) => {
-            const changed = nextSorting(sorting, key)
-            paged.changeSorting(changed)
-            setParams({ sort: changed.key, dir: changed.dir })
-          }}
+          onSort={changeSorting}
           panelOpen={params.panel !== undefined}
           onTogglePanel={() => setParams({ panel: params.panel ? null : 'details' })}
           extra={
@@ -156,34 +154,28 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
           }
         />
         {selected.length > 0 ? (
-          <Box sx={{ px: 2, pb: 1.5, flex: 'none' }}>{selectionBar}</Box>
+          <div className="flex h-12 flex-none items-center px-4">{selectionBar}</div>
         ) : showChips ? (
-          <FilterChips entries={allEntries} filters={filters} onChange={paged.changeFilters} />
+          <FilterChips entries={allEntries} filters={filters} onChange={changeFilters} />
         ) : null}
         <BrowserSurface
           entries={entries}
           layout={layout}
-          view={view}
+          paged={parentId !== null}
           sorting={sorting}
           selection={selection}
           canDropFiles={canUpload}
           canDropEntries={parentId !== null && view !== 'trash'}
           label={title}
-          empty={busy ? null : isFiltering(filters) ? <EmptyState icon={SearchIcon} title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
+          empty={isFiltering(filters) ? <EmptyState icon={SearchIcon} title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
           menu={menuFor(selected.length > 0 ? selected : [])}
-          onSort={(key) => {
-            const changed = nextSorting(sorting, key)
-            paged.changeSorting(changed)
-            setParams({ sort: changed.key, dir: changed.dir })
-          }}
+          onSort={changeSorting}
           onSelection={dispatchSelection}
           onOpen={(entry) => perform(context, 'open', [entry])}
           onShortcut={(event) => shortcut(context, event)}
           onFilesDropped={dropFiles}
           onEntriesDropped={(ids, target) => dropEntries(ids, target)}
           entryMenu={(entry) => menuFor(selection.ids.has(entry.id) ? selected : [entry])}
-          hasMore={next !== null && !busy}
-          onMore={paged.loadMore}
         />
       </div>
       {params.panel && detailsEntry ? (

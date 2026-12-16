@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { Button } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { mayAdminister } from '../model/meta'
 import { useScope } from '../state/context'
+import { SettingsAutomation } from './SettingsAutomation'
 import { SettingsColumns } from './SettingsColumns'
 import { SettingsLists } from './SettingsLists'
 import { SettingsMembers } from './SettingsMembers'
@@ -18,15 +18,15 @@ export function Settings() {
   const [description, setDescription] = useState(project.description)
   const admin = mayAdminister(project.role)
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2, maxWidth: 820 }}>
+    <div className="grid max-w-205 gap-4 px-6 py-4">
       <Block title={t('prj.settings.details')}>
         <TextField label={t('prj.project.name')} value={name} disabled={!admin} onChange={(event) => setName(event.target.value)} />
         <TextField label={t('prj.project.description')} value={description} disabled={!admin} onChange={(event) => setDescription(event.target.value)} />
         {admin ? (
-          <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Button variant="tonal" onClick={() => void act(() => projectsApi.updateProject(project.id, { name: name.trim(), description }))}>{t('prj.save')}</Button>
-            <Button variant="text" onClick={() => void act(() => projectsApi.updateProject(project.id, { archived: !project.archived }))}>{project.archived ? t('prj.project.unarchive') : t('prj.project.archive')}</Button>
-          </Box>
+          <div className="flex gap-2">
+            <Button variant="filled" onClick={() => void act(() => projectsApi.updateProject(project.id, { name: name.trim(), description }))}>{t('prj.save')}</Button>
+            <Button variant="outlined" onClick={() => void act(() => projectsApi.updateProject(project.id, { archived: !project.archived }))}>{project.archived ? t('prj.project.unarchive') : t('prj.project.archive')}</Button>
+          </div>
         ) : null}
       </Block>
       {admin ? (
@@ -34,9 +34,10 @@ export function Settings() {
           <SettingsMembers />
           <SettingsWorkflow />
           <SettingsColumns />
+          <SettingsAutomation />
           <SettingsLists />
         </>
       ) : null}
-    </Box>
+    </div>
   )
 }

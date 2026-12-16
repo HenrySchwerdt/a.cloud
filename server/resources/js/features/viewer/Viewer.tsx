@@ -1,15 +1,11 @@
-import { Suspense, type KeyboardEvent } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
+import type { KeyboardEvent } from 'react'
 import { useT, useFormat } from '@/i18n'
-import { useResource } from '@/http/resource'
-import { textCache, loadText } from '@/http/text'
+import { loadText } from '@/http/text'
+import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FullscreenDialog } from '@/ui/FullscreenDialog'
-import { Skeleton } from '@/ui/Skeleton'
 import { stepTo, targetFor, viewerKind, type ViewerItem } from './viewerState'
-import styles from './viewer.module.css'
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, UserPlusIcon } from 'lucide-react'
 
 export type ViewerProps = {
@@ -23,8 +19,13 @@ export type ViewerProps = {
 }
 
 function TextBody({ url }: { url: string }) {
-  const text = useResource(textCache, url, () => loadText(url))
-  return <pre className={`${styles.text} scroll-thin`}>{text}</pre>
+  const t = useT()
+  const text = useAsyncResult<string | null>(url, loadText, null, 0)
+  return (
+    <pre className="scroll-thin max-h-full w-full max-w-220 overflow-auto rounded-md bg-background p-6 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-foreground">
+      {text ?? t('common.loading')}
+    </pre>
+  )
 }
 
 function Stage({ item, url, downloadUrl }: { item: ViewerItem; url: string; downloadUrl: string }) {
@@ -32,30 +33,28 @@ function Stage({ item, url, downloadUrl }: { item: ViewerItem; url: string; down
   const format = useFormat()
   switch (viewerKind(item)) {
     case 'image':
-      return <img key={item.id} className={styles.image} src={url} alt={item.name} />
+      return <img key={item.id} className="max-h-full max-w-full rounded-sm object-contain" src={url} alt={item.name} />
     case 'pdf':
-      return <iframe key={item.id} className={styles.frame} src={url} title={item.name} />
+      return <iframe key={item.id} className="h-full w-full max-w-240 rounded-sm border-0 bg-white" src={url} title={item.name} />
     case 'video':
-      return <video key={item.id} className={styles.video} src={url} controls autoPlay aria-label={item.name} />
+      return <video key={item.id} className="max-h-full max-w-full rounded-sm object-contain" src={url} controls autoPlay aria-label={item.name} />
     case 'audio':
       return (
-        <div className={styles.audio}>
+        <div className="flex flex-col items-center gap-4">
           <FileTypeIcon mime={item.mime} name={item.name} isDir={false} size={96} />
           <audio key={item.id} src={url} controls aria-label={item.name} />
         </div>
       )
     case 'text':
       return (
-        <Suspense fallback={<Skeleton height={240} width={480} />}>
-          <TextBody url={url} />
-        </Suspense>
+        <TextBody url={url} />
       )
     case 'none':
       return (
-        <div className={styles.none}>
+        <div className="flex flex-col items-center gap-4">
           <FileTypeIcon mime={item.mime} name={item.name} isDir={false} size={96} />
           <p>{t('viewer.noPreview')}</p>
-          <p className={styles.meta}>{format.bytes(item.size)}</p>
+          <p className="text-sm text-white/70">{format.bytes(item.size)}</p>
           <Button variant="filled" icon={DownloadIcon} href={downloadUrl} download>
             {t('files.action.download')}
           </Button>
@@ -80,30 +79,28 @@ export default function Viewer({ items, openId, contentUrl, downloadUrl, onNavig
   if (!item) return null
   return (
     <FullscreenDialog label={item.name} onClose={onClose} onKeyDown={onKeyDown}>
-      <Box component="header" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 64, px: 1.5, background: 'linear-gradient(#000a, transparent)', '& .MuiIconButton-root': { color: '#f2f2f2' } }}>
+      <header className="flex h-14 items-center gap-3 bg-linear-to-b from-black/60 to-transparent px-3 text-white [&_button]:text-white [&_a]:text-white">
         <IconButton icon={ArrowLeftIcon} label={t('viewer.close')} onClick={onClose} />
         <FileTypeIcon mime={item.mime} name={item.name} isDir={false} />
-        <Typography variant="subtitle1" component="h2" noWrap sx={{ flex: 1, minWidth: 0 }}>
-          {item.name}
-        </Typography>
-        <Typography variant="body2" aria-live="polite" sx={{ color: '#c4c7c5', display: { xs: 'none', sm: 'block' } }}>
+        <h2 className="min-w-0 flex-1 truncate text-base font-medium">{item.name}</h2>
+        <p aria-live="polite" className="hidden text-sm text-white/70 sm:block">
           {t('viewer.position', { index: index + 1, total: items.length })}
-        </Typography>
+        </p>
         {onShare ? <IconButton icon={UserPlusIcon} label={t('files.action.share')} onClick={() => onShare(item.id)} /> : null}
         <IconLink href={downloadUrl(item.id)} icon={DownloadIcon} label={t('files.action.download')} download />
-      </Box>
-      <div className={styles.stage}>
+      </header>
+      <div className="grid min-h-0 flex-1 place-items-center px-4 pb-4 md:px-12">
         <Stage item={item} url={contentUrl(item.id)} downloadUrl={downloadUrl(item.id)} />
       </div>
       {previous !== null ? (
-        <Box className={`${styles.nav} ${styles.prev}`}>
+        <div className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-black/50 [&_button]:text-white">
           <IconButton icon={ChevronLeftIcon} label={t('viewer.previous')} onClick={() => onNavigate(previous)} />
-        </Box>
+        </div>
       ) : null}
       {next !== null ? (
-        <Box className={`${styles.nav} ${styles.next}`}>
+        <div className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-black/50 [&_button]:text-white">
           <IconButton icon={ChevronRightIcon} label={t('viewer.next')} onClick={() => onNavigate(next)} />
-        </Box>
+        </div>
       ) : null}
     </FullscreenDialog>
   )

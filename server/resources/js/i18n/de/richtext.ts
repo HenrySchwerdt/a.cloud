@@ -59,6 +59,8 @@ export const deRichtext: Record<keyof typeof enRichtext, string> = {
   'rt.slash.children.hint': 'Seiten unterhalb dieser Seite auflisten',
   'rt.slash.status': 'Status',
   'rt.slash.status.hint': 'Ein farbiges Statusetikett',
+  'rt.slash.attach': 'Bild oder Datei',
+  'rt.slash.attach.hint': 'Hochladen und einfügen',
   'rt.slash.page': 'Seite verlinken',
   'rt.slash.page.hint': 'Seite über den Titel finden',
   'rt.slash.mention': 'Person erwähnen',

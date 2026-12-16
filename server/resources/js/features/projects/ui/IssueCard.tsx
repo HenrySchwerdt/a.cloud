@@ -46,7 +46,7 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
         <PriorityIcon value={issue.priority} framed />
         {issue.points !== null ? <Tag>{issue.points}</Tag> : null}
         {issue.dueDate ? <Tag icon={<CalendarIcon />}>{issue.dueDate.slice(5)}</Tag> : null}
-        {issue.parentKey ? <Tag strong>{issue.parentKey}</Tag> : null}
+        {issue.parentKey ? <Tag strong><span className="max-w-32 truncate">{issue.parentSummary ?? issue.parentKey}</span></Tag> : null}
         {issue.labels.slice(0, 3).map((label) => (
           <Tag key={label} signal={labelSignal(label)}>
             {label}

@@ -56,6 +56,8 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `NavSection` (new) | `title`, `action`, `children` |
 | | `TabLinks` (new) | `tabs` (each an `id`, `label` and `href`), `active`, `label` |
 | | `Properties` and `Property` (new) | `Property` takes `label` and `children` |
+| | `Section` (new) | `title`, `hint`, `actions`, `children`, `className` |
+| | `RowList` and `RowItem` (new) | `RowList` takes `label`; `RowItem` takes `href`, `onClick`, `unread`, `selected`, `className` |
 | Identity | `Avatar` | `name`, `size`, `label` |
 | | `AvatarButton` | `name`, `id`, `size`, `label` |
 | | `Icon` | `icon` (a Lucide icon), `size`, `filled`, `className` |
@@ -74,7 +76,7 @@ The signal helpers in `ui/theme/signal` are `signalOf`, `LABEL_SIGNALS`, `AVATAR
 These are replaced during the migration and then MUI, Emotion and the MUI theme are removed:
 
 - EmptyState, FileNodePicker, FileTypeIcon, ProgressBar, Skeleton, Snackbar (moving to sonner)
-- In `kit`: ChoiceGroup, ColorPicker, Combobox, CommandPicker, DisclosureSection, FloatingBar, Gallery, GridPicker, InputSuggestions, ListAction, MultiSelectField, Pressable, RadioChoices, SearchInput, SegmentedIcons, SplitButton, Stepper, SuggestList, TileButton
+- In `kit`: ChoiceGroup, ColorPicker, Combobox, DisclosureSection, FloatingBar, GridPicker, ListAction, MultiSelectField, Pressable, RadioChoices, SearchInput, SplitButton, Stepper, SuggestList, TileButton
 
 ## Migrating a feature
 

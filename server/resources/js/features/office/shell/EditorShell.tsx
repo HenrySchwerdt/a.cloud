@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
 import { ToolbarButton } from '@/ui/kit'
 import type { CustomRenderers } from './menuEntries'
 import { useT } from '@/i18n'
@@ -56,13 +55,10 @@ export function EditorShell(props: ShellProps) {
     command.run()
   }
   return (
-    <Box
-      onKeyDown={onKeyDown}
-      sx={{ display: 'flex', flexDirection: 'column', height: '100dvh', bgcolor: 'background.default', color: 'text.primary', overflow: 'hidden', position: 'relative', '@media print': { display: 'block', height: 'auto', overflow: 'visible' } }}
-    >
-      <Box component="header" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, px: 2, pt: '11px', height: 68, flex: 'none', '@media print': { display: 'none' } }}>
+    <div onKeyDown={onKeyDown} className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground print:block print:h-auto print:overflow-visible">
+      <header className="flex flex-none items-start gap-2 px-6 py-2 print:hidden">
         <MarkLink icon={props.mark} label={props.markLabel} href={props.homeHref} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <div className="min-w-0 flex-1">
           <TitleBlock
             compact={phone}
             file={props.file}
@@ -73,7 +69,7 @@ export function EditorShell(props: ShellProps) {
             onMove={props.onMove}
           />
           <MenuBar menus={menus} commands={commands} custom={props.custom} />
-        </Box>
+        </div>
         <HeaderActions
           compact={phone}
           user={props.user}
@@ -83,17 +79,15 @@ export function EditorShell(props: ShellProps) {
           onComments={props.onComments}
           onShare={props.onShare}
         />
-      </Box>
+      </header>
       {collapsed ? (
-        <Box sx={{ position: 'absolute', top: 50, right: 24, zIndex: 1, bgcolor: 'surfaceContainer', borderRadius: '50%', '@media print': { display: 'none' } }}>
-          <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_down" size={22} />} onClick={() => setCollapsed(false)} />
-        </Box>
+        <div className="absolute top-14 right-4 z-10 rounded-md border border-border bg-background shadow-xs print:hidden">
+          <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_down" size={18} />} onClick={() => setCollapsed(false)} />
+        </div>
       ) : (
         <Toolbar items={props.toolbar} menus={menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />
       )}
-      <Box component="main" sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', '@media print': { display: 'block', height: 'auto' } }}>
-        {props.children}
-      </Box>
-    </Box>
+      <main className="flex min-h-0 flex-1 flex-col print:block print:h-auto">{props.children}</main>
+    </div>
   )
 }

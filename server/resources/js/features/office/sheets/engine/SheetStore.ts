@@ -11,19 +11,11 @@ import { valueOf, isEmptyValue } from './values'
 import { fromComputed, sameValue, withValue } from './computedValues'
 import { styleKey } from './styles'
 import { diffSheet, isEmptyPatch } from './diff'
+import { CellMap } from './CellMap'
+import { toInput } from './calcInput'
 
 export type StoreOptions = { locale: Locale; writable: boolean; onChange: (change: SheetsChange) => void; spawn: WorkerFactory | null }
 type Listener = () => void
-
-function toInput(key: number, cell: Cell): Input | null {
-  const row = keyRow(key)
-  const col = keyCol(key)
-  if (cell.f !== undefined) return [row, col, 'f', cell.f]
-  if (typeof cell.v === 'number') return [row, col, 'n', cell.v]
-  if (typeof cell.v === 'boolean') return [row, col, 'b', cell.v]
-  if (typeof cell.v === 'string' && cell.v !== '') return [row, col, 's', cell.v]
-  return null
-}
 
 export class SheetStore {
   state: SheetsState
@@ -134,24 +126,29 @@ export class SheetStore {
       }
       return { name: sheet.name, cells }
     })
-    this.calc.send({ t: 'load', sheets })
+    this.calc.send({ t: 'load', locale: this.options.locale, sheets })
+  }
+
+  private computedOf(sheetId: string): CellMap<Value> {
+    const known = this.state.computed.get(sheetId)
+    return known instanceof CellMap ? known : CellMap.from(known ?? [])
   }
 
   private receive(sheetIndex: number, cells: readonly Computed[]) {
     const sheetId = this.state.sheets[sheetIndex]?.id
     const data = sheetId ? this.state.data.get(sheetId) : undefined
     if (!sheetId || !data) return
-    const computed = new Map(this.state.computed.get(sheetId) ?? [])
+    const values = new Map<number, Value>()
     const patch = new Map<number, Cell | null>()
     for (const entry of cells) {
       const key = entry[0] * 16384 + entry[1]
       const value = fromComputed(entry)
-      computed.set(key, value)
+      values.set(key, value)
       const cell = data.cells.get(key)
       if (cell && cell.f !== undefined && !sameValue(cell, value)) patch.set(key, withValue(cell, value))
     }
     const nextData = patch.size ? setCells(data, patch) : data
-    this.set({ computed: new Map(this.state.computed).set(sheetId, computed), data: patch.size ? new Map(this.state.data).set(sheetId, nextData) : this.state.data }, !patch.size)
+    this.set({ computed: new Map(this.state.computed).set(sheetId, this.computedOf(sheetId).with(values)), data: patch.size ? new Map(this.state.data).set(sheetId, nextData) : this.state.data }, !patch.size)
     if (patch.size) this.emit(sheetId, nextData, patch)
   }
 
@@ -184,16 +181,16 @@ export class SheetStore {
     const data = this.state.data.get(sheetId)
     if (!data) return
     const next = setCells(data, changes)
-    const computed = new Map(this.state.computed.get(sheetId) ?? [])
+    const dropped = new Map<number, null>()
     const inputs: Input[] = []
     const clear: (readonly [number, number])[] = []
     for (const [key, cell] of changes) {
-      computed.delete(key)
+      dropped.set(key, null)
       const input = cell ? toInput(key, cell) : null
       if (input) inputs.push(input)
       else clear.push([keyRow(key), keyCol(key)])
     }
-    this.set({ data: new Map(this.state.data).set(sheetId, next), computed: new Map(this.state.computed).set(sheetId, computed) })
+    this.set({ data: new Map(this.state.data).set(sheetId, next), computed: new Map(this.state.computed).set(sheetId, this.computedOf(sheetId).with(dropped)) })
     this.calc?.send({ t: 'set', sheet: this.sheetIndex(sheetId), cells: inputs, clear })
     this.emit(sheetId, next, changes)
   }

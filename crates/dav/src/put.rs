@@ -2,7 +2,6 @@ use acloud_core::files::{Put, Written};
 use axum::body::Body;
 use axum::http::StatusCode;
 use axum::response::Response;
-use futures_util::StreamExt;
 
 use acloud_core::locks::Probe;
 
@@ -118,15 +117,18 @@ async fn store_and_put(
     if let Err(error) = check_declared_size(limit, headers) {
         return Err(refuse(body, error).await);
     }
-    let mut digest = Digest::from_headers(headers);
-    let stream = body.into_data_stream().inspect(|chunk| {
-        if let Ok(bytes) = chunk {
-            digest.update(bytes);
-        }
-    });
     let _transfer = call.transfer()?;
-    let stored = files.blobs().store(stream, limit).await?;
-    digest.verify()?;
+    let (stored, digest) = files
+        .blobs()
+        .store_tapped(
+            body.into_data_stream(),
+            limit,
+            Digest::from_headers(headers),
+        )
+        .await?;
+    if let Some(digest) = digest {
+        digest.verify()?;
+    }
     if total_length(headers).is_some_and(|expected| expected != stored.size) {
         return Err(DavError::bad_request(format!(
             "Expected filesize of {} bytes but received {} bytes",

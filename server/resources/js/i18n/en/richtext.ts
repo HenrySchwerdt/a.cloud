@@ -57,6 +57,8 @@ export const enRichtext = {
   'rt.slash.children.hint': 'List the pages below this one',
   'rt.slash.status': 'Status',
   'rt.slash.status.hint': 'A coloured status label',
+  'rt.slash.attach': 'Image or file',
+  'rt.slash.attach.hint': 'Upload and insert',
   'rt.slash.page': 'Link to page',
   'rt.slash.page.hint': 'Find a page by its title',
   'rt.slash.mention': 'Mention person',

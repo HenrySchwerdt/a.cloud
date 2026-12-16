@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { Page } from '@/ui/Page'
 import { EmptyState } from '@/ui/EmptyState'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
-import { DisclosureSection, SegmentedIcons } from '@/ui/kit'
+import { Section, SegmentedIcons } from '@/ui/kit'
 import { FilterChips } from '../FilterChips'
 import { SearchBox } from '../SearchBox'
 import { isFiltering, noFilters, type Filters } from '../filters'
@@ -23,27 +22,27 @@ export function FilesHome({ home }: { home: Home }) {
   const { folders, files } = filterSuggestions(home, filters, now)
   return (
     <Page title={t('files.home.title')}>
-      <Box>
-        <Box sx={{ mb: 2 }}>
+      <div>
+        <div className="mb-4">
           <SearchBox />
           {entries.length > 0 ? (
-            <Box sx={{ mt: 1.5 }}>
+            <div className="mt-3">
               <FilterChips flush places entries={entries} filters={filters} onChange={setFilters} />
-            </Box>
+            </div>
           ) : null}
-        </Box>
+        </div>
         {entries.length === 0 ? <EmptyState icon={FolderIcon} title={t('files.home.empty')} /> : (
           <>
             {isFiltering(filters) && folders.length === 0 && files.length === 0 ? (
               <EmptyState icon={FolderIcon} title={t('files.home.noMatches')} />
             ) : null}
             {folders.length > 0 ? (
-              <DisclosureSection title={t('files.home.folders')}>
+              <Section title={t('files.home.folders')}>
                 <FolderSuggestions folders={folders} />
-              </DisclosureSection>
+              </Section>
             ) : null}
             {files.length > 0 ? (
-              <DisclosureSection title={t('files.home.files')} actions={
+              <Section title={t('files.home.files')} actions={
                 <SegmentedIcons
                   label={t('files.home.view')}
                   items={[
@@ -54,11 +53,11 @@ export function FilesHome({ home }: { home: Home }) {
                 />
               }>
                 <FileSuggestions files={files} grid={grid} />
-              </DisclosureSection>
+              </Section>
             ) : null}
           </>
         )}
-      </Box>
+      </div>
     </Page>
   )
 }

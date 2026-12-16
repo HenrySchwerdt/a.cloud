@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1.7
+
+ARG RUST_VERSION=1.99
+ARG PROFILE=release
+ARG JOBS=2
+
+FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS builder
+ARG PROFILE
+ARG JOBS
+ENV CARGO_BUILD_JOBS=${JOBS}
+WORKDIR /src
+COPY Cargo.toml Cargo.lock clippy.toml ./
+COPY crates crates
+COPY server server
+COPY xtask xtask
+RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
+    cargo build --profile ${PROFILE} --locked --package acloud-embed --features onnx --bin acloud-embed
+
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f AS runtime
+ARG PROFILE
+LABEL org.opencontainers.image.title="a.cloud embed" \
+      org.opencontainers.image.description="Local text embeddings for a.cloud search, an OpenAI-compatible /v1/embeddings endpoint" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+WORKDIR /app
+COPY --from=builder /src/target/${PROFILE}/acloud-embed /app/acloud-embed
+ENV EMBED_LISTEN=0.0.0.0:8081 \
+    EMBED_MODEL_DIR=/models/model
+USER 65532:65532
+EXPOSE 8081
+ENTRYPOINT ["/app/acloud-embed"]

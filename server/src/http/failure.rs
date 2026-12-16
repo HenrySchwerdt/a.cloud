@@ -61,6 +61,12 @@ impl From<laravel::Error> for Failure {
     }
 }
 
+impl From<Failure> for laravel::Error {
+    fn from(failure: Failure) -> Self {
+        failure.0
+    }
+}
+
 impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         self.0.into_response()
