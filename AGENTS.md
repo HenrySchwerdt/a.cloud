@@ -12,8 +12,6 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
 | `crates/mail` | The mail protocols: receiving SMTP, submission, IMAP, delivery to other servers. Speaks to hostile input, so limits everywhere. No HTTP, no SQL. | `core` |
 | `crates/matrix` | Matrix client-server API under `/_matrix` for chat, on Ruma types | `core` |
-| `crates/mail` | The mail protocols: receiving SMTP, submission, IMAP, delivery to other servers. Speaks to hostile input, so limits everywhere. No HTTP, no SQL. | `core` |
-| `crates/matrix` | Matrix client-server API under `/_matrix` for chat, on Ruma types | `core` |
 | `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `mail`, `matrix`, `mcp`, `office`, `render` |
 | `server/resources` | Its frontend: Inertia pages in React, built with Vite | generated types from `api` |
 | `xtask` | `cargo xtask verify`: every rule below as a check | nothing of ours |

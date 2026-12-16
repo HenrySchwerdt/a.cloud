@@ -3,7 +3,7 @@ use acloud_core::{Cloud, CloudConfig as CoreConfig};
 use laravel::container::Registrar;
 
 use super::{Accounts, Avatars, Office, Thumbnails};
-use crate::config::CloudConfig;
+use crate::config::{CloudConfig, MatrixSettings};
 use crate::http::guards::AppPasswords;
 
 pub fn register(app: &mut Registrar) {
@@ -32,6 +32,17 @@ pub fn register(app: &mut Registrar) {
         Ok(Office::new(
             config.office_binary.clone(),
             config.data_dir.join("office"),
+        ))
+    });
+    app.singleton(async |app| {
+        let settings = app.config().section::<MatrixSettings>();
+        let config = acloud_matrix::MatrixConfig {
+            public_url: app.config().app.url.clone(),
+            livekit_url: settings.livekit_url.clone(),
+        };
+        Ok(acloud_matrix::Matrix::new(
+            (*app.resolve::<Cloud>().await?).clone(),
+            config,
         ))
     });
     app.singleton(async |app| Ok(Accounts::new(app.resolve::<Cloud>().await?)));

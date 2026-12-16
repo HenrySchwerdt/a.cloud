@@ -1,0 +1,29 @@
+[package]
+name = "acloud-matrix"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+acloud-core.workspace = true
+axum.workspace = true
+base64 = "0.22"
+bytes.workspace = true
+futures-util.workspace = true
+ruma = { version = "0.18", default-features = false, features = ["signatures", "rand"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+acloud-core = { workspace = true, features = ["testing"] }
+http-body-util.workspace = true
+sqlx.workspace = true
+tempfile.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

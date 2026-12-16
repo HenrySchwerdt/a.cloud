@@ -9,6 +9,7 @@ mod keys;
 mod lifecycle;
 mod media;
 mod notice;
+mod people;
 mod push;
 mod read;
 mod receipts;
