@@ -6,7 +6,7 @@
 "GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see); ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
-"GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView", access = "session" }
+"GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after", access = "session" }
 "GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
 "GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
@@ -226,7 +226,6 @@ me = "Me | null"
 "POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
 "POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
 "POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
-"GET /files/folders/{id}/entries" = { output = "FileList; ?sort&dir&kind&people&modified&after&limit", access = "session" }
 "POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
 "GET /calendar/calendars/{calendar}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
 "POST /calendar/calendars/{calendar}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }

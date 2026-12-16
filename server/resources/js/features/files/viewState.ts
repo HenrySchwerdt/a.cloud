@@ -1,3 +1,5 @@
+import { KIND_OPTIONS, MODIFIED_OPTIONS, type Filters, type KindFilter, type ModifiedFilter } from './filters'
+
 export const COLLECTIONS = ['recent', 'starred', 'shared', 'trash', 'search'] as const
 export type Collection = (typeof COLLECTIONS)[number]
 export type ViewKind = 'my' | Collection
@@ -14,6 +16,9 @@ export type ViewParams = {
   dir?: SortDir
   panel?: Panel
   open?: number
+  kind?: KindFilter
+  people?: number
+  modified?: ModifiedFilter
 }
 
 export type Sorting = { key: SortKey; dir: SortDir }
@@ -33,7 +38,18 @@ export function parseParams(url: string): ViewParams {
     dir: dir === 'asc' || dir === 'desc' ? dir : undefined,
     panel: panel !== null && isPanel(panel) ? panel : undefined,
     open: positiveInt(params.get('open')),
+    kind: KIND_OPTIONS.find((option) => option === params.get('kind')),
+    people: positiveInt(params.get('people')),
+    modified: MODIFIED_OPTIONS.find((option) => option === params.get('modified')),
   }
+}
+
+export function filtersFrom(params: ViewParams): Filters {
+  return { kind: params.kind ?? null, owner: params.people ?? null, modified: params.modified ?? null, place: null }
+}
+
+export function filterParams(filters: Filters): Pick<Record<keyof ViewParams, string | number | null>, 'kind' | 'people' | 'modified'> {
+  return { kind: filters.kind, people: filters.owner, modified: filters.modified }
 }
 
 export function withParams(url: string, changes: Partial<Record<keyof ViewParams, string | number | null>>): string {

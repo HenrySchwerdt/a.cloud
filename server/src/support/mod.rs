@@ -5,6 +5,7 @@ pub mod call_tokens;
 pub mod contact_views;
 pub mod content;
 pub mod dates;
+pub mod entry_scroll;
 pub mod folder_view;
 pub mod home_views;
 pub mod iam_views;

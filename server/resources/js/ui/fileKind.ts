@@ -1,4 +1,5 @@
 import type { LucideIcon } from './Icon'
+import type { Signal } from './theme/signal'
 import { CodeIcon, FileArchiveIcon, FileAudioIcon, FileIcon, FileTextIcon, FileTypeIcon, FilmIcon, FolderIcon, ImageIcon, PresentationIcon, SheetIcon } from 'lucide-react'
 
 export type FileKind =
@@ -80,4 +81,19 @@ export const KIND_ICON: Record<FileKind, LucideIcon> = {
   code: CodeIcon,
   text: FileTextIcon,
   file: FileIcon,
+}
+
+export const KIND_SIGNAL: Record<FileKind, Signal> = {
+  folder: 'blue',
+  pdf: 'red',
+  doc: 'blue',
+  sheet: 'green',
+  slides: 'orange',
+  image: 'violet',
+  video: 'pink',
+  audio: 'teal',
+  archive: 'amber',
+  code: 'indigo',
+  text: 'gray',
+  file: 'gray',
 }

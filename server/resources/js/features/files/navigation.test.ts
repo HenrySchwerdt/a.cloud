@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { entryOf } from '@/test-utils'
 import { availableActions } from './entryActions'
 import { nextIndex } from './gridNav'
-import { indicesInRect, normalizeRect, type ItemLayout } from './marquee'
+import { intersects, normalizeRect } from './marquee'
 
 describe('nextIndex', () => {
   test('list navigation moves by one row', () => {
@@ -28,22 +28,10 @@ describe('nextIndex', () => {
   })
 })
 
-describe('indicesInRect', () => {
-  const layout: ItemLayout = { count: 10, columns: 4, itemWidth: 100, itemHeight: 80, gap: 10, paddingLeft: 0, paddingTop: 0 }
-
-  test('finds items overlapped by the rectangle', () => {
-    expect(indicesInRect(normalizeRect(5, 5, 95, 75), layout)).toEqual([0])
-    expect(indicesInRect(normalizeRect(50, 50, 150, 120), layout)).toEqual([0, 1, 4, 5])
-  })
-
-  test('ignores gaps and empty cells', () => {
-    expect(indicesInRect(normalizeRect(101, 0, 109, 79), layout)).toEqual([])
-    expect(indicesInRect(normalizeRect(0, 190, 450, 260), layout)).toEqual([8, 9])
-  })
-
-  test('works for a one column list', () => {
-    const list: ItemLayout = { count: 5, columns: 1, itemWidth: 500, itemHeight: 48, gap: 0, paddingLeft: 0, paddingTop: 40 }
-    expect(indicesInRect(normalizeRect(10, 100, 20, 150), list)).toEqual([1, 2])
+describe('intersects', () => {
+  test('rectangles overlap only when they share area', () => {
+    expect(intersects(normalizeRect(0, 0, 10, 10), normalizeRect(5, 5, 20, 20))).toBe(true)
+    expect(intersects(normalizeRect(0, 0, 10, 10), normalizeRect(10, 0, 20, 10))).toBe(false)
   })
 })
 

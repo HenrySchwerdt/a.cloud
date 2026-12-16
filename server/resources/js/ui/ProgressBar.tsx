@@ -1,4 +1,4 @@
-import LinearProgress from '@mui/material/LinearProgress'
+import { cn } from './shadcn/utils'
 
 type Props = {
   value: number
@@ -9,6 +9,11 @@ type Props = {
 
 export function ProgressBar({ value, label, tone = 'primary', className }: Props) {
   const clamped = Math.min(1, Math.max(0, value))
-  const color = tone === 'error' || (tone === 'meter' && clamped >= 0.95) ? 'error' : tone === 'meter' && clamped >= 0.8 ? 'warning' : 'primary'
-  return <LinearProgress className={className} variant="determinate" value={clamped * 100} color={color} aria-label={label} />
+  const bad = tone === 'error' || (tone === 'meter' && clamped >= 0.95)
+  const warn = tone === 'meter' && clamped >= 0.8
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped * 100)} className={cn('h-1 w-full overflow-hidden rounded-sm bg-muted', className)}>
+      <div className={cn('h-full rounded-sm transition-[width] duration-200', bad ? 'bg-signal-red' : warn ? 'bg-signal-amber' : 'bg-primary')} style={{ width: `${clamped * 100}%` }} />
+    </div>
+  )
 }
