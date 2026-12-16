@@ -55,7 +55,7 @@ export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, 
       {multiline ? (
         <textarea {...shared} rows={1} className={cn(field, 'field-sizing-content resize-none', ALIGN[align])} />
       ) : (
-        <input {...shared} {...inputProps} className={cn(field, 'h-full self-stretch', ALIGN[align])} />
+        <input {...shared} {...inputProps} className={cn(field, 'self-center', ALIGN[align])} />
       )}
       {endAdornment}
     </div>

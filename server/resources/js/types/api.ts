@@ -280,7 +280,7 @@ export type IssuePatchRequest = { summary?: string, description?: DocNode | null
 
 export type IssuePerson = { id: number, name: string, };
 
-export type IssueRowView = { id: number, key: string, projectId: number, projectKey: string, number: number, summary: string, typeId: number, statusId: number, priority: number, assigneeId: number | null, assigneeName: string | null, reporterId: number | null, startDate: string | null, dueDate: string | null, points: number | null, parentId: number | null, parentKey: string | null, sprintId: number | null, rank: string, labels: Array<string>, resolved: boolean, createdAt: number, updatedAt: number, };
+export type IssueRowView = { id: number, key: string, projectId: number, projectKey: string, number: number, summary: string, typeId: number, statusId: number, priority: number, assigneeId: number | null, assigneeName: string | null, reporterId: number | null, startDate: string | null, dueDate: string | null, points: number | null, parentId: number | null, parentKey: string | null, parentSummary: string | null, sprintId: number | null, rank: string, labels: Array<string>, resolved: boolean, createdAt: number, updatedAt: number, };
 
 export type IssueSearchHits = { issues: Array<IssueHitView>, };
 
