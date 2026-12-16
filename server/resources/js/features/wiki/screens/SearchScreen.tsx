@@ -29,7 +29,7 @@ export function SearchScreen({ query, hits, spaces, label, space, days }: Props)
         {label ? <FilterChip label={t('wiki.labels')} icon={TagIcon} value={label} onClear={() => go({ label: '' })} entries={[]} /> : null}
       </div>
       {hits.length === 0 ? <Empty icon={SearchIcon} title={t('wiki.search.empty')} body={t('wiki.search.empty.body')} /> : null}
-      <ol className="m-0 list-none p-0 grid gap-4">
+      <ol data-keynav className="m-0 list-none p-0 grid gap-4">
         {hits.map((hit) => (
           <li key={hit.id}>
             <Link href={`/wiki/pages/${hit.id}`} className="text-md font-medium text-foreground no-underline hover:underline">

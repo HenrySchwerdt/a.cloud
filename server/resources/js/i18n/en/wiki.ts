@@ -6,6 +6,8 @@ export const enWiki = {
   'wiki.save': 'Save',
   'wiki.untitled': 'Untitled',
   'wiki.nav.label': 'Wiki',
+  'wiki.nav.space': 'Space',
+  'wiki.nav.pages': 'Pages',
   'wiki.nav.overview': 'Overview',
   'wiki.nav.spaces': 'Spaces',
   'wiki.nav.search': 'Search',
