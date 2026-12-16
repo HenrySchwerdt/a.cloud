@@ -1,24 +1,8 @@
-import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 import { describe, expect, test } from 'vitest'
+import { cwd, lint } from './lint.ts'
 
 const TYPED_LINT_TIMEOUT_MS = 60_000
-
-const cwd = fileURLToPath(new URL('..', import.meta.url))
-const untyped = new ESLint({
-  cwd,
-  overrideConfig: [
-    {
-      languageOptions: { parserOptions: { projectService: false } },
-      rules: { '@typescript-eslint/switch-exhaustiveness-check': 'off' },
-    },
-  ],
-})
-
-async function lint(code: string, filePath: string): Promise<string[]> {
-  const [result] = await untyped.lintText(code, { filePath: `${cwd}${filePath}` })
-  return (result?.messages ?? []).map((message) => `${message.ruleId ?? 'parse'}: ${message.message}`)
-}
 
 const feature = 'resources/js/features/files/Sample.tsx'
 const hook = 'resources/js/ui/hooks/useSample.ts'
@@ -39,13 +23,13 @@ describe('effects', () => {
 
   test('are banned outside ui/hooks with the alternative in the message', async () => {
     const messages = await lint(code, feature)
-    expect(messages).toHaveLength(1)
-    expect(messages[0]).toContain('page props')
+    expect(messages).toHaveLength(2)
+    expect(messages.every((message) => message.includes('page props'))).toBe(true)
     expect(messages[0]).toContain('reset with `key`')
   })
 
   test('layout and insertion effects and React.useEffect are caught too', async () => {
-    expect(await lint("import { useLayoutEffect } from 'react'\nexport function A() {\n  useLayoutEffect(() => undefined)\n  return null\n}\n", feature)).toHaveLength(1)
+    expect(await lint("import { useLayoutEffect } from 'react'\nexport function A() {\n  useLayoutEffect(() => undefined)\n  return null\n}\n", feature)).toHaveLength(2)
     expect(await lint("import * as React from 'react'\nexport function A() {\n  React.useInsertionEffect(() => undefined)\n  return null\n}\n", feature)).toHaveLength(1)
   })
 

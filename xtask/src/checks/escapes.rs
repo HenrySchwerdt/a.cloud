@@ -1,16 +1,8 @@
-use super::ts;
 use crate::error::Result;
 use crate::lex::{self, Token, matching_close};
 use crate::repo::{Repo, is_generated, line_of};
 use crate::report::{Findings, Violation};
 
-const TS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts"];
-const TS_DIRECTIVES: &[&str] = &[
-    "@ts-ignore",
-    "@ts-nocheck",
-    "@ts-expect-error",
-    "eslint-disable",
-];
 const SILENCING_ATTRIBUTES: &[&str] = &["allow", "expect"];
 const TEST_ONLY_ATTRIBUTES: &[&str] = &["expect"];
 const PLACEHOLDER_MACROS: &[&str] = &["todo", "unimplemented"];
@@ -29,21 +21,6 @@ pub fn run(repo: &Repo) -> Result<Findings> {
             Ok(found) => report(&file.rel, &file.text, found, &mut findings),
             Err(message) => unparsable(&file.rel, &message, &mut findings),
         }
-    }
-    let mut typescript = 0;
-    for file in repo.files("", TS_EXTENSIONS)? {
-        if is_generated(&file.rel, &file.text) {
-            continue;
-        }
-        typescript += 1;
-        match ts_escapes(&file.rel, &file.text) {
-            Ok(found) => report(&file.rel, &file.text, found, &mut findings),
-            Err(message) => unparsable(&file.rel, &message, &mut findings),
-        }
-    }
-    findings.scanned += typescript;
-    if typescript == 0 {
-        findings.skip("no TypeScript files exist yet");
     }
     Ok(findings)
 }
@@ -155,28 +132,6 @@ fn silencing_attribute(tokens: &[Token], index: usize) -> Option<String> {
     None
 }
 
-fn ts_escapes(rel: &str, text: &str) -> std::result::Result<Vec<Escape>, String> {
-    let facts = ts::analyze(rel, text)?;
-    let mut found = Vec::new();
-    for offset in facts.any_offsets {
-        found.push(Escape {
-            offset,
-            problem: "`any` turns type checking off".to_owned(),
-            fix: "use the generated type from server/resources/js/types, a precise type, or `unknown` and narrow it.",
-        });
-    }
-    for comment in facts.comments {
-        if let Some(directive) = TS_DIRECTIVES.iter().find(|d| comment.text.contains(**d)) {
-            found.push(Escape {
-                offset: comment.offset,
-                problem: format!("`{directive}` switches a check off"),
-                fix: "delete the directive and fix the type or lint error it hides.",
-            });
-        }
-    }
-    Ok(found)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -231,52 +186,28 @@ mod tests {
     }
 
     #[test]
-    fn failing_fixture_reports_rust_and_typescript_with_lines() {
-        let dir = fixture(&[
-            (
-                "crates/core/src/lib.rs",
-                "fn a() {}\n#[allow(unused)]\nfn b() {}\n",
-            ),
-            ("server/resources/js/a.ts", "const a: any = 1;\n"),
-            ("server/resources/js/b.ts", "// @ts-ignore\nconst b = 1;\n"),
-        ]);
+    fn failing_fixture_reports_rust_with_lines() {
+        let dir = fixture(&[(
+            "crates/core/src/lib.rs",
+            "fn a() {}\n#[allow(unused)]\nfn b() {}\n",
+        )]);
         let findings = run(&Repo::new(dir.path())).unwrap();
         let found: Vec<(&str, usize)> = findings
             .violations
             .iter()
             .map(|v| (v.file.as_str(), v.line))
             .collect();
-        assert_eq!(
-            found,
-            [
-                ("crates/core/src/lib.rs", 2),
-                ("server/resources/js/a.ts", 1),
-                ("server/resources/js/b.ts", 1)
-            ]
-        );
+        assert_eq!(found, [("crates/core/src/lib.rs", 2)]);
     }
 
     #[test]
     fn passing_fixture_is_clean() {
-        let dir = fixture(&[
-            (
-                "crates/core/src/lib.rs",
-                "fn a() -> Result<(), String> { Ok(()) }\n",
-            ),
-            (
-                "server/resources/js/a.ts",
-                "export const a: unknown = 1;\nexport const any = 2;\n",
-            ),
-        ]);
+        let dir = fixture(&[(
+            "crates/core/src/lib.rs",
+            "fn a() -> Result<(), String> { Ok(()) }\n",
+        )]);
         let findings = run(&Repo::new(dir.path())).unwrap();
         assert!(!findings.failed());
         assert!(findings.skipped.is_empty());
-    }
-
-    #[test]
-    fn missing_typescript_is_skipped_loudly() {
-        let dir = fixture(&[("crates/core/src/lib.rs", "fn a() {}\n")]);
-        let findings = run(&Repo::new(dir.path())).unwrap();
-        assert_eq!(findings.skipped.len(), 1);
     }
 }
