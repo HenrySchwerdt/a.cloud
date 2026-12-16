@@ -95,3 +95,10 @@ each page.
 - 2026-12-16: presentations stay. The PPTX reading and writing in `crates/office` is kept; the dead web
   placeholder for slides goes, and a real presentation editor is built later on the shared `ui/` blocks.
   The kept stack does not count against the code goal.
+
+## Owner decisions (2026-12-16, second round)
+
+- The frontend moves from MUI to shadcn/ui (Radix, Tailwind 4, lucide-react), the stack of Laravel's React starter kit. The style is Linear/Notion: neutral surfaces, 32 px controls, 36 px rows, and colour only as a signal on status, type, priority, labels, avatars and app icons.
+- Everything ships in one pull request: the UI rewrite of every app, the cleanup, and the open features (Chat app, mail interface with domains, DKIM and DNS, Matrix push and media, wiki attachments and export, the projects gaps, search per docs/search.md).
+- Permissions are managed in one admin dashboard for all apps, with clear explanations, roles and policy rules (IAM), not in per-app settings. Who may set wiki page restrictions follows from those rules.
+- Code that only tests used (mail domain administration, Matrix push and media) stays and gets its interface.

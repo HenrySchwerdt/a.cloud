@@ -393,17 +393,19 @@ SearchAnswer{ groups: SearchGroup[], facets: { kinds, people, dates }, parsed: C
 
 Tests per step: oracle, canary, revocation and encryption tests (4.5) in step 2 and again in each indexer of step 5; the latency benchmark (targets in 7) as an xtask bench from step 2 on; every user-visible feature gets its entry in `docs/feature-map.toml` with the test that proves it; Nextcloud clients' own search (`crates/dav/src/search.rs`, DAV SEARCH) is separate and untouched [A, not re-read].
 
-## 13. Open questions for the owner
+## 13. Owner decisions (2026-12-16)
 
-1. **Default for meaning search**: local `embed` container on by default (costs CPU: about 17 core-hours per million chunks), or off until the admin switches it on?
-2. **Remote embeddings and "Fragen"**: confirm that sending chunk text to an external endpoint is only possible after an explicit admin confirmation, with mail and chat excluded by default.
-3. **pgvector in the database image**: OK to require pgvector 0.8 or later (Ubuntu 24.04's package is 0.6.0, too old) in `deploy`?
-4. **PDF extraction crate**: a new `crates/extract`, or extend `crates/render`? AGENTS.md describes render as thumbnails only.
-5. **Licence of extensions**: not needed for the default. Only if BM25 quality is judged insufficient: `pg_search` (AGPL-3.0, same family as a.cloud) or `pg_textsearch` (PostgreSQL licence), evaluate then.
-6. **Gemma**: allow EmbeddingGemma as an admin choice despite its non-OSI terms?
-7. **Mail in the index**: confirm that Drafts, Spam and Trash stay out in the first version, and whether shared mailboxes are searched by members by default.
-8. **Chat history visibility**: honour `history_visibility = joined` strictly (recommended) at the cost of a verification step per event.
-9. **Migration numbers** 0500 to 0519 for search.
+All recommendations taken:
+
+1. Meaning search is off by default. The admin switches on the local `embed` container.
+2. Remote embeddings and "Fragen" need an explicit admin confirmation. Mail and chat stay excluded by default.
+3. `deploy` requires pgvector 0.8 or later.
+4. PDF and Office text extraction lives in a new crate `crates/extract`.
+5. No extension beyond the default. BM25 extensions are evaluated only if quality is insufficient.
+6. EmbeddingGemma is not offered.
+7. Drafts, Spam and Trash are not indexed in the first version. Shared mailboxes are searched by their members.
+8. Chat honours `history_visibility = joined` strictly.
+9. Migrations 0500 to 0519 are reserved for search.
 
 ## 14. What was not done
 
