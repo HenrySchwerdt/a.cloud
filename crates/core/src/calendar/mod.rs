@@ -1,6 +1,10 @@
 mod access;
 mod admin;
 mod checks;
+#[cfg(test)]
+mod differential_rrule_tests;
+#[cfg(test)]
+mod differential_tests;
 mod edit;
 mod finish;
 mod freebusy;

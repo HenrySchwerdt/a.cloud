@@ -1,6 +1,8 @@
 mod books;
 mod card;
 mod checks;
+#[cfg(test)]
+mod differential_tests;
 mod entries;
 mod import;
 pub mod model;
