@@ -9,7 +9,7 @@ import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Card } from '@/features/account'
-import { deviceLabel } from '@/features/sessions'
+import { deviceLabel } from '@/i18n/device'
 
 export function NoticesCard({ notices }: { notices: NoticeView[] }) {
   const t = useT()

@@ -10,18 +10,18 @@ import type { EditorAction, EditorState } from '../model/editorState'
 import { useSessionState } from '../state/context'
 import { AddressRows } from './AddressRows'
 import { ContactLabelsField } from './ContactLabelsField'
-import { ContactsIcon, type ContactsIconName } from './ContactsIcon'
 import { CustomRows, DateRows } from './ExtraRows'
 import { LabelDialog } from './LabelDialog'
 import { PhotoField } from './PhotoField'
 import { ValueRows } from './ValueRows'
+import { Icon, type IconName } from '@/ui/Icon'
 
 type Props = { state: EditorState; dispatch: (action: EditorAction) => void; view: ContactView | null }
 
-function Line({ icon, children }: { icon: ContactsIconName | null; children: ReactNode }) {
+function Line({ icon, children }: { icon: IconName | null; children: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-      <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.75 }}>{icon ? <ContactsIcon name={icon} size={24} /> : null}</Box>
+      <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.75 }}>{icon ? <Icon name={icon} size={24} /> : null}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
     </Box>
   )

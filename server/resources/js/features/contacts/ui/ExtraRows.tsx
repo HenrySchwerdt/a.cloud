@@ -6,13 +6,13 @@ import type { LabeledValue } from '@/types/api'
 import { useContactsT } from '../messages'
 import { DATE_LABELS } from '../model/display'
 import type { EditorAction } from '../model/editorState'
-import { ContactsIcon } from './ContactsIcon'
 import { LabelSelect } from './LabelSelect'
+import { Icon } from '@/ui/Icon'
 
 type Props = { rows: readonly LabeledValue[]; dispatch: (action: EditorAction) => void }
 
 function Lead({ show, icon }: { show: boolean; icon: 'event' | 'badge' }) {
-  return <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none' }}>{show ? <ContactsIcon name={icon} size={24} /> : null}</Box>
+  return <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none' }}>{show ? <Icon name={icon} size={24} /> : null}</Box>
 }
 
 export function DateRows({ rows, dispatch }: Props) {

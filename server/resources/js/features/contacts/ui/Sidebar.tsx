@@ -14,9 +14,9 @@ import { useContactActions } from '../state/actions'
 import { useContacts, useSessionState } from '../state/context'
 import { BookShareDialog } from './BookShareDialog'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ContactsIcon } from './ContactsIcon'
 import { LabelDialog } from './LabelDialog'
 import { NavRow } from './NavRow'
+import { Icon } from '@/ui/Icon'
 
 type Dialog = { kind: 'none' } | { kind: 'share'; id: string } | { kind: 'newLabel' } | { kind: 'renameLabel' | 'deleteLabel' | 'renameBook' | 'deleteBook'; name: string; id?: string } | { kind: 'newBook' }
 const NONE: Dialog = { kind: 'none' }
@@ -41,7 +41,7 @@ export function Sidebar() {
   const activeLabel = view.kind === 'list' ? view.label : null
   const activeBook = view.kind === 'list' ? view.book : null
   const reloadBooks = () => router.reload({ only: ['books'] })
-  const icon = (name: 'contacts' | 'cleaning_services' | 'upload_file' | 'label' | 'person' | 'more_vert' | 'star' | 'group') => <ContactsIcon name={name} size={20} />
+  const icon = (name: 'contacts' | 'cleaning_services' | 'upload_file' | 'label' | 'person' | 'more_vert' | 'star' | 'group') => <Icon name={name} size={20} />
   const close = () => setDialog(NONE)
   const open = (view: Parameters<typeof go>[0]) => {
     setSearchText('')

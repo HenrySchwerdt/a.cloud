@@ -8,8 +8,8 @@ import { IconButton } from '@/ui/Button'
 import { useProjectsT } from '../messages'
 import { NavRow } from './NavRow'
 import { ProjectAvatar } from './ProjectAvatar'
-import { ProjectsIcon, type ProjectsIconName } from './icons'
 import { ProjectDialog } from './ProjectDialog'
+import { Icon, type IconName } from '@/ui/Icon'
 
 function Heading({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
@@ -29,7 +29,7 @@ export function Nav({ projects, filters }: { projects: ProjectView[]; filters: I
   const { url } = usePage()
   const [creating, setCreating] = useState(false)
   const path = new URL(url, 'http://local').pathname
-  const icon = (name: ProjectsIconName, active = false) => <ProjectsIcon name={name} filled={active} />
+  const icon = (name: IconName, active = false) => <Icon name={name} filled={active} size={20} />
   const starred = projects.filter((project) => project.starred)
   const row = (project: ProjectView) => (
     <NavRow key={project.id} icon={<ProjectAvatar name={project.name} color={project.color} size={20} />} label={project.name} href={projectHome(project)} active={path.startsWith(`/projects/${project.key}/`)} />

@@ -6,8 +6,8 @@ import Typography from '@mui/material/Typography'
 import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { CalendarIcon, type CalendarIconName } from './CalendarIcon'
 import { swatchFor } from './palette'
+import { Icon, type IconName } from '@/ui/Icon'
 
 type Props = {
   occurrence: Occurrence | null
@@ -21,12 +21,12 @@ type Props = {
   onRsvp: (status: ParticipationStatus) => void
 }
 
-const LINK_ICONS: Record<Link['kind'], CalendarIconName> = { file: 'attach_file', mail: 'mail', chat: 'chat', other: 'link' }
+const LINK_ICONS: Record<Link['kind'], IconName> = { file: 'attach_file', mail: 'mail', chat: 'chat', other: 'link' }
 
-function Row({ icon, children }: { icon: CalendarIconName; children: ReactNode }) {
+function Row({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', py: 0.75 }}>
-      <CalendarIcon name={icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
+      <Icon name={icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
       <Box sx={{ minWidth: 0, flex: 1 }}>{children}</Box>
     </Box>
   )
@@ -94,7 +94,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             return (
               <Box key={kind} sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', py: 0.25 }}>
                 {own.map(([key, link]) => (
-                  <StatusChip key={key} outlined icon={<CalendarIcon name={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
+                  <StatusChip key={key} outlined icon={<Icon name={LINK_ICONS[kind]} size={16} />} label={link.title} href={link.href} />
                 ))}
               </Box>
             )

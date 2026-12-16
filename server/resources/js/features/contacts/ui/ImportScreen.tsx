@@ -9,7 +9,7 @@ import { Select } from '@/ui/kit'
 import { splitCards } from '../model/vcf'
 import { useContactActions } from '../state/actions'
 import { useContacts } from '../state/context'
-import { ContactsIcon } from './ContactsIcon'
+import { Icon } from '@/ui/Icon'
 
 const PER_CALL = 1000
 
@@ -74,7 +74,7 @@ export function ImportScreen({ book }: { book: string | null }) {
           {state.phase === 'done' ? (
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
-                <ContactsIcon name="check" size={22} />
+                <Icon name="check" size={22} />
                 <Typography sx={{ fontWeight: 500 }}>{t('con.import.done', { name: state.name })}</Typography>
               </Box>
               <Typography sx={{ fontSize: 14, mt: 1 }}>{t.plural('con.import.created', state.result.created)}</Typography>

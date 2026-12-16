@@ -25,6 +25,7 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
+          inlineChunks: { maxSize: 24000 },
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
             { name: 'inertia', test: /node_modules[\\/](@inertiajs|axios|qs|laravel-precognition|lodash)/, priority: 20 },
@@ -33,5 +34,5 @@ export default defineConfig({
       },
     },
   },
-  test: { include: ['resources/js/**/*.test.ts', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
+  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, include: ['resources/js/**/*.test.ts', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
 })

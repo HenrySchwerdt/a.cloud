@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { InlineInput, ToolbarButton } from '@/ui/kit'
+import { InlineInput, Pressable, ToolbarButton } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { OfficeIcon } from '../icons/OfficeIcon'
 import type { SaveStatus } from '../port/types'
@@ -37,8 +37,8 @@ export function TitleBlock({ file, status, readOnly, compact, onRename, onToggle
 
 export function MarkLink({ src, label, href }: { src: string; label: string; href: string }) {
   return (
-    <Box component="a" href={href} aria-label={label} sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: '8px', flex: 'none', mt: '3px', '&:hover': { bgcolor: 'action.hover' } }}>
+    <Pressable href={href} aria-label={label} sx={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: '8px', flex: 'none', mt: '3px', '&:hover': { bgcolor: 'action.hover' } }}>
       <img src={src} width={38} height={38} alt="" />
-    </Box>
+    </Pressable>
   )
 }

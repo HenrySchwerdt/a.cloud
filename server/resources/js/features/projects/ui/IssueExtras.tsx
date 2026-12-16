@@ -15,7 +15,7 @@ import { openCreate } from '../state/create'
 import { FileNodePicker } from '@/ui/FileNodePicker'
 import { httpApi } from '@/http/client'
 import { IssueKey, TypeIcon } from './Glyphs'
-import { ProjectsIcon } from './icons'
+import { Icon } from '@/ui/Icon'
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -91,7 +91,7 @@ export function IssueExtras({ detail }: { detail: IssueDetailView }) {
         {detail.attachments.length === 0 ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{t('prj.attachment.none')}</Typography> : null}
         {detail.attachments.map((file) => (
           <Box key={file.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 32 }}>
-            <ProjectsIcon name={file.accessible ? 'attach_file' : 'lock'} size={18} />
+            <Icon name={file.accessible ? 'attach_file' : 'lock'} size={18} />
             <Typography noWrap sx={{ fontSize: 14, flex: 1, color: file.accessible ? 'text.primary' : 'text.secondary' }}>{file.accessible ? file.name : t('prj.attachment.hidden')}</Typography>
             {file.accessible ? <Button variant="text" href={`/files/search?q=${encodeURIComponent(file.name ?? '')}&open=${file.nodeId}`}>{t('prj.attachment.open')}</Button> : null}
             {editable ? <IconButton small icon="close" label={t('prj.attachment.remove')} onClick={() => void act(() => projectsApi.detach(file.id))} /> : null}

@@ -6,12 +6,12 @@ import { useContactsT, type ContactsKey } from '../messages'
 import type { ValueList } from '../model/draft'
 import { PHONE_LABELS, PRESET_LABELS } from '../model/display'
 import type { EditorAction } from '../model/editorState'
-import { ContactsIcon, type ContactsIconName } from './ContactsIcon'
 import { LabelSelect } from './LabelSelect'
+import { Icon, type IconName } from '@/ui/Icon'
 
 type Props = {
   list: ValueList
-  icon: ContactsIconName
+  icon: IconName
   rows: readonly LabeledValue[]
   dispatch: (action: EditorAction) => void
   fieldKey: ContactsKey
@@ -28,7 +28,7 @@ export function ValueRows({ list, icon, rows, dispatch, fieldKey, addKey, type, 
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {rows.map((row, index) => (
         <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none' }}>{index === 0 ? <ContactsIcon name={icon} size={24} /> : null}</Box>
+          <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none' }}>{index === 0 ? <Icon name={icon} size={24} /> : null}</Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <TextField label={t(fieldKey)} type={type} autoComplete={autoComplete} value={row.value} onChange={(event) => dispatch({ type: 'row', list, index, value: event.target.value, label: row.label })} />
           </Box>

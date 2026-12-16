@@ -7,9 +7,9 @@ import Link from '@mui/material/Link'
 import { Pressable } from '@/ui/kit'
 import { useContactsT } from '../messages'
 import { telHref } from '../model/display'
-import { ContactsIcon, type ContactsIconName } from './ContactsIcon'
+import { Icon, type IconName } from '@/ui/Icon'
 
-type Item = { icon: ContactsIconName; label: string; href?: string; onClick?: () => void }
+type Item = { icon: IconName; label: string; href?: string; onClick?: () => void }
 
 const quickSx = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, width: 76, py: 0.5, borderRadius: 2, textDecoration: 'none', color: 'inherit', cursor: 'pointer', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' }, '&:hover .quick-disc': { filter: 'brightness(0.96)' } } as const
 
@@ -17,7 +17,7 @@ function QuickAction({ icon, label, href, onClick }: Item) {
   const body = (
     <>
       <Box className="quick-disc" sx={{ width: 48, height: 48, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText' }}>
-        <ContactsIcon name={icon} size={22} />
+        <Icon name={icon} size={22} />
       </Box>
       <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{label}</Typography>
     </>

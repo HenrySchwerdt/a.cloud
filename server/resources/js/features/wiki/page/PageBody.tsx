@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography'
 import { RichEditor, type RichEngine } from '@/features/richtext'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
-import { StatusChip } from '@/ui/kit'
+import { Pressable, StatusChip } from '@/ui/kit'
 import type { WikiNode, WikiPageView, WikiSpaceView } from '@/types/api'
 import { canComment, canEdit } from '../model/context'
 import { coverBackground } from '../model/covers'
@@ -56,9 +56,11 @@ function Backlinks({ nodes }: { nodes: readonly WikiNode[] }) {
         {t('wiki.backlinks')}
       </Typography>
       {nodes.map((node) => (
-        <Typography key={node.id} variant="body2" component="a" href={`/wiki/pages/${node.id}`} sx={{ display: 'block', py: 0.25, color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
-          {node.emoji} {node.title}
-        </Typography>
+        <Pressable key={node.id} href={`/wiki/pages/${node.id}`} sx={{ display: 'block', textAlign: 'left', py: 0.25, color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}>
+          <Typography variant="body2">
+            {node.emoji} {node.title}
+          </Typography>
+        </Pressable>
       ))}
     </Box>
   )

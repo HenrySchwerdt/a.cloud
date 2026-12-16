@@ -2,11 +2,11 @@ import type { ContactSummary } from '@/types/api'
 import type { MenuEntry } from '@/ui/Menu'
 import type { ContactsTranslator } from '../messages'
 import { labelState, type Selection } from '../model/selection'
-import { ContactsIcon } from './ContactsIcon'
+import { Icon } from '@/ui/Icon'
 
 export function rowMenu(args: { t: ContactsTranslator; entry: ContactSummary; name: string; canWrite: boolean; onEdit: (entry: ContactSummary) => void; onExport: (entry: ContactSummary) => void; onDelete: (entry: ContactSummary) => void }): MenuEntry[] {
   const { t, entry, canWrite, onEdit, onExport, onDelete } = args
-  const icon = (name: 'edit' | 'download' | 'delete') => <ContactsIcon name={name} size={20} />
+  const icon = (name: 'edit' | 'download' | 'delete') => <Icon name={name} size={20} />
   const exportEntry: MenuEntry = { id: 'export', label: t('con.export.one'), icon: icon('download'), onSelect: () => onExport(entry) }
   if (!canWrite) return [exportEntry]
   return [
@@ -24,6 +24,6 @@ export function selectionLabelEntries({ t, selection, known, onToggle, onNew }: 
     { kind: 'heading', id: 'heading', label: t('con.label.applyTo') },
     ...known.map((name): MenuEntry => ({ id: `label:${name}`, label: name, checked: labelState(selection, name) === true, onSelect: () => onToggle(name, labelState(selection, name) !== true) })),
     { kind: 'separator', id: 'sep' },
-    { id: 'new', label: t('con.label.new'), icon: <ContactsIcon name="add" size={20} />, onSelect: onNew },
+    { id: 'new', label: t('con.label.new'), icon: <Icon name="add" size={20} />, onSelect: onNew },
   ]
 }

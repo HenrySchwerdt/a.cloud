@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { EmptyState } from '@/ui/EmptyState'
-import { FilterChip } from '@/ui/kit'
+import { FilterChip, Pressable } from '@/ui/kit'
 import type { WikiPageHit, WikiSpaceView } from '@/types/api'
 import { HitText } from './HitText'
 
@@ -35,9 +35,11 @@ export function SearchScreen({ query, hits, spaces, label, space, days }: Props)
       <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 2 }}>
         {hits.map((hit) => (
           <Box component="li" key={hit.id}>
-            <Typography component="a" href={`/wiki/pages/${hit.id}`} variant="subtitle1" sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
-              {hit.emoji} {hit.title}
-            </Typography>
+            <Pressable href={`/wiki/pages/${hit.id}`} sx={{ display: 'block', textAlign: 'left', color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}>
+              <Typography variant="subtitle1">
+                {hit.emoji} {hit.title}
+              </Typography>
+            </Pressable>
             <Typography variant="caption" color="text.secondary" component="div">
               {hit.spaceName}
               {hit.lastEditor ? ` · ${hit.lastEditor}` : ''}

@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { AddMeet } from '@/features/meet'
+import { AddMeet } from '@/features/meet/light'
 import { Button, IconButton } from '@/ui/Button'
 import { Checkbox } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
@@ -10,7 +10,6 @@ import { formatTimeText, parseTimeText } from '@/ui/kit/dateText'
 import { useEnv } from '../state/env'
 import type { EditorDraft, RepeatChoice } from '../state/editorDraft'
 import type { CalendarInfo, Person } from '../engine/model'
-import { CalendarIcon } from './CalendarIcon'
 import { calendarLabel } from './calendarNames'
 import { GuestPicker } from './GuestPicker'
 
@@ -93,7 +92,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
       <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', px: { xs: 1, sm: 3 } }}>
         <Box component="section" sx={{ flex: '1 1 540px', minWidth: 0, maxWidth: 780, bgcolor: 'background.paper', borderRadius: '24px', p: { xs: 2, sm: 3 }, display: 'grid', gridTemplateColumns: '24px minmax(0, 1fr)', alignItems: 'center', gap: 2, color: 'text.secondary' }}>
           <Typography component="h2" variant="subtitle2" sx={{ gridColumn: 2, color: 'primary.main', borderBottom: '1px solid', borderColor: 'divider', pb: 1.5 }}>{t('cal.details')}</Typography>
-          <CalendarIcon name="location_on" size={20} />
+          <Icon name="location_on" size={20} />
           <InlineInput variant="filled" height={44} label={t('cal.location')} placeholder={t('cal.location.add')} value={draft.location} onChange={(event) => set({ location: event.target.value })} />
           <span />
           <Box><AddMeet title={draft.title} location={draft.location} onLocation={(location) => set({ location })} /></Box>
@@ -109,7 +108,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
               <Button variant="text" compact onClick={() => set({ alerts: [...draft.alerts, 10] })}>{t('cal.notification.add')}</Button>
             </Box>
           </Box>
-          <CalendarIcon name="calendar_month" size={20} />
+          <Icon name="calendar_month" size={20} />
           <Box sx={row}>
             {editing ? <Typography>{calendar && calendarLabel(calendar, t)}</Typography> :
               <Select field label={t('cal.calendar')} value={draft.calendarId} options={writable.map((item) => ({ value: item.id, label: calendarLabel(item, t) }))} onChange={(calendarId) => set({ calendarId })} />}
@@ -121,12 +120,12 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
               ]}
             />
           </Box>
-          <CalendarIcon name="work" size={20} />
+          <Icon name="work" size={20} />
           <Box sx={row}>
             <Select field label={t('cal.status')} value={draft.busy} options={[{ value: 'busy', label: t('cal.busy') }, { value: 'free', label: t('cal.free') }]} onChange={(busy) => set({ busy })} />
             <Select field label={t('cal.visibility')} value={draft.privacy} options={[{ value: 'public', label: t('cal.visibility.public') }, { value: 'private', label: t('cal.visibility.private') }, { value: 'secret', label: t('cal.visibility.secret') }]} onChange={(privacy) => set({ privacy })} />
           </Box>
-          <CalendarIcon name="description" size={20} sx={{ alignSelf: 'start', mt: 1 }} />
+          <Icon name="description" size={20} sx={{ alignSelf: 'start', mt: 1 }} />
           <InlineInput variant="filled" multiline height={176} label={t('cal.description')} placeholder={t('cal.description.add')} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
         </Box>
         <GuestPicker chosen={draft.guests} onChange={(next) => set({ guests: next })} />

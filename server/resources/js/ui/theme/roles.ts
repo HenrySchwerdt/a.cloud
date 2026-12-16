@@ -1,5 +1,3 @@
-import { argbFromHex, hexFromArgb, themeFromSourceColor, type Scheme } from '@material/material-color-utilities'
-
 export const SEED = '#0b57d0'
 
 export type Roles = {
@@ -40,58 +38,23 @@ export type Roles = {
   scrim: string
 }
 
-const generated = themeFromSourceColor(argbFromHex(SEED))
-
-function pick(scheme: Scheme): Roles {
-  const hex = (argb: number) => hexFromArgb(argb)
-  return {
-    primary: hex(scheme.primary),
-    onPrimary: hex(scheme.onPrimary),
-    primaryContainer: hex(scheme.primaryContainer),
-    onPrimaryContainer: hex(scheme.onPrimaryContainer),
-    secondary: hex(scheme.secondary),
-    onSecondary: hex(scheme.onSecondary),
-    secondaryContainer: hex(scheme.secondaryContainer),
-    onSecondaryContainer: hex(scheme.onSecondaryContainer),
-    tertiary: hex(scheme.tertiary),
-    onTertiary: hex(scheme.onTertiary),
-    tertiaryContainer: hex(scheme.tertiaryContainer),
-    onTertiaryContainer: hex(scheme.onTertiaryContainer),
-    error: hex(scheme.error),
-    onError: hex(scheme.onError),
-    errorContainer: hex(scheme.errorContainer),
-    onErrorContainer: hex(scheme.onErrorContainer),
-    success: '#146c2e',
-    warning: '#8c5100',
-    background: hex(scheme.background),
-    onBackground: hex(scheme.onBackground),
-    surface: hex(scheme.surface),
-    onSurface: hex(scheme.onSurface),
-    onSurfaceVariant: hex(scheme.onSurfaceVariant),
-    surfaceContainerLowest: hex(scheme.surface),
-    surfaceContainerLow: hex(scheme.surface),
-    surfaceContainer: hex(scheme.surfaceVariant),
-    surfaceContainerHigh: hex(scheme.surfaceVariant),
-    surfaceContainerHighest: hex(scheme.surfaceVariant),
-    outline: hex(scheme.outline),
-    outlineVariant: hex(scheme.outlineVariant),
-    divider: hex(scheme.outlineVariant),
-    inverseSurface: hex(scheme.inverseSurface),
-    inverseOnSurface: hex(scheme.inverseOnSurface),
-    inversePrimary: hex(scheme.inversePrimary),
-    scrim: hex(scheme.scrim),
-  }
-}
-
-const WORKSPACE_LIGHT: Partial<Roles> = {
+export const LIGHT: Roles = {
   primary: '#0b57d0',
   onPrimary: '#ffffff',
   primaryContainer: '#d3e3fd',
   onPrimaryContainer: '#041e49',
+  secondary: '#585e71',
+  onSecondary: '#ffffff',
   secondaryContainer: '#c2e7ff',
   onSecondaryContainer: '#001d35',
+  tertiary: '#735471',
+  onTertiary: '#ffffff',
+  tertiaryContainer: '#fed7f9',
+  onTertiaryContainer: '#2b122b',
   error: '#b3261e',
+  onError: '#ffffff',
   errorContainer: '#f9dedc',
+  onErrorContainer: '#410002',
   success: '#146c2e',
   warning: '#8c5100',
   background: '#f8fafd',
@@ -110,17 +73,26 @@ const WORKSPACE_LIGHT: Partial<Roles> = {
   inverseSurface: '#303030',
   inverseOnSurface: '#f2f2f2',
   inversePrimary: '#a8c7fa',
+  scrim: '#000000',
 }
 
-const WORKSPACE_DARK: Partial<Roles> = {
+export const DARK: Roles = {
   primary: '#a8c7fa',
   onPrimary: '#062e6f',
   primaryContainer: '#0842a0',
   onPrimaryContainer: '#d3e3fd',
+  secondary: '#c0c6dd',
+  onSecondary: '#2a3042',
   secondaryContainer: '#004a77',
   onSecondaryContainer: '#c2e7ff',
+  tertiary: '#e1bbdd',
+  onTertiary: '#412741',
+  tertiaryContainer: '#5a3d59',
+  onTertiaryContainer: '#fed7f9',
   error: '#f2b8b5',
+  onError: '#690005',
   errorContainer: '#601410',
+  onErrorContainer: '#ffb4ab',
   success: '#6dd58c',
   warning: '#ffb95c',
   background: '#131314',
@@ -139,10 +111,8 @@ const WORKSPACE_DARK: Partial<Roles> = {
   inverseSurface: '#e3e3e3',
   inverseOnSurface: '#1f1f1f',
   inversePrimary: '#0b57d0',
+  scrim: '#000000',
 }
-
-export const LIGHT: Roles = { ...pick(generated.schemes.light), ...WORKSPACE_LIGHT }
-export const DARK: Roles = { ...pick(generated.schemes.dark), ...WORKSPACE_DARK }
 
 export type FileTypeColors = Record<'folder' | 'pdf' | 'doc' | 'sheet' | 'slides' | 'image' | 'video' | 'audio' | 'archive' | 'code' | 'text' | 'file', string>
 

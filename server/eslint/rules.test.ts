@@ -193,3 +193,27 @@ describe('raw form elements', () => {
     expect(await lint('export function A() {\n  return <button type="button" />\n}\n', 'resources/js/ui/Sample.tsx')).toEqual([])
   })
 })
+
+describe('feature barrels', () => {
+  const home = 'resources/js/features/home/Sample.tsx'
+  const registry = 'resources/js/apps/registry.tsx'
+  const restricted = 'no-restricted-imports'
+
+  test('a feature may not import the index of another feature', async () => {
+    expect(await lint("import { SessionsView } from '@/features/sessions'\nexport const a = SessionsView\n", home)).toEqual([expect.stringContaining(restricted)])
+  })
+
+  test('a feature may import the light entry of another feature', async () => {
+    expect(await lint("import { AddMeet } from '@/features/meet/light'\nexport const a = AddMeet\n", home)).toEqual([])
+  })
+
+  test('a feature may import the index of a listed edge', async () => {
+    expect(await lint("import { RichEditor } from '@/features/richtext'\nexport const a = RichEditor\n", 'resources/js/features/wiki/Sample.tsx')).toEqual([])
+  })
+
+  test('apps and layouts may not import feature indexes except shell and upload', async () => {
+    expect(await lint("import { FilesNav } from '@/features/files'\nexport const a = FilesNav\n", registry)).toEqual([expect.stringContaining(restricted)])
+    expect(await lint("import { FilesNav } from '@/features/files/light'\nexport const a = FilesNav\n", registry)).toEqual([])
+    expect(await lint("import { UploadCard } from '@/features/upload'\nexport const a = UploadCard\n", registry)).toEqual([])
+  })
+})

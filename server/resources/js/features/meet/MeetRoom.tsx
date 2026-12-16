@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import type { MeetAccess, RoomView } from '@/types/api'
-import { AuthLayout } from '@/features/auth'
+import { AuthLayout } from '@/features/auth/light'
 import { Button } from '@/ui/Button'
 import type { MediaChoice } from '@/ui/hooks/useMediaPreview'
 import { Call } from './Call'

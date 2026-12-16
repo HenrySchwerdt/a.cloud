@@ -119,9 +119,6 @@ importers:
       '@ironcalc/wasm':
         specifier: 0.9.1
         version: 0.9.1
-      '@material/material-color-utilities':
-        specifier: ^0.4.0
-        version: 0.4.0
       '@mui/material':
         specifier: ^9.6.0
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -195,6 +192,9 @@ importers:
       '@material-symbols/svg-300':
         specifier: ^0.51.0
         version: 0.51.0
+      '@material/material-color-utilities':
+        specifier: ^0.4.0
+        version: 0.4.0
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.0

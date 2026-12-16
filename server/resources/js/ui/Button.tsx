@@ -4,6 +4,7 @@ import Fab from '@mui/material/Fab'
 import MuiIconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import { Icon, type IconName } from './Icon'
+import { isRouterHref } from './linkTarget'
 
 type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab' | 'neutral' | 'quiet'
 
@@ -16,11 +17,12 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> & {
   block?: boolean
   href?: string
   download?: boolean
+  target?: string
   children?: ReactNode
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'text', icon, endIcon, align = 'center', compact, block, href, download, children, type = 'button', ...rest },
+  { variant = 'text', icon, endIcon, align = 'center', compact, block, href, download, target, children, type = 'button', ...rest },
   ref,
 ) {
   if (variant === 'raised' || variant === 'fab') {
@@ -41,8 +43,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const sx = { ...(variant === 'tonal' ? tonal : {}), ...(variant === 'quiet' ? quiet : {}), ...(variant === 'neutral' ? neutral : {}), ...(align === 'start' && { justifyContent: 'flex-start' }) }
   const mui = variant === 'filled' || variant === 'danger' ? 'contained' : variant === 'tonal' ? 'contained' : variant === 'neutral' ? 'outlined' : variant === 'quiet' ? 'text' : variant
   if (href) {
-    return (
-      <MuiButton component="a" href={href} download={download} variant={mui} color={variant === 'danger' ? 'error' : 'primary'} size={compact ? 'small' : 'medium'} fullWidth={block} startIcon={icon ? <Icon name={icon} size={18} /> : undefined} endIcon={endIcon ? <Icon name={endIcon} size={18} /> : undefined} sx={sx}>
+    const common = { variant: mui, color: variant === 'danger' ? 'error' : 'primary', size: compact ? 'small' : 'medium', fullWidth: block, startIcon: icon ? <Icon name={icon} size={18} /> : undefined, endIcon: endIcon ? <Icon name={endIcon} size={18} /> : undefined, sx } as const
+    return isRouterHref(href, { download, target }) ? (
+      <MuiButton href={href} {...common}>
+        {children}
+      </MuiButton>
+    ) : (
+      <MuiButton component="a" href={href} download={download} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined} {...common}>
         {children}
       </MuiButton>
     )
@@ -93,12 +100,21 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   )
 })
 
-export function IconLink({ href, icon, label, download }: { href: string; icon: IconName; label: string; download?: boolean }) {
+type IconLinkProps = { href: string; icon: IconName; label: string; download?: boolean; target?: string }
+
+export function IconLink({ href, icon, label, download, target }: IconLinkProps) {
+  const glyph = <Icon name={icon} />
   return (
     <Tooltip title={label}>
-      <MuiIconButton component="a" href={href} download={download} aria-label={label}>
-        <Icon name={icon} />
-      </MuiIconButton>
+      {isRouterHref(href, { download, target }) ? (
+        <MuiIconButton href={href} aria-label={label}>
+          {glyph}
+        </MuiIconButton>
+      ) : (
+        <MuiIconButton component="a" href={href} download={download} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined} aria-label={label}>
+          {glyph}
+        </MuiIconButton>
+      )}
     </Tooltip>
   )
 }
