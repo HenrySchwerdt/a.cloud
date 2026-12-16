@@ -79,6 +79,7 @@ fn browsing(route: &mut Router) {
     route.get("/home", home::show);
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
+    route.get("/search/results", search_full::results);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);

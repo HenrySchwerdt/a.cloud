@@ -23,7 +23,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
       </span>
     ),
   })
-  const { Nav, Search, Action, Fab, Extras } = app
+  const { Nav, Search, Contribute, Extras } = app
   return (
     <>
       <Head>
@@ -37,9 +37,9 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
             <Nav />
           </Suspense>
         }
-        action={Action ? <Action /> : undefined}
+        contribute={Contribute ? <Contribute /> : undefined}
         search={Search && path !== '/files/home' ? <Search /> : undefined}
-        fab={Fab ? <Fab /> : undefined}
+        fab={app.fab === true}
         bottomItems={app.bottomItems?.(path, t)}
       >
         {children}

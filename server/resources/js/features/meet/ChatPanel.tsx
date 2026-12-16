@@ -7,8 +7,7 @@ import { InlineInput } from '@/ui/kit'
 import { linkParts } from './chatText'
 import { useMeetT } from './messages'
 import { Switch } from '@/ui/Fields'
-import styles from './call.module.css'
-import chat from './chat.module.css'
+import { PANEL } from './panel'
 import { SendIcon, XIcon } from 'lucide-react'
 
 type Props = { messages: ChatMessage[]; canSend: boolean; host: boolean; chatOn: boolean; onToggle: (on: boolean) => void; onSend: (text: string) => void; onClose: () => void }
@@ -45,31 +44,31 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
     send()
   }
   return (
-    <aside className={styles.panel} aria-label={t('meet.chat')}>
-      <div className={styles.panelHead}>
+    <aside className={PANEL} aria-label={t('meet.chat')}>
+      <div className="flex items-center justify-between px-4 py-3 text-base">
         <span>{t('meet.chat.title')}</span>
         <IconButton icon={XIcon} label={t('meet.participants.close')} onClick={onClose} />
       </div>
       <p className="px-4 pb-2 text-xs text-muted-foreground">{t('meet.chat.ephemeral')}</p>
       {host ? (
-        <div className={chat.chatSetting}>
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 text-sm">
           <span>{t('meet.chat.allow')}</span>
           <Switch checked={chatOn} onChange={onToggle} label={t('meet.chat.allow')} />
         </div>
       ) : null}
-      <ul className={chat.chatList}>
+      <ul className="flex flex-1 flex-col gap-3 overflow-y-auto px-4">
         {messages.map((message) => (
-          <li key={message.id} className={chat.chatMessage}>
-            <span className={chat.chatMeta}>
+          <li key={message.id} className="flex flex-col gap-0.5">
+            <span className="text-xs text-muted-foreground">
               {message.mine ? t('meet.you') : message.name} · {format.dateTime(Math.floor(message.at / 1000))}
             </span>
-            <span className={chat.chatText}>
+            <span className="text-sm wrap-anywhere whitespace-pre-wrap [&_a]:text-primary">
               <Body text={message.text} />
             </span>
           </li>
         ))}
       </ul>
-      <div className={chat.chatCompose}>
+      <div className="flex items-end gap-1 py-3 pr-3 pl-4">
         {canSend ? (
           <>
             <InlineInput multiline variant="filled" label={t('meet.chat.write')} placeholder={t('meet.chat.write')} value={draft} onChange={(event) => setDraft(event.target.value.slice(0, CHAT_MAX_CHARS))} onKeyDown={keys} />

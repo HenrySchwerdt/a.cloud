@@ -9,7 +9,6 @@ import { Icon } from '@/ui/Icon'
 import { openMeetStream } from '@/http/meetStream'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { useMeetT } from './messages'
-import styles from './meet.module.css'
 import { UserIcon, VideoIcon } from 'lucide-react'
 
 export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess }) {
@@ -21,8 +20,8 @@ export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess
   if (state === 'waiting') {
     return (
       <AuthLayout title={t('meet.waiting.title')} subtitle={t('meet.waiting.lead')}>
-        <div className={styles.gate}>
-          <p className={styles.gateText}>{title}</p>
+        <div className="flex w-full flex-col gap-3">
+          <p className="m-0 text-center text-sm text-muted-foreground">{title}</p>
         </div>
       </AuthLayout>
     )
@@ -30,7 +29,7 @@ export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess
   if (state === 'denied') {
     return (
       <AuthLayout title={t('meet.denied.title')} subtitle={t('meet.denied.lead')}>
-        <div className={styles.gate}>
+        <div className="flex w-full flex-col gap-3">
           <Button variant="tonal" onClick={() => router.visit(room.link)}>
             {t('meet.denied.back')}
           </Button>
@@ -40,14 +39,14 @@ export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess
   }
   return (
     <AuthLayout title={t('meet.guest.title')} subtitle={`${title} · ${t('meet.guest.lead')}`}>
-      <Form action={`/meet/${room.code}/guest`} method="post" className={styles.gate} transform={(data) => ({ name: String(data.name ?? '').trim() })}>
+      <Form action={`/meet/${room.code}/guest`} method="post" className="flex w-full flex-col gap-3" transform={(data) => ({ name: String(data.name ?? '').trim() })}>
         {({ errors, processing }) => (
           <>
             <TextField name="name" label={t('meet.guest.name')} autoComplete="name" autoFocus required error={serverError(core, errors.name)} />
             <Button type="submit" variant="filled" icon={VideoIcon} disabled={processing}>
               {t('meet.guest.ask')}
             </Button>
-            <p className={styles.gateText}>
+            <p className="m-0 text-center text-sm text-muted-foreground">
               <Icon icon={UserIcon} size={16} /> {t('meet.guest.or')}{' '}
               <Button variant="text" compact href={`/login`}>
                 {t('meet.guest.signIn')}

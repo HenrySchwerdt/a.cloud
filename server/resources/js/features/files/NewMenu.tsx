@@ -2,16 +2,14 @@ import { Suspense, lazy, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import type { FolderView } from '@/types/api'
 import { useT } from '@/i18n'
-import { Button } from '@/ui/Button'
 import { FilePicker } from '@/ui/FilePicker'
-import { Menu, type MenuEntry } from '@/ui/Menu'
+import { useContributeNewEntries } from '@/ui/hooks/newEntries'
+import type { MenuEntry } from '@/ui/Menu'
 import { fromFileList, uploads } from '@/features/upload'
-import { FileTextIcon, FileUpIcon, FolderPlusIcon, FolderUpIcon, PlusIcon, SheetIcon } from 'lucide-react'
+import { FileTextIcon, FileUpIcon, FolderPlusIcon, FolderUpIcon, SheetIcon } from 'lucide-react'
 const NewFolderDialog = lazy(() => import('./NewFolderDialog').then((module) => ({ default: module.NewFolderDialog })))
 
-type Props = { variant: 'raised' | 'fab' }
-
-export function NewMenu({ variant }: Props) {
+export function NewMenu() {
   const t = useT()
   const { props } = usePage<{ view?: FolderView }>()
   const parentId = props.view?.folder.id ?? null
@@ -27,28 +25,21 @@ export function NewMenu({ variant }: Props) {
   const entries: MenuEntry[] = canWrite
     ? [
         { id: 'folder', label: t('files.new.folder'), icon: FolderPlusIcon, onSelect: () => setFolderDialog(true) },
-        { id: 'document', label: t('kind.doc'), icon: FileTextIcon, onSelect: () => createOffice('document') },
-        { id: 'spreadsheet', label: t('kind.sheet'), icon: SheetIcon, onSelect: () => createOffice('spreadsheet') },
-        { kind: 'separator', id: 'sep' },
+        { id: 'document', label: t('shell.new.document'), icon: FileTextIcon, onSelect: () => createOffice('document') },
+        { id: 'spreadsheet', label: t('shell.new.spreadsheet'), icon: SheetIcon, onSelect: () => createOffice('spreadsheet') },
         { id: 'files', label: t('files.new.upload'), icon: FileUpIcon, onSelect: () => filesRef.current?.click() },
         { id: 'dir', label: t('files.new.uploadFolder'), icon: FolderUpIcon, onSelect: () => folderRef.current?.click() },
       ]
-    : [{ kind: 'heading', id: 'hint', label: t('files.new.hint') }]
+    : []
 
   const pick = (files: FileList) => {
     if (parentId !== null) uploads.add(fromFileList(files), parentId)
   }
 
+  useContributeNewEntries('files', entries)
+
   return (
     <>
-      <Menu
-        trigger={
-          <Button variant={variant} icon={PlusIcon}>
-            {t('files.new')}
-          </Button>
-        }
-        entries={entries}
-      />
       <FilePicker ref={filesRef} multiple onFiles={pick} />
       <FilePicker ref={folderRef} directory onFiles={pick} />
       {folderDialog && parentId !== null ? (
