@@ -117,6 +117,7 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         },
         parsed: found.parsed.iter().map(chip).collect(),
         semantic: found.semantic,
+        reranked: found.reranked,
         took_ms: found.took_ms,
         next_cursor: found.next_offset.map(cursor),
     }
