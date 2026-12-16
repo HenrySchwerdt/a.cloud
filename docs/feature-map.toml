@@ -1192,6 +1192,17 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
+id = "mail.smtp.fuzz"
+area = "mail"
+title = "The SMTP command, data framing, BDAT and SASL parsing paths are fuzzed, and the corpus is replayed as a regression test on every run"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_fuzz.rs::the_command_corpus_never_panics_and_bare_line_endings_are_never_clean", "crates/mail/tests/smtp/smtp_fuzz.rs::the_data_corpus_ends_exactly_at_the_first_crlf_dot_crlf_for_every_chunking", "crates/mail/tests/smtp/smtp_fuzz.rs::the_bdat_and_sasl_corpora_never_panic"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
 id = "mail.setup.dkim-dns"
 area = "mail"
 title = "Administration of mail domains, DKIM key generation and the DNS records to publish with a live check"

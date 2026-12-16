@@ -87,22 +87,7 @@ impl Session {
             initial.to_owned()
         };
         let bytes = Self::decode(&response)?;
-        let mut parts = bytes.split(|byte| *byte == 0);
-        let (Some(authzid), Some(login), Some(secret), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
-            return Err(Reply::new(501, "5.5.2", "Malformed PLAIN response"));
-        };
-        let login = String::from_utf8(login.to_vec()).map_err(|_| reply::syntax())?;
-        let secret = String::from_utf8(secret.to_vec()).map_err(|_| reply::syntax())?;
-        if !authzid.is_empty() && authzid != login.as_bytes() {
-            return Err(Reply::new(
-                535,
-                "5.7.8",
-                "Authentication credentials invalid",
-            ));
-        }
-        Ok((login, secret))
+        split_plain(&bytes)
     }
 
     async fn login(&mut self, initial: &str) -> Result<(String, String), Reply> {
@@ -148,4 +133,23 @@ impl Session {
             }
         }
     }
+}
+
+pub(super) fn split_plain(bytes: &[u8]) -> Result<(String, String), Reply> {
+    let mut parts = bytes.split(|byte| *byte == 0);
+    let (Some(authzid), Some(login), Some(secret), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return Err(Reply::new(501, "5.5.2", "Malformed PLAIN response"));
+    };
+    let login = String::from_utf8(login.to_vec()).map_err(|_| reply::syntax())?;
+    let secret = String::from_utf8(secret.to_vec()).map_err(|_| reply::syntax())?;
+    if !authzid.is_empty() && authzid != login.as_bytes() {
+        return Err(Reply::new(
+            535,
+            "5.7.8",
+            "Authentication credentials invalid",
+        ));
+    }
+    Ok((login, secret))
 }
