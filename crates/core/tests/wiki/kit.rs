@@ -102,3 +102,38 @@ pub async fn grant(world: &World, admin: i64, space: i64, user: i64, role: Role)
         .await
         .expect("grant");
 }
+
+pub async fn site_admin(world: &World, username: &str) -> i64 {
+    let id = user(world, username).await;
+    sqlx::query("UPDATE users SET is_admin = TRUE WHERE id = $1")
+        .bind(id)
+        .execute(&world.db)
+        .await
+        .expect("admin");
+    id
+}
+
+pub async fn set_default_rule(world: &World, admin: i64, enabled: bool) {
+    let rules = world.cloud.iam.list_rules(admin).await.expect("rules");
+    let rule = rules
+        .into_iter()
+        .find(|rule| rule.builtin.as_deref() == Some("wiki.restrict-admins-only"))
+        .expect("default rule");
+    let mut fields = acloud_core::iam::RuleFields {
+        name: rule.name,
+        description: rule.description,
+        effect: rule.effect,
+        actions: rule.actions,
+        principal: rule.principal,
+        scope: rule.scope,
+        condition: rule.condition,
+        enabled,
+    };
+    fields.enabled = enabled;
+    world
+        .cloud
+        .iam
+        .update_rule(admin, rule.id, &fields)
+        .await
+        .expect("update");
+}

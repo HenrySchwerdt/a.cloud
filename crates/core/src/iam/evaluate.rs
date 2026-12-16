@@ -1,0 +1,220 @@
+use super::Iam;
+use super::catalogue::{self, ActionDef, RoleDef};
+use super::held::Held;
+use super::model::{Condition, Effect, Principal, Resource, Rule};
+use crate::{Error, Result};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    Grant,
+    Role,
+    Rule,
+}
+
+impl Source {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Grant => "grant",
+            Self::Role => "role",
+            Self::Rule => "rule",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Allow,
+    Deny,
+    Info,
+}
+
+impl Verdict {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::Deny => "deny",
+            Self::Info => "info",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub source: Source,
+    pub verdict: Verdict,
+    pub detail: String,
+    pub rule: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Decision {
+    pub allowed: bool,
+    pub hidden: bool,
+    pub role: Option<String>,
+    pub steps: Vec<Step>,
+}
+
+impl Decision {
+    pub fn denying_rule(&self) -> Option<i64> {
+        self.steps
+            .iter()
+            .find(|step| step.verdict == Verdict::Deny && step.source == Source::Rule)
+            .and_then(|step| step.rule)
+    }
+
+    pub fn summary(&self) -> String {
+        let last = self
+            .steps
+            .iter()
+            .rev()
+            .find(|step| step.verdict != Verdict::Info);
+        match (self.allowed, self.hidden, last) {
+            (true, _, Some(step)) | (false, false, Some(step)) => step.detail.clone(),
+            (false, true, _) => "the account has no access to this resource".to_owned(),
+            (_, _, None) => "no role or rule grants this action".to_owned(),
+        }
+    }
+}
+
+fn step(source: Source, verdict: Verdict, detail: String, rule: Option<i64>) -> Step {
+    Step {
+        source,
+        verdict,
+        detail,
+        rule,
+    }
+}
+
+fn applies_to(rule: &Rule, action: &ActionDef, resource: Resource, held: &Held) -> bool {
+    rule.actions.iter().any(|candidate| candidate == action.id)
+        && rule
+            .scope
+            .is_none_or(|scope| scope == resource || held.container == Some(scope))
+}
+
+fn condition_met(condition: &Condition, role: &RoleDef) -> bool {
+    match condition {
+        Condition::Always => true,
+        Condition::RoleBelow(name) => {
+            catalogue::role(role.ladder, name).is_some_and(|threshold| role.level < threshold.level)
+        }
+    }
+}
+
+fn describe(rule: &Rule) -> String {
+    format!("the rule \"{}\"", rule.name)
+}
+
+impl Iam {
+    pub(crate) async fn authorize(
+        &self,
+        user: i64,
+        action: &str,
+        resource: Resource,
+        held: &Held,
+    ) -> Result<Decision> {
+        let definition = catalogue::action(action)
+            .filter(|definition| definition.ladder == resource.kind.ladder())
+            .ok_or_else(|| {
+                Error::invalid("action", "this action does not apply to the resource")
+            })?;
+        let Some(role) = held.role else {
+            return Ok(Decision {
+                allowed: false,
+                hidden: true,
+                role: None,
+                steps: vec![step(
+                    Source::Grant,
+                    Verdict::Deny,
+                    "no grant gives this account access".to_owned(),
+                    None,
+                )],
+            });
+        };
+        let rules = self.rules_snapshot().await?;
+        let candidates: Vec<&Rule> = rules
+            .iter()
+            .filter(|rule| rule.enabled && applies_to(rule, definition, resource, held))
+            .collect();
+        let groups = self.groups_for(user, &candidates).await?;
+        let mut allowed = role.actions.contains(&definition.id);
+        let base = if allowed {
+            Verdict::Allow
+        } else {
+            Verdict::Deny
+        };
+        let mut steps = vec![step(
+            Source::Role,
+            base,
+            format!(
+                "the {} role \"{}\" {} {}",
+                role.ladder.label(),
+                role.name,
+                if allowed {
+                    "includes"
+                } else {
+                    "does not include"
+                },
+                definition.id
+            ),
+            None,
+        )];
+        let mut matching: Vec<&Rule> = candidates
+            .into_iter()
+            .filter(|rule| matches_subject(rule, user, &groups))
+            .collect();
+        matching.sort_by_key(|rule| (rule.effect == Effect::Deny, rule.id));
+        for rule in matching {
+            match rule.effect {
+                Effect::Allow if definition.grantable && !allowed => {
+                    allowed = true;
+                    steps.push(step(
+                        Source::Rule,
+                        Verdict::Allow,
+                        format!("{} grants {}", describe(rule), definition.id),
+                        Some(rule.id),
+                    ));
+                }
+                Effect::Deny if condition_met(&rule.condition, role) => {
+                    allowed = false;
+                    steps.push(step(
+                        Source::Rule,
+                        Verdict::Deny,
+                        format!("{} denies {}", describe(rule), definition.id),
+                        Some(rule.id),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        Ok(Decision {
+            allowed,
+            hidden: false,
+            role: Some(role.name.to_owned()),
+            steps,
+        })
+    }
+
+    async fn groups_for(&self, user: i64, candidates: &[&Rule]) -> Result<Vec<i64>> {
+        let needs_groups = candidates
+            .iter()
+            .any(|rule| matches!(rule.principal, Some(Principal::Group(_))));
+        if !needs_groups {
+            return Ok(Vec::new());
+        }
+        Ok(
+            sqlx::query_scalar("SELECT group_id FROM group_members WHERE user_id = $1")
+                .bind(user)
+                .fetch_all(&self.db)
+                .await?,
+        )
+    }
+}
+
+fn matches_subject(rule: &Rule, user: i64, groups: &[i64]) -> bool {
+    match rule.principal {
+        None => true,
+        Some(Principal::User(id)) => id == user,
+        Some(Principal::Group(id)) => groups.contains(&id),
+    }
+}

@@ -13,6 +13,7 @@ mod error;
 pub mod files;
 pub mod groups;
 pub mod home;
+pub mod iam;
 pub mod identity;
 pub mod jobs;
 pub mod locks;
@@ -56,6 +57,7 @@ use collections::Collections;
 use contacts::Contacts;
 use files::Files;
 use groups::Groups;
+use iam::Iam;
 use identity::Identity;
 use jobs::Jobs;
 use locks::Locks;
@@ -82,6 +84,7 @@ pub struct Cloud {
     pub files: Files,
     pub groups: Groups,
     pub home: home::Home,
+    pub iam: Iam,
     pub identity: Identity,
     pub jobs: Jobs,
     pub locks: Locks,
@@ -139,7 +142,8 @@ impl Cloud {
         let settings = Settings::new(db.clone());
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
-        let wiki = Wiki::new(db.clone(), identity.notices.clone());
+        let iam = Iam::new(db.clone(), identity.audit.clone());
+        let wiki = Wiki::new(db.clone(), identity.notices.clone(), iam.clone());
 
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
@@ -156,14 +160,15 @@ impl Cloud {
                 Calendars::new(Collections::new(db.clone())),
                 identity.notices.clone(),
             ),
+            iam: iam.clone(),
             identity,
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
-            projects: projects::Projects::new(db.clone(), files.clone()),
+            projects: projects::Projects::new(db.clone(), files.clone(), iam.clone()),
             properties: Properties::new(db.clone()),
             settings,
-            shares: Shares::new(db.clone(), files.clone()),
+            shares: Shares::new(db.clone(), files.clone(), iam.clone()),
             teams: Teams::new(db.clone(), files.clone()),
             transfers: transfers::Transfers::default(),
             tokens: Tokens::new(db.clone(), users.clone()),
