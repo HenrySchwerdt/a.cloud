@@ -11,7 +11,7 @@ import { useProjectsT } from '../messages'
 import { act } from '../model/act'
 import { withParam } from '../model/nav'
 import { FilterDialog } from './FilterDialog'
-import { ProjectsIcon } from './icons'
+import { Icon } from '@/ui/Icon'
 
 type Props = { url: string; query: string; error: string | null; total: number; filters: IssueFilterView[] }
 
@@ -24,7 +24,7 @@ export function QueryBar({ url, query, error, total, filters }: Props) {
     <Box sx={{ display: 'grid', gap: 1 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Box component="form" key={query} onSubmit={(event) => { event.preventDefault(); run(String(new FormData(event.currentTarget).get('q') ?? '')) }} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, height: 44, borderRadius: 2, bgcolor: 'action.hover', flex: 1, maxWidth: 720, outline: error ? '2px solid' : 'none', outlineColor: 'error.main' }}>
-          <ProjectsIcon name="search" />
+          <Icon name="search" size={20} />
           <SearchInput name="q" autoFocus={query === '' && url.includes('/search')} defaultValue={query} placeholder={t('prj.query.placeholder')} inputProps={{ 'aria-label': t('prj.query.label'), spellCheck: false }} />
         </Box>
         <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{t.plural('prj.query.results', total)}</Typography>

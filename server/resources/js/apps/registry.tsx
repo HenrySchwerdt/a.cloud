@@ -1,9 +1,9 @@
 import { Suspense, lazy, type ComponentType } from 'react'
 import type { Translator, MessageKey } from '@/i18n'
 import type { BottomItem } from '@/features/shell'
-import { FilesNav, NewMenu, SearchBox } from '@/features/files'
+import { FilesNav, NewMenu, SearchBox } from '@/features/files/light'
 import { UploadCard } from '@/features/upload'
-import { WikiCreate, WikiSearch } from '@/features/wiki'
+import { WikiCreate, WikiSearch } from '@/features/wiki/light'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
 

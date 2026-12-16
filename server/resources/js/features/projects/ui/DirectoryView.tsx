@@ -6,14 +6,14 @@ import type { ProjectView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
 import { Switch } from '@/ui/Fields'
-import { StatusChip, SearchInput } from '@/ui/kit'
+import { StatusChip, SearchInput, Pressable } from '@/ui/kit'
+import { Icon } from '@/ui/Icon'
 import { projectsApi } from '../data/projectsApi'
 import { useProjectsT } from '../messages'
 import { act } from '../model/act'
 import { projectHome } from './Nav'
 import { ProjectAvatar } from './ProjectAvatar'
 import { ProjectDialog } from './ProjectDialog'
-import { ProjectsIcon } from './icons'
 
 export function DirectoryView({ projects, query, archived }: { projects: ProjectView[]; query: string; archived: boolean }) {
   const t = useProjectsT()
@@ -27,7 +27,7 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
         <Button variant="filled" icon="add" onClick={() => setCreating(true)}>{t('prj.project.create')}</Button>
       </Box>
       <Box component="form" key={query} onSubmit={(event) => { event.preventDefault(); visit(String(new FormData(event.currentTarget).get('q') ?? ''), archived) }} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, height: 44, borderRadius: 2, bgcolor: 'action.hover', maxWidth: 480 }}>
-        <ProjectsIcon name="search" />
+        <Icon name="search" size={20} />
         <SearchInput name="q" defaultValue={query} placeholder={t('prj.directory.search')} inputProps={{ 'aria-label': t('prj.directory.search') }} />
       </Box>
       {projects.length === 0 ? (
@@ -37,10 +37,10 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
           {projects.map((project) => (
             <Box key={project.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, minHeight: 64, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
               <ProjectAvatar name={project.name} color={project.color} size={36} />
-              <Box component="a" href={projectHome(project)} sx={{ flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}>
+              <Pressable href={projectHome(project)} sx={{ flex: 1, minWidth: 0, display: 'block', textAlign: 'left' }}>
                 <Typography noWrap sx={{ fontSize: 15, fontWeight: 500 }}>{project.name}</Typography>
                 <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{project.key} · {t.by(`prj.kind.${project.kind}`)} · {project.leadName ?? t('prj.unassigned')}</Typography>
-              </Box>
+              </Pressable>
               {project.archived ? <StatusChip label={t('prj.project.archived')} /> : null}
               <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{t.plural('prj.directory.open', project.openIssues)}</Typography>
               <IconButton icon="star" filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />

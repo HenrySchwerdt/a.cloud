@@ -4,7 +4,7 @@ import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
 import { useContactsT } from '../messages'
-import { ContactsIcon } from './ContactsIcon'
+import { Icon } from '@/ui/Icon'
 
 type Props = {
   count: number
@@ -28,10 +28,10 @@ export function SelectionBar({ count, total, allSelected, labelEntries, canMerge
       <Typography component="h1" sx={{ fontSize: 16, fontWeight: 500, mr: 1 }} aria-live="polite">{t.plural('con.selection.count', count)}</Typography>
       {!allSelected && total !== null && count < total ? <ToolbarButton label={t('con.selection.all', { n: total })} text={t('con.selection.all', { n: total })} onClick={onSelectAll} /> : null}
       <Box sx={{ flex: 1 }} />
-      {canWrite ? <Menu trigger={<ToolbarButton icon={<ContactsIcon name="label" size={22} />} label={t('con.labels.manage')} menu />} entries={labelEntries} align="end" /> : null}
-      {canMerge ? <ToolbarButton icon={<ContactsIcon name="merge" size={22} />} label={t('con.merge.selected')} onClick={onMerge} /> : null}
-      <ToolbarButton icon={<ContactsIcon name="download" size={22} />} label={t('con.export.selected')} onClick={onExport} />
-      {canWrite ? <ToolbarButton icon={<ContactsIcon name="delete" size={22} />} label={t('con.delete')} onClick={onDelete} /> : null}
+      {canWrite ? <Menu trigger={<ToolbarButton icon={<Icon name="label" size={22} />} label={t('con.labels.manage')} menu />} entries={labelEntries} align="end" /> : null}
+      {canMerge ? <ToolbarButton icon={<Icon name="merge" size={22} />} label={t('con.merge.selected')} onClick={onMerge} /> : null}
+      <ToolbarButton icon={<Icon name="download" size={22} />} label={t('con.export.selected')} onClick={onExport} />
+      {canWrite ? <ToolbarButton icon={<Icon name="delete" size={22} />} label={t('con.delete')} onClick={onDelete} /> : null}
     </Box>
   )
 }

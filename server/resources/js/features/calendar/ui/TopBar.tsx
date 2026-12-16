@@ -8,7 +8,7 @@ import { BAR_SLOT, useSlot } from '@/ui/hooks/slot'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
-import { CalendarIcon } from './CalendarIcon'
+import { Icon } from '@/ui/Icon'
 
 type Props = {
   hidden: boolean
@@ -42,11 +42,11 @@ export function TopBar(props: Props) {
           {props.title}
         </Typography>
         {phone ? (
-          <ToolbarButton icon={<CalendarIcon name="today" />} label={t('cal.today')} onClick={props.onToday} />
+          <ToolbarButton icon={<Icon name="today" />} label={t('cal.today')} onClick={props.onToday} />
         ) : (
           <>
             <IconButton icon="undo" label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={props.onUndo} />
-            <ToolbarButton icon={<CalendarIcon name="redo" />} label={t('cal.redo')} shortcut="Ctrl+Shift+Z" disabled={!props.canRedo} onClick={props.onRedo} />
+            <ToolbarButton icon={<Icon name="redo" />} label={t('cal.redo')} shortcut="Ctrl+Shift+Z" disabled={!props.canRedo} onClick={props.onRedo} />
           </>
         )}
         <Select
@@ -61,7 +61,7 @@ export function TopBar(props: Props) {
           align="end"
           trigger={<IconButton icon="settings" label={t('cal.settings')} tipAlign="end" />}
           entries={[
-            { id: 'shortcuts', label: t('cal.shortcuts'), icon: <CalendarIcon name="keyboard" size={20} />, onSelect: props.onShortcuts },
+            { id: 'shortcuts', label: t('cal.shortcuts'), icon: <Icon name="keyboard" size={20} />, onSelect: props.onShortcuts },
             { kind: 'separator', id: 'separator' },
             { kind: 'heading', id: 'zone', label: t('cal.zone.second') },
             ...[null, ...props.zones].map((zone) => ({

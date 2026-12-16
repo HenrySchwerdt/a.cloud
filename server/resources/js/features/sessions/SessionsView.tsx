@@ -11,7 +11,7 @@ import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { AccountPage, Card } from '@/features/account'
-import { deviceLabel, isMobileDevice } from './device'
+import { deviceLabel, isMobileDevice } from '@/i18n/device'
 
 export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps: ConnectedAppView[] }) {
   const t = useT()

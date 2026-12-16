@@ -5,8 +5,8 @@ import type { Address } from '@/types/api'
 import { useContactsT } from '../messages'
 import { PRESET_LABELS } from '../model/display'
 import type { EditorAction } from '../model/editorState'
-import { ContactsIcon } from './ContactsIcon'
 import { LabelSelect } from './LabelSelect'
+import { Icon } from '@/ui/Icon'
 
 export function AddressRows({ rows, dispatch }: { rows: readonly Address[]; dispatch: (action: EditorAction) => void }) {
   const t = useContactsT()
@@ -16,7 +16,7 @@ export function AddressRows({ rows, dispatch }: { rows: readonly Address[]; disp
         const set = (patch: Partial<Address>) => dispatch({ type: 'address', index, patch })
         return (
           <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-            <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.5 }}>{index === 0 ? <ContactsIcon name="location_on" size={24} /> : null}</Box>
+            <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.5 }}>{index === 0 ? <Icon name="location_on" size={24} /> : null}</Box>
             <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
               <Box sx={{ gridColumn: '1 / -1' }}><TextField label={t('con.field.street')} autoComplete="street-address" value={row.street} onChange={(event) => set({ street: event.target.value })} /></Box>
               <TextField label={t('con.field.postalCode')} autoComplete="postal-code" value={row.postalCode} onChange={(event) => set({ postalCode: event.target.value })} />

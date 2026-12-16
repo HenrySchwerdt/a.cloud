@@ -7,8 +7,8 @@ import { Pressable } from '@/ui/kit'
 import { useContactsT } from '../messages'
 import { isPhotoFile, pickPhoto, type Picked } from '../model/cropImage'
 import { ContactAvatar } from './ContactAvatar'
-import { ContactsIcon } from './ContactsIcon'
 import { CropDialog } from './CropDialog'
+import { Icon } from '@/ui/Icon'
 
 type Props = { name: string; existing: { book: string; uid: string; etag: string } | null; photo: string | null | undefined; onChange: (photo: string | null) => void }
 
@@ -38,12 +38,12 @@ export function PhotoField({ name, existing, photo, onChange }: Props) {
         align="end"
         trigger={
           <Pressable aria-label={t('con.photo.change')} sx={{ position: 'absolute', right: -4, bottom: -4, width: 40, height: 40, borderRadius: '50%', bgcolor: 'background.paper', color: 'text.primary', boxShadow: 2, border: 1, borderColor: 'divider', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-            <ContactsIcon name="photo_camera" size={22} />
+            <Icon name="photo_camera" size={22} />
           </Pressable>
         }
         entries={[
-          { id: 'upload', label: has ? t('con.photo.replace') : t('con.photo.add'), icon: <ContactsIcon name="upload_file" size={20} />, onSelect: () => input.current?.click() },
-          ...(has ? [{ id: 'remove', label: t('con.photo.remove'), icon: <ContactsIcon name="delete" size={20} />, onSelect: () => onChange(null) }] : []),
+          { id: 'upload', label: has ? t('con.photo.replace') : t('con.photo.add'), icon: <Icon name="upload_file" size={20} />, onSelect: () => input.current?.click() },
+          ...(has ? [{ id: 'remove', label: t('con.photo.remove'), icon: <Icon name="delete" size={20} />, onSelect: () => onChange(null) }] : []),
         ]}
       />
       <FilePicker ref={input} onFiles={(files) => void choose(files)} />

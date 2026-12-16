@@ -1,3 +1,4 @@
+import './icons.generated'
 export { FilesBrowser, type BrowserSource } from './FilesBrowser'
 export { FilesNav } from './FilesNav'
 export { NewMenu } from './NewMenu'

@@ -6,7 +6,8 @@ use laravel::inertia;
 use crate::config::{CallsConfig, CloudConfig};
 use crate::http::errors;
 use crate::http::middleware::{
-    HandleInertiaRequests, audit_trail, audit_trail_stateless, cache_build_assets, csp_headers,
+    HandleInertiaRequests, audit_trail, audit_trail_stateless, cache_build_assets, compression,
+    csp_headers,
 };
 use crate::{app_key, routes, services};
 
@@ -37,6 +38,7 @@ pub fn configure() -> ApplicationBuilder {
             let _ = middleware.try_trust_proxies(proxies.iter());
             middleware
                 .append(csp_headers)
+                .append(laravel::http::layer(compression()))
                 .append(cache_build_assets)
                 .append(audit_trail_stateless);
             middleware.web(|web| {

@@ -15,9 +15,9 @@ import { birthdayText, labelText } from '../model/labels'
 import { useContactActions } from '../state/actions'
 import { useContacts, useSessionState } from '../state/context'
 import { ContactAvatar } from './ContactAvatar'
-import { ContactsIcon } from './ContactsIcon'
 import { DetailCard, DetailRow } from './DetailRows'
 import { QuickActions } from './QuickActions'
+import { Icon } from '@/ui/Icon'
 
 type Props = { book: string; uid: string }
 
@@ -76,8 +76,8 @@ function Detail({ view }: { view: ContactView }) {
           align="end"
           trigger={<IconButton icon="more_vert" label={t('con.moreFor', { name })} />}
           entries={[
-            { id: 'export', label: t('con.export.one'), icon: <ContactsIcon name="download" size={20} />, onSelect: () => actions.exportSelection([view]) },
-            ...(writable ? [{ kind: 'separator', id: 'sep' } satisfies MenuEntry, { id: 'delete', label: t('con.delete'), icon: <ContactsIcon name="delete" size={20} />, danger: true, onSelect: () => void actions.remove([view]).then(back) } satisfies MenuEntry] : []),
+            { id: 'export', label: t('con.export.one'), icon: <Icon name="download" size={20} />, onSelect: () => actions.exportSelection([view]) },
+            ...(writable ? [{ kind: 'separator', id: 'sep' } satisfies MenuEntry, { id: 'delete', label: t('con.delete'), icon: <Icon name="delete" size={20} />, danger: true, onSelect: () => void actions.remove([view]).then(back) } satisfies MenuEntry] : []),
           ]}
         />
       </Box>

@@ -8,8 +8,8 @@ import { useEnv } from '../state/env'
 import type { CalendarInfo, RecurrenceRule } from '../engine/model'
 import type { QuickParse } from '../nlp/parse'
 import { minutesToLabel } from './describe'
-import { CalendarIcon } from './CalendarIcon'
 import type { ViewState } from '../state/viewState'
+import { Icon } from '@/ui/Icon'
 
 type Props = {
   quick: NonNullable<ViewState['quick']>
@@ -53,29 +53,29 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <CalendarIcon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
+                <Icon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
                 <Typography variant="body1">{when}</Typography>
               </Box>
               {parsed?.recurrence ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <CalendarIcon name="repeat" size={20} sx={{ color: 'text.secondary' }} />
+                  <Icon name="repeat" size={20} sx={{ color: 'text.secondary' }} />
                   <Typography variant="body1">{ruleText(parsed.recurrence, t)}</Typography>
                 </Box>
               ) : null}
               {parsed?.location ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <CalendarIcon name="location_on" size={20} sx={{ color: 'text.secondary' }} />
+                  <Icon name="location_on" size={20} sx={{ color: 'text.secondary' }} />
                   <Typography variant="body1">{parsed.location}</Typography>
                 </Box>
               ) : null}
               {parsed && parsed.participants.length > 0 ? (
                 <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                  <CalendarIcon name="group" size={20} sx={{ color: 'text.secondary' }} />
+                  <Icon name="group" size={20} sx={{ color: 'text.secondary' }} />
                   <Typography variant="body1">{parsed.participants.join(', ')}</Typography>
                 </Box>
               ) : null}
               <Box sx={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <CalendarIcon name="calendar_month" size={20} sx={{ color: 'text.secondary' }} />
+                <Icon name="calendar_month" size={20} sx={{ color: 'text.secondary' }} />
                 <Select label={t('cal.calendar')} value={quick.calendarId} onChange={onCalendar} options={writable.map((calendar) => ({ value: calendar.id, label: calendarLabel(calendar, t), text: calendarLabel(calendar, t) }))} />
               </Box>
             </Box>

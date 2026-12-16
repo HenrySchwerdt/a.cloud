@@ -70,8 +70,33 @@ function patterns(extra) {
 
 const upward = { group: ['../../*', '../../../*'], message: 'Do not climb out of your feature folder. Import other features through their index.ts with @/features/<name>.' }
 const deepFeature = {
-  group: ['@/features/*/*', '@/features/*/**'],
-  message: 'Import another feature only through its index.ts: @/features/<name>.',
+  group: ['@/features/*/*', '@/features/*/**', '!@/features/*/light'],
+  message: 'Import another feature only through its light.ts (@/features/<name>/light) or, where listed in BARREL_EDGES, its index.ts.',
+}
+const BARREL_EDGES = {
+  account: ['security', 'sso'],
+  audit: ['admin'],
+  auth: ['sso'],
+  calendar: ['share'],
+  contacts: ['share'],
+  files: ['share', 'upload', 'viewer'],
+  office: ['share'],
+  projects: ['richtext'],
+  public: ['viewer'],
+  richtext: ['office'],
+  security: ['account'],
+  sessions: ['account'],
+  sso: ['account', 'admin'],
+  wiki: ['richtext'],
+}
+const barrelRegex = (allowed) => `^@/features/${allowed.length ? `(?!(${allowed.join('|')})$)` : ''}[a-z]+$`
+const barrelBan = (allowed) => ({
+  regex: barrelRegex(allowed),
+  message: 'A feature index.ts pulls in all its screens. Import the light.ts of another feature, or add the edge to BARREL_EDGES in eslint.config.js with the reason it must load the whole feature.',
+})
+const noBarrelsInShell = {
+  regex: barrelRegex(['shell', 'upload']),
+  message: 'apps and layouts load on every page. Import the light.ts of a feature, or lazy-load its index.ts with import().',
 }
 const noPages = { group: ['@/pages/*', '@/pages/**', '@/layouts/*'], message: 'Features, ui, i18n and http never import pages or layouts. Dependencies point downwards.' }
 const noFeatures = { group: ['@/features/*', '@/features/**'], message: 'ui, i18n and http never import features. Dependencies point downwards.' }
@@ -135,7 +160,15 @@ export default tseslint.config(
   },
   {
     files: ['resources/js/features/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages, barrelBan([])]) }] },
+  },
+  ...Object.entries(BARREL_EDGES).map(([name, allowed]) => ({
+    files: [`resources/js/features/${name}/**`],
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages, barrelBan(allowed)]) }] },
+  })),
+  {
+    files: ['resources/js/apps/**', 'resources/js/layouts/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noBarrelsInShell]) }] },
   },
   {
     files: ['resources/js/ui/**', 'resources/js/http/**'],
