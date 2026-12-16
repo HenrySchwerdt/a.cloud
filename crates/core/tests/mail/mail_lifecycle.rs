@@ -150,7 +150,7 @@ async fn the_sweeper_keeps_blobs_of_live_mail_and_collects_them_after_the_last_r
 }
 
 #[sqlx::test]
-async fn backups_dump_every_mail_table(db: PgPool) {
+async fn backups_dump_every_mail_table_and_its_message_files(db: PgPool) {
     let w = world(db);
     let ann = user(&w, "ann").await;
     w.cloud.mail.add_domain("example.com").await.unwrap();
@@ -185,6 +185,7 @@ async fn backups_dump_every_mail_table(db: PgPool) {
         .find(|t| t.name == "mail_messages")
         .unwrap();
     assert_eq!(messages.rows, 1);
+    assert_eq!(manifest.blob_count, 1);
 }
 
 #[sqlx::test]
