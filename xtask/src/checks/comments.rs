@@ -1,4 +1,3 @@
-use super::{css, ts};
 use crate::error::Result;
 use crate::lex::{self, Kind, Token};
 use crate::repo::{Repo, SourceFile, is_generated, line_of};
@@ -6,60 +5,24 @@ use crate::report::{Findings, Violation};
 
 const PROBLEM: &str = "comment";
 const FIX: &str = "delete it; if the code needs explaining, rename the item or extract a function so the code says it. Project knowledge belongs in AGENTS.md or docs/.";
-const EXTENSIONS: &[&str] = &["rs", "ts", "tsx", "mts", "cts", "css"];
 
 pub fn run(repo: &Repo) -> Result<Findings> {
     let mut findings = Findings::default();
-    let mut seen = Seen::default();
-    for file in repo.files("", EXTENSIONS)? {
+    for file in repo.files("", &["rs"])? {
         if is_generated(&file.rel, &file.text) {
             continue;
         }
         findings.scanned += 1;
-        seen.note(&file.rel);
         inspect(&file, &mut findings);
     }
-    seen.report_missing(&mut findings);
+    if findings.scanned == 0 {
+        findings.skip("no Rust files exist yet");
+    }
     Ok(findings)
 }
 
-#[derive(Default)]
-struct Seen {
-    rust: bool,
-    typescript: bool,
-    css: bool,
-}
-
-impl Seen {
-    fn note(&mut self, rel: &str) {
-        match rel.rsplit('.').next().unwrap_or("") {
-            "rs" => self.rust = true,
-            "css" => self.css = true,
-            _ => self.typescript = true,
-        }
-    }
-
-    fn report_missing(&self, findings: &mut Findings) {
-        for (present, what) in [
-            (self.rust, "Rust"),
-            (self.typescript, "TypeScript"),
-            (self.css, "CSS"),
-        ] {
-            if !present {
-                findings.skip(format!("no {what} files exist yet"));
-            }
-        }
-    }
-}
-
 fn inspect(file: &SourceFile, findings: &mut Findings) {
-    let offsets = match file.rel.rsplit('.').next().unwrap_or("") {
-        "rs" => rust_comment_offsets(&file.text),
-        "css" => Ok(css::comment_offsets(&file.text)),
-        _ => ts::analyze(&file.rel, &file.text)
-            .map(|facts| facts.comments.iter().map(|c| c.offset).collect()),
-    };
-    match offsets {
+    match rust_comment_offsets(&file.text) {
         Ok(offsets) => {
             for offset in offsets {
                 let line = line_of(&file.text, offset);
@@ -166,22 +129,14 @@ mod tests {
         let dir = fixture(&[
             ("crates/core/src/lib.rs", "fn a() {}\n// hi\n"),
             ("server/resources/js/a.ts", "const a = 1; // hi\n"),
-            ("server/resources/css/a.css", "a{}\n/* hi */\n"),
         ]);
         let findings = run(&Repo::new(dir.path())).unwrap();
-        let places: Vec<(String, usize)> = findings
+        let places: Vec<(&str, usize)> = findings
             .violations
             .iter()
-            .map(|v| (v.file.clone(), v.line))
+            .map(|v| (v.file.as_str(), v.line))
             .collect();
-        assert_eq!(
-            places,
-            [
-                ("crates/core/src/lib.rs".to_owned(), 2),
-                ("server/resources/css/a.css".to_owned(), 2),
-                ("server/resources/js/a.ts".to_owned(), 1),
-            ]
-        );
+        assert_eq!(places, [("crates/core/src/lib.rs", 2)]);
         assert!(findings.violations[0].fix.contains("rename"));
     }
 
@@ -189,15 +144,7 @@ mod tests {
     fn passing_fixture_is_clean_and_generated_files_are_exempt() {
         let dir = fixture(&[
             ("crates/core/src/lib.rs", "fn a() { let u = \"//x\"; }\n"),
-            ("server/resources/js/a.ts", "export const u = 'http://x';\n"),
-            (
-                "server/resources/css/a.css",
-                "a{background:url(//x/y.png)}\n",
-            ),
-            (
-                "server/resources/js/types/generated/api.ts",
-                "// generated\nexport type A = 1;\n",
-            ),
+            ("crates/core/src/gen.rs", "// @generated\nfn b() {}\n"),
         ]);
         let findings = run(&Repo::new(dir.path())).unwrap();
         assert!(!findings.failed());
@@ -205,15 +152,15 @@ mod tests {
     }
 
     #[test]
-    fn missing_languages_are_reported_as_skipped() {
-        let dir = fixture(&[("crates/core/src/lib.rs", "fn a() {}\n")]);
+    fn missing_rust_is_reported_as_skipped() {
+        let dir = fixture(&[]);
         let findings = run(&Repo::new(dir.path())).unwrap();
-        assert_eq!(findings.skipped.len(), 2);
+        assert_eq!(findings.skipped.len(), 1);
     }
 
     #[test]
-    fn unparsable_typescript_fails_instead_of_passing_silently() {
-        let dir = fixture(&[("server/resources/js/a.ts", "const = ;\n")]);
+    fn unparsable_rust_fails_instead_of_passing_silently() {
+        let dir = fixture(&[("crates/core/src/lib.rs", "fn a() { \"\n")]);
         let findings = run(&Repo::new(dir.path())).unwrap();
         assert!(findings.failed());
     }

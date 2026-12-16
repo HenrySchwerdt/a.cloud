@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "mock": "node resources/mock/server.ts",
     "e2e": "playwright test",
@@ -82,6 +82,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/css": "^2.0.1",
     "@eslint/js": "^10.0.1",
     "@inertiajs/vite": "^3.11.0",
     "@material/material-color-utilities": "^0.4.0",

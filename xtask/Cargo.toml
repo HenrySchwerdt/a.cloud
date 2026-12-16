@@ -7,11 +7,6 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-oxc_allocator = "0.163.0"
-oxc_ast = "0.163.0"
-oxc_ast_visit = "0.163.0"
-oxc_parser = "0.163.0"
-oxc_span = "0.163.0"
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 regex = "1.13.2"
 serde = { workspace = true, features = ["derive"] }
