@@ -15,6 +15,10 @@ describe('formula localisation', () => {
     expect(toDisplay('IF(A1>1,TRUE,"a,b")', 'de')).toBe('WENN(A1>1;WAHR;"a,b")')
     expect(toDisplay('SUM(A1:A3,2.5)', 'en')).toBe('SUM(A1:A3,2.5)')
   })
+  test('commas between canonical arguments are separators, not decimal commas', () => {
+    expect(toDisplay('SUM(2024,12,25)', 'de')).toBe('SUMME(2024;12;25)')
+    expect(toDisplay('ROUND(1.5,0)', 'de')).toBe('RUNDEN(1,5;0)')
+  })
   test('sheet references and whole columns are refs', () => {
     const refs = tokenize("Tabelle1!A1+'My Sheet'!$B$2:C3+A:A+3:5").filter((token) => token.kind === 'ref').map((token) => token.text)
     expect(refs).toEqual(['Tabelle1!A1', "'My Sheet'!$B$2:C3", 'A:A', '3:5'])

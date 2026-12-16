@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
-import { TagChip } from '@/ui/kit'
 import { IconButton } from '@/ui/Button'
-import { InlineInput } from '@/ui/kit'
+import { InlineInput, TagChip } from '@/ui/kit'
 import { send, visit } from '../data/api'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon, TagIcon } from 'lucide-react'
+import { Button } from '@/ui/Button'
 
 type Props = { pageId: number; labels: readonly string[]; editable: boolean }
 
@@ -22,14 +21,19 @@ export function Labels({ pageId, labels, editable }: Props) {
   }
   if (!editable && labels.length === 0) return null
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }} aria-label={t('wiki.labels')} role="group">
+    <div className="flex flex-wrap items-center gap-1.5" aria-label={t('wiki.labels')} role="group">
       {labels.map((label) => (
         <TagChip key={label} label={label} onClick={() => visit(`/wiki/search?label=${encodeURIComponent(label)}`)} onDelete={editable ? () => save(labels.filter((entry) => entry !== label)) : undefined} />
       ))}
       {editable && adding ? (
-        <InlineInput label={t('wiki.labels.add')} value={text} autoFocus width={140} placeholder={t('wiki.labels.placeholder')} onChange={(event) => setText(event.target.value)} onBlur={add} onKeyDown={(event) => (event.key === 'Enter' ? add() : event.key === 'Escape' ? setAdding(false) : undefined)} />
+        <InlineInput label={t('wiki.labels.add')} value={text} autoFocus width={140} height={24} placeholder={t('wiki.labels.placeholder')} onChange={(event) => setText(event.target.value)} onBlur={add} onKeyDown={(event) => (event.key === 'Enter' ? add() : event.key === 'Escape' ? setAdding(false) : undefined)} />
       ) : null}
-      {editable && !adding ? <IconButton small icon={PlusIcon} label={t('wiki.labels.add')} onClick={() => setAdding(true)} /> : null}
-    </Box>
+      {editable && !adding && labels.length > 0 ? <IconButton small icon={PlusIcon} label={t('wiki.labels.add')} onClick={() => setAdding(true)} /> : null}
+      {editable && !adding && labels.length === 0 ? (
+        <Button variant="text" compact icon={TagIcon} className="text-muted-foreground" onClick={() => setAdding(true)}>
+          {t('wiki.labels.add')}
+        </Button>
+      ) : null}
+    </div>
   )
 }

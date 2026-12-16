@@ -1,5 +1,6 @@
 use super::Projects;
 use super::model::Role;
+use crate::iam::{Held, Resource};
 use crate::{Error, Result};
 
 impl Projects {
@@ -13,11 +14,20 @@ impl Projects {
     }
 
     pub async fn require(&self, user: i64, project: i64, minimum: Role) -> Result<Role> {
-        match self.role(user, project).await? {
-            None => Err(Error::NotFound),
-            Some(role) if role < minimum => Err(Error::Forbidden),
-            Some(role) => Ok(role),
-        }
+        let level: i32 = sqlx::query_scalar("SELECT project_role($1, $2)")
+            .bind(user)
+            .bind(project)
+            .fetch_one(&self.db)
+            .await?;
+        self.iam
+            .require_held(
+                user,
+                minimum.action(),
+                Resource::project(project),
+                &Held::project(level),
+            )
+            .await?;
+        Role::from_level(level).ok_or(Error::NotFound)
     }
 
     pub async fn project_of_key(&self, user: i64, key: &str) -> Result<i64> {

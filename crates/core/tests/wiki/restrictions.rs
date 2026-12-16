@@ -165,7 +165,8 @@ async fn an_edit_restriction_lets_others_read_and_comment_but_not_change(db: PgP
 #[sqlx::test]
 async fn the_person_who_restricts_keeps_access_and_space_admins_can_always_lift_it(db: PgPool) {
     let w = world(db);
-    let ann = user(&w, "ann").await;
+    let ann = site_admin(&w, "ann").await;
+    set_default_rule(&w, ann, false).await;
     let ben = user(&w, "ben").await;
     let cy = user(&w, "cy").await;
     let space = space(&w, ann, "A").await;

@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
@@ -21,16 +19,16 @@ export function SelectionBar({ count, actions, onClear, onRun, overflow }: Props
   const t = useT()
   const visible = BAR_ACTIONS.filter((action) => actions.includes(action))
   return (
-    <Box role="toolbar" aria-label={t('files.selectionBar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: 40, pl: 0.5, pr: 1.5, borderRadius: 2, backgroundColor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', width: 'fit-content', maxWidth: '100%' }}>
-      <IconButton icon={XIcon} label={t('files.clearSelection')} onClick={onClear} />
-      <Typography variant="subtitle2" role="status" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
+    <div role="toolbar" aria-label={t('files.selectionBar')} className="flex h-9 w-fit max-w-full items-center gap-0.5 rounded-md border border-border bg-selected pr-2 pl-0.5 text-selected-foreground">
+      <IconButton small icon={XIcon} label={t('files.clearSelection')} onClick={onClear} />
+      <span role="status" className="mr-1 text-sm font-medium whitespace-nowrap">
         {t.plural('files.selected', count)}
-      </Typography>
-      <Box sx={{ width: '1px', height: 24, backgroundColor: 'outlineVariant', mx: 0.5 }} />
+      </span>
+      <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
       {visible.map((action) => (
-        <IconButton key={action} icon={actionIcon(action)} filled={action === 'unstar'} label={actionLabel(t, action)} onClick={() => onRun(action)} />
+        <IconButton small key={action} icon={actionIcon(action)} filled={action === 'unstar'} label={actionLabel(t, action)} onClick={() => onRun(action)} />
       ))}
-      {overflow.length > 0 ? <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} entries={overflow} /> : null}
-    </Box>
+      {overflow.length > 0 ? <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} entries={overflow} /> : null}
+    </div>
   )
 }

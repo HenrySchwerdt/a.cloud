@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT, type MessageKey } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -30,20 +28,18 @@ export function SymbolsDialog({ onPick, onClose }: Props) {
         </Button>
       }
     >
-      <Box sx={{ display: 'grid', gap: 1.5 }}>
+      <div className="grid gap-3">
         {SYMBOL_GROUPS.map((group) => (
-          <Box key={group.id}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-              {t(NAMES[group.id] ?? 'office.symbols.punctuation')}
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '2px' }}>
+          <div key={group.id}>
+            <p className="mb-1 text-sm text-muted-foreground">{t(NAMES[group.id] ?? 'office.symbols.punctuation')}</p>
+            <div className="flex flex-wrap gap-0.5">
               {group.symbols.map((symbol) => (
                 <ToolbarButton key={symbol} label={symbol} text={symbol} width={36} onClick={() => onPick(symbol)} />
               ))}
-            </Box>
-          </Box>
+            </div>
+          </div>
         ))}
-      </Box>
+      </div>
     </Dialog>
   )
 }

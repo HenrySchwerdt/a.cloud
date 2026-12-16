@@ -6,6 +6,7 @@ mod mail_healthcheck;
 mod mail_serve;
 mod meetings;
 mod reminders;
+mod search_work;
 mod serve;
 mod sweep;
 
@@ -14,6 +15,7 @@ use laravel::console::Commands;
 pub use chat_upkeep::chat_upkeep;
 pub use meetings::expire_requests;
 pub use reminders::remind_due;
+pub use search_work::search_work;
 pub use sweep::sweep;
 
 pub fn register(commands: &mut Commands) {
@@ -22,6 +24,7 @@ pub fn register(commands: &mut Commands) {
         .add::<healthcheck::Healthcheck>()
         .add::<mail_serve::MailServe>()
         .add::<mail_healthcheck::MailHealthcheck>()
+        .add::<search_work::SearchWork>()
         .add::<backup::BackupCreate>()
         .add::<backup::BackupRestore>()
         .add::<create_user::CreateUser>();

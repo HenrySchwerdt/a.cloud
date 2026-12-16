@@ -146,7 +146,7 @@ export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
-export type CreateOfficeRequest = { parentId: number, kind: OfficeKind, name: string | null, };
+export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, };
 
 export type CreateProjectRequest = { key: string, name: string, kind: string, color?: string, leadId?: number, description?: string, };
 
@@ -195,6 +195,8 @@ export type DocumentModel = { doc: DocNode, styles: Array<DocStyle>, defaults: D
 export type DuplicateGroup = { ids: Array<string>, reason: string, suggestion: ContactFields, };
 
 export type EnrolledUser = { id: number, username: string, };
+
+export type EntryPage = { data: Array<FileEntry>, };
 
 export type EventChange = { id: string, after: CalendarEventView | null, };
 
@@ -250,7 +252,41 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
-export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, notes: Array<AdminNote> | null, startPage: string, };
+export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, wiki: Array<WikiRecent> | null, notes: Array<AdminNote> | null, startPage: string, };
+
+export type IamAccessCheckRequest = { userId: number, action: string, resource: IamResourceRef, };
+
+export type IamAccessCheckView = { user: Person, resource: IamResourceRef, resourceLabel: string, action: string, decision: IamDecisionView, };
+
+export type IamActionView = { id: string, app: string, area: string, summary: string, grantable: boolean, };
+
+export type IamAppView = { app: string, label: string, resourceKinds: Array<string>, roles: Array<IamRoleView>, };
+
+export type IamCatalogueView = { apps: Array<IamAppView>, actions: Array<IamActionView>, };
+
+export type IamDecisionView = { allowed: boolean, hidden: boolean, role: string | null, summary: string, steps: Array<IamStepView>, };
+
+export type IamHoldingView = { resource: IamResourceRef, label: string, role: string, allowed: Array<string>, denied: Array<string>, };
+
+export type IamPrincipalView = { kind: string, id: number, };
+
+export type IamResourceOption = { kind: string, id: number, label: string, };
+
+export type IamResourceRef = { kind: string, id: number, };
+
+export type IamRoleView = { name: string, level: number, summary: string, actions: Array<string>, };
+
+export type IamRuleRequest = { name: string, description: string | null, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, };
+
+export type IamRuleView = { id: number, name: string, description: string, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, builtIn: boolean, createdAt: number, updatedAt: number, };
+
+export type IamStepView = { source: string, verdict: string, detail: string, ruleId: number | null, };
+
+export type IamWhatCanView = { user: Person, holdings: Array<IamHoldingView>, };
+
+export type IamWhoCanEntry = { user: Person, decision: IamDecisionView, };
+
+export type IamWhoCanRequest = { action: string, resource: IamResourceRef, };
 
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
@@ -349,6 +385,10 @@ export type NewCollectionGrantee = { "kind": "user", id: number, } | { "kind": "
 export type NewShareGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, } | { "kind": "link" };
 
 export type NoticeView = { id: number, kind: string, details: { [key in string]: string }, message: string, createdAt: number, isRead: boolean, };
+
+export type NotificationFeed = { unread: number, items: Array<NotificationItem>, };
+
+export type NotificationItem = { id: string, source: string, kind: string, details: { [key in string]: string }, at: number, read: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
@@ -472,7 +512,25 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+
+export type SearchChip = { operator: string, value: string, };
+
+export type SearchDateCount = { label: string, count: number, };
+
+export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
+
+export type SearchGroup = { kind: SearchKind, hits: Array<SearchHit>, total: number, approximate: boolean, };
+
+export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, };
+
+export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person";
+
+export type SearchKindCount = { kind: SearchKind, count: number, };
+
+export type SearchPersonCount = { id: number, name: string, count: number, };
+
+export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 
 export type SecurityOverview = { hasPassword: boolean, twoFactorPolicy: string, mustEnroll: boolean, totpEnabled: boolean, recoveryRemaining: number, passkeys: Array<PasskeyView>, notices: Array<NoticeView>, identities: Array<IdentityView>, linkable: Array<SsoButton>, };
 
@@ -538,7 +596,7 @@ export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: numbe
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
 
-export type SystemStats = { users: number, files: number, storedBytes: number, version: string, };
+export type SystemStats = { users: number, files: number, storedBytes: number, admins: number, groups: number, teamFolders: number, sessions: number, mailDomains: number, providers: number, eventsToday: number, failuresToday: number, version: string, };
 
 export type TableCell = { text: TextBody, colspan: number, rowspan: number, merged: boolean, fill: Fill | null, };
 
@@ -589,6 +647,8 @@ export type WaitingItem = { "kind": "invitation", id: string, eventId: string, c
 export type WatchRequest = { watching: boolean, };
 
 export type Weekday = "mo" | "tu" | "we" | "th" | "fr" | "sa" | "su";
+
+export type WikiAttachment = { id: number, pageId: number, name: string, mime: string, size: number, url: string, };
 
 export type WikiComment = { id: number, parentId: number | null, author: WikiPerson | null, body: string, anchor: JsonValue | null, resolvedAt: number | null, resolvedBy: string | null, createdAt: number, editedAt: number | null, };
 

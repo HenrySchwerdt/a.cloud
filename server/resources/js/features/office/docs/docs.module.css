@@ -1,3 +1,38 @@
+.scroller {
+  scrollbar-gutter: stable;
+}
+
+.stack {
+  position: relative;
+  flex: none;
+  width: var(--screen-width);
+  height: var(--screen-height);
+  --page-gap: var(--screen-gap);
+}
+
+.scaler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--print-width);
+  height: var(--stack-height);
+  transform: scale(var(--zoom));
+  transform-origin: top left;
+}
+
+@media print {
+  .stack {
+    width: var(--print-width);
+    height: var(--print-height);
+    --page-gap: 0px;
+  }
+
+  .scaler {
+    height: var(--print-height);
+    transform: none;
+  }
+}
+
 .surface {
   position: relative;
   outline: none;
@@ -6,14 +41,15 @@
   overflow-wrap: anywhere;
   font-variant-ligatures: none;
   caret-color: var(--doc-ink);
-  color: #1f1f1f;
+  color: var(--doc-ink);
   color-scheme: light;
-  --doc-ink: #1f1f1f;
-  --doc-muted: #5f6368;
-  --doc-line: #747775;
-  --doc-panel: #f8fafd;
-  --doc-accent: #0b57d0;
-  --doc-selection: color-mix(in srgb, #0b57d0 28%, transparent);
+  --doc-ink: color-mix(in srgb, black 88%, white);
+  --doc-muted: color-mix(in srgb, black 62%, white);
+  --doc-line: color-mix(in srgb, black 55%, white);
+  --doc-border: color-mix(in srgb, black 24%, white);
+  --doc-panel: color-mix(in srgb, black 3%, white);
+  --doc-accent: var(--primary);
+  --doc-selection: color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
 .surface > :global(.ProseMirror) {
@@ -47,21 +83,21 @@
   width: 11px;
   height: 11px;
   margin-right: 7pt;
-  border: 1.5px solid #5f6368;
+  border: 1.5px solid var(--doc-muted);
   border-radius: var(--radius-sm);
   vertical-align: -1px;
   cursor: pointer;
 }
 
 .surface [data-check='done']::before {
-  background: #1a73e8;
-  border-color: #1a73e8;
-  box-shadow: inset 0 0 0 2px #fff;
+  background: var(--doc-accent);
+  border-color: var(--doc-accent);
+  box-shadow: inset 0 0 0 2px white;
 }
 
 .surface [data-check='done'] {
   text-decoration: line-through;
-  color: #5f6368;
+  color: var(--doc-muted);
 }
 
 .surface table {
@@ -72,7 +108,7 @@
 
 .surface td,
 .surface th {
-  border: 1px solid #c4c7c5;
+  border: 1px solid var(--doc-border);
   padding: 5pt;
   vertical-align: top;
   position: relative;
@@ -89,7 +125,7 @@
 }
 
 .surface a {
-  color: #1155cc;
+  color: var(--signal-blue);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -183,34 +219,34 @@
 }
 
 .findHit {
-  background: #ffe28a;
+  background: color-mix(in srgb, var(--signal-amber) 40%, white);
   color: inherit;
 }
 
 .findCurrent {
-  background: #f9a825;
+  background: color-mix(in srgb, var(--signal-amber) 80%, white);
   color: inherit;
 }
 
 .insertion {
-  color: #137333;
+  color: var(--signal-green);
   text-decoration: underline;
 }
 
 .deletion {
-  color: #c5221f;
+  color: var(--signal-red);
   text-decoration: line-through;
 }
 
 .commented {
-  background: #fff1b3;
+  background: color-mix(in srgb, var(--signal-amber) 25%, white);
 }
 
 .surface :global(.selectedCell)::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(11, 87, 208, 0.2);
+  background: color-mix(in srgb, var(--doc-accent) 20%, transparent);
   pointer-events: none;
 }
 
@@ -219,5 +255,5 @@
 }
 
 .surface :global(.ProseMirror-selectednode) {
-  outline: 2px solid #0b57d0;
+  outline: 2px solid var(--doc-accent);
 }

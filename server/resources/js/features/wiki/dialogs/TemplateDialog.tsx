@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -28,10 +27,10 @@ export function TemplateDialog({ pageId, defaultTitle, onClose }: { pageId: numb
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <div className="grid gap-4 pt-1">
         <TextField label={t('wiki.page.title')} value={title} autoFocus onChange={(event) => edit({ title: event.target.value })} />
         <TextField label={t('wiki.space.description')} value={description} onChange={(event) => edit({ description: event.target.value })} />
-      </Box>
+      </div>
     </Dialog>
   )
 }

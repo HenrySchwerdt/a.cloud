@@ -1,5 +1,4 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { Menu } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
@@ -28,7 +27,7 @@ export function MenuBar({ menus, commands, custom = {} }: Props) {
     target.focus()
   }
   return (
-    <Box onFocus={onFocus} onKeyDown={onKeyDown} role="menubar" aria-label={t('office.menubar')} sx={{ display: 'flex', alignItems: 'center', height: 28, ml: '-7px', mt: '-6px', overflowX: 'auto', scrollbarWidth: 'none', maxWidth: '100%' }}>
+    <div onFocus={onFocus} onKeyDown={onKeyDown} role="menubar" aria-label={t('office.menubar')} className="-ml-2 flex h-dense max-w-full items-center overflow-x-auto">
       {menus.map((menu) => (
         <Menu
           key={menu.id}
@@ -37,6 +36,7 @@ export function MenuBar({ menus, commands, custom = {} }: Props) {
           restoreFocus={false}
           trigger={
             <ToolbarButton
+              className="h-dense"
               role="menuitem"
               data-roving={menu.id}
               tabIndex={current === menu.id ? 0 : -1}
@@ -49,6 +49,6 @@ export function MenuBar({ menus, commands, custom = {} }: Props) {
           entries={menuEntries(menu.entries, { t, commands, style, custom, close: () => setOpen(null) }, menu.id)}
         />
       ))}
-    </Box>
+    </div>
   )
 }

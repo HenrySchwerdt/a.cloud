@@ -1,18 +1,12 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import type { SecurityOverview } from '@/types/api'
 import { identityApi } from '@/http/identity'
 import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
+import { Card } from '@/ui/Card'
 import { TextField } from '@/ui/Fields'
-import { Card } from '@/features/account'
+import { ListRow, RowList } from '@/ui/ListRow'
 import { createPasskey } from '@/ui/hooks/passkey'
 import { KeyRoundIcon, Trash2Icon } from 'lucide-react'
 
@@ -29,37 +23,27 @@ export function PasskeysCard({ security }: { security: SecurityOverview }) {
     }
   }
   return (
-    <Card title={t('passkeys.title')}>
-      <Box sx={{ display: 'grid', gap: 2 }}>
-        {security.passkeys.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('passkeys.none')}
-          </Typography>
-        ) : (
-          <List disablePadding>
-            {security.passkeys.map((passkey) => (
-              <ListItem
-                key={passkey.id}
-                disableGutters
-                secondaryAction={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
-              >
-                <ListItemIcon>
-                  <Icon icon={KeyRoundIcon} size={24} />
-                </ListItemIcon>
-                <ListItemText primary={passkey.name} />
-              </ListItem>
-            ))}
-          </List>
-        )}
-        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-          <Box sx={{ flex: 1 }}>
-            <TextField label={t('passkeys.name')} value={name} onChange={(event) => setName(event.target.value)} error={failed ? t('passkeys.failed') : null} />
-          </Box>
-          <Button variant="tonal" onClick={() => void add()}>
-            {t('passkeys.add')}
-          </Button>
-        </Box>
-      </Box>
+    <Card title={t('passkeys.title')} description={t('passkeys.body')}>
+      {security.passkeys.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('passkeys.none')}</p>
+      ) : (
+        <RowList label={t('passkeys.title')}>
+          {security.passkeys.map((passkey) => (
+            <ListRow
+              key={passkey.id}
+              icon={KeyRoundIcon}
+              title={passkey.name}
+              actions={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
+            />
+          ))}
+        </RowList>
+      )}
+      <div className="flex max-w-md items-start gap-2">
+        <TextField label={t('passkeys.name')} value={name} onChange={(event) => setName(event.target.value)} error={failed ? t('passkeys.failed') : null} />
+        <Button variant="tonal" className="mt-5" onClick={() => void add()}>
+          {t('passkeys.add')}
+        </Button>
+      </div>
     </Card>
   )
 }

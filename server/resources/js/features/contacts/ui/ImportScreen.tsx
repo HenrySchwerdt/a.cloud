@@ -98,7 +98,7 @@ export function ImportScreen({ book }: { book: string | null }) {
             <FilePicker ref={input} onFiles={(files) => void run(files)} />
           </Property>
         </Properties>
-        {state.phase === 'running' ? <Meter value={(state.done / state.total) * 100} label={t('con.import.running')} /> : null}
+        {state.phase === 'running' ? <Meter value={state.done / state.total} label={t('con.import.running')} /> : null}
         <div aria-live="polite" role="status">
           {state.phase === 'empty' ? <p className="text-sm text-destructive">{t('con.import.empty', { name: state.name })}</p> : null}
           {state.phase === 'done' ? <Outcome result={state.result} name={state.name} /> : null}

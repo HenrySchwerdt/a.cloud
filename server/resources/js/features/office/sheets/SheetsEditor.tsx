@@ -1,6 +1,4 @@
 import { use, useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useLocale, useT } from '@/i18n'
 import { execClipboard, readText } from '@/ui/hooks/clipboard'
 import type { CommandHandlers } from '../commands/types'
@@ -43,7 +41,7 @@ function storeFor(session: OfficeSession<SheetsModel, SheetsChange>, model: Shee
 export default function SheetsEditor({ session }: Props) {
   const initial = use(session.model())
   if (!initial.sheets.length || !initial.sheets.some((sheet) => sheet.state === 'visible')) {
-    return <Typography sx={{ p: 4 }}>{initial.activeSheet || 'No visible worksheets'}</Typography>
+    return <p className="p-8 text-base">{initial.activeSheet || 'No visible worksheets'}</p>
   }
   return <Workspace session={session} initial={initial} />
 }
@@ -83,12 +81,12 @@ function Workspace({ session, initial }: Props & { initial: SheetsModel }) {
       onModeChange={(next) => { commitEdit(store); setMode(next) }}
       onRename={session.actions.rename} onToggleStar={session.actions.toggleStar} onMove={session.actions.move}
       onShare={session.actions.share} onHistory={session.actions.showHistory}>
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
         {view.formulaBar && <FormulaBar store={store} focusGrid={focusGrid} />}
         <GridView store={store} commands={commands} />
         <StatusBar store={store} />
         <SheetTabs store={store} onAdd={() => undefined} />
-      </Box>
+      </div>
       <ConflictHost key={status.kind} status={status} name={session.file.name}
         saveCopy={(name) => session.actions.saveCopy(name, initial)} reload={session.actions.reload} />
     </EditorShell>

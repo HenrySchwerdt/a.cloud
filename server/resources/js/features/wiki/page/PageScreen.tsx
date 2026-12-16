@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import type { WikiComment, WikiNode, WikiPageView, WikiSpaceView } from '@/types/api'
@@ -32,23 +31,13 @@ function Loaded({ page, space, tree, crumbs, comments }: Props) {
   useLoadOnChange(JSON.stringify(anchors), () => rich?.setAnchors(anchors))
   const open = comments.filter((comment) => comment.parentId === null && comment.resolvedAt === null).length
   return (
-    <Box sx={{ display: 'flex', minHeight: '100%' }}>
+    <div className="flex h-full">
       <Head title={page.title || t('wiki.untitled')} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <div className="scroll-thin min-w-0 flex-1 overflow-y-auto print:overflow-visible">
         <PageHeader page={page} space={space} crumbs={crumbs} commentCount={open} panel={panel} onPanel={() => edit({ panel: !panel })} />
-        {rich ? (
-          <PageBody
-            page={page}
-            space={space}
-            rich={rich}
-            commenting
-            onComment={(quote, blockId) => edit({ draft: { quote, blockId }, panel: true })}
-          />
-        ) : (
-          <Box sx={{ p: 6 }}>{t('wiki.page.cannotOpen')}</Box>
-        )}
-      </Box>
+        {rich ? <PageBody page={page} space={space} rich={rich} commenting onComment={(quote, blockId) => edit({ draft: { quote, blockId }, panel: true })} /> : <p className="p-12 text-muted-foreground">{t('wiki.page.cannotOpen')}</p>}
+      </div>
       {panel ? <CommentsPanel pageId={page.id} comments={comments} canComment={canComment(page.role)} admin={page.role === 'admin'} draft={draft} active={active} onActive={(id) => edit({ active: id })} onDraftDone={() => edit({ draft: null })} onClose={() => edit({ panel: false })} /> : null}
-    </Box>
+    </div>
   )
 }

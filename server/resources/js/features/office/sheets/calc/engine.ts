@@ -1,4 +1,5 @@
 import type { Computed, Input, Window } from './protocol'
+import { booleanOutput, canonicalError, canonicalFormulaText, formulaInput, numberInput, numberOutput, type CalcLocale } from './localisation'
 
 export type IronModel = {
   setUserInput(sheet: number, row: number, column: number, input: string): void
@@ -19,24 +20,27 @@ export type IronModel = {
   deleteSheet(sheet: number): void
 }
 
+const COLUMN_SPAN = 16384
+const cellKey = (row: number, col: number) => row * COLUMN_SPAN + col
 const SCIENTIFIC = '0.00000000000000E+00'
 const TYPE_NUMBER = 1
 const TYPE_BOOLEAN = 4
 const TYPE_ERROR = 16
 
-export function inputText(kind: Input[2], payload: Input[3]): string {
-  if (kind === 'f') return `=${payload}`
+export function inputText(kind: Input[2], payload: Input[3], locale: CalcLocale = 'en'): string {
+  if (kind === 'f') return formulaInput(String(payload), locale)
   if (kind === 's') return `'${payload}`
+  if (kind === 'n') return numberInput(Number(payload), locale)
   return String(payload)
 }
 
 export class Calc {
-  private formulas: Map<string, [number, number]>[] = []
-  private filled: Set<string>[] = []
+  private formulas: Map<number, [number, number]>[] = []
+  private filled: Set<number>[] = []
   private windows: Window[] = []
-  private sent: Map<string, string>[] = []
+  private sent: Map<number, string>[] = []
 
-  constructor(private model: IronModel) {}
+  constructor(private model: IronModel, private locale: CalcLocale = 'en') {}
 
   begin() {
     this.model.pauseEvaluation()
@@ -85,16 +89,16 @@ export class Calc {
     const formulas = this.formulas[sheet]
     if (!formulas) return
     for (const [row, col, kind, payload] of cells) {
-      const key = `${row}:${col}`
+      const key = cellKey(row, col)
       this.filled[sheet]?.add(key)
       if (kind === 'f') {
         formulas.set(key, [row, col])
-        this.model.setUserInput(sheet, row + 1, col + 1, inputText(kind, payload))
+        this.model.setUserInput(sheet, row + 1, col + 1, inputText(kind, payload, this.locale))
         this.model.updateRangeStyle({ sheet, row: row + 1, column: col + 1, width: 1, height: 1 }, 'num_fmt', SCIENTIFIC)
       } else {
         formulas.delete(key)
         this.sent[sheet]?.delete(key)
-        this.model.setUserInput(sheet, row + 1, col + 1, inputText(kind, payload))
+        this.model.setUserInput(sheet, row + 1, col + 1, inputText(kind, payload, this.locale))
       }
     }
   }
@@ -102,17 +106,19 @@ export class Calc {
   clear(sheet: number, cells: readonly (readonly [number, number])[]) {
     for (const [row, col] of cells) {
       this.model.rangeClearContents(sheet, row + 1, col + 1, row + 1, col + 1)
-      this.formulas[sheet]?.delete(`${row}:${col}`)
-      this.filled[sheet]?.delete(`${row}:${col}`)
-      this.sent[sheet]?.delete(`${row}:${col}`)
+      const key = cellKey(row, col)
+      this.formulas[sheet]?.delete(key)
+      this.filled[sheet]?.delete(key)
+      this.sent[sheet]?.delete(key)
     }
   }
 
   reset(sheet: number, cells: readonly Input[]) {
     this.ensureSheet(sheet)
-    const filled = this.filled[sheet] ?? new Set<string>()
+    const filled = this.filled[sheet] ?? new Set<number>()
     for (const key of filled) {
-      const [row = 0, col = 0] = key.split(':').map(Number)
+      const row = Math.floor(key / COLUMN_SPAN)
+      const col = key % COLUMN_SPAN
       this.model.rangeClearContents(sheet, row + 1, col + 1, row + 1, col + 1)
     }
     this.filled[sheet] = new Set()
@@ -129,9 +135,9 @@ export class Calc {
   read(sheet: number, row: number, col: number): Computed {
     const type = this.model.getCellType(sheet, row + 1, col + 1)
     const text = this.model.getFormattedCellValue(sheet, row + 1, col + 1)
-    if (type === TYPE_ERROR) return [row, col, 'e', text]
-    if (type === TYPE_BOOLEAN) return [row, col, 'b', text.toUpperCase() === 'TRUE']
-    if (type === TYPE_NUMBER) return [row, col, 'n', Number(text)]
+    if (type === TYPE_ERROR) return [row, col, 'e', canonicalError(text)]
+    if (type === TYPE_BOOLEAN) return [row, col, 'b', booleanOutput(text)]
+    if (type === TYPE_NUMBER) return [row, col, 'n', numberOutput(text, this.locale)]
     return [row, col, 's', text]
   }
 
@@ -157,12 +163,12 @@ export class Calc {
   }
 
   formulaTexts(sheet: number): [number, number, string][] {
-    return [...(this.formulas[sheet]?.values() ?? [])].map(([row, col]) => [row, col, this.model.getCellContent(sheet, row + 1, col + 1)])
+    return [...(this.formulas[sheet]?.values() ?? [])].map(([row, col]) => [row, col, canonicalFormulaText(this.model.getCellContent(sheet, row + 1, col + 1), this.locale)])
   }
 
   rebuildFormulas(sheet: number, texts: readonly (readonly [number, number, string])[]) {
-    const next = new Map<string, [number, number]>()
-    for (const [row, col, text] of texts) if (text.startsWith('=')) next.set(`${row}:${col}`, [row, col])
+    const next = new Map<number, [number, number]>()
+    for (const [row, col, text] of texts) if (text.startsWith('=')) next.set(cellKey(row, col), [row, col])
     this.formulas[sheet] = next
     this.sent[sheet] = new Map()
   }
@@ -174,7 +180,7 @@ export class Calc {
     else if (op === 'insertCols') this.model.insertColumns(sheet, at + 1, count)
     else this.model.deleteColumns(sheet, at + 1, count)
     const shifted = before.map(([row, col]) => this.shiftPosition(op, at, count, row, col)).filter((pos): pos is [number, number] => pos !== null)
-    this.formulas[sheet] = new Map(shifted.map(([row, col]) => [`${row}:${col}`, [row, col]]))
+    this.formulas[sheet] = new Map(shifted.map(([row, col]) => [cellKey(row, col), [row, col]]))
     this.sent[sheet] = new Map()
   }
 

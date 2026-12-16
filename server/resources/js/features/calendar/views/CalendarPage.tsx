@@ -1,5 +1,6 @@
 import { useReducer, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { router, usePage } from '@inertiajs/react'
 import { Button } from '@/ui/Button'
 import { useLocale } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
@@ -95,6 +96,12 @@ export function CalendarPage(props: CalendarPageProps) {
     const minute = model.days.includes(model.today) ? local : day * 1440 + 9 * 60
     actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre())
   }
+  const createRequested = new URL(usePage().url, 'http://local').searchParams.get('new') === '1'
+  useLoadOnChange(createRequested ? 'new' : 'idle', () => {
+    if (!createRequested) return
+    openCreate()
+    router.replace({ url: '/calendar', preserveState: true })
+  })
   const gotoPicked = (index: number) => {
     const suggestion = model.suggestions[index]
     dispatch({ type: 'findTime', value: { picked: index } })

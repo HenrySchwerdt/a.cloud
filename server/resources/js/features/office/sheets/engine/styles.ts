@@ -65,8 +65,14 @@ export function mergeStyle(base: CellStyle | undefined, patch: StylePatch): Cell
   }
 }
 
+function sorted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sorted)
+  if (value === null || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, entry]) => [key, sorted(entry)]))
+}
+
 export function styleKey(style: CellStyle): string {
-  return JSON.stringify(style, Object.keys(style).sort())
+  return JSON.stringify(sorted(style))
 }
 
 export function isBlank(style: CellStyle): boolean {

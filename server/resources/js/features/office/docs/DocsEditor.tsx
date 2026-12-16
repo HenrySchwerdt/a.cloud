@@ -1,7 +1,5 @@
 import '../fonts/office-fonts.css'
 import { use, useReducer, useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT, useLocale } from '@/i18n'
 import { DOCS_COMMANDS } from '../commands/definitions'
 import { useEditorChrome } from '../shell/useEditorChrome'
@@ -47,10 +45,10 @@ export default function DocsEditor({ session }: Props) {
   const opened = openDocument(session, model, t('office.docs.canvas'), locale)
   if (!opened.ok) {
     return (
-      <Box sx={{ p: 4, display: 'grid', gap: 2, justifyItems: 'start' }}>
-        <Typography variant="h6">{t('office.docs.cannotOpen')}</Typography>
-        <Typography color="text.secondary">{opened.reason}</Typography>
-      </Box>
+      <div className="grid justify-items-start gap-4 p-8">
+        <h2 className="text-lg font-semibold">{t('office.docs.cannotOpen')}</h2>
+        <p className="text-muted-foreground">{opened.reason}</p>
+      </div>
     )
   }
   return <Workspace session={session} engine={opened.engine} />

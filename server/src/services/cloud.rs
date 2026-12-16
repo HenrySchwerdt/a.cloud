@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use acloud_core::transfers::Transfers;
 use acloud_core::{Cloud, CloudConfig as CoreConfig};
 use laravel::container::Registrar;
 
+use super::extract::Extract;
 use super::{Accounts, Avatars, Office, Thumbnails};
 use crate::config::CloudConfig;
 use crate::http::guards::AppPasswords;
@@ -17,6 +20,7 @@ pub fn register(app: &mut Registrar) {
         };
 
         let mut cloud = open(core).await?;
+        cloud.search.set_extractor(Arc::new(Extract));
         cloud.transfers =
             Transfers::limited(config.transfers_per_account, config.transfers_per_address);
 

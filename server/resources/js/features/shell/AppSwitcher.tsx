@@ -4,7 +4,8 @@ import { Link } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
-import { LayoutGridIcon } from 'lucide-react'
+import { useRecent } from '@/ui/hooks/recentItems'
+import { HistoryIcon, LayoutGridIcon } from 'lucide-react'
 
 export type SwitcherApp = { id: string; href: string; label: string; icon: ReactNode }
 
@@ -13,6 +14,7 @@ type Props = { apps: readonly SwitcherApp[]; current: string }
 export function AppSwitcher({ apps, current }: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const recent = useRecent().slice(0, 4)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -34,6 +36,21 @@ export function AppSwitcher({ apps, current }: Props) {
             </li>
           ))}
         </ul>
+        {recent.length > 0 ? (
+          <section aria-label={t('shell.recent')} className="mt-2 border-t border-border pt-2">
+            <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t('shell.recent')}</h3>
+            <ul>
+              {recent.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} onClick={() => setOpen(false)} className="flex h-control items-center gap-2 rounded-sm px-2 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:bg-accent">
+                    <HistoryIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{item.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </PopoverContent>
     </Popover>
   )

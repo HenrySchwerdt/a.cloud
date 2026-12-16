@@ -22,10 +22,8 @@ pub async fn index(
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
     let root = cloud.files.root(account.user.id).await?;
-    let view =
-        folder_view::folder_view(&cloud, account.user.id, root.node.id, &listing.page()).await?;
 
-    Ok(inertia::render("files/Folder", props! { view }))
+    folder_page(&cloud, account.user.id, root.node.id, listing).await
 }
 
 pub async fn show(
@@ -34,9 +32,26 @@ pub async fn show(
     Query(listing): Query<Listing>,
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
-    let view = folder_view::folder_view(&cloud, account.user.id, id, &listing.page()).await?;
+    folder_page(&cloud, account.user.id, id, listing).await
+}
 
-    Ok(inertia::render("files/Folder", props! { view }))
+async fn folder_page(
+    cloud: &Cloud,
+    user_id: i64,
+    folder_id: i64,
+    listing: Listing,
+) -> Result<Page> {
+    listing.page().validate()?;
+    let head = folder_view::folder_head(cloud, user_id, folder_id).await?;
+    let source = cloud.clone();
+    let entries = inertia::scroll_with(async move || {
+        folder_view::entry_scroll(&source, user_id, folder_id, &listing.page()).await
+    });
+
+    Ok(inertia::render(
+        "files/Folder",
+        props! { folder => head.folder, crumbs => head.crumbs, entries => entries },
+    ))
 }
 
 pub async fn store(

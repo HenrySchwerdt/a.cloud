@@ -11,6 +11,7 @@ export function WikiCreate({ variant }: { variant: 'raised' | 'fab' }) {
   const { space, page } = useWikiFrame()
   const [open, setOpen] = useState(false)
   const inSpace = space !== null && canEdit(space.role) && !space.archived
+  if (variant === 'raised' && !inSpace) return null
   return (
     <>
       <Button variant={variant} icon={PlusIcon} onClick={() => setOpen(true)}>
