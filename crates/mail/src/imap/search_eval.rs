@@ -18,11 +18,17 @@ pub type Uids = Vec<i64>;
 type Eval<'a> = Pin<Box<dyn Future<Output = Result<Uids, Reply>> + Send + 'a>>;
 
 pub fn intersect(a: &[i64], b: &[i64]) -> Uids {
-    a.iter().copied().filter(|uid| b.binary_search(uid).is_ok()).collect()
+    a.iter()
+        .copied()
+        .filter(|uid| b.binary_search(uid).is_ok())
+        .collect()
 }
 
 pub fn subtract(a: &[i64], b: &[i64]) -> Uids {
-    a.iter().copied().filter(|uid| b.binary_search(uid).is_err()).collect()
+    a.iter()
+        .copied()
+        .filter(|uid| b.binary_search(uid).is_err())
+        .collect()
 }
 
 pub fn union(a: &[i64], b: &[i64]) -> Uids {
@@ -58,7 +64,9 @@ fn simple_query(key: &SearchKey) -> Option<Query> {
         }
         SearchKey::Larger(n) => query.larger = Some(i64::try_from(*n).unwrap_or(i64::MAX)),
         SearchKey::Smaller(n) => query.smaller = Some(i64::try_from(*n).unwrap_or(i64::MAX)),
-        SearchKey::ModSeq(n) => query.modseq_above = Some(i64::try_from(*n).unwrap_or(i64::MAX) - 1),
+        SearchKey::ModSeq(n) => {
+            query.modseq_above = Some(i64::try_from(*n).unwrap_or(i64::MAX) - 1)
+        }
         SearchKey::Header(name, value) => match name.as_str() {
             "from" => query.from = Some(value.clone()),
             "to" => query.to = Some(value.clone()),
@@ -78,11 +86,16 @@ fn contains_ci(haystack: &str, needle: &str) -> bool {
 fn scan_predicate(key: &SearchKey, raw: &[u8]) -> bool {
     let message = parser().parse(raw).unwrap_or_default();
     match key {
-        SearchKey::Header(name, value) => message.root().headers().all(name.as_str()).any(|header| {
-            let text = String::from_utf8_lossy(header.raw_value());
-            value.is_empty() || contains_ci(&text, value)
-        }),
-        SearchKey::Body(value) => message.text_bodies().chain(message.html_bodies()).any(|body| contains_ci(&body, value)),
+        SearchKey::Header(name, value) => {
+            message.root().headers().all(name.as_str()).any(|header| {
+                let text = String::from_utf8_lossy(header.raw_value());
+                value.is_empty() || contains_ci(&text, value)
+            })
+        }
+        SearchKey::Body(value) => message
+            .text_bodies()
+            .chain(message.html_bodies())
+            .any(|body| contains_ci(&body, value)),
         SearchKey::Text(value) => {
             contains_ci(&String::from_utf8_lossy(raw), value)
                 || message.text_bodies().any(|body| contains_ci(&body, value))
@@ -110,7 +123,10 @@ impl Connection {
                     Ok(subtract(&selected.uids, &inside))
                 }
                 SearchKey::Or(left, right) => {
-                    let (a, b) = (self.eval(left, selected).await?, self.eval(right, selected).await?);
+                    let (a, b) = (
+                        self.eval(left, selected).await?,
+                        self.eval(right, selected).await?,
+                    );
                     Ok(union(&a, &b))
                 }
                 SearchKey::And(keys) => {
@@ -121,7 +137,9 @@ impl Connection {
                     }
                     Ok(current)
                 }
-                SearchKey::Header(..) | SearchKey::Body(_) | SearchKey::Text(_) if simple_query(key).is_none() => {
+                SearchKey::Header(..) | SearchKey::Body(_) | SearchKey::Text(_)
+                    if simple_query(key).is_none() =>
+                {
                     self.scan(key, selected).await
                 }
                 other => self.leaf(other, selected).await,
@@ -145,7 +163,10 @@ impl Connection {
 
     async fn scan(&self, key: &SearchKey, selected: &Selected) -> Result<Uids, Reply> {
         if selected.uids.len() > SCAN_LIMIT {
-            return Err(Reply::no_code("LIMIT", "this search is too expensive for a mailbox of this size"));
+            return Err(Reply::no_code(
+                "LIMIT",
+                "this search is too expensive for a mailbox of this size",
+            ));
         }
         let mut found = Vec::new();
         for batch in selected.uids.chunks(SCAN_BATCH) {

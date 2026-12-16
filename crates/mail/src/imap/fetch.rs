@@ -39,10 +39,16 @@ impl Connection {
             return Ok(Reply::bad("no mailbox selected"));
         };
         let cap = self.ctx.limits.messages_per_command;
-        let resolved = if uid { selected.resolve_uid(set, cap) } else { selected.resolve_seq(set, cap) };
+        let resolved = if uid {
+            selected.resolve_uid(set, cap)
+        } else {
+            selected.resolve_seq(set, cap)
+        };
         let targets = match resolved {
             Ok(targets) => targets,
-            Err(ResolveError::TooMany) => return Ok(Reply::no_code("LIMIT", "too many messages in one command")),
+            Err(ResolveError::TooMany) => {
+                return Ok(Reply::no_code("LIMIT", "too many messages in one command"));
+            }
         };
         let (user, mailbox_id, read_only) = (self.uid(), selected.mailbox.id, selected.read_only);
         if vanished && self.enabled.qresync {
@@ -65,7 +71,8 @@ impl Connection {
                 let Some(&seq) = seqs.get(&message.uid) else {
                     continue;
                 };
-                self.fetch_one(message, seq, &items, implicit_seen, wants_raw).await?;
+                self.fetch_one(message, seq, &items, implicit_seen, wants_raw)
+                    .await?;
                 if self.out.len() > FLUSH_AT {
                     self.conn.send(&mut self.out).await?;
                 }
@@ -82,11 +89,20 @@ impl Connection {
         implicit_seen: bool,
         wants_raw: bool,
     ) -> Result<(), Stop> {
-        let (user, mailbox_id) = (self.uid(), self.selected.as_ref().map_or(0, |s| s.mailbox.id));
+        let (user, mailbox_id) = (
+            self.uid(),
+            self.selected.as_ref().map_or(0, |s| s.mailbox.id),
+        );
         let mut force_flags = false;
         if implicit_seen && !message.is_seen {
             let seen = FlagOp::Add(Flags::seen());
-            if let Ok(outcome) = self.ctx.cloud.mail.store_flags(user, mailbox_id, &[message.uid], &seen, None).await {
+            if let Ok(outcome) = self
+                .ctx
+                .cloud
+                .mail
+                .store_flags(user, mailbox_id, &[message.uid], &seen, None)
+                .await
+            {
                 message.is_seen = true;
                 if let Some(update) = outcome.updated.first() {
                     message.modseq = update.modseq;
@@ -130,7 +146,13 @@ impl Connection {
             return;
         };
         let since = i64::try_from(since).unwrap_or(i64::MAX);
-        let Ok(changes) = self.ctx.cloud.mail.changes_since(self.uid(), selected.mailbox.id, since).await else {
+        let Ok(changes) = self
+            .ctx
+            .cloud
+            .mail
+            .changes_since(self.uid(), selected.mailbox.id, since)
+            .await
+        else {
             return;
         };
         let ranges = set.resolve(u64::try_from(selected.mailbox.uidnext - 1).unwrap_or(0));
@@ -138,10 +160,15 @@ impl Connection {
             .expunged
             .iter()
             .map(|entry| entry.uid)
-            .filter(|&uid| u64::try_from(uid).is_ok_and(|u| ranges.iter().any(|&(low, high)| (low..=high).contains(&u))))
+            .filter(|&uid| {
+                u64::try_from(uid)
+                    .is_ok_and(|u| ranges.iter().any(|&(low, high)| (low..=high).contains(&u)))
+            })
             .collect();
         if !gone.is_empty() {
-            self.out.extend_from_slice(format!("* VANISHED (EARLIER) {}\r\n", uid_set_text(&gone)).as_bytes());
+            self.out.extend_from_slice(
+                format!("* VANISHED (EARLIER) {}\r\n", uid_set_text(&gone)).as_bytes(),
+            );
         }
     }
 }

@@ -1,11 +1,11 @@
 use serde_json::Value;
 use sqlx::FromRow;
 
+use super::Wiki;
 use super::model::{DraftState, PageNode, PageView, PersonRef, Reaction, Role};
 use super::pages::clean_title;
 use super::text::blank_document;
 use super::versions::write_version;
-use super::Wiki;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -58,12 +58,11 @@ impl Wiki {
     }
 
     async fn assemble(&self, user: i64, row: PageRow) -> Result<PageView> {
-        let labels: Vec<String> = sqlx::query_scalar(
-            "SELECT label FROM wiki_labels WHERE page_id = $1 ORDER BY label",
-        )
-        .bind(row.id)
-        .fetch_all(&self.db)
-        .await?;
+        let labels: Vec<String> =
+            sqlx::query_scalar("SELECT label FROM wiki_labels WHERE page_id = $1 ORDER BY label")
+                .bind(row.id)
+                .fetch_all(&self.db)
+                .await?;
         let reactions: Vec<Reaction> = sqlx::query_as(
             "SELECT emoji, count(*) AS count, bool_or(user_id = $2) AS mine
              FROM wiki_reactions WHERE page_id = $1 GROUP BY emoji ORDER BY count(*) DESC, emoji",
@@ -75,7 +74,10 @@ impl Wiki {
         let (viewers, restricted, backlinks) = self.page_extras(user, row.id).await?;
         let doc = match row.doc {
             Some(doc) => doc,
-            None => self.own_draft(row.id, user).await?.map_or_else(blank_document, |d| d.doc),
+            None => self
+                .own_draft(row.id, user)
+                .await?
+                .map_or_else(blank_document, |d| d.doc),
         };
         Ok(PageView {
             id: row.id,
@@ -84,14 +86,20 @@ impl Wiki {
             title: row.title,
             emoji: row.emoji,
             cover: row.cover,
-            owner: PersonRef { id: row.owner_id, name: row.owner_name },
+            owner: PersonRef {
+                id: row.owner_id,
+                name: row.owner_name,
+            },
             state: row.state,
             role: row.role,
             published: row.published,
             version: row.version,
             doc,
             created_at: row.created_at,
-            last_editor: row.last_editor_id.zip(row.last_editor).map(|(id, name)| PersonRef { id, name }),
+            last_editor: row
+                .last_editor_id
+                .zip(row.last_editor)
+                .map(|(id, name)| PersonRef { id, name }),
             last_edited_at: row.last_edited_at,
             has_draft: row.has_draft,
             starred: row.starred,
@@ -105,10 +113,11 @@ impl Wiki {
     }
 
     async fn page_extras(&self, user: i64, id: i64) -> Result<(i64, bool, Vec<PageNode>)> {
-        let viewers: i64 = sqlx::query_scalar("SELECT count(*) FROM wiki_visits WHERE page_id = $1")
-            .bind(id)
-            .fetch_one(&self.db)
-            .await?;
+        let viewers: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM wiki_visits WHERE page_id = $1")
+                .bind(id)
+                .fetch_one(&self.db)
+                .await?;
         let restricted: bool = sqlx::query_scalar(
             "WITH RECURSIVE up AS (
                  SELECT id, parent_id FROM wiki_pages WHERE id = $1
@@ -248,7 +257,12 @@ impl Wiki {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        let fresh: Vec<i64> = found_now.mentions.iter().copied().filter(|m| !before.1.contains(m)).collect();
+        let fresh: Vec<i64> = found_now
+            .mentions
+            .iter()
+            .copied()
+            .filter(|m| !before.1.contains(m))
+            .collect();
         self.announce(user, page, &title, number, &fresh).await?;
         Ok(number)
     }
@@ -260,6 +274,8 @@ impl Wiki {
         .bind(page)
         .fetch_optional(&self.db)
         .await?;
-        Ok(row.map_or((0, Vec::new()), |(number, doc)| (number, super::text::extract(&doc).mentions)))
+        Ok(row.map_or((0, Vec::new()), |(number, doc)| {
+            (number, super::text::extract(&doc).mentions)
+        }))
     }
 }

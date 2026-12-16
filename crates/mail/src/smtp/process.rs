@@ -1,20 +1,28 @@
+use super::Role;
 use super::headers::{count, fields, has_bare_newline, split};
 use super::limits::{MAX_HEADER_BYTES, MAX_HEADER_FIELDS, MAX_RECEIVED_HEADERS};
 use super::reply::Reply;
 use super::session::{Session, Transaction};
-use super::Role;
 
 impl Session {
     pub(super) async fn process(&mut self, tx: Transaction, message: Vec<u8>) -> Reply {
         if has_bare_newline(&message) {
-            return Reply::new(554, "5.6.0", "Bare line feed or carriage return in the message");
+            return Reply::new(
+                554,
+                "5.6.0",
+                "Bare line feed or carriage return in the message",
+            );
         }
         let (head, _) = split(&message);
         if head.len() > MAX_HEADER_BYTES || fields(head).len() > MAX_HEADER_FIELDS {
             return Reply::new(554, "5.6.0", "The message header is too large");
         }
         if count(&message, "received") > MAX_RECEIVED_HEADERS {
-            return Reply::new(554, "5.4.6", "Too many Received headers, probably a mail loop");
+            return Reply::new(
+                554,
+                "5.4.6",
+                "Too many Received headers, probably a mail loop",
+            );
         }
         match self.role {
             Role::Inbound => self.inbound(tx, message).await,

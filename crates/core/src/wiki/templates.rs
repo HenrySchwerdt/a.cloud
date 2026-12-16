@@ -1,13 +1,18 @@
 use serde_json::Value;
 
-use super::model::{Role, Template, TemplateInfo};
-use super::templates_data::{document, BUILTINS};
 use super::Wiki;
+use super::model::{Role, Template, TemplateInfo};
+use super::templates_data::{BUILTINS, document};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
 impl Wiki {
-    pub async fn templates(&self, user: i64, space: i64, locale: &str) -> Result<Vec<TemplateInfo>> {
+    pub async fn templates(
+        &self,
+        user: i64,
+        space: i64,
+        locale: &str,
+    ) -> Result<Vec<TemplateInfo>> {
         self.require_space(space, user, Role::View).await?;
         let de = locale.starts_with("de");
         let mut out: Vec<TemplateInfo> = BUILTINS
@@ -31,10 +36,19 @@ impl Wiki {
         Ok(out)
     }
 
-    pub(super) async fn template(&self, user: i64, space: i64, id: &str, locale: &str) -> Result<Template> {
+    pub(super) async fn template(
+        &self,
+        user: i64,
+        space: i64,
+        id: &str,
+        locale: &str,
+    ) -> Result<Template> {
         let de = locale.starts_with("de");
         if let Some(name) = id.strip_prefix("builtin:") {
-            let built = BUILTINS.iter().find(|b| b.id == name).ok_or(Error::NotFound)?;
+            let built = BUILTINS
+                .iter()
+                .find(|b| b.id == name)
+                .ok_or(Error::NotFound)?;
             return Ok(Template {
                 id: id.to_owned(),
                 title: (if de { built.title.0 } else { built.title.1 }).to_owned(),
@@ -56,10 +70,22 @@ impl Wiki {
         .await?;
         self.require_space(space, user, Role::View).await?;
         let (title, emoji, description, doc) = row.ok_or(Error::NotFound)?;
-        Ok(Template { id: id.to_owned(), title, emoji, description, doc })
+        Ok(Template {
+            id: id.to_owned(),
+            title,
+            emoji,
+            description,
+            doc,
+        })
     }
 
-    pub async fn save_as_template(&self, user: i64, page: i64, title: &str, description: &str) -> Result<i64> {
+    pub async fn save_as_template(
+        &self,
+        user: i64,
+        page: i64,
+        title: &str,
+        description: &str,
+    ) -> Result<i64> {
         let found = self.require_page(page, user, Role::Edit).await?;
         let view = self.page(user, page).await?;
         let title = title.trim();

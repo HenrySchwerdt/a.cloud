@@ -1,6 +1,6 @@
-use acloud_core::chat::{Direction, Membership, View};
-use acloud_core::Error;
 use crate::common::*;
+use acloud_core::Error;
+use acloud_core::chat::{Direction, Membership, View};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -18,26 +18,73 @@ struct Story {
 type Marks = Vec<(&'static str, i64)>;
 
 async fn first_stay(s: &Setup, room: &str, (bob, dave): (i64, i64), marks: &mut Marks) {
-    marks.push(("m1", say(s, room, "ann", "m1 before everyone").await.stream_pos));
+    marks.push((
+        "m1",
+        say(s, room, "ann", "m1 before everyone").await.stream_pos,
+    ));
     set_state(s, room, "ann", "m.room.topic", json!({"topic": "before"})).await;
-    marks.push(("invite", change_member(s, room, "ann", ("bob", bob), Membership::Invite).await.stream_pos));
+    marks.push((
+        "invite",
+        change_member(s, room, "ann", ("bob", bob), Membership::Invite)
+            .await
+            .stream_pos,
+    ));
     change_member(s, room, "ann", ("dave", dave), Membership::Invite).await;
-    marks.push(("m2", say(s, room, "ann", "m2 while bob is invited").await.stream_pos));
-    marks.push(("join1", change_member(s, room, "bob", ("bob", bob), Membership::Join).await.stream_pos));
+    marks.push((
+        "m2",
+        say(s, room, "ann", "m2 while bob is invited")
+            .await
+            .stream_pos,
+    ));
+    marks.push((
+        "join1",
+        change_member(s, room, "bob", ("bob", bob), Membership::Join)
+            .await
+            .stream_pos,
+    ));
     say(s, room, "bob", "m3 bob first stay").await;
     say(s, room, "ann", "m4 bob first stay").await;
-    marks.push(("leave1", change_member(s, room, "bob", ("bob", bob), Membership::Leave).await.stream_pos));
+    marks.push((
+        "leave1",
+        change_member(s, room, "bob", ("bob", bob), Membership::Leave)
+            .await
+            .stream_pos,
+    ));
 }
 
 async fn away_and_back(s: &Setup, room: &str, (bob, erin): (i64, i64), marks: &mut Marks) {
     say(s, room, "ann", "m5 bob away").await;
-    set_state(s, room, "ann", "m.room.topic", json!({"topic": "while away"})).await;
+    set_state(
+        s,
+        room,
+        "ann",
+        "m.room.topic",
+        json!({"topic": "while away"}),
+    )
+    .await;
     say(s, room, "ann", "m6 bob away").await;
-    marks.push(("join2", change_member(s, room, "bob", ("bob", bob), Membership::Join).await.stream_pos));
+    marks.push((
+        "join2",
+        change_member(s, room, "bob", ("bob", bob), Membership::Join)
+            .await
+            .stream_pos,
+    ));
     say(s, room, "bob", "m7 bob second stay").await;
-    marks.push(("ban", change_member(s, room, "ann", ("bob", bob), Membership::Ban).await.stream_pos));
+    marks.push((
+        "ban",
+        change_member(s, room, "ann", ("bob", bob), Membership::Ban)
+            .await
+            .stream_pos,
+    ));
     say(s, room, "ann", "m8 after the ban").await;
-    set_state(s, room, "ann", "m.room.topic", json!({"topic": "after ban"})).await;
+    set_state(
+        s,
+        room,
+        "ann",
+        "m.room.topic",
+        json!({"topic": "after ban"}),
+    )
+    .await;
     change_member(s, room, "ann", ("erin", erin), Membership::Ban).await;
 }
 
@@ -52,12 +99,25 @@ async fn story(db: PgPool) -> Story {
     let mut marks = Vec::new();
     first_stay(&s, &room, (bob, dave), &mut marks).await;
     away_and_back(&s, &room, (bob, erin), &mut marks).await;
-    Story { s, room, ann, bob, carol, dave, erin, marks }
+    Story {
+        s,
+        room,
+        ann,
+        bob,
+        carol,
+        dave,
+        erin,
+        marks,
+    }
 }
 
 impl Story {
     fn pos(&self, name: &str) -> i64 {
-        self.marks.iter().find(|(found, _)| *found == name).unwrap().1
+        self.marks
+            .iter()
+            .find(|(found, _)| *found == name)
+            .unwrap()
+            .1
     }
 
     async fn all(&self, user: i64) -> Vec<String> {
@@ -98,29 +158,49 @@ async fn people_who_never_joined_get_nothing(db: PgPool) {
     let st = story(db).await;
     for outsider in [st.carol, st.dave, st.erin] {
         assert!(st.all(outsider).await.is_empty());
-        let backwards = st
-            .s
-            .cloud
-            .chat
-            .timeline(&st.room, outsider, Direction::Backward, None, None, 500)
-            .await
-            .unwrap();
+        let backwards =
+            st.s.cloud
+                .chat
+                .timeline(&st.room, outsider, Direction::Backward, None, None, 500)
+                .await
+                .unwrap();
         assert!(backwards.events.is_empty());
-        assert!(matches!(st.s.cloud.chat.state(&st.room, outsider).await, Err(Error::Forbidden)));
+        assert!(matches!(
+            st.s.cloud.chat.state(&st.room, outsider).await,
+            Err(Error::Forbidden)
+        ));
         assert!(matches!(
             st.s.cloud.chat.members(&st.room, outsider, None).await,
             Err(Error::Forbidden)
         ));
         assert!(matches!(
-            st.s.cloud.chat.state_event_for(&st.room, outsider, "m.room.topic", "").await,
+            st.s.cloud
+                .chat
+                .state_event_for(&st.room, outsider, "m.room.topic", "")
+                .await,
             Err(Error::Forbidden)
         ));
     }
-    assert_eq!(st.s.cloud.chat.view(&st.room, st.carol).await.unwrap(), View::Outside);
-    assert_eq!(st.s.cloud.chat.view(&st.room, st.dave).await.unwrap(), View::Invited);
-    assert_eq!(st.s.cloud.chat.view(&st.room, st.erin).await.unwrap(), View::Outside);
-    assert!(matches!(st.s.cloud.chat.view(&st.room, st.bob).await.unwrap(), View::Left { .. }));
-    assert_eq!(st.s.cloud.chat.view(&st.room, st.ann).await.unwrap(), View::Joined);
+    assert_eq!(
+        st.s.cloud.chat.view(&st.room, st.carol).await.unwrap(),
+        View::Outside
+    );
+    assert_eq!(
+        st.s.cloud.chat.view(&st.room, st.dave).await.unwrap(),
+        View::Invited
+    );
+    assert_eq!(
+        st.s.cloud.chat.view(&st.room, st.erin).await.unwrap(),
+        View::Outside
+    );
+    assert!(matches!(
+        st.s.cloud.chat.view(&st.room, st.bob).await.unwrap(),
+        View::Left { .. }
+    ));
+    assert_eq!(
+        st.s.cloud.chat.view(&st.room, st.ann).await.unwrap(),
+        View::Joined
+    );
 }
 
 #[sqlx::test]
@@ -135,17 +215,30 @@ async fn single_events_respect_the_spans(db: PgPool) {
     let (m3, _) = &ids[2];
     let (m8, _) = &ids[7];
     let chat = &st.s.cloud.chat;
-    assert!(matches!(chat.event(&st.room, st.bob, m1).await, Err(Error::NotFound)));
-    assert!(matches!(chat.event(&st.room, st.bob, m8).await, Err(Error::NotFound)));
+    assert!(matches!(
+        chat.event(&st.room, st.bob, m1).await,
+        Err(Error::NotFound)
+    ));
+    assert!(matches!(
+        chat.event(&st.room, st.bob, m8).await,
+        Err(Error::NotFound)
+    ));
     assert!(chat.event(&st.room, st.bob, m3).await.is_ok());
-    assert!(matches!(chat.event(&st.room, st.carol, m3).await, Err(Error::NotFound)));
+    assert!(matches!(
+        chat.event(&st.room, st.carol, m3).await,
+        Err(Error::NotFound)
+    ));
 }
 
 #[sqlx::test]
 async fn state_for_a_leaver_is_frozen_at_their_last_event(db: PgPool) {
     let st = story(db).await;
     let chat = &st.s.cloud.chat;
-    let topic = chat.state_event_for(&st.room, st.bob, "m.room.topic", "").await.unwrap().unwrap();
+    let topic = chat
+        .state_event_for(&st.room, st.bob, "m.room.topic", "")
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(topic.content["topic"], "while away");
     let state = chat.state(&st.room, st.bob).await.unwrap();
     let bob_member = state
@@ -160,7 +253,10 @@ async fn state_for_a_leaver_is_frozen_at_their_last_event(db: PgPool) {
     assert!(erin_member.is_none());
 
     let current = chat.state(&st.room, st.ann).await.unwrap();
-    let topic = current.iter().find(|event| event.event_type == "m.room.topic").unwrap();
+    let topic = current
+        .iter()
+        .find(|event| event.event_type == "m.room.topic")
+        .unwrap();
     assert_eq!(topic.content["topic"], "after ban");
 }
 
@@ -168,11 +264,20 @@ async fn state_for_a_leaver_is_frozen_at_their_last_event(db: PgPool) {
 async fn members_follow_the_viewers_span(db: PgPool) {
     let st = story(db).await;
     let chat = &st.s.cloud.chat;
-    let joined = chat.members(&st.room, st.ann, Some(Membership::Join)).await.unwrap();
+    let joined = chat
+        .members(&st.room, st.ann, Some(Membership::Join))
+        .await
+        .unwrap();
     assert_eq!(bodies(&joined), vec!["@ann:chat.example:join"]);
-    let banned = chat.members(&st.room, st.ann, Some(Membership::Ban)).await.unwrap();
+    let banned = chat
+        .members(&st.room, st.ann, Some(Membership::Ban))
+        .await
+        .unwrap();
     assert_eq!(banned.len(), 2);
-    let invited = chat.members(&st.room, st.ann, Some(Membership::Invite)).await.unwrap();
+    let invited = chat
+        .members(&st.room, st.ann, Some(Membership::Invite))
+        .await
+        .unwrap();
     assert_eq!(bodies(&invited), vec!["@dave:chat.example:invite"]);
     let as_bob = chat.members(&st.room, st.bob, None).await.unwrap();
     let names: Vec<String> = bodies(&as_bob);
@@ -186,11 +291,18 @@ async fn an_invited_user_gets_stripped_state_only(db: PgPool) {
     let st = story(db).await;
     let chat = &st.s.cloud.chat;
     let stripped = chat.stripped_state(&st.room, st.dave).await.unwrap();
-    let kinds: Vec<&str> = stripped.iter().map(|event| event.event_type.as_str()).collect();
+    let kinds: Vec<&str> = stripped
+        .iter()
+        .map(|event| event.event_type.as_str())
+        .collect();
     assert!(kinds.contains(&"m.room.create"));
     assert!(kinds.contains(&"m.room.topic"));
     assert!(kinds.contains(&"m.room.member"));
-    assert!(stripped.iter().all(|event| event.event_type != "m.room.message"));
+    assert!(
+        stripped
+            .iter()
+            .all(|event| event.event_type != "m.room.message")
+    );
     let members: Vec<&str> = stripped
         .iter()
         .filter(|event| event.event_type == "m.room.member")
@@ -198,9 +310,18 @@ async fn an_invited_user_gets_stripped_state_only(db: PgPool) {
         .collect();
     assert_eq!(members.len(), 2);
     assert!(members.contains(&"@dave:chat.example") && members.contains(&"@ann:chat.example"));
-    assert!(matches!(chat.stripped_state(&st.room, st.carol).await, Err(Error::Forbidden)));
-    assert!(matches!(chat.stripped_state(&st.room, st.bob).await, Err(Error::Forbidden)));
-    assert!(matches!(chat.stripped_state(&st.room, st.ann).await, Err(Error::Forbidden)));
+    assert!(matches!(
+        chat.stripped_state(&st.room, st.carol).await,
+        Err(Error::Forbidden)
+    ));
+    assert!(matches!(
+        chat.stripped_state(&st.room, st.bob).await,
+        Err(Error::Forbidden)
+    ));
+    assert!(matches!(
+        chat.stripped_state(&st.room, st.ann).await,
+        Err(Error::Forbidden)
+    ));
 }
 
 #[sqlx::test]
@@ -224,11 +345,29 @@ async fn paging_forward_and_backward_never_leaves_the_span(db: PgPool) {
         .timeline(&st.room, st.bob, Direction::Backward, None, None, 100)
         .await
         .unwrap();
-    let mut forward: Vec<_> = first.events.iter().chain(rest.events.iter()).map(|event| event.event_id.clone()).collect();
+    let mut forward: Vec<_> = first
+        .events
+        .iter()
+        .chain(rest.events.iter())
+        .map(|event| event.event_id.clone())
+        .collect();
     forward.reverse();
-    assert_eq!(back.events.iter().map(|event| event.event_id.clone()).collect::<Vec<_>>(), forward);
+    assert_eq!(
+        back.events
+            .iter()
+            .map(|event| event.event_id.clone())
+            .collect::<Vec<_>>(),
+        forward
+    );
     let bounded = chat
-        .timeline(&st.room, st.bob, Direction::Backward, Some(st.pos("join2")), Some(st.pos("join1")), 100)
+        .timeline(
+            &st.room,
+            st.bob,
+            Direction::Backward,
+            Some(st.pos("join2")),
+            Some(st.pos("join1")),
+            100,
+        )
         .await
         .unwrap();
     assert_eq!(bodies(&bounded.events).len(), 3);
@@ -242,7 +381,13 @@ async fn room_lists_and_changes_respect_membership(db: PgPool) {
     let latest = say(&st.s, &other, "ann", "newest").await.stream_pos;
 
     let ann_rooms = chat.rooms_of_user(st.ann, None, 50, 0).await.unwrap();
-    assert_eq!(ann_rooms.iter().map(|item| item.room_id.as_str()).collect::<Vec<_>>(), vec![other.as_str(), st.room.as_str()]);
+    assert_eq!(
+        ann_rooms
+            .iter()
+            .map(|item| item.room_id.as_str())
+            .collect::<Vec<_>>(),
+        vec![other.as_str(), st.room.as_str()]
+    );
     assert_eq!(ann_rooms[0].latest_pos, latest);
 
     let bob_rooms = chat.rooms_of_user(st.bob, None, 50, 0).await.unwrap();
@@ -250,15 +395,36 @@ async fn room_lists_and_changes_respect_membership(db: PgPool) {
     assert_eq!(bob_rooms[0].membership, "ban");
     assert_eq!(bob_rooms[0].latest_pos, st.pos("ban"));
 
-    let dave_rooms = chat.rooms_of_user(st.dave, Some(Membership::Invite), 50, 0).await.unwrap();
+    let dave_rooms = chat
+        .rooms_of_user(st.dave, Some(Membership::Invite), 50, 0)
+        .await
+        .unwrap();
     assert_eq!(dave_rooms.len(), 1);
-    assert!(chat.rooms_of_user(st.carol, None, 50, 0).await.unwrap().is_empty());
+    assert!(
+        chat.rooms_of_user(st.carol, None, 50, 0)
+            .await
+            .unwrap()
+            .is_empty()
+    );
 
     assert_eq!(chat.rooms_changed_since(st.bob, 0).await.unwrap().len(), 1);
-    assert!(chat.rooms_changed_since(st.bob, st.pos("ban")).await.unwrap().is_empty());
-    assert!(chat.rooms_changed_since(st.carol, 0).await.unwrap().is_empty());
+    assert!(
+        chat.rooms_changed_since(st.bob, st.pos("ban"))
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        chat.rooms_changed_since(st.carol, 0)
+            .await
+            .unwrap()
+            .is_empty()
+    );
     assert_eq!(chat.rooms_changed_since(st.dave, 0).await.unwrap().len(), 1);
-    let ann_changes = chat.rooms_changed_since(st.ann, st.pos("ban")).await.unwrap();
+    let ann_changes = chat
+        .rooms_changed_since(st.ann, st.pos("ban"))
+        .await
+        .unwrap();
     assert_eq!(ann_changes.len(), 2);
     let none = chat.rooms_changed_since(st.ann, latest).await.unwrap();
     assert!(none.is_empty());
@@ -272,16 +438,27 @@ async fn room_lists_and_changes_respect_membership(db: PgPool) {
 #[sqlx::test]
 async fn an_invite_that_is_declined_never_opens_a_span(db: PgPool) {
     let st = story(db).await;
-    change_member(&st.s, &st.room, "dave", ("dave", st.dave), Membership::Leave).await;
+    change_member(
+        &st.s,
+        &st.room,
+        "dave",
+        ("dave", st.dave),
+        Membership::Leave,
+    )
+    .await;
     let chat = &st.s.cloud.chat;
     assert_eq!(chat.view(&st.room, st.dave).await.unwrap(), View::Outside);
     assert!(st.all(st.dave).await.is_empty());
-    assert!(matches!(chat.state(&st.room, st.dave).await, Err(Error::Forbidden)));
-    let spans: i64 = sqlx::query_scalar("SELECT count(*) FROM chat_visibility_spans WHERE user_id = $1")
-        .bind(st.dave)
-        .fetch_one(&st.s.db)
-        .await
-        .unwrap();
+    assert!(matches!(
+        chat.state(&st.room, st.dave).await,
+        Err(Error::Forbidden)
+    ));
+    let spans: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM chat_visibility_spans WHERE user_id = $1")
+            .bind(st.dave)
+            .fetch_one(&st.s.db)
+            .await
+            .unwrap();
     assert_eq!(spans, 0);
 }
 
@@ -291,7 +468,14 @@ async fn shared_rooms_need_both_to_be_joined(db: PgPool) {
     let chat = &st.s.cloud.chat;
     assert!(!chat.shares_room(st.ann, st.bob).await.unwrap());
     assert!(!chat.shares_room(st.ann, st.dave).await.unwrap());
-    change_member(&st.s, &st.room, "carol", ("carol", st.carol), Membership::Join).await;
+    change_member(
+        &st.s,
+        &st.room,
+        "carol",
+        ("carol", st.carol),
+        Membership::Join,
+    )
+    .await;
     assert!(chat.shares_room(st.ann, st.carol).await.unwrap());
     assert!(chat.shares_room(st.carol, st.ann).await.unwrap());
 }

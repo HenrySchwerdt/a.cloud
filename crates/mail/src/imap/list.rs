@@ -22,8 +22,18 @@ fn attributes(mailbox: &Mailbox, all: &[Mailbox]) -> Vec<String> {
     let mut attrs = Vec::new();
     let prefix = format!("{}/", mailbox.name);
     let has_children = all.iter().any(|other| other.name.starts_with(&prefix));
-    attrs.push(if has_children { "\\HasChildren" } else { "\\HasNoChildren" }.to_owned());
-    if let Some(use_attr) = mailbox.role().and_then(acloud_core::mail::Role::special_use) {
+    attrs.push(
+        if has_children {
+            "\\HasChildren"
+        } else {
+            "\\HasNoChildren"
+        }
+        .to_owned(),
+    );
+    if let Some(use_attr) = mailbox
+        .role()
+        .and_then(acloud_core::mail::Role::special_use)
+    {
         attrs.push(use_attr.to_owned());
     }
     if mailbox.is_subscribed {
@@ -46,14 +56,21 @@ impl Connection {
             Err(error) => return Ok(core_reply(&error)),
         };
         if args.patterns.iter().all(String::is_empty) && args.reference.is_empty() {
-            self.out.extend_from_slice(b"* LIST (\\Noselect) \"/\" \"\"\r\n");
+            self.out
+                .extend_from_slice(b"* LIST (\\Noselect) \"/\" \"\"\r\n");
             return Ok(Reply::ok("LIST completed"));
         }
         let reference: Vec<char> = args.reference.chars().collect();
         let patterns: Vec<Vec<char>> = args
             .patterns
             .iter()
-            .map(|pattern| reference.iter().chain(pattern.chars().collect::<Vec<_>>().iter()).copied().collect())
+            .map(|pattern| {
+                reference
+                    .iter()
+                    .chain(pattern.chars().collect::<Vec<_>>().iter())
+                    .copied()
+                    .collect()
+            })
             .collect();
         let mut selected: Vec<&Mailbox> = all
             .iter()
@@ -62,7 +79,13 @@ impl Connection {
                 patterns.iter().any(|pattern| matches(pattern, &name))
             })
             .filter(|mailbox| !args.subscribed_only || mailbox.is_subscribed)
-            .filter(|mailbox| !args.special_use_only || mailbox.role().and_then(acloud_core::mail::Role::special_use).is_some())
+            .filter(|mailbox| {
+                !args.special_use_only
+                    || mailbox
+                        .role()
+                        .and_then(acloud_core::mail::Role::special_use)
+                        .is_some()
+            })
             .collect();
         selected.sort_by(|a, b| a.name.cmp(&b.name));
         for mailbox in selected {
@@ -70,7 +93,8 @@ impl Connection {
             if !args.return_subscribed && !args.subscribed_only && !args.extended {
                 attrs.retain(|attr| attr != "\\Subscribed");
             }
-            self.out.extend_from_slice(&list_line("LIST", &attrs, mailbox));
+            self.out
+                .extend_from_slice(&list_line("LIST", &attrs, mailbox));
             if let Some(items) = &args.return_status {
                 match self.status_line(mailbox, items).await {
                     Ok(line) => self.out.extend_from_slice(&line),

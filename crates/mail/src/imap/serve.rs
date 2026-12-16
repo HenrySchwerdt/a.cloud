@@ -43,21 +43,34 @@ pub async fn serve(listener: TcpListener, ctx: ImapContext, shutdown: impl Futur
     .await;
 }
 
-async fn handle(tcp: TcpStream, peer: SocketAddr, ctx: ImapContext, acceptor: TlsAcceptor, stop: watch::Receiver<bool>) {
+async fn handle(
+    tcp: TcpStream,
+    peer: SocketAddr,
+    ctx: ImapContext,
+    acceptor: TlsAcceptor,
+    stop: watch::Receiver<bool>,
+) {
     let Some(slot) = ctx.claim_ip(peer.ip()) else {
         let mut tcp = tcp;
-        let _ = tokio::io::AsyncWriteExt::write_all(&mut tcp, b"* BYE Too many connections\r\n").await;
+        let _ =
+            tokio::io::AsyncWriteExt::write_all(&mut tcp, b"* BYE Too many connections\r\n").await;
         return;
     };
     let _ = tcp.set_nodelay(true);
     let stream = match ctx.mode {
-        TlsMode::Implicit => match tokio::time::timeout(HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
-            Ok(Ok(tls)) => Stream::Tls(Box::new(tls)),
-            _ => return,
-        },
+        TlsMode::Implicit => {
+            match tokio::time::timeout(HANDSHAKE_TIMEOUT, acceptor.accept(tcp)).await {
+                Ok(Ok(tls)) => Stream::Tls(Box::new(tls)),
+                _ => return,
+            }
+        }
         TlsMode::StartTls => Stream::Plain(tcp),
     };
-    let conn = Conn::new(stream, std::sync::Arc::clone(&ctx.limits), std::sync::Arc::clone(&ctx.literal_pool));
+    let conn = Conn::new(
+        stream,
+        std::sync::Arc::clone(&ctx.limits),
+        std::sync::Arc::clone(&ctx.literal_pool),
+    );
     let connection = Connection::new(ctx, conn, peer.ip(), slot, stop);
     connection.run(Some(acceptor)).await;
 }

@@ -15,7 +15,9 @@ fn parse_path(text: &str) -> Parsed<(Vec<u32>, &str)> {
         if path.len() >= MAX_PATH_DEPTH || digits > 9 {
             return bad("section too deep");
         }
-        let value: u32 = rest[..digits].parse().or_else(|_| bad("invalid part number"))?;
+        let value: u32 = rest[..digits]
+            .parse()
+            .or_else(|_| bad("invalid part number"))?;
         if value == 0 {
             return bad("invalid part number");
         }
@@ -42,7 +44,11 @@ fn parse_names(text: &str, max: usize) -> Parsed<Vec<String>> {
         }
         names.push(word.trim_matches('"').to_owned());
     }
-    if names.is_empty() { bad("header field list is empty") } else { Ok(names) }
+    if names.is_empty() {
+        bad("header field list is empty")
+    } else {
+        Ok(names)
+    }
 }
 
 pub fn parse_section(inner: &str, max_names: usize) -> Parsed<Section> {
@@ -57,9 +63,15 @@ pub fn parse_section(inner: &str, max_names: usize) -> Parsed<Section> {
     } else if upper == "MIME" {
         Some(SectionSpec::Mime)
     } else if let Some(names) = upper.strip_prefix("HEADER.FIELDS.NOT") {
-        Some(SectionSpec::HeaderFields { names: parse_names(&rest[rest.len() - names.len()..], max_names)?, exclude: true })
+        Some(SectionSpec::HeaderFields {
+            names: parse_names(&rest[rest.len() - names.len()..], max_names)?,
+            exclude: true,
+        })
     } else if let Some(names) = upper.strip_prefix("HEADER.FIELDS") {
-        Some(SectionSpec::HeaderFields { names: parse_names(&rest[rest.len() - names.len()..], max_names)?, exclude: false })
+        Some(SectionSpec::HeaderFields {
+            names: parse_names(&rest[rest.len() - names.len()..], max_names)?,
+            exclude: false,
+        })
     } else {
         return bad("unknown section");
     };
@@ -77,10 +89,16 @@ fn parse_partial(text: &str) -> Parsed<Option<(u64, u64)>> {
         .strip_prefix('<')
         .and_then(|rest| rest.strip_suffix('>'))
         .map_or_else(|| bad("invalid partial"), Ok)?;
-    let (start, length) = inner.split_once('.').map_or_else(|| bad("invalid partial"), Ok)?;
+    let (start, length) = inner
+        .split_once('.')
+        .map_or_else(|| bad("invalid partial"), Ok)?;
     let start: u64 = start.parse().or_else(|_| bad("invalid partial"))?;
     let length: u64 = length.parse().or_else(|_| bad("invalid partial"))?;
-    if length == 0 { bad("invalid partial length") } else { Ok(Some((start, length))) }
+    if length == 0 {
+        bad("invalid partial length")
+    } else {
+        Ok(Some((start, length)))
+    }
 }
 
 fn bracket_split(text: &str) -> Option<(&str, &str, &str)> {
@@ -105,7 +123,10 @@ fn macro_items(upper: &str) -> Option<Vec<FetchItem>> {
 
 fn simple_item(upper: &str) -> Option<FetchItem> {
     let legacy = |name: &'static str, spec: Option<SectionSpec>, peek: bool| FetchItem::Section {
-        section: Section { path: Vec::new(), spec },
+        section: Section {
+            path: Vec::new(),
+            spec,
+        },
         peek,
         partial: None,
         legacy: Some(name),
@@ -133,7 +154,12 @@ fn bracket_item(text: &str, max_names: usize) -> Parsed<FetchItem> {
     match name.to_ascii_uppercase().as_str() {
         "BODY" | "BODY.PEEK" => {
             let peek = name.eq_ignore_ascii_case("BODY.PEEK");
-            Ok(FetchItem::Section { section: parse_section(inner, max_names)?, peek, partial: parse_partial(tail)?, legacy: None })
+            Ok(FetchItem::Section {
+                section: parse_section(inner, max_names)?,
+                peek,
+                partial: parse_partial(tail)?,
+                legacy: None,
+            })
         }
         "BINARY" | "BINARY.PEEK" => {
             let (path, rest) = parse_path(inner)?;
@@ -141,7 +167,11 @@ fn bracket_item(text: &str, max_names: usize) -> Parsed<FetchItem> {
                 return bad("invalid binary section");
             }
             let peek = name.eq_ignore_ascii_case("BINARY.PEEK");
-            Ok(FetchItem::Binary { path, peek, partial: parse_partial(tail)? })
+            Ok(FetchItem::Binary {
+                path,
+                peek,
+                partial: parse_partial(tail)?,
+            })
         }
         "BINARY.SIZE" => {
             let (path, rest) = parse_path(inner)?;
@@ -201,7 +231,13 @@ pub fn parse_fetch(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
     if changed_since.is_some() && !items.contains(&FetchItem::ModSeq) {
         items.push(FetchItem::ModSeq);
     }
-    Ok(Command::Fetch { uid, set, items, changed_since, vanished })
+    Ok(Command::Fetch {
+        uid,
+        set,
+        items,
+        changed_since,
+        vanished,
+    })
 }
 
 pub fn parse_store(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
@@ -231,5 +267,12 @@ pub fn parse_store(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
     let parenthesised = matches!(args.peek(), Some(Tok::Open));
     let flags = args.flags(parenthesised)?;
     args.finish()?;
-    Ok(Command::Store { uid, set, mode, silent, flags, unchanged_since })
+    Ok(Command::Store {
+        uid,
+        set,
+        mode,
+        silent,
+        flags,
+        unchanged_since,
+    })
 }

@@ -102,14 +102,21 @@ impl Session {
         }
         if count(&cleaned, "message-id") == 0 {
             let id = acloud_core::secret::random_token(24).to_lowercase();
-            lines.push(format!("Message-ID: <{id}@{}>\r\n", self.server.config.hostname));
+            lines.push(format!(
+                "Message-ID: <{id}@{}>\r\n",
+                self.server.config.hostname
+            ));
         }
         prepend(&cleaned, &lines)
     }
 
     async fn send(&mut self, user_id: i64, tx: &Transaction, message: Vec<u8>) -> Reply {
         if has_bare_newline(&message) {
-            return Reply::new(554, "5.6.0", "Bare line feed or carriage return in the message");
+            return Reply::new(
+                554,
+                "5.6.0",
+                "Bare line feed or carriage return in the message",
+            );
         }
         let locals: Vec<i64> = tx.recipients.iter().filter_map(|r| r.local).collect();
         let remotes: Vec<String> = tx
@@ -138,7 +145,9 @@ impl Session {
     }
 
     fn count_sent(&self, user_id: i64, recipients: usize) {
-        self.server.message_rate.record_failure(&format!("msg:{user_id}"));
+        self.server
+            .message_rate
+            .record_failure(&format!("msg:{user_id}"));
         for _ in 0..recipients {
             self.server
                 .recipient_rate
@@ -216,8 +225,11 @@ impl Session {
     }
 
     async fn signed(&self, user_id: i64, message: &[u8]) -> Vec<u8> {
-        let domain = AuthenticatedMessage::parse(message)
-            .and_then(|m| m.first_from_address().rsplit_once('@').map(|(_, d)| d.to_owned()));
+        let domain = AuthenticatedMessage::parse(message).and_then(|m| {
+            m.first_from_address()
+                .rsplit_once('@')
+                .map(|(_, d)| d.to_owned())
+        });
         let Some(domain) = domain else {
             return message.to_vec();
         };

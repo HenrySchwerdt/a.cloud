@@ -159,7 +159,6 @@ impl Client {
     }
 }
 
-
 pub fn message(from: &str, to: &str, subject: &str) -> String {
     format!(
         "From: {from}\r\nTo: {to}\r\nSubject: {subject}\r\nMessage-ID: <{subject}@client.example>\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\n\r\nhello world\r\n"
@@ -176,8 +175,6 @@ pub async fn deliver(client: &mut Client, from: &str, to: &str, body: &str) -> (
 
 pub async fn token_login(client: &mut Client, login: &str, secret: &str) -> (u16, String) {
     use base64::Engine;
-    let plain = base64::engine::general_purpose::STANDARD
-        .encode(format!("\0{login}\0{secret}"));
+    let plain = base64::engine::general_purpose::STANDARD.encode(format!("\0{login}\0{secret}"));
     client.cmd(&format!("AUTH PLAIN {plain}")).await
 }
-

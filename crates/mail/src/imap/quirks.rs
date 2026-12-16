@@ -5,7 +5,9 @@ pub struct Quirks {
 
 const TABLE: [(&str, Quirks); 1] = [(
     "microsoft office 365",
-    Quirks { hide_condstore: false },
+    Quirks {
+        hide_condstore: false,
+    },
 )];
 
 pub fn for_client(name: &str) -> Quirks {

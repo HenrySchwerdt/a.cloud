@@ -102,9 +102,9 @@ impl Server {
         implicit_tls: bool,
     ) {
         let limits = self.config.limits(role).clone();
-        let Some(_admission) = self
-            .guard
-            .admit(peer.ip(), limits.max_connections, limits.max_per_ip)
+        let Some(_admission) =
+            self.guard
+                .admit(peer.ip(), limits.max_connections, limits.max_per_ip)
         else {
             return;
         };

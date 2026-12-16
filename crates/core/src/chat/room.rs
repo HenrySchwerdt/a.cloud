@@ -1,9 +1,9 @@
 use sqlx::postgres::PgRow;
 use sqlx::{FromRow, Postgres, Row, Transaction};
 
+use super::Chat;
 use super::event::{EVENT_COLUMNS, StoredEvent};
 use super::server::lock_for_first_room;
-use super::Chat;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -243,11 +243,12 @@ impl Chat {
         room_id: &str,
         policy: EncryptionPolicy,
     ) -> Result<()> {
-        let changed = sqlx::query("UPDATE chat_rooms SET encryption_policy = $2 WHERE room_id = $1")
-            .bind(room_id)
-            .bind(policy.as_str())
-            .execute(&self.db)
-            .await?;
+        let changed =
+            sqlx::query("UPDATE chat_rooms SET encryption_policy = $2 WHERE room_id = $1")
+                .bind(room_id)
+                .bind(policy.as_str())
+                .execute(&self.db)
+                .await?;
         if changed.rows_affected() == 0 {
             return Err(Error::NotFound);
         }

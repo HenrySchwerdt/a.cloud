@@ -9,7 +9,9 @@ use rustls::ClientConfig;
 use rustls::RootCertStore;
 use rustls::crypto::aws_lc_rs;
 use rustls::pki_types::{CertificateDer, ServerName};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, ReadBuf};
+use tokio::io::{
+    AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, ReadBuf,
+};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 use tokio_rustls::client::TlsStream;
@@ -23,7 +25,11 @@ pub enum Wire {
 }
 
 impl AsyncRead for Wire {
-    fn poll_read(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<io::Result<()>> {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
         match self.get_mut() {
             Self::Plain(stream) => Pin::new(stream).poll_read(cx, buf),
             Self::Tls(stream) => Pin::new(stream.as_mut()).poll_read(cx, buf),
@@ -33,7 +39,11 @@ impl AsyncRead for Wire {
 }
 
 impl AsyncWrite for Wire {
-    fn poll_write(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
         match self.get_mut() {
             Self::Plain(stream) => Pin::new(stream).poll_write(cx, buf),
             Self::Tls(stream) => Pin::new(stream.as_mut()).poll_write(cx, buf),
@@ -80,7 +90,11 @@ pub const WAIT: Duration = Duration::from_secs(10);
 impl Client {
     pub async fn plain(server: &Server) -> Self {
         let tcp = TcpStream::connect(server.addr).await.unwrap();
-        Self { reader: BufReader::new(Wire::Plain(tcp)), tag: 0, der: server.certificate.der.clone() }
+        Self {
+            reader: BufReader::new(Wire::Plain(tcp)),
+            tag: 0,
+            der: server.certificate.der.clone(),
+        }
     }
 
     pub async fn tls(server: &Server) -> Self {
@@ -104,7 +118,11 @@ impl Client {
 
     pub async fn connect_with(addr: SocketAddr, der: CertificateDer<'static>) -> Self {
         let tcp = TcpStream::connect(addr).await.unwrap();
-        let mut client = Self { reader: BufReader::new(Wire::Plain(tcp)), tag: 0, der };
+        let mut client = Self {
+            reader: BufReader::new(Wire::Plain(tcp)),
+            tag: 0,
+            der,
+        };
         client.upgrade().await;
         let greeting = client.line().await;
         assert!(greeting.starts_with("* OK"), "{greeting}");
@@ -144,7 +162,9 @@ impl Client {
 
     pub async fn line(&mut self) -> String {
         let mut line = Vec::new();
-        let read = tokio::time::timeout(WAIT, self.reader.read_until(b'\n', &mut line)).await.expect("timeout");
+        let read = tokio::time::timeout(WAIT, self.reader.read_until(b'\n', &mut line))
+            .await
+            .expect("timeout");
         assert!(read.unwrap() > 0, "connection closed");
         String::from_utf8_lossy(&line).into_owned()
     }
@@ -159,7 +179,10 @@ impl Client {
 
     pub async fn closed(&mut self) -> bool {
         let mut rest = Vec::new();
-        matches!(tokio::time::timeout(WAIT, self.reader.read_to_end(&mut rest)).await, Ok(Ok(_)) | Ok(Err(_)))
+        matches!(
+            tokio::time::timeout(WAIT, self.reader.read_to_end(&mut rest)).await,
+            Ok(Ok(_)) | Ok(Err(_))
+        )
     }
 
     pub fn next_tag(&mut self) -> String {
@@ -178,21 +201,32 @@ impl Client {
         let prefix = format!("{tag} ");
         loop {
             let mut line = Vec::new();
-            let read = tokio::time::timeout(WAIT, self.reader.read_until(b'\n', &mut line)).await.expect("timeout");
+            let read = tokio::time::timeout(WAIT, self.reader.read_until(b'\n', &mut line))
+                .await
+                .expect("timeout");
             if read.unwrap() == 0 {
-                return Reply { text, tagged: String::new() };
+                return Reply {
+                    text,
+                    tagged: String::new(),
+                };
             }
             let mut full = String::from_utf8_lossy(&line).into_owned();
             while let Some(size) = literal_size(&full) {
                 let mut data = vec![0; size];
-                tokio::time::timeout(WAIT, self.reader.read_exact(&mut data)).await.expect("timeout").unwrap();
+                tokio::time::timeout(WAIT, self.reader.read_exact(&mut data))
+                    .await
+                    .expect("timeout")
+                    .unwrap();
                 full.push_str(&String::from_utf8_lossy(&data));
                 let mut rest = Vec::new();
                 self.reader.read_until(b'\n', &mut rest).await.unwrap();
                 full.push_str(&String::from_utf8_lossy(&rest));
             }
             if full.starts_with(&prefix) {
-                return Reply { text, tagged: full.trim_end().to_owned() };
+                return Reply {
+                    text,
+                    tagged: full.trim_end().to_owned(),
+                };
             }
             text.push_str(&full);
         }
@@ -229,7 +263,6 @@ impl Reply {
     }
 }
 
-
 impl Client {
     pub async fn select(&mut self, target: &str) -> Reply {
         self.cmd(&format!("{}{} {target}", "SEL", "ECT")).await
@@ -238,7 +271,8 @@ impl Client {
     pub async fn append_raw(&mut self, mailbox: &str, flags: &str, body: &str) -> Reply {
         let tag = self.next_tag();
         let size = body.len();
-        self.write(format!("{tag} APPEND {mailbox} {flags} {{{size}}}\r\n").as_bytes()).await;
+        self.write(format!("{tag} APPEND {mailbox} {flags} {{{size}}}\r\n").as_bytes())
+            .await;
         let cont = self.line().await;
         assert!(cont.starts_with('+'), "{cont}");
         self.write(format!("{body}\r\n").as_bytes()).await;

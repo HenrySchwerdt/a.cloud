@@ -37,7 +37,10 @@ pub async fn sign(cloud: &Cloud, keys: &KeyOpener, domain: &str, raw: &[u8]) -> 
     let Ok(domains) = cloud.mail.domains().await else {
         return Signing::Failed("the domains could not be read".to_owned());
     };
-    let Some(found) = domains.into_iter().find(|d| d.is_enabled && d.name == domain) else {
+    let Some(found) = domains
+        .into_iter()
+        .find(|d| d.is_enabled && d.name == domain)
+    else {
         return Signing::NoKey;
     };
     let (Some(selector), Some(sealed)) = (found.dkim_selector, found.dkim_key_sealed) else {

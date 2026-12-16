@@ -74,7 +74,12 @@ pub async fn world_named(domain_name: &str, first: &str, second: &str) -> World 
             .unwrap();
         cloud
             .mail
-            .add_address(domain.id, name, user.id, acloud_core::mail::AddressKind::Primary)
+            .add_address(
+                domain.id,
+                name,
+                user.id,
+                acloud_core::mail::AddressKind::Primary,
+            )
             .await
             .unwrap();
         let (_, token) = cloud.tokens.issue(user.id, TOKEN_NAME).await.unwrap();
@@ -150,7 +155,8 @@ pub async fn start(world: &World, tuning: Tuning) -> Running {
     let keys: acloud_mail::smtp::KeyOpener = Arc::new(|sealed| Some(sealed.to_owned()));
     let mut config = Config::new("mx.here.example", dns, keys);
     config.messages_per_hour = 100;
-    config.tls = Some(acloud_mail::tls::acceptor(&certificate.cert_path, &certificate.key_path).unwrap());
+    config.tls =
+        Some(acloud_mail::tls::acceptor(&certificate.cert_path, &certificate.key_path).unwrap());
     config.inbound = tuning.inbound;
     config.submission = tuning.submission;
     let (stop, shutdown) = shutdown_channel();
@@ -210,7 +216,6 @@ pub async fn open_transaction(running: &Running, from: &str, to: &str) -> Client
     client
 }
 
-
 pub enum Door {
     Inbound,
     Starttls,
@@ -224,7 +229,11 @@ pub async fn submission(running: &Running, world: &World, who: &str) -> Client {
     client.expect("STARTTLS", 220).await;
     client.upgrade(&running.certificate).await;
     client.ehlo().await;
-    let secret = if who == "bob" { &world.bob_token } else { &world.alice_token };
+    let secret = if who == "bob" {
+        &world.bob_token
+    } else {
+        &world.alice_token
+    };
     let (code, text) = token_login(&mut client, who, secret).await;
     assert_eq!(code, 235, "{text}");
     client
@@ -234,7 +243,11 @@ pub async fn submission_implicit(running: &Running, world: &World, who: &str) ->
     let mut client = Client::connect_tls(running.implicit, &running.certificate).await;
     assert_eq!(client.reply().await.0, 220);
     client.ehlo().await;
-    let secret = if who == "bob" { &world.bob_token } else { &world.alice_token };
+    let secret = if who == "bob" {
+        &world.bob_token
+    } else {
+        &world.alice_token
+    };
     assert_eq!(token_login(&mut client, who, secret).await.0, 235);
     client
 }
@@ -244,7 +257,14 @@ pub async fn audit_count(world: &World, action: &str) -> usize {
         action: Some(action.to_owned()),
         ..Default::default()
     };
-    world.cloud.identity.audit.search(&filter, 1000).await.unwrap().len()
+    world
+        .cloud
+        .identity
+        .audit
+        .search(&filter, 1000)
+        .await
+        .unwrap()
+        .len()
 }
 
 pub struct DkimFixture {
@@ -269,11 +289,19 @@ pub fn dkim_fixture() -> DkimFixture {
     }
 }
 
-pub fn sign(fixture: &DkimFixture, domain: &str, selector: &str, message: &str, partial: bool) -> String {
+pub fn sign(
+    fixture: &DkimFixture,
+    domain: &str,
+    selector: &str,
+    message: &str,
+    partial: bool,
+) -> String {
     use mail_auth::crypto::{RsaKey, Sha256};
     use mail_auth::dkim::DkimSigner;
     use mail_auth::headers::HeaderWriter;
-    let der = rustls_pemfile::private_key(&mut fixture.pem.as_bytes()).unwrap().unwrap();
+    let der = rustls_pemfile::private_key(&mut fixture.pem.as_bytes())
+        .unwrap()
+        .unwrap();
     let key = RsaKey::<Sha256>::from_key_der(der).unwrap();
     let signature = DkimSigner::from_key(key)
         .domain(domain)

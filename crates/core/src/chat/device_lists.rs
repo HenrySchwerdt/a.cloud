@@ -3,11 +3,11 @@ use crate::Result;
 
 impl Chat {
     pub async fn max_device_list_pos(&self) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'device_lists'), 0)")
-                .fetch_one(&self.db)
-                .await?,
+        Ok(sqlx::query_scalar(
+            "SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'device_lists'), 0)",
         )
+        .fetch_one(&self.db)
+        .await?)
     }
 
     pub async fn device_list_changes(&self, since: i64, until: Option<i64>) -> Result<Vec<i64>> {

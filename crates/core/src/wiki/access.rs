@@ -1,5 +1,5 @@
-use super::model::Role;
 use super::Wiki;
+use super::model::Role;
 use crate::{Error, Result};
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -62,7 +62,10 @@ impl Wiki {
     pub(crate) async fn require_editable(&self, page: i64, user: i64) -> Result<PageRef> {
         let found = self.require_page(page, user, Role::Edit).await?;
         if found.state != "current" {
-            return Err(Error::invalid("page", "the page is archived or in the trash"));
+            return Err(Error::invalid(
+                "page",
+                "the page is archived or in the trash",
+            ));
         }
         let space_state: String = sqlx::query_scalar("SELECT state FROM wiki_spaces WHERE id = $1")
             .bind(found.space_id)

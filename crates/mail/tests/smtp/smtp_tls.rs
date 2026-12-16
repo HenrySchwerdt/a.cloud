@@ -20,7 +20,10 @@ async fn sm_20_bytes_sent_together_with_starttls_are_never_interpreted() {
         let mut client = submission_plain(running.submission).await;
         client.send(payload).await;
         let (code, text) = client.reply().await;
-        assert!(code != 250 && !text.contains("235"), "{payload:?} answered {text}");
+        assert!(
+            code != 250 && !text.contains("235"),
+            "{payload:?} answered {text}"
+        );
         assert!(client.closed().await);
     }
 }
@@ -44,7 +47,11 @@ async fn sm_21_submission_refuses_everything_before_starttls_and_checks_no_crede
     let ehlo = client.ehlo().await;
     assert!(!ehlo.contains("AUTH"));
     assert!(ehlo.contains("STARTTLS"));
-    for command in ["MAIL FROM:<alice@here.example>", "RCPT TO:<bob@here.example>", "DATA"] {
+    for command in [
+        "MAIL FROM:<alice@here.example>",
+        "RCPT TO:<bob@here.example>",
+        "DATA",
+    ] {
         let (code, text) = client.cmd(command).await;
         assert_eq!(code, 530, "{command}: {text}");
         assert!(text.contains("5.7.0"));
@@ -114,6 +121,10 @@ async fn shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners() {
     assert!(idle.closed().await);
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(running.shutdown.is_requested());
-    assert!(tokio::net::TcpStream::connect(running.inbound).await.is_err());
+    assert!(
+        tokio::net::TcpStream::connect(running.inbound)
+            .await
+            .is_err()
+    );
     drop(running.server);
 }

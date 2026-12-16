@@ -21,5 +21,8 @@ async fn raw_of_an_unknown_blob_is_not_found(db: PgPool) {
     let w = world(db);
     let missing = "0".repeat(64);
 
-    assert!(matches!(w.cloud.mail.raw(&missing).await, Err(Error::NotFound)));
+    assert!(matches!(
+        w.cloud.mail.raw(&missing).await,
+        Err(Error::NotFound)
+    ));
 }

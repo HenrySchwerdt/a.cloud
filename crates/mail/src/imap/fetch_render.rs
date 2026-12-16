@@ -37,7 +37,9 @@ fn partial_slice(data: &[u8], partial: Option<(u64, u64)>) -> (&[u8], Option<u64
         return (data, None);
     };
     let begin = usize::try_from(start).unwrap_or(usize::MAX).min(data.len());
-    let end = begin.saturating_add(usize::try_from(length).unwrap_or(usize::MAX)).min(data.len());
+    let end = begin
+        .saturating_add(usize::try_from(length).unwrap_or(usize::MAX))
+        .min(data.len());
     (&data[begin..end], Some(start))
 }
 
@@ -68,8 +70,17 @@ fn section_item(
     literal(out, slice);
 }
 
-fn binary_item(out: &mut Vec<u8>, message: &Message<'_>, path: &[u32], partial: Option<(u64, u64)>) {
-    let path_text = path.iter().map(u32::to_string).collect::<Vec<_>>().join(".");
+fn binary_item(
+    out: &mut Vec<u8>,
+    message: &Message<'_>,
+    path: &[u32],
+    partial: Option<(u64, u64)>,
+) {
+    let path_text = path
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(".");
     let decoded = locate(message, path).map(|part| part.decoded().into_owned());
     out.extend_from_slice(format!("BINARY[{path_text}]").as_bytes());
     match decoded {
@@ -87,7 +98,13 @@ fn binary_item(out: &mut Vec<u8>, message: &Message<'_>, path: &[u32], partial: 
     }
 }
 
-pub fn render(raw: Option<&[u8]>, items: &[FetchItem], row: &Row, force_flags: bool, out: &mut Vec<u8>) {
+pub fn render(
+    raw: Option<&[u8]>,
+    items: &[FetchItem],
+    row: &Row,
+    force_flags: bool,
+    out: &mut Vec<u8>,
+) {
     let message = raw.map(|bytes| parser().parse(bytes).unwrap_or_default());
     let empty = Message::default();
     let message = message.as_ref().unwrap_or(&empty);
@@ -127,16 +144,29 @@ pub fn render(raw: Option<&[u8]>, items: &[FetchItem], row: &Row, force_flags: b
                 envelope(out, message.root());
             }
             FetchItem::BodyStructure { extended } => {
-                out.extend_from_slice(if *extended { b"BODYSTRUCTURE " } else { b"BODY " });
+                out.extend_from_slice(if *extended {
+                    b"BODYSTRUCTURE "
+                } else {
+                    b"BODY "
+                });
                 structure(out, message.root().root_part(), *extended, 0);
             }
-            FetchItem::Section { section, partial, legacy, .. } => {
+            FetchItem::Section {
+                section,
+                partial,
+                legacy,
+                ..
+            } => {
                 section_item(out, message, section, *partial, *legacy);
             }
             FetchItem::Binary { path, partial, .. } => binary_item(out, message, path, *partial),
             FetchItem::BinarySize(path) => {
                 let size = locate(message, path).map_or(0, |part| part.decoded().len());
-                let path_text = path.iter().map(u32::to_string).collect::<Vec<_>>().join(".");
+                let path_text = path
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(".");
                 out.extend_from_slice(format!("BINARY.SIZE[{path_text}] {size}").as_bytes());
             }
             FetchItem::ModSeq => {

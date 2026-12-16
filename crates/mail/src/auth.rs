@@ -71,7 +71,10 @@ impl Authenticator {
 
     pub async fn is_active(&self, user_id: i64, token_id: i64) -> bool {
         matches!(
-            self.cloud.tokens.is_app_token_active(user_id, token_id).await,
+            self.cloud
+                .tokens
+                .is_app_token_active(user_id, token_id)
+                .await,
             Ok(true)
         )
     }
@@ -88,7 +91,11 @@ impl Authenticator {
         }
         let event = NewAuditEvent {
             actor_id,
-            actor_name: login.chars().filter(|c| !c.is_control()).take(120).collect(),
+            actor_name: login
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(120)
+                .collect(),
             action: format!("mail.{}.login", self.protocol),
             outcome: result,
             object_type: "mail".to_owned(),

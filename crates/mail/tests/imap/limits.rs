@@ -31,7 +31,15 @@ async fn flood(client: &mut Client, chunk: &[u8], times: usize) -> bool {
 async fn im_01_unbounded_atoms_quoted_strings_and_literals_close_the_connection(db: PgPool) {
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
-    for payload in [vec![b'a'; 1 << 16], b"a1 LOGIN \"".iter().copied().chain(vec![b'q'; 1 << 16]).collect(), b"a1 LOGIN {4294967295+}\r\n".to_vec()] {
+    for payload in [
+        vec![b'a'; 1 << 16],
+        b"a1 LOGIN \""
+            .iter()
+            .copied()
+            .chain(vec![b'q'; 1 << 16])
+            .collect(),
+        b"a1 LOGIN {4294967295+}\r\n".to_vec(),
+    ] {
         let mut client = Client::connect(&server).await;
         client.try_write(&payload).await;
         let _ = flood(&mut client, &vec![b'z'; 4096], 64).await;
@@ -63,16 +71,25 @@ async fn im_06_floods_of_empty_tokens_end_at_the_request_limit_before_and_after_
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_30_literal_rules_before_and_after_login(db: PgPool) {
     let w = world(db);
-    let limits = Limits { message_bytes: 4096, ..fast_limits() };
+    let limits = Limits {
+        message_bytes: 4096,
+        ..fast_limits()
+    };
     let server = start_with(&w, TlsMode::Implicit, limits).await;
     let (_, mut c) = session(&w, &server, "ann").await;
 
     c.write(b"a1 APPEND INBOX {5000}\r\n").await;
     let toobig = c.line().await;
-    assert!(toobig.starts_with("a1 NO") && toobig.contains("TOOBIG"), "{toobig}");
+    assert!(
+        toobig.starts_with("a1 NO") && toobig.contains("TOOBIG"),
+        "{toobig}"
+    );
     c.write(b"a2 LOGIN {1}\r\n").await;
     let cont = c.line().await;
-    assert!(cont.starts_with("a2 BAD") || cont.starts_with('+'), "{cont}");
+    assert!(
+        cont.starts_with("a2 BAD") || cont.starts_with('+'),
+        "{cont}"
+    );
 
     let mut other = Client::connect(&server).await;
     other.write(b"b1 LOGIN {300}\r\n").await;
@@ -95,18 +112,28 @@ async fn im_14_im_33_search_nesting_is_capped_at_32_levels_without_crashing(db: 
 
     let ok = c.cmd(&nest(31)).await;
     let bad = c.cmd(&nest(40)).await;
-    let parens = c.cmd(&format!("SEARCH {}ALL{}", "(".repeat(33), ")".repeat(33))).await;
-    let ors = c.cmd(&format!("SEARCH {}ALL ALL", "OR ALL ".repeat(30))).await;
+    let parens = c
+        .cmd(&format!("SEARCH {}ALL{}", "(".repeat(33), ")".repeat(33)))
+        .await;
+    let ors = c
+        .cmd(&format!("SEARCH {}ALL ALL", "OR ALL ".repeat(30)))
+        .await;
 
     assert!(ok.ok(), "{}", ok.tagged);
     assert!(bad.bad(), "{}", bad.tagged);
     assert!(parens.bad(), "{}", parens.tagged);
     assert!(ors.ok(), "{}", ors.tagged);
     let mut deep = Client::connect(&server).await;
-    let (_, secret) = (0, token(&w, w.cloud.users.find_by_username("ann").await.unwrap().id).await.1);
+    let (_, secret) = (
+        0,
+        token(&w, w.cloud.users.find_by_username("ann").await.unwrap().id)
+            .await
+            .1,
+    );
     assert!(deep.cmd(&format!("LOGIN ann {secret}")).await.ok());
     assert!(deep.select("INBOX").await.ok());
-    deep.try_write(format!("d1 SEARCH {}\r\n", "(".repeat(100_000)).as_bytes()).await;
+    deep.try_write(format!("d1 SEARCH {}\r\n", "(".repeat(100_000)).as_bytes())
+        .await;
     let seen = drain_until_closed(&mut deep).await;
     assert!(seen.contains("BYE") || seen.contains("BAD"), "{seen}");
 }
@@ -119,19 +146,43 @@ async fn im_34_pathological_sequence_sets_are_validated(db: PgPool) {
     assert!(c.put("INBOX", "one").await.ok());
     assert!(c.select("INBOX").await.ok());
 
-    for bad in ["0", "-1", "1:0", "0:*", "abc", "1,,2", "4294967296", "1:2:3", ""] {
+    for bad in [
+        "0",
+        "-1",
+        "1:0",
+        "0:*",
+        "abc",
+        "1,,2",
+        "4294967296",
+        "1:2:3",
+        "",
+    ] {
         let reply = c.cmd(&format!("FETCH {bad} FLAGS")).await;
         assert!(reply.bad(), "{bad}: {}", reply.tagged);
     }
-    let many: String = (0..1500).map(|n| (n + 1).to_string()).collect::<Vec<_>>().join(",");
+    let many: String = (0..1500)
+        .map(|n| (n + 1).to_string())
+        .collect::<Vec<_>>()
+        .join(",");
     let too_many = c.cmd(&format!("FETCH {many} FLAGS")).await;
     assert!(too_many.bad(), "{}", too_many.tagged);
-    for good in ["*:*", "1:*", "*:1", "4294967295:1", "1,1,1,1", "1:2,2:3,3:4"] {
+    for good in [
+        "*:*",
+        "1:*",
+        "*:1",
+        "4294967295:1",
+        "1,1,1,1",
+        "1:2,2:3,3:4",
+    ] {
         let reply = c.cmd(&format!("FETCH {good} FLAGS")).await;
         assert!(reply.ok(), "{good}: {}", reply.tagged);
     }
     let beyond = c.cmd("UID FETCH 9000:9100 FLAGS").await;
-    assert!(beyond.ok() && !beyond.text.contains("FETCH"), "{}", beyond.text);
+    assert!(
+        beyond.ok() && !beyond.text.contains("FETCH"),
+        "{}",
+        beyond.text
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -145,7 +196,8 @@ async fn im_50_tags_and_states_are_validated(db: PgPool) {
         let line = c.line().await;
         assert!(line.contains(" BAD "), "{tag}: {line}");
     }
-    c.write(format!("{} NOOP\r\n", "t".repeat(2000)).as_bytes()).await;
+    c.write(format!("{} NOOP\r\n", "t".repeat(2000)).as_bytes())
+        .await;
     assert!(c.line().await.starts_with("* BAD"));
     c.write(b" NOOP\r\n").await;
     assert!(c.line().await.contains(" BAD "));
@@ -181,10 +233,18 @@ async fn im_07_recent_cannot_be_set_by_store_or_append(db: PgPool) {
     assert!(c.select("INBOX").await.ok());
 
     let store = c.cmd("STORE 1 +FLAGS (\\Recent)").await;
-    let append = c.append_raw("INBOX", "(\\Recent)", "Subject: x\r\n\r\ny").await;
+    let append = c
+        .append_raw("INBOX", "(\\Recent)", "Subject: x\r\n\r\ny")
+        .await;
     let star = c.cmd("STORE 1 +FLAGS (\\*)").await;
 
-    assert!(store.bad() && append.bad() && star.bad(), "{} {} {}", store.tagged, append.tagged, star.tagged);
+    assert!(
+        store.bad() && append.bad() && star.bad(),
+        "{} {} {}",
+        store.tagged,
+        append.tagged,
+        star.tagged
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -207,7 +267,10 @@ async fn im_52_idle_accepts_only_done_and_keeps_the_session(db: PgPool) {
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_52_idle_ends_with_bye_at_the_idle_timeout(db: PgPool) {
     let w = world(db);
-    let limits = Limits { idle_timeout: Duration::from_millis(400), ..fast_limits() };
+    let limits = Limits {
+        idle_timeout: Duration::from_millis(400),
+        ..fast_limits()
+    };
     let server = start_with(&w, TlsMode::Implicit, limits).await;
     let (_, mut c) = session(&w, &server, "ann").await;
 
@@ -221,7 +284,10 @@ async fn im_52_idle_ends_with_bye_at_the_idle_timeout(db: PgPool) {
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_32_a_stalled_append_literal_is_dropped_at_the_read_timeout(db: PgPool) {
     let w = world(db);
-    let limits = Limits { read_timeout: Duration::from_millis(500), ..fast_limits() };
+    let limits = Limits {
+        read_timeout: Duration::from_millis(500),
+        ..fast_limits()
+    };
     let server = start_with(&w, TlsMode::Implicit, limits).await;
     let (_, mut c) = session(&w, &server, "ann").await;
 
@@ -236,7 +302,10 @@ async fn im_32_a_stalled_append_literal_is_dropped_at_the_read_timeout(db: PgPoo
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_32_literal_memory_is_budgeted_across_connections(db: PgPool) {
     let w = world(db);
-    let limits = Limits { literal_memory_bytes: 64 * 1024, ..fast_limits() };
+    let limits = Limits {
+        literal_memory_bytes: 64 * 1024,
+        ..fast_limits()
+    };
     let server = start_with(&w, TlsMode::Implicit, limits).await;
     let (_, mut first) = session(&w, &server, "ann").await;
     let id = user(&w, "bob").await;
@@ -248,7 +317,10 @@ async fn im_32_literal_memory_is_budgeted_across_connections(db: PgPool) {
     second.write(b"b1 APPEND INBOX {60000}\r\n").await;
     let refused = second.line().await;
 
-    assert!(refused.starts_with("b1 NO") && refused.contains("LIMIT"), "{refused}");
+    assert!(
+        refused.starts_with("b1 NO") && refused.contains("LIMIT"),
+        "{refused}"
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]

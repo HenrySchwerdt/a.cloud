@@ -1,5 +1,5 @@
-use super::model::{PageNode, Role, TrashEntry};
 use super::Wiki;
+use super::model::{PageNode, Role, TrashEntry};
 use crate::Result;
 
 const NODE: &str = "p.id, p.space_id, p.parent_id, p.title, p.emoji, p.position,
@@ -7,7 +7,12 @@ const NODE: &str = "p.id, p.space_id, p.parent_id, p.title, p.emoji, p.position,
     p.published_version IS NOT NULL AS published";
 
 impl Wiki {
-    pub async fn children(&self, user: i64, space: i64, parent: Option<i64>) -> Result<Vec<PageNode>> {
+    pub async fn children(
+        &self,
+        user: i64,
+        space: i64,
+        parent: Option<i64>,
+    ) -> Result<Vec<PageNode>> {
         self.require_space(space, user, Role::View).await?;
         Ok(sqlx::query_as(&format!(
             "SELECT {NODE} FROM wiki_pages p
@@ -38,12 +43,22 @@ impl Wiki {
         .await?)
     }
 
-    pub async fn open_tree(&self, user: i64, space: i64, open: Option<i64>) -> Result<Vec<PageNode>> {
+    pub async fn open_tree(
+        &self,
+        user: i64,
+        space: i64,
+        open: Option<i64>,
+    ) -> Result<Vec<PageNode>> {
         let mut nodes = self.children(user, space, None).await?;
         let Some(open) = open else {
             return Ok(nodes);
         };
-        let mut parents: Vec<i64> = self.ancestors(user, open).await?.iter().map(|n| n.id).collect();
+        let mut parents: Vec<i64> = self
+            .ancestors(user, open)
+            .await?
+            .iter()
+            .map(|n| n.id)
+            .collect();
         parents.push(open);
         for parent in parents {
             nodes.extend(self.children(user, space, Some(parent)).await?);
@@ -51,7 +66,12 @@ impl Wiki {
         Ok(nodes)
     }
 
-    pub async fn removed_pages(&self, user: i64, space: i64, state: &str) -> Result<Vec<TrashEntry>> {
+    pub async fn removed_pages(
+        &self,
+        user: i64,
+        space: i64,
+        state: &str,
+    ) -> Result<Vec<TrashEntry>> {
         self.require_space(space, user, Role::Edit).await?;
         Ok(sqlx::query_as(
             "SELECT p.id, p.title, p.emoji, p.state, p.state_at

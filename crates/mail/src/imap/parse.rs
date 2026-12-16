@@ -1,6 +1,4 @@
-use super::command::{
-    Command, ListArgs, QResync, SelectParams, SeqSet, StatusItem,
-};
+use super::command::{Command, ListArgs, QResync, SelectParams, SeqSet, StatusItem};
 use super::dates::parse_date_time;
 use super::lex::Tok;
 use super::limits::Limits;
@@ -38,7 +36,11 @@ impl<'a> Args<'a> {
     }
 
     pub fn finish(&self) -> Parsed<()> {
-        if self.at_end() { Ok(()) } else { bad("unexpected arguments") }
+        if self.at_end() {
+            Ok(())
+        } else {
+            bad("unexpected arguments")
+        }
     }
 
     pub fn astring_bytes(&mut self) -> Parsed<Vec<u8>> {
@@ -150,9 +152,14 @@ pub fn check_flag(text: &str, max_bytes: usize) -> Parsed<String> {
     let is_atom = !text.is_empty()
         && text.len() <= max_bytes
         && text.bytes().all(|b| {
-            b.is_ascii_graphic() && !matches!(b, b'(' | b')' | b'{' | b'%' | b'*' | b'"' | b'\\' | b']')
+            b.is_ascii_graphic()
+                && !matches!(b, b'(' | b')' | b'{' | b'%' | b'*' | b'"' | b'\\' | b']')
         });
-    if is_atom { Ok(text.to_owned()) } else { bad("invalid keyword") }
+    if is_atom {
+        Ok(text.to_owned())
+    } else {
+        bad("invalid keyword")
+    }
 }
 
 pub fn status_items(args: &mut Args<'_>) -> Parsed<Vec<StatusItem>> {
@@ -192,7 +199,11 @@ pub fn select(args: &mut Args<'_>, read_only: bool) -> Parsed<Command> {
         }
     }
     args.finish()?;
-    Ok(Command::Select { mailbox, params, read_only })
+    Ok(Command::Select {
+        mailbox,
+        params,
+        read_only,
+    })
 }
 
 fn qresync(args: &mut Args<'_>) -> Parsed<QResync> {
@@ -203,7 +214,8 @@ fn qresync(args: &mut Args<'_>) -> Parsed<QResync> {
     if matches!(args.peek(), Some(Tok::Atom(_))) {
         let text = args.atom()?;
         let limit = args.limits.known_uid_ranges;
-        known_uids = Some(SeqSet::parse(text, limit).map_or_else(|| bad("invalid known uids"), Ok)?);
+        known_uids =
+            Some(SeqSet::parse(text, limit).map_or_else(|| bad("invalid known uids"), Ok)?);
     }
     if args.eat_open() {
         let mut depth = 1_u32;
@@ -219,7 +231,11 @@ fn qresync(args: &mut Args<'_>) -> Parsed<QResync> {
     if !args.eat_close() {
         return bad(") is expected");
     }
-    Ok(QResync { uidvalidity, modseq, known_uids })
+    Ok(QResync {
+        uidvalidity,
+        modseq,
+        known_uids,
+    })
 }
 
 pub fn list(args: &mut Args<'_>) -> Parsed<Command> {
@@ -278,13 +294,18 @@ pub fn id(args: &mut Args<'_>) -> Parsed<Command> {
             return bad("too many ID parameters");
         }
         let field = args.astring()?;
-        let value = if matches!(args.peek(), Some(Tok::Atom(word)) if word.eq_ignore_ascii_case("NIL")) {
+        let value = if matches!(args.peek(), Some(Tok::Atom(word)) if word.eq_ignore_ascii_case("NIL"))
+        {
             args.pos += 1;
             None
         } else {
             Some(args.astring()?)
         };
-        if field.len() > args.limits.id_bytes || value.as_ref().is_some_and(|v| v.len() > args.limits.id_bytes) {
+        if field.len() > args.limits.id_bytes
+            || value
+                .as_ref()
+                .is_some_and(|v| v.len() > args.limits.id_bytes)
+        {
             return bad("ID parameter too long");
         }
         pairs.push((field, value));
@@ -295,7 +316,11 @@ pub fn id(args: &mut Args<'_>) -> Parsed<Command> {
 
 pub fn append(args: &mut Args<'_>) -> Parsed<Command> {
     let mailbox = args.mailbox()?;
-    let flags = if matches!(args.peek(), Some(Tok::Open)) { args.flags(true)? } else { Vec::new() };
+    let flags = if matches!(args.peek(), Some(Tok::Open)) {
+        args.flags(true)?
+    } else {
+        Vec::new()
+    };
     let date = match args.peek() {
         Some(Tok::Quoted(text)) => {
             args.pos += 1;
@@ -307,7 +332,12 @@ pub fn append(args: &mut Args<'_>) -> Parsed<Command> {
         return bad("a message literal is expected");
     };
     args.finish()?;
-    Ok(Command::Append { mailbox, flags, date, message: message.clone() })
+    Ok(Command::Append {
+        mailbox,
+        flags,
+        date,
+        message: message.clone(),
+    })
 }
 
 fn no_args(args: &Args<'_>, command: Command) -> Parsed<Command> {
@@ -325,9 +355,17 @@ fn parse_uid_command(name: &str, args: &mut Args<'_>) -> Parsed<Command> {
             let mailbox = args.mailbox()?;
             args.finish()?;
             Ok(if name == "COPY" {
-                Command::Copy { uid: true, set, mailbox }
+                Command::Copy {
+                    uid: true,
+                    set,
+                    mailbox,
+                }
             } else {
-                Command::Move { uid: true, set, mailbox }
+                Command::Move {
+                    uid: true,
+                    set,
+                    mailbox,
+                }
             })
         }
         "EXPUNGE" => {
@@ -344,7 +382,11 @@ pub fn parse_command(tokens: &[Tok], limits: &Limits) -> Parsed<Command> {
         return bad("a command is expected");
     };
     let name = name.to_ascii_uppercase();
-    let mut args = Args { toks: tokens, pos: 1, limits };
+    let mut args = Args {
+        toks: tokens,
+        pos: 1,
+        limits,
+    };
     match name.as_str() {
         "CAPABILITY" => no_args(&args, Command::Capability),
         "NOOP" => no_args(&args, Command::Noop),
@@ -364,9 +406,17 @@ pub fn parse_command(tokens: &[Tok], limits: &Limits) -> Parsed<Command> {
             let mailbox = args.mailbox()?;
             args.finish()?;
             Ok(if name == "COPY" {
-                Command::Copy { uid: false, set, mailbox }
+                Command::Copy {
+                    uid: false,
+                    set,
+                    mailbox,
+                }
             } else {
-                Command::Move { uid: false, set, mailbox }
+                Command::Move {
+                    uid: false,
+                    set,
+                    mailbox,
+                }
             })
         }
         "UID" => {

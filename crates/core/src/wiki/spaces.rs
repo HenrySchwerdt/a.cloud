@@ -1,6 +1,6 @@
+use super::Wiki;
 use super::model::{GrantView, Grantee, Role, Space, SpaceFields, SpaceStarter};
 use super::templates_data::starter_pages;
-use super::Wiki;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -103,7 +103,8 @@ impl Wiki {
         .await?;
         match id {
             Some(id) => {
-                self.seed_space(user, id, SpaceStarter::Blank, locale).await?;
+                self.seed_space(user, id, SpaceStarter::Blank, locale)
+                    .await?;
                 self.space(user, id).await
             }
             None => {

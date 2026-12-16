@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sqlx::Row;
 
-use super::json_column;
 use super::Chat;
+use super::json_column;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -56,7 +56,11 @@ impl Chat {
         Ok(())
     }
 
-    pub async fn device_keys(&self, user_id: i64, only: Option<&[String]>) -> Result<Vec<DeviceKeys>> {
+    pub async fn device_keys(
+        &self,
+        user_id: i64,
+        only: Option<&[String]>,
+    ) -> Result<Vec<DeviceKeys>> {
         let rows = sqlx::query(
             "SELECT k.device_id, d.display_name, k.keys::text AS keys FROM chat_device_keys k \
              JOIN chat_devices d ON d.user_id = k.user_id AND d.device_id = k.device_id \
@@ -94,7 +98,10 @@ impl Chat {
         .fetch_one(&mut *tx)
         .await?;
         if held + i64::try_from(keys.len()).unwrap_or(i64::MAX) > MAX_ONE_TIME_KEYS {
-            return Err(Error::invalid("one_time_keys", "too many keys on the server"));
+            return Err(Error::invalid(
+                "one_time_keys",
+                "too many keys on the server",
+            ));
         }
         for key in keys {
             sqlx::query(

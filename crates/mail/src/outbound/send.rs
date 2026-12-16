@@ -61,7 +61,11 @@ async fn transaction<T: AsyncRead + AsyncWrite + Unpin>(
     let parameters = Parameters::default();
     if let Err(error) = client.mail_from(delivery.sender, &parameters).await {
         let outcome = classify(&error);
-        return delivery.recipients.iter().map(|_| outcome.clone()).collect();
+        return delivery
+            .recipients
+            .iter()
+            .map(|_| outcome.clone())
+            .collect();
     }
     let mut outcomes = Vec::with_capacity(delivery.recipients.len());
     let mut accepted = 0;
@@ -101,7 +105,10 @@ pub async fn attempt(
         .map_err(|error| classify(&error))?;
     let greeting = client.read().await.map_err(|error| classify(&error))?;
     if greeting.code != 220 {
-        return Err(Outcome::Temporary(format!("{} {}", greeting.code, greeting.message)));
+        return Err(Outcome::Temporary(format!(
+            "{} {}",
+            greeting.code, greeting.message
+        )));
     }
     let capabilities = client
         .ehlo(&config.hostname)

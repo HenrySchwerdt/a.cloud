@@ -21,8 +21,7 @@ pub enum TlsError {
 
 pub fn server_config(cert: &Path, key: &Path) -> Result<Arc<ServerConfig>, TlsError> {
     let certificates: Vec<CertificateDer<'static>> =
-        rustls_pemfile::certs(&mut BufReader::new(File::open(cert)?))
-            .collect::<Result<_, _>>()?;
+        rustls_pemfile::certs(&mut BufReader::new(File::open(cert)?)).collect::<Result<_, _>>()?;
     if certificates.is_empty() {
         return Err(TlsError::NoCertificate);
     }

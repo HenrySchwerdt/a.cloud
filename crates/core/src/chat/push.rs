@@ -2,8 +2,8 @@ use serde_json::Value;
 use sqlx::postgres::PgRow;
 use sqlx::{FromRow, PgConnection, Row};
 
-use super::json_column;
 use super::Chat;
+use super::json_column;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -104,12 +104,14 @@ impl Chat {
             .bind(user_id)
             .fetch_one(&mut *tx)
             .await?;
-        sqlx::query("DELETE FROM chat_pushers WHERE app_id = $1 AND pushkey = $2 AND user_id <> $3")
-            .bind(&pusher.app_id)
-            .bind(&pusher.pushkey)
-            .bind(user_id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "DELETE FROM chat_pushers WHERE app_id = $1 AND pushkey = $2 AND user_id <> $3",
+        )
+        .bind(&pusher.app_id)
+        .bind(&pusher.pushkey)
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
         let held: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM chat_pushers WHERE user_id = $1 AND NOT (app_id = $2 AND pushkey = $3)",
         )
@@ -192,10 +194,11 @@ impl Chat {
             .bind(user_id)
             .fetch_one(&mut *tx)
             .await?;
-        let held: i64 = sqlx::query_scalar("SELECT count(*) FROM chat_push_rules WHERE user_id = $1")
-            .bind(user_id)
-            .fetch_one(&mut *tx)
-            .await?;
+        let held: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM chat_push_rules WHERE user_id = $1")
+                .bind(user_id)
+                .fetch_one(&mut *tx)
+                .await?;
         if held >= MAX_RULES_PER_USER {
             return Err(Error::Throttled);
         }

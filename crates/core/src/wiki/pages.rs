@@ -1,9 +1,9 @@
 use serde_json::Value;
 
+use super::Wiki;
 use super::model::Role;
 use super::text::{blank_document, is_valid_document};
 use super::versions::write_version;
-use super::Wiki;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -89,8 +89,14 @@ impl Wiki {
             }
             None => (blank_document(), String::new(), String::new()),
         };
-        let title = if title.is_empty() { template_title } else { title };
-        let page = self.insert_page(user, space, parent, &title, &emoji).await?;
+        let title = if title.is_empty() {
+            template_title
+        } else {
+            title
+        };
+        let page = self
+            .insert_page(user, space, parent, &title, &emoji)
+            .await?;
         sqlx::query(
             "INSERT INTO wiki_drafts (page_id, user_id, title, doc, updated_at) VALUES ($1, $2, $3, $4, $5)",
         )
@@ -144,13 +150,15 @@ impl Wiki {
             }
         }
         let mut tx = self.db.begin().await?;
-        sqlx::query("UPDATE wiki_pages SET parent_id = $2, space_id = $3, updated_at = $4 WHERE id = $1")
-            .bind(page)
-            .bind(to_parent)
-            .bind(to_space)
-            .bind(unix_now())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE wiki_pages SET parent_id = $2, space_id = $3, updated_at = $4 WHERE id = $1",
+        )
+        .bind(page)
+        .bind(to_parent)
+        .bind(to_space)
+        .bind(unix_now())
+        .execute(&mut *tx)
+        .await?;
         if source.space_id != to_space {
             sqlx::query(
                 "WITH RECURSIVE sub AS (
@@ -212,19 +220,26 @@ impl Wiki {
         let found = self.require_page(page, user, Role::Edit).await?;
         let now = unix_now();
         if target == "current" {
-            return self.restore_state(page, &found.state, found.parent_id).await;
+            return self
+                .restore_state(page, &found.state, found.parent_id)
+                .await;
         }
         if found.state != "current" {
-            return Err(Error::invalid("page", "the page is already archived or deleted"));
+            return Err(Error::invalid(
+                "page",
+                "the page is already archived or deleted",
+            ));
         }
-        let is_home: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM wiki_spaces WHERE home_page_id = $1)",
-        )
-        .bind(page)
-        .fetch_one(&self.db)
-        .await?;
+        let is_home: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM wiki_spaces WHERE home_page_id = $1)")
+                .bind(page)
+                .fetch_one(&self.db)
+                .await?;
         if is_home {
-            return Err(Error::invalid("page", "the home page of a space cannot be removed"));
+            return Err(Error::invalid(
+                "page",
+                "the home page of a space cannot be removed",
+            ));
         }
         sqlx::query(
             "WITH RECURSIVE sub AS (
@@ -245,10 +260,11 @@ impl Wiki {
         if state == "current" {
             return Ok(());
         }
-        let stamp: Option<i64> = sqlx::query_scalar("SELECT state_at FROM wiki_pages WHERE id = $1")
-            .bind(page)
-            .fetch_one(&self.db)
-            .await?;
+        let stamp: Option<i64> =
+            sqlx::query_scalar("SELECT state_at FROM wiki_pages WHERE id = $1")
+                .bind(page)
+                .fetch_one(&self.db)
+                .await?;
         sqlx::query(
             "WITH RECURSIVE sub AS (
                  SELECT id FROM wiki_pages WHERE id = $1
@@ -277,7 +293,10 @@ impl Wiki {
     pub async fn purge_page(&self, user: i64, page: i64) -> Result<()> {
         let found = self.require_page(page, user, Role::Edit).await?;
         if found.state != "trashed" {
-            return Err(Error::invalid("page", "only pages in the trash can be deleted for good"));
+            return Err(Error::invalid(
+                "page",
+                "only pages in the trash can be deleted for good",
+            ));
         }
         sqlx::query("DELETE FROM wiki_pages WHERE id = $1")
             .bind(page)
@@ -310,7 +329,10 @@ impl Wiki {
         if is_valid_document(doc) {
             Ok(())
         } else {
-            Err(Error::invalid("doc", "not a valid document or larger than 4 MiB"))
+            Err(Error::invalid(
+                "doc",
+                "not a valid document or larger than 4 MiB",
+            ))
         }
     }
 }

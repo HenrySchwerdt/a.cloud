@@ -1,5 +1,5 @@
-use super::model::{Grantee, Restriction, RestrictionSet, Role};
 use super::Wiki;
+use super::model::{Grantee, Restriction, RestrictionSet, Role};
 use crate::Result;
 
 impl Wiki {

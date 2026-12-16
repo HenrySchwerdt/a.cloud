@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub const MAX_DOCUMENT_BYTES: usize = 4 * 1024 * 1024;
 const MAX_TEXT_CHARS: usize = 200_000;

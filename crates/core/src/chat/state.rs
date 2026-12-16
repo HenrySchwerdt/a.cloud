@@ -1,6 +1,6 @@
+use super::Chat;
 use super::event::{EVENT_COLUMNS, Membership, StoredEvent};
 use super::read::View;
-use super::Chat;
 use crate::{Error, Result};
 
 const STRIPPED_TYPES: [&str; 8] = [
@@ -26,7 +26,9 @@ impl Chat {
         event_type: &str,
         state_key: &str,
     ) -> Result<Option<StoredEvent>> {
-        let events = self.state_of_type(room_id, user_id, Some(event_type)).await?;
+        let events = self
+            .state_of_type(room_id, user_id, Some(event_type))
+            .await?;
         Ok(events
             .into_iter()
             .find(|event| event.state_key.as_deref() == Some(state_key)))
@@ -45,7 +47,10 @@ impl Chat {
             .into_iter()
             .filter(|event| {
                 membership.is_none_or(|wanted| {
-                    event.content.get("membership").and_then(|value| value.as_str())
+                    event
+                        .content
+                        .get("membership")
+                        .and_then(|value| value.as_str())
                         == Some(wanted.as_str())
                 })
             })
@@ -68,7 +73,10 @@ impl Chat {
         if self.view(room_id, user_id).await? != View::Invited {
             return Err(Error::Forbidden);
         }
-        let types: Vec<String> = STRIPPED_TYPES.iter().map(|name| (*name).to_owned()).collect();
+        let types: Vec<String> = STRIPPED_TYPES
+            .iter()
+            .map(|name| (*name).to_owned())
+            .collect();
         Ok(sqlx::query_as(&format!(
             "SELECT {EVENT_COLUMNS} FROM chat_events e WHERE e.event_id IN ( \
                SELECT c.event_id FROM chat_current_state c \

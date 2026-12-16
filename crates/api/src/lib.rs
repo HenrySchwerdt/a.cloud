@@ -96,7 +96,8 @@ pub use wiki::{
 };
 pub use wiki_requests::{
     WikiCommentRequest, WikiCommentUpdate, WikiCopyRequest, WikiDraftRequest, WikiGrantRequest,
-    WikiGranteeRef, WikiHomeRequest, WikiLabelsRequest, WikiLocaleRequest, WikiPublished, WikiLookRequest, WikiMoveRequest,
-    WikiNewPageRequest, WikiPublishRequest, WikiRestrictionsRequest, WikiSaved, WikiSpaceRequest,
-    WikiStarter, WikiStateRequest, WikiTemplateRequest, WikiToggleRequest,
+    WikiGranteeRef, WikiHomeRequest, WikiLabelsRequest, WikiLocaleRequest, WikiLookRequest,
+    WikiMoveRequest, WikiNewPageRequest, WikiPublishRequest, WikiPublished,
+    WikiRestrictionsRequest, WikiSaved, WikiSpaceRequest, WikiStarter, WikiStateRequest,
+    WikiTemplateRequest, WikiToggleRequest,
 };

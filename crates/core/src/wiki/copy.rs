@@ -1,8 +1,8 @@
 use serde_json::Value;
 
+use super::Wiki;
 use super::model::Role;
 use super::pages::clean_title;
-use super::Wiki;
 use crate::{Error, Result};
 
 const MAX_COPIED_PAGES: usize = 500;
@@ -31,11 +31,19 @@ impl Wiki {
                 return Err(Error::invalid("parent", "the parent is in another space"));
             }
         }
-        let prefix = if locale.starts_with("de") { "Kopie von" } else { "Copy of" };
+        let prefix = if locale.starts_with("de") {
+            "Kopie von"
+        } else {
+            "Copy of"
+        };
         let title = clean_title(&format!("{prefix} {}", source.title))?;
         let mut budget = MAX_COPIED_PAGES;
-        let place = Place { space: to_space, parent: to_parent };
-        self.copy_one(user, page, place, Some(title), with_children, &mut budget).await
+        let place = Place {
+            space: to_space,
+            parent: to_parent,
+        };
+        self.copy_one(user, page, place, Some(title), with_children, &mut budget)
+            .await
     }
 
     async fn copy_one(
@@ -83,7 +91,18 @@ impl Wiki {
             .fetch_all(&self.db)
             .await?;
             for child in children {
-                Box::pin(self.copy_one(user, child, Place { space: place.space, parent: Some(created) }, None, true, budget)).await?;
+                Box::pin(self.copy_one(
+                    user,
+                    child,
+                    Place {
+                        space: place.space,
+                        parent: Some(created),
+                    },
+                    None,
+                    true,
+                    budget,
+                ))
+                .await?;
             }
         }
         Ok(created)

@@ -117,6 +117,9 @@ async fn a_new_meeting_from_the_landing_page_opens_its_room(app: Application) {
         .await;
     created.assert_redirect();
     let location = created.header("location").expect("location").to_owned();
-    assert!(location.starts_with("/meet/") && location.len() > "/meet/".len(), "{location}");
+    assert!(
+        location.starts_with("/meet/") && location.len() > "/meet/".len(),
+        "{location}"
+    );
     app.get(&location).acting_as(&alice).await.assert_inertia();
 }

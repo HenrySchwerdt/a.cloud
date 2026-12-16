@@ -1,7 +1,7 @@
 use serde_json::Value;
 
-use super::model::{Comment, NewComment, Role};
 use super::Wiki;
+use super::model::{Comment, NewComment, Role};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -24,14 +24,19 @@ impl Wiki {
     pub async fn add_comment(&self, user: i64, page: i64, input: &NewComment) -> Result<Comment> {
         let found = self.require_page(page, user, Role::Comment).await?;
         if found.state != "current" {
-            return Err(Error::invalid("page", "the page is archived or in the trash"));
+            return Err(Error::invalid(
+                "page",
+                "the page is archived or in the trash",
+            ));
         }
         let body = input.body.trim();
         if body.is_empty() || body.chars().count() > 10_000 {
             return Err(Error::invalid("body", "use 1 to 10000 characters"));
         }
         let anchor = input.anchor.as_ref().filter(|value| !value.is_null());
-        if anchor.is_some_and(|value| !value.is_object() || value.to_string().len() > MAX_ANCHOR_BYTES) {
+        if anchor
+            .is_some_and(|value| !value.is_object() || value.to_string().len() > MAX_ANCHOR_BYTES)
+        {
             return Err(Error::invalid("anchor", "not a valid anchor"));
         }
         if let Some(parent) = input.parent_id {
@@ -44,7 +49,9 @@ impl Wiki {
             .await?;
             match top {
                 None => return Err(Error::NotFound),
-                Some(Some(_)) => return Err(Error::invalid("parentId", "replies cannot be nested")),
+                Some(Some(_)) => {
+                    return Err(Error::invalid("parentId", "replies cannot be nested"));
+                }
                 Some(None) => {}
             }
         }
@@ -100,7 +107,10 @@ impl Wiki {
             .ok_or(Error::NotFound)?;
         let found = self.require_page(page, user, Role::View).await?;
         let all = self.comments(user, page).await?;
-        let one = all.into_iter().find(|c| c.id == comment).ok_or(Error::NotFound)?;
+        let one = all
+            .into_iter()
+            .find(|c| c.id == comment)
+            .ok_or(Error::NotFound)?;
         Ok((one, found.role))
     }
 

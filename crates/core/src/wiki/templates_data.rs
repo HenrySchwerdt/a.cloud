@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::model::SpaceStarter;
 use super::text::blank_document;
@@ -35,7 +35,11 @@ fn h(level: u8, value: &str) -> Value {
 }
 
 fn item(mark: &str, kind: &str, value: &str) -> Value {
-    let format = if kind == "ordered" { "decimal" } else { "bullet" };
+    let format = if kind == "ordered" {
+        "decimal"
+    } else {
+        "bullet"
+    };
     json!({"type": "paragraph", "attrs": {"list": {"numId": null, "level": 0, "kind": kind, "format": format, "text": mark}}, "content": inline(value)})
 }
 
@@ -86,16 +90,30 @@ fn pick<'a>(de: bool, german: &'a str, english: &'a str) -> &'a str {
 
 fn meeting(de: bool) -> Vec<Value> {
     let mut out = vec![
-        panel("info", pick(de, "Datum, Ort und Teilnehmende eintragen.", "Add the date, place and attendees.")),
+        panel(
+            "info",
+            pick(
+                de,
+                "Datum, Ort und Teilnehmende eintragen.",
+                "Add the date, place and attendees.",
+            ),
+        ),
         h(2, pick(de, "Teilnehmende", "Attendees")),
         p(pick(de, "@Namen hier erwähnen", "Mention people here")),
         h(2, pick(de, "Agenda", "Agenda")),
     ];
-    out.extend(numbered(&[pick(de, "Punkt 1", "Item 1"), pick(de, "Punkt 2", "Item 2")]));
+    out.extend(numbered(&[
+        pick(de, "Punkt 1", "Item 1"),
+        pick(de, "Punkt 2", "Item 2"),
+    ]));
     out.push(h(2, pick(de, "Notizen", "Notes")));
     out.push(p(""));
     out.push(h(2, pick(de, "Aufgaben", "Action items")));
-    out.extend(todos(&[pick(de, "Aufgabe, Verantwortliche, Termin", "Task, owner, due date")]));
+    out.extend(todos(&[pick(
+        de,
+        "Aufgabe, Verantwortliche, Termin",
+        "Task, owner, due date",
+    )]));
     out
 }
 
@@ -108,15 +126,27 @@ fn decision(de: bool) -> Vec<Value> {
             &[pick(de, "Datum", "Date"), ""],
         ]),
         h(2, pick(de, "Hintergrund", "Context")),
-        p(pick(de, "Worum geht es und warum muss entschieden werden?", "What is this about and why does it need a decision?")),
+        p(pick(
+            de,
+            "Worum geht es und warum muss entschieden werden?",
+            "What is this about and why does it need a decision?",
+        )),
         h(2, pick(de, "Optionen", "Options")),
         table(&[
-            &[pick(de, "Option", "Option"), pick(de, "Vorteile", "Pros"), pick(de, "Nachteile", "Cons")],
+            &[
+                pick(de, "Option", "Option"),
+                pick(de, "Vorteile", "Pros"),
+                pick(de, "Nachteile", "Cons"),
+            ],
             &["A", "", ""],
             &["B", "", ""],
         ]),
         h(2, pick(de, "Entscheidung", "Decision")),
-        p(pick(de, "Welche Option wurde gewählt und warum?", "Which option was chosen and why?")),
+        p(pick(
+            de,
+            "Welche Option wurde gewählt und warum?",
+            "Which option was chosen and why?",
+        )),
         h(2, pick(de, "Folgen", "Consequences")),
         p(""),
     ]
@@ -124,15 +154,32 @@ fn decision(de: bool) -> Vec<Value> {
 
 fn howto(de: bool) -> Vec<Value> {
     let mut out = vec![
-        panel("info", pick(de, "Wofür ist diese Anleitung und für wen?", "What is this guide for and who is it for?")),
+        panel(
+            "info",
+            pick(
+                de,
+                "Wofür ist diese Anleitung und für wen?",
+                "What is this guide for and who is it for?",
+            ),
+        ),
         json!({"type": "toc"}),
         h(2, pick(de, "Voraussetzungen", "Prerequisites")),
     ];
     out.extend(bullets(&[pick(de, "Voraussetzung", "Requirement")]));
     out.push(h(2, pick(de, "Schritte", "Steps")));
-    out.extend(numbered(&[pick(de, "Erster Schritt", "First step"), pick(de, "Zweiter Schritt", "Second step")]));
+    out.extend(numbered(&[
+        pick(de, "Erster Schritt", "First step"),
+        pick(de, "Zweiter Schritt", "Second step"),
+    ]));
     out.push(h(2, pick(de, "Fehlerbehebung", "Troubleshooting")));
-    out.push(panel("warning", pick(de, "Häufige Probleme und ihre Lösung.", "Common problems and how to solve them.")));
+    out.push(panel(
+        "warning",
+        pick(
+            de,
+            "Häufige Probleme und ihre Lösung.",
+            "Common problems and how to solve them.",
+        ),
+    ));
     out
 }
 
@@ -151,7 +198,12 @@ fn requirements(de: bool) -> Vec<Value> {
     out.push(p(""));
     out.push(h(2, pick(de, "Anforderungen", "Requirements")));
     out.push(table(&[
-        &["#", pick(de, "Anforderung", "Requirement"), pick(de, "Priorität", "Priority"), pick(de, "Notizen", "Notes")],
+        &[
+            "#",
+            pick(de, "Anforderung", "Requirement"),
+            pick(de, "Priorität", "Priority"),
+            pick(de, "Notizen", "Notes"),
+        ],
         &["1", "", pick(de, "Hoch", "High"), ""],
     ]));
     out.push(h(2, pick(de, "Nicht im Umfang", "Out of scope")));
@@ -162,13 +214,25 @@ fn requirements(de: bool) -> Vec<Value> {
 }
 
 fn retrospective(de: bool) -> Vec<Value> {
-    let mut out = vec![p(pick(de, "Zeitraum und Teilnehmende:", "Period and attendees:"))];
-    for (german, english) in [("Was lief gut?", "What went well?"), ("Was lief nicht gut?", "What did not go well?"), ("Was probieren wir aus?", "What do we try next?")] {
+    let mut out = vec![p(pick(
+        de,
+        "Zeitraum und Teilnehmende:",
+        "Period and attendees:",
+    ))];
+    for (german, english) in [
+        ("Was lief gut?", "What went well?"),
+        ("Was lief nicht gut?", "What did not go well?"),
+        ("Was probieren wir aus?", "What do we try next?"),
+    ] {
         out.push(h(2, pick(de, german, english)));
         out.extend(bullets(&[""]));
     }
     out.push(h(2, pick(de, "Maßnahmen", "Actions")));
-    out.extend(todos(&[pick(de, "Maßnahme, Verantwortliche", "Action, owner")]));
+    out.extend(todos(&[pick(
+        de,
+        "Maßnahme, Verantwortliche",
+        "Action, owner",
+    )]));
     out
 }
 
@@ -176,40 +240,117 @@ fn plan(de: bool) -> Vec<Value> {
     vec![
         status(pick(de, "IM PLAN", "ON TRACK"), "green"),
         h(2, pick(de, "Ziel", "Goal")),
-        p(pick(de, "Was soll das Projekt erreichen?", "What should the project achieve?")),
+        p(pick(
+            de,
+            "Was soll das Projekt erreichen?",
+            "What should the project achieve?",
+        )),
         h(2, pick(de, "Team", "Team")),
-        table(&[&[pick(de, "Rolle", "Role"), pick(de, "Person", "Person")], &[pick(de, "Leitung", "Lead"), ""]]),
+        table(&[
+            &[pick(de, "Rolle", "Role"), pick(de, "Person", "Person")],
+            &[pick(de, "Leitung", "Lead"), ""],
+        ]),
         h(2, pick(de, "Meilensteine", "Milestones")),
         table(&[
-            &[pick(de, "Meilenstein", "Milestone"), pick(de, "Termin", "Date"), pick(de, "Status", "Status")],
+            &[
+                pick(de, "Meilenstein", "Milestone"),
+                pick(de, "Termin", "Date"),
+                pick(de, "Status", "Status"),
+            ],
             &["", "", ""],
         ]),
         h(2, pick(de, "Risiken", "Risks")),
-        panel("warning", pick(de, "Risiken und Gegenmaßnahmen eintragen.", "List risks and mitigations.")),
+        panel(
+            "warning",
+            pick(
+                de,
+                "Risiken und Gegenmaßnahmen eintragen.",
+                "List risks and mitigations.",
+            ),
+        ),
         h(2, pick(de, "Unterseiten", "Child pages")),
         json!({"type": "childList"}),
     ]
 }
 
 pub const BUILTINS: [Builtin; 6] = [
-    Builtin { id: "meeting", emoji: "📝", title: ("Besprechungsnotizen", "Meeting notes"), description: ("Agenda, Notizen und Aufgaben", "Agenda, notes and action items"), build: meeting },
-    Builtin { id: "decision", emoji: "⚖️", title: ("Entscheidung", "Decision"), description: ("Optionen abwägen und festhalten", "Weigh options and record the outcome"), build: decision },
-    Builtin { id: "howto", emoji: "📖", title: ("Anleitung", "How-to guide"), description: ("Schritt für Schritt erklären", "Explain step by step"), build: howto },
-    Builtin { id: "requirements", emoji: "📐", title: ("Produktanforderung", "Product requirements"), description: ("Ziele, Anforderungen und offene Fragen", "Goals, requirements and open questions"), build: requirements },
-    Builtin { id: "retrospective", emoji: "🔁", title: ("Retrospektive", "Retrospective"), description: ("Gut, schlecht, nächste Schritte", "Went well, went badly, next steps"), build: retrospective },
-    Builtin { id: "plan", emoji: "🗓️", title: ("Projektplan", "Project plan"), description: ("Ziel, Team, Meilensteine und Risiken", "Goal, team, milestones and risks"), build: plan },
+    Builtin {
+        id: "meeting",
+        emoji: "📝",
+        title: ("Besprechungsnotizen", "Meeting notes"),
+        description: (
+            "Agenda, Notizen und Aufgaben",
+            "Agenda, notes and action items",
+        ),
+        build: meeting,
+    },
+    Builtin {
+        id: "decision",
+        emoji: "⚖️",
+        title: ("Entscheidung", "Decision"),
+        description: (
+            "Optionen abwägen und festhalten",
+            "Weigh options and record the outcome",
+        ),
+        build: decision,
+    },
+    Builtin {
+        id: "howto",
+        emoji: "📖",
+        title: ("Anleitung", "How-to guide"),
+        description: ("Schritt für Schritt erklären", "Explain step by step"),
+        build: howto,
+    },
+    Builtin {
+        id: "requirements",
+        emoji: "📐",
+        title: ("Produktanforderung", "Product requirements"),
+        description: (
+            "Ziele, Anforderungen und offene Fragen",
+            "Goals, requirements and open questions",
+        ),
+        build: requirements,
+    },
+    Builtin {
+        id: "retrospective",
+        emoji: "🔁",
+        title: ("Retrospektive", "Retrospective"),
+        description: (
+            "Gut, schlecht, nächste Schritte",
+            "Went well, went badly, next steps",
+        ),
+        build: retrospective,
+    },
+    Builtin {
+        id: "plan",
+        emoji: "🗓️",
+        title: ("Projektplan", "Project plan"),
+        description: (
+            "Ziel, Team, Meilensteine und Risiken",
+            "Goal, team, milestones and risks",
+        ),
+        build: plan,
+    },
 ];
 
 fn home(de: bool, intro_de: &str, intro_en: &str) -> Value {
     document(vec![
         p(pick(de, intro_de, intro_en)),
-        h(2, pick(de, "Seiten in diesem Bereich", "Pages in this space")),
+        h(
+            2,
+            pick(de, "Seiten in diesem Bereich", "Pages in this space"),
+        ),
         json!({"type": "childList"}),
     ])
 }
 
 fn empty(title: &str, emoji: &str, child: bool) -> StarterPage {
-    StarterPage { title: title.to_owned(), emoji: emoji.to_owned(), doc: blank_document(), child }
+    StarterPage {
+        title: title.to_owned(),
+        emoji: emoji.to_owned(),
+        doc: blank_document(),
+        child,
+    }
 }
 
 pub fn starter_pages(starter: SpaceStarter, locale: &str) -> Vec<StarterPage> {
@@ -221,22 +362,39 @@ pub fn starter_pages(starter: SpaceStarter, locale: &str) -> Vec<StarterPage> {
         child: false,
     };
     match starter {
-        SpaceStarter::Blank => vec![root("Willkommen. Bearbeiten Sie diese Seite oder legen Sie neue Seiten an.", "Welcome. Edit this page or add new pages.")],
+        SpaceStarter::Blank => vec![root(
+            "Willkommen. Bearbeiten Sie diese Seite oder legen Sie neue Seiten an.",
+            "Welcome. Edit this page or add new pages.",
+        )],
         SpaceStarter::Team => vec![
-            root("Alles Wichtige für unser Team an einem Ort.", "Everything our team needs in one place."),
+            root(
+                "Alles Wichtige für unser Team an einem Ort.",
+                "Everything our team needs in one place.",
+            ),
             empty(pick(de, "Besprechungsnotizen", "Meeting notes"), "📝", true),
             empty(pick(de, "Entscheidungen", "Decisions"), "⚖️", true),
             empty(pick(de, "Ziele", "Goals"), "🎯", true),
         ],
         SpaceStarter::Knowledge => vec![
-            root("Anleitungen und Wissen, das Sie schnell finden sollen.", "Guides and knowledge you can find quickly."),
+            root(
+                "Anleitungen und Wissen, das Sie schnell finden sollen.",
+                "Guides and knowledge you can find quickly.",
+            ),
             empty(pick(de, "Erste Schritte", "Getting started"), "🚀", true),
             empty(pick(de, "Anleitungen", "How-to guides"), "📖", true),
             empty(pick(de, "Häufige Fragen", "FAQ"), "❓", true),
         ],
         SpaceStarter::Project => vec![
-            root("Plan, Anforderungen und Ergebnisse dieses Projekts.", "Plan, requirements and results of this project."),
-            StarterPage { title: pick(de, "Projektplan", "Project plan").to_owned(), emoji: "🗓️".to_owned(), doc: document(plan(de)), child: true },
+            root(
+                "Plan, Anforderungen und Ergebnisse dieses Projekts.",
+                "Plan, requirements and results of this project.",
+            ),
+            StarterPage {
+                title: pick(de, "Projektplan", "Project plan").to_owned(),
+                emoji: "🗓️".to_owned(),
+                doc: document(plan(de)),
+                child: true,
+            },
             empty(pick(de, "Anforderungen", "Requirements"), "📐", true),
             empty(pick(de, "Besprechungen", "Meetings"), "📝", true),
         ],

@@ -2,8 +2,8 @@ mod account_data;
 mod append;
 mod backup_keys;
 mod cross_signing;
-mod devices;
 mod device_lists;
+mod devices;
 mod event;
 mod keys;
 mod lifecycle;
@@ -28,8 +28,8 @@ use crate::blobs::Blobs;
 
 pub use account_data::AccountData;
 pub use append::{
-    Appended, MemberChange, NewEvent, Notification, Redaction, Txn, check_event_size,
-    MAX_EVENT_BYTES,
+    Appended, MAX_EVENT_BYTES, MemberChange, NewEvent, Notification, Redaction, Txn,
+    check_event_size,
 };
 pub use backup_keys::{BackupKey, BackupStatus, BackupVersion};
 pub use cross_signing::KeySignature;
@@ -38,7 +38,7 @@ pub use event::{Membership, StoredEvent};
 pub use keys::{ClaimedKey, DeviceKeys, FallbackKey, OneTimeKey};
 pub use media::Media;
 pub use notice::{Listener, Notice, Wake};
-pub use push::{NewPusher, Pusher, PushRule};
+pub use push::{NewPusher, PushRule, Pusher};
 pub use read::{ChangedRoom, Direction, RoomListItem, Timeline, View};
 pub use receipts::Receipt;
 pub use room::{EncryptionPolicy, NewRoom, RoomHead, RoomKind, RoomTx};

@@ -5,7 +5,13 @@ use super::response::{Reply, untagged_ok_code};
 use super::view::{ResolveError, uid_set_text};
 
 impl Connection {
-    pub async fn cmd_transfer(&mut self, uid: bool, set: &SeqSet, name: &str, is_move: bool) -> Handled {
+    pub async fn cmd_transfer(
+        &mut self,
+        uid: bool,
+        set: &SeqSet,
+        name: &str,
+        is_move: bool,
+    ) -> Handled {
         let target = match self.find_mailbox(name).await {
             Ok(mailbox) => mailbox,
             Err(reply) if reply.code.as_deref() == Some("NONEXISTENT") => {
@@ -20,10 +26,16 @@ impl Connection {
             return Ok(Reply::no_code("READ-ONLY", "the mailbox is read-only"));
         }
         let cap = self.ctx.limits.messages_per_copy;
-        let resolved = if uid { selected.resolve_uid(set, cap) } else { selected.resolve_seq(set, cap) };
+        let resolved = if uid {
+            selected.resolve_uid(set, cap)
+        } else {
+            selected.resolve_seq(set, cap)
+        };
         let uids: Vec<i64> = match resolved {
             Ok(found) => found.into_iter().map(|(_, uid)| uid).collect(),
-            Err(ResolveError::TooMany) => return Ok(Reply::no_code("LIMIT", "too many messages in one command")),
+            Err(ResolveError::TooMany) => {
+                return Ok(Reply::no_code("LIMIT", "too many messages in one command"));
+            }
         };
         let word = if is_move { "MOVE" } else { "COPY" };
         if uids.is_empty() {
@@ -44,7 +56,12 @@ impl Connection {
         pairs.sort_unstable();
         let sources: Vec<i64> = pairs.iter().map(|&(source, _)| source).collect();
         let destinations: Vec<i64> = pairs.iter().map(|&(_, destination)| destination).collect();
-        let code = format!("COPYUID {} {} {}", moved.uidvalidity, uid_set_text(&sources), uid_set_text(&destinations));
+        let code = format!(
+            "COPYUID {} {} {}",
+            moved.uidvalidity,
+            uid_set_text(&sources),
+            uid_set_text(&destinations)
+        );
         if is_move {
             if !pairs.is_empty() {
                 untagged_ok_code(&mut self.out, &code, "moved");

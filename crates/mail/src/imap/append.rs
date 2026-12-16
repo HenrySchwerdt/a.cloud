@@ -1,5 +1,5 @@
-use bytes::Bytes;
 use acloud_core::mail::AppendOptions;
+use bytes::Bytes;
 
 use super::connection::{Connection, Handled};
 use super::errors::core_reply;
@@ -20,7 +20,13 @@ pub fn to_crlf(input: &[u8]) -> Vec<u8> {
 }
 
 impl Connection {
-    pub async fn cmd_append(&mut self, name: &str, flags: &[String], date: Option<i64>, message: Vec<u8>) -> Handled {
+    pub async fn cmd_append(
+        &mut self,
+        name: &str,
+        flags: &[String],
+        date: Option<i64>,
+        message: Vec<u8>,
+    ) -> Handled {
         let mailbox = match self.find_mailbox(name).await {
             Ok(mailbox) => mailbox,
             Err(reply) if reply.code.as_deref() == Some("NONEXISTENT") => {
@@ -33,7 +39,10 @@ impl Connection {
         if converted.len() > self.ctx.limits.message_bytes {
             return Ok(Reply::no_code("TOOBIG", "message too large"));
         }
-        let options = AppendOptions { flags: to_flags(flags), internal_date: date };
+        let options = AppendOptions {
+            flags: to_flags(flags),
+            internal_date: date,
+        };
         let outcome = self
             .ctx
             .cloud

@@ -132,9 +132,9 @@ impl Records {
 
     pub fn closed() -> Self {
         Self {
-            txt: MapCache::new(Some(TxtRecord::Error(Error::Dns(DnsError::RecordNotFound(
-                ResponseCode::NXDomain,
-            ))))),
+            txt: MapCache::new(Some(TxtRecord::Error(Error::Dns(
+                DnsError::RecordNotFound(ResponseCode::NXDomain),
+            )))),
             mx: MapCache::new(Some(Err(nxdomain()))),
             ipv4: MapCache::new(Some(Err(nxdomain()))),
             ipv6: MapCache::new(Some(Err(nxdomain()))),

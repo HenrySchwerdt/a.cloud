@@ -32,9 +32,14 @@ pub struct MailConfig {
 
 impl MailConfig {
     pub fn needs_tls(&self) -> bool {
-        [self.submission_port, self.submissions_port, self.imap_port, self.imaps_port]
-            .iter()
-            .any(|port| *port != 0)
+        [
+            self.submission_port,
+            self.submissions_port,
+            self.imap_port,
+            self.imaps_port,
+        ]
+        .iter()
+        .any(|port| *port != 0)
     }
 
     pub fn problems(&self) -> Vec<String> {

@@ -42,10 +42,16 @@ impl Connection {
             return Ok(Reply::no_code("READ-ONLY", "the mailbox is read-only"));
         }
         let cap = self.ctx.limits.messages_per_command;
-        let resolved = if uid { selected.resolve_uid(set, cap) } else { selected.resolve_seq(set, cap) };
+        let resolved = if uid {
+            selected.resolve_uid(set, cap)
+        } else {
+            selected.resolve_seq(set, cap)
+        };
         let targets = match resolved {
             Ok(targets) => targets,
-            Err(ResolveError::TooMany) => return Ok(Reply::no_code("LIMIT", "too many messages in one command")),
+            Err(ResolveError::TooMany) => {
+                return Ok(Reply::no_code("LIMIT", "too many messages in one command"));
+            }
         };
         let (user, mailbox_id) = (self.uid(), selected.mailbox.id);
         let uids: Vec<i64> = targets.iter().map(|&(_, uid)| uid).collect();
@@ -56,7 +62,13 @@ impl Connection {
             StoreMode::Remove => FlagOp::Remove(parsed),
         };
         let since = unchanged_since.map(|value| i64::try_from(value).unwrap_or(i64::MAX));
-        let outcome = match self.ctx.cloud.mail.store_flags(user, mailbox_id, &uids, &op, since).await {
+        let outcome = match self
+            .ctx
+            .cloud
+            .mail
+            .store_flags(user, mailbox_id, &uids, &op, since)
+            .await
+        {
             Ok(outcome) => outcome,
             Err(error) => return Ok(core_reply(&error)),
         };
@@ -75,17 +87,30 @@ impl Connection {
             outcome
                 .modified
                 .iter()
-                .filter_map(|&u| selected.and_then(|s| s.seq_of(u)).and_then(|seq| i64::try_from(seq).ok()))
+                .filter_map(|&u| {
+                    selected
+                        .and_then(|s| s.seq_of(u))
+                        .and_then(|seq| i64::try_from(seq).ok())
+                })
                 .collect()
         };
-        Ok(Reply::ok_code(format!("MODIFIED {}", uid_set_text(&shown)), "conditional STORE failed"))
+        Ok(Reply::ok_code(
+            format!("MODIFIED {}", uid_set_text(&shown)),
+            "conditional STORE failed",
+        ))
     }
 
     async fn report_store(&mut self, updated: &[i64], uid: bool, silent: bool) {
         let Some(selected) = self.selected.as_ref() else {
             return;
         };
-        let Ok(rows) = self.ctx.cloud.mail.fetch(self.uid(), selected.mailbox.id, updated).await else {
+        let Ok(rows) = self
+            .ctx
+            .cloud
+            .mail
+            .fetch(self.uid(), selected.mailbox.id, updated)
+            .await
+        else {
             return;
         };
         for message in rows {

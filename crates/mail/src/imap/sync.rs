@@ -31,7 +31,9 @@ impl Connection {
         let mail = &self.ctx.cloud.mail;
         let current = match mail.mailbox(user, id).await {
             Ok(current) => current,
-            Err(Error::NotFound) => return Err(Stop::Bye("the selected mailbox was deleted".to_owned())),
+            Err(Error::NotFound) => {
+                return Err(Stop::Bye("the selected mailbox was deleted".to_owned()));
+            }
             Err(error) => {
                 tracing::warn!(%error, "could not check the selected mailbox");
                 return Ok(());
@@ -73,7 +75,11 @@ impl Connection {
             .changed
             .iter()
             .filter(|message| known_before.binary_search(&message.uid).is_ok())
-            .filter_map(|message| selected.seq_of(message.uid).map(|seq| (seq, message.clone())))
+            .filter_map(|message| {
+                selected
+                    .seq_of(message.uid)
+                    .map(|seq| (seq, message.clone()))
+            })
             .collect();
         self.announce(&gone, &reports, total, grew);
         for (seq, message) in updates {
@@ -96,8 +102,10 @@ impl Connection {
     }
 
     pub fn unsolicited_flags(&mut self, seq: usize, message: &MailboxMessage) {
-        self.out.extend_from_slice(format!("* {seq} FETCH (UID {} FLAGS (", message.uid).as_bytes());
-        self.out.extend_from_slice(flag_names(message).join(" ").as_bytes());
+        self.out
+            .extend_from_slice(format!("* {seq} FETCH (UID {} FLAGS (", message.uid).as_bytes());
+        self.out
+            .extend_from_slice(flag_names(message).join(" ").as_bytes());
         self.out.push(b')');
         if self.enabled.condstore {
             self.out.extend_from_slice(b" MODSEQ (");

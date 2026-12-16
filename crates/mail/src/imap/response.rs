@@ -80,7 +80,13 @@ impl Reply {
 pub fn clean_text(text: &str) -> String {
     let cleaned: String = text
         .chars()
-        .map(|c| if c.is_control() || !c.is_ascii() { ' ' } else { c })
+        .map(|c| {
+            if c.is_control() || !c.is_ascii() {
+                ' '
+            } else {
+                c
+            }
+        })
         .take(200)
         .collect();
     if cleaned.trim().is_empty() {

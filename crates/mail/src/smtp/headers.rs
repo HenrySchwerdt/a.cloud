@@ -17,7 +17,9 @@ pub fn fields(head: &[u8]) -> Vec<&[u8]> {
             .iter()
             .position(|byte| *byte == b'\n')
             .map_or(head.len(), |at| cursor + at + 1);
-        let continues = head.get(end).is_some_and(|next| *next == b' ' || *next == b'\t');
+        let continues = head
+            .get(end)
+            .is_some_and(|next| *next == b' ' || *next == b'\t');
         cursor = end;
         if !continues {
             fields.push(&head[start..cursor]);

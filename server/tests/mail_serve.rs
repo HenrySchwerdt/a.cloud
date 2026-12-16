@@ -69,7 +69,9 @@ async fn sm_26_the_mail_command_exits_with_an_error_instead_of_serving_without_a
     let base = std::env::var("DATABASE_URL").expect("DATABASE_URL");
     let database = support::empty_database(&base).await.expect("database");
     let data = scratch("mail-no-cert");
-    let missing = command(&database, &data, free_port(), &[]).arg("mail:serve").status();
+    let missing = command(&database, &data, free_port(), &[])
+        .arg("mail:serve")
+        .status();
     assert!(!missing.expect("run").success());
     let unreadable = command(
         &database,
@@ -127,7 +129,8 @@ async fn the_mail_command_also_serves_imap_with_starttls_and_implicit_tls() {
     let base = std::env::var("DATABASE_URL").expect("DATABASE_URL");
     let database = support::empty_database(&base).await.expect("database");
     let data = scratch("mail-imap");
-    let generated = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).expect("certificate");
+    let generated =
+        rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).expect("certificate");
     let certs = scratch("mail-imap-certs");
     std::fs::create_dir_all(&certs).expect("dir");
     let cert = certs.join("cert.pem");

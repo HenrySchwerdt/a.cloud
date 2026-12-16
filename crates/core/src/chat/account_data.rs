@@ -2,10 +2,10 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::Row;
 
+use super::Chat;
 use super::append::next_position;
 use super::json_column;
 use super::notice::{Notice, publish};
-use super::Chat;
 use crate::{Error, Result};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -96,7 +96,11 @@ impl Chat {
         .bind(data_type)
         .fetch_optional(&self.db)
         .await?;
-        Ok(row.as_ref().map(from_row).transpose()?.map(|found| found.content))
+        Ok(row
+            .as_ref()
+            .map(from_row)
+            .transpose()?
+            .map(|found| found.content))
     }
 
     pub async fn account_data_since(&self, user_id: i64, since: i64) -> Result<Vec<AccountData>> {

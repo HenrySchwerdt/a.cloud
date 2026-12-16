@@ -85,7 +85,10 @@ fn sync_plan(command: &Command) -> SyncPlan {
         | Command::Store { uid, .. }
         | Command::Search { uid, .. }
         | Command::Copy { uid, .. }
-        | Command::Move { uid, .. } => SyncPlan { before: *uid, after: Some(*uid) },
+        | Command::Move { uid, .. } => SyncPlan {
+            before: *uid,
+            after: Some(*uid),
+        },
         Command::Create(_)
         | Command::Delete(_)
         | Command::Rename(..)
@@ -95,15 +98,23 @@ fn sync_plan(command: &Command) -> SyncPlan {
         | Command::Lsub { .. }
         | Command::Status { .. }
         | Command::Append { .. }
-        | Command::Namespace => SyncPlan { before: false, after: Some(true) },
-        _ => SyncPlan { before: false, after: None },
+        | Command::Namespace => SyncPlan {
+            before: false,
+            after: Some(true),
+        },
+        _ => SyncPlan {
+            before: false,
+            after: None,
+        },
     }
 }
 
 fn need(command: &Command) -> Need {
     match command {
         Command::Capability | Command::Noop | Command::Logout | Command::Id(_) => Need::Any,
-        Command::StartTls | Command::Login { .. } | Command::Authenticate { .. } => Need::Unauthenticated,
+        Command::StartTls | Command::Login { .. } | Command::Authenticate { .. } => {
+            Need::Unauthenticated
+        }
         Command::Check
         | Command::Close
         | Command::Unselect
@@ -118,7 +129,13 @@ fn need(command: &Command) -> Need {
 }
 
 impl Connection {
-    pub fn new(ctx: ImapContext, conn: Conn, peer: IpAddr, slot: IpSlot, stop: watch::Receiver<bool>) -> Self {
+    pub fn new(
+        ctx: ImapContext,
+        conn: Conn,
+        peer: IpAddr,
+        slot: IpSlot,
+        stop: watch::Receiver<bool>,
+    ) -> Self {
         let changes = ctx.hub.subscribe();
         let mut ticker = tokio::time::interval(ctx.limits.revocation_interval);
         ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -147,7 +164,9 @@ impl Connection {
         let outcome = self.session(acceptor.as_ref()).await;
         match outcome {
             Err(Stop::Bye(text)) => {
-                self.out.extend_from_slice(format!("* BYE {}\r\n", super::response::clean_text(&text)).as_bytes());
+                self.out.extend_from_slice(
+                    format!("* BYE {}\r\n", super::response::clean_text(&text)).as_bytes(),
+                );
             }
             Err(Stop::FailThenBye(_) | Stop::Logout(_) | Stop::Closed) | Ok(()) => {}
         }
@@ -155,8 +174,12 @@ impl Connection {
     }
 
     async fn session(&mut self, acceptor: Option<&TlsAcceptor>) -> Result<(), Stop> {
-        let greeting = format!("OK [CAPABILITY {}] a.cloud IMAP ready", self.capability_text());
-        self.out.extend_from_slice(format!("* {greeting}\r\n").as_bytes());
+        let greeting = format!(
+            "OK [CAPABILITY {}] a.cloud IMAP ready",
+            self.capability_text()
+        );
+        self.out
+            .extend_from_slice(format!("* {greeting}\r\n").as_bytes());
         self.conn.send(&mut self.out).await?;
         loop {
             match self.next_request().await? {
@@ -210,7 +233,11 @@ impl Connection {
             .is_app_token_active(account.user.id, account.token_id)
             .await
             .unwrap_or(true);
-        if active { Ok(()) } else { Err(Stop::Bye("session revoked".to_owned())) }
+        if active {
+            Ok(())
+        } else {
+            Err(Stop::Bye("session revoked".to_owned()))
+        }
     }
 
     fn count_request(&mut self) -> Result<(), Stop> {
@@ -224,10 +251,18 @@ impl Connection {
         Ok(())
     }
 
-    async fn process(&mut self, raw: RawRequest, acceptor: Option<&TlsAcceptor>) -> Result<(), Stop> {
+    async fn process(
+        &mut self,
+        raw: RawRequest,
+        acceptor: Option<&TlsAcceptor>,
+    ) -> Result<(), Stop> {
         self.count_request()?;
         self.check_revocation().await?;
-        let RawRequest { tag, tokens, permits } = raw;
+        let RawRequest {
+            tag,
+            tokens,
+            permits,
+        } = raw;
         let command = match parse_command(&tokens, &self.ctx.limits) {
             Ok(command) => command,
             Err(reply) => return self.write_tagged(&tag, &reply).await,
@@ -294,7 +329,9 @@ impl Connection {
             Command::Logout => Err(Stop::Logout(Reply::ok("LOGOUT completed"))),
             Command::StartTls => Ok(Reply::bad("STARTTLS is not available")),
             Command::Login { user, secret } => self.cmd_login(&user, &secret).await,
-            Command::Authenticate { mechanism, initial } => self.cmd_authenticate(&mechanism, initial).await,
+            Command::Authenticate { mechanism, initial } => {
+                self.cmd_authenticate(&mechanism, initial).await
+            }
             Command::Enable(names) => Ok(self.cmd_enable(&names)),
             Command::Id(params) => Ok(self.cmd_id(params.as_deref())),
             Command::Namespace => Ok(self.cmd_namespace()),
@@ -305,7 +342,11 @@ impl Connection {
 
     async fn dispatch_mailbox(&mut self, tag: &str, command: Command) -> Handled {
         match command {
-            Command::Select { mailbox, params, read_only } => self.cmd_select(&mailbox, params, read_only).await,
+            Command::Select {
+                mailbox,
+                params,
+                read_only,
+            } => self.cmd_select(&mailbox, params, read_only).await,
             Command::Create(name) => self.cmd_create(&name).await,
             Command::Delete(name) => self.cmd_delete(&name).await,
             Command::Rename(from, to) => self.cmd_rename(&from, &to).await,
@@ -314,7 +355,12 @@ impl Connection {
             Command::List(args) => self.cmd_list(&args).await,
             Command::Lsub { reference, pattern } => self.cmd_lsub(&reference, &pattern).await,
             Command::Status { mailbox, items } => self.cmd_status(&mailbox, &items).await,
-            Command::Append { mailbox, flags, date, message } => self.cmd_append(&mailbox, &flags, date, message).await,
+            Command::Append {
+                mailbox,
+                flags,
+                date,
+                message,
+            } => self.cmd_append(&mailbox, &flags, date, message).await,
             other => self.dispatch_selected(tag, other).await,
         }
     }
@@ -324,25 +370,53 @@ impl Connection {
             Command::Close => self.cmd_close().await,
             Command::Unselect => Ok(self.cmd_unselect()),
             Command::Expunge { uids } => self.cmd_expunge(uids).await,
-            Command::Search { uid, charset: _, returns, key } => self.cmd_search(uid, returns, &key, tag).await,
-            Command::Fetch { uid, set, items, changed_since, vanished } => {
-                self.cmd_fetch(uid, &set, items, changed_since, vanished).await
+            Command::Search {
+                uid,
+                charset: _,
+                returns,
+                key,
+            } => self.cmd_search(uid, returns, &key, tag).await,
+            Command::Fetch {
+                uid,
+                set,
+                items,
+                changed_since,
+                vanished,
+            } => {
+                self.cmd_fetch(uid, &set, items, changed_since, vanished)
+                    .await
             }
-            Command::Store { uid, set, mode, silent, flags, unchanged_since } => {
-                self.cmd_store(uid, &set, mode, silent, &flags, unchanged_since).await
+            Command::Store {
+                uid,
+                set,
+                mode,
+                silent,
+                flags,
+                unchanged_since,
+            } => {
+                self.cmd_store(uid, &set, mode, silent, &flags, unchanged_since)
+                    .await
             }
-            Command::Copy { uid, set, mailbox } => self.cmd_transfer(uid, &set, &mailbox, false).await,
-            Command::Move { uid, set, mailbox } => self.cmd_transfer(uid, &set, &mailbox, true).await,
+            Command::Copy { uid, set, mailbox } => {
+                self.cmd_transfer(uid, &set, &mailbox, false).await
+            }
+            Command::Move { uid, set, mailbox } => {
+                self.cmd_transfer(uid, &set, &mailbox, true).await
+            }
             _ => Ok(Reply::bad("unknown command")),
         }
     }
 
     async fn starttls(&mut self, tag: &str, acceptor: Option<&TlsAcceptor>) -> Result<(), Stop> {
-        let allowed = self.ctx.mode == super::context::TlsMode::StartTls && !self.conn.stream.is_tls();
+        let allowed =
+            self.ctx.mode == super::context::TlsMode::StartTls && !self.conn.stream.is_tls();
         let Some(acceptor) = acceptor.filter(|_| allowed) else {
-            return self.write_tagged(tag, &Reply::bad("STARTTLS is not available")).await;
+            return self
+                .write_tagged(tag, &Reply::bad("STARTTLS is not available"))
+                .await;
         };
-        self.write_tagged(tag, &Reply::ok("Begin TLS negotiation now")).await?;
+        self.write_tagged(tag, &Reply::ok("Begin TLS negotiation now"))
+            .await?;
         self.conn.upgrade(acceptor).await?;
         Ok(())
     }

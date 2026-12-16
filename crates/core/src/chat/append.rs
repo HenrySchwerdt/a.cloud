@@ -71,16 +71,14 @@ pub fn check_event_size(canonical: &str) -> Result<()> {
 }
 
 pub(crate) async fn next_position(conn: &mut PgConnection, stream: &str, step: i64) -> Result<i64> {
-    Ok(
-        sqlx::query_scalar(
-            "INSERT INTO chat_streams (name, pos) VALUES ($1, $2) \
+    Ok(sqlx::query_scalar(
+        "INSERT INTO chat_streams (name, pos) VALUES ($1, $2) \
              ON CONFLICT (name) DO UPDATE SET pos = chat_streams.pos + $2 RETURNING pos",
-        )
-            .bind(stream)
-            .bind(step)
-            .fetch_one(conn)
-            .await?,
     )
+    .bind(stream)
+    .bind(step)
+    .fetch_one(conn)
+    .await?)
 }
 
 impl NewEvent {
@@ -158,7 +156,10 @@ impl RoomTx {
 
     async fn insert_row(&mut self, event: &NewEvent, stream_pos: i64) -> Result<()> {
         let txn = event.txn.as_ref();
-        let redacts = event.redaction.as_ref().map(|found| found.target_event_id.as_str());
+        let redacts = event
+            .redaction
+            .as_ref()
+            .map(|found| found.target_event_id.as_str());
         sqlx::query(
             "INSERT INTO chat_events (stream_pos, event_id, room_id, depth, event_type, state_key, \
              sender, origin_server_ts, content, canonical, prev_event, auth_events, redacts, \
@@ -203,7 +204,8 @@ impl RoomTx {
         .execute(&mut *self.tx)
         .await?;
         if let Some(member) = event.member {
-            self.apply_membership(member, &event.event_id, stream_pos).await?;
+            self.apply_membership(member, &event.event_id, stream_pos)
+                .await?;
         }
         Ok(())
     }
@@ -273,8 +275,16 @@ impl RoomTx {
         if event.notifications.is_empty() {
             return Ok(());
         }
-        let users: Vec<i64> = event.notifications.iter().map(|found| found.user_id).collect();
-        let highlights: Vec<bool> = event.notifications.iter().map(|found| found.highlight).collect();
+        let users: Vec<i64> = event
+            .notifications
+            .iter()
+            .map(|found| found.user_id)
+            .collect();
+        let highlights: Vec<bool> = event
+            .notifications
+            .iter()
+            .map(|found| found.highlight)
+            .collect();
         let threads: Vec<String> = event
             .notifications
             .iter()

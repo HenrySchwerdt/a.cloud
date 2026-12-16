@@ -1,8 +1,8 @@
 use serde_json::Value;
 use sqlx::{FromRow, Row};
 
-use super::json_column;
 use super::Chat;
+use super::json_column;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -23,7 +23,10 @@ impl Chat {
         user_id: i64,
         keys: &[(String, Value)],
     ) -> Result<()> {
-        if keys.iter().any(|(key_type, _)| !KEY_TYPES.contains(&key_type.as_str())) {
+        if keys
+            .iter()
+            .any(|(key_type, _)| !KEY_TYPES.contains(&key_type.as_str()))
+        {
             return Err(Error::invalid("key_type", "unknown cross-signing key type"));
         }
         let mut tx = self.db.begin().await?;
@@ -64,7 +67,10 @@ impl Chat {
         uploader_id: i64,
         signatures: &[KeySignature],
     ) -> Result<()> {
-        if signatures.iter().any(|found| found.signer_user_id != uploader_id) {
+        if signatures
+            .iter()
+            .any(|found| found.signer_user_id != uploader_id)
+        {
             return Err(Error::Forbidden);
         }
         let mut tx = self.db.begin().await?;

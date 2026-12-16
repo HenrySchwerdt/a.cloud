@@ -1,9 +1,9 @@
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
 
+use super::Chat;
 use super::append::next_position;
 use super::notice::{Notice, publish};
-use super::Chat;
 use crate::{Error, Result};
 
 #[derive(Clone, Debug, PartialEq, Eq, FromRow)]
@@ -110,7 +110,8 @@ impl Chat {
         ts: i64,
     ) -> Result<()> {
         if let Some(event_id) = read {
-            self.set_receipt(room_id, user_id, "m.read", None, event_id, ts).await?;
+            self.set_receipt(room_id, user_id, "m.read", None, event_id, ts)
+                .await?;
         }
         if let Some(event_id) = read_private {
             self.set_receipt(room_id, user_id, "m.read.private", None, event_id, ts)
@@ -154,10 +155,10 @@ impl Chat {
     }
 
     pub async fn max_ephemeral_pos(&self) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'ephemeral'), 0)")
-                .fetch_one(&self.db)
-                .await?,
+        Ok(sqlx::query_scalar(
+            "SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'ephemeral'), 0)",
         )
+        .fetch_one(&self.db)
+        .await?)
     }
 }

@@ -19,7 +19,9 @@ async fn send_as_alice(
 }
 
 fn composed(from: &str, extra: &str) -> String {
-    format!("From: {from}\r\nTo: bob@here.example, carol@remote.example\r\nSubject: hello\r\n{extra}\r\nbody\r\n")
+    format!(
+        "From: {from}\r\nTo: bob@here.example, carol@remote.example\r\nSubject: hello\r\n{extra}\r\nbody\r\n"
+    )
 }
 
 #[tokio::test]
@@ -28,10 +30,19 @@ async fn sb_11_every_from_and_sender_address_must_be_owned() {
     let running = start(&world, Tuning::default()).await;
     let cases = [
         ("From: bob@here.example\r\n", 553),
-        ("From: \"Bob\" <bob@here.example>, alice@here.example\r\n", 553),
-        ("From: alice@here.example\r\nFrom: alice@here.example\r\n", 553),
+        (
+            "From: \"Bob\" <bob@here.example>, alice@here.example\r\n",
+            553,
+        ),
+        (
+            "From: alice@here.example\r\nFrom: alice@here.example\r\n",
+            553,
+        ),
         ("From: g: alice@here.example;\r\n", 553),
-        ("From: alice@here.example\r\nSender: bob@here.example\r\n", 553),
+        (
+            "From: alice@here.example\r\nSender: bob@here.example\r\n",
+            553,
+        ),
         ("Subject: no from\r\n", 553),
         ("From: alice@here.example\r\n", 250),
         ("From: \"bob@here.example\" <alice@here.example>\r\n", 250),
@@ -87,9 +98,16 @@ async fn local_recipients_are_delivered_directly_and_remote_ones_are_queued_once
 async fn dk_07_remote_mail_is_signed_with_the_domain_key_and_verifies() {
     let world = world().await;
     let fixture = dkim_fixture();
-    world.records.put_dkim_key("sel._domainkey.here.example", &fixture.record);
+    world
+        .records
+        .put_dkim_key("sel._domainkey.here.example", &fixture.record);
     let domain = world.cloud.mail.domains().await.unwrap().remove(0);
-    world.cloud.mail.set_dkim(domain.id, "sel", &fixture.pem).await.unwrap();
+    world
+        .cloud
+        .mail
+        .set_dkim(domain.id, "sel", &fixture.pem)
+        .await
+        .unwrap();
     let running = start(&world, Tuning::default()).await;
     let body = "From: alice@here.example\r\nTo: carol@remote.example\r\nSubject: signed\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\nMessage-ID: <s@here.example>\r\n\r\nbody\r\n";
     let (code, text) = send_as_alice(&running, &world, "carol@remote.example", body).await;
@@ -110,9 +128,17 @@ async fn dk_07_remote_mail_is_signed_with_the_domain_key_and_verifies() {
 async fn dk_07_a_broken_key_sends_the_mail_unsigned_and_writes_an_audit_event() {
     let world = world().await;
     let domain = world.cloud.mail.domains().await.unwrap().remove(0);
-    world.cloud.mail.set_dkim(domain.id, "sel", "not a key").await.unwrap();
+    world
+        .cloud
+        .mail
+        .set_dkim(domain.id, "sel", "not a key")
+        .await
+        .unwrap();
     let running = start(&world, Tuning::default()).await;
-    let body = composed("alice@here.example", "Date: Mon, 14 Dec 2026 10:00:00 +0000\r\n");
+    let body = composed(
+        "alice@here.example",
+        "Date: Mon, 14 Dec 2026 10:00:00 +0000\r\n",
+    );
     let (code, _) = send_as_alice(&running, &world, "carol@remote.example", &body).await;
     assert_eq!(code, 250);
     let queued = world.cloud.mail.claim_due(10).await.unwrap();
@@ -148,7 +174,12 @@ async fn a_full_local_mailbox_is_reported_to_the_sender_instead_of_being_lost() 
     assert_eq!(notices.len(), 1);
     let raw = raw_of(&world, &notices[0]).await;
     assert!(String::from_utf8_lossy(&raw).contains("bob@here.example"));
-    let inbox = world.cloud.mail.mailbox_by_role(world.alice, Role::Inbox).await.unwrap();
+    let inbox = world
+        .cloud
+        .mail
+        .mailbox_by_role(world.alice, Role::Inbox)
+        .await
+        .unwrap();
     assert_eq!(notices[0].mailbox_id, inbox.id);
 }
 
@@ -165,7 +196,13 @@ async fn sb_10_an_unauthenticated_session_never_reaches_the_queue() {
 
 async fn read_blob(world: &World, hash: &str) -> Vec<u8> {
     use futures_util::TryStreamExt;
-    let stream = world.cloud.files.blobs().read(hash, 0, u64::MAX).await.unwrap();
+    let stream = world
+        .cloud
+        .files
+        .blobs()
+        .read(hash, 0, u64::MAX)
+        .await
+        .unwrap();
     let chunks: Vec<bytes::Bytes> = stream.try_collect().await.unwrap();
     chunks.concat()
 }

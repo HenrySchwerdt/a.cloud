@@ -81,7 +81,11 @@ pub fn uid_set_text(uids: &[i64]) -> String {
             at += 1;
             end = sorted[at];
         }
-        parts.push(if start == end { start.to_string() } else { format!("{start}:{end}") });
+        parts.push(if start == end {
+            start.to_string()
+        } else {
+            format!("{start}:{end}")
+        });
         at += 1;
     }
     parts.join(",")

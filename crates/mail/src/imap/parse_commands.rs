@@ -1,6 +1,6 @@
 use super::command::Command;
-use super::parse::{Args, Parsed, append, bad, id, list, select, status_items};
 use super::lex::Tok;
+use super::parse::{Args, Parsed, append, bad, id, list, select, status_items};
 
 pub fn names_command(name: &str, args: &mut Args<'_>) -> Parsed<Command> {
     match name {
@@ -28,7 +28,11 @@ pub fn names_command(name: &str, args: &mut Args<'_>) -> Parsed<Command> {
                     return bad("too many extensions");
                 }
             }
-            if names.is_empty() { bad("an extension is expected") } else { Ok(Command::Enable(names)) }
+            if names.is_empty() {
+                bad("an extension is expected")
+            } else {
+                Ok(Command::Enable(names))
+            }
         }
         "ID" => id(args),
         _ => bad("unknown command"),
@@ -72,4 +76,3 @@ pub fn mailbox_command(name: &str, args: &mut Args<'_>) -> Parsed<Command> {
         _ => names_command(name, args),
     }
 }
-

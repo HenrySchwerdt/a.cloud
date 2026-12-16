@@ -1,10 +1,10 @@
 use serde_json::Value;
 use sqlx::Row;
 
+use super::Chat;
 use super::append::next_position;
 use super::json_column;
 use super::notice::{Notice, publish};
-use super::Chat;
 use crate::{Error, Result};
 
 const MAX_DELIVERIES: usize = 1000;
@@ -34,7 +34,10 @@ impl Chat {
         deliveries: &[ToDeviceDelivery],
     ) -> Result<u64> {
         if deliveries.len() > MAX_DELIVERIES {
-            return Err(Error::invalid("messages", "too many recipients in one request"));
+            return Err(Error::invalid(
+                "messages",
+                "too many recipients in one request",
+            ));
         }
         let mut users = Vec::new();
         let mut devices = Vec::new();
@@ -42,14 +45,19 @@ impl Chat {
         for delivery in deliveries {
             let content = delivery.content.to_string();
             if content.len() > MAX_MESSAGE_BYTES {
-                return Err(Error::invalid("messages", "a message is larger than 64 KiB"));
+                return Err(Error::invalid(
+                    "messages",
+                    "a message is larger than 64 KiB",
+                ));
             }
             let targets: Vec<String> = match &delivery.device_id {
                 Some(device) => vec![device.clone()],
-                None => sqlx::query_scalar("SELECT device_id FROM chat_devices WHERE user_id = $1")
-                    .bind(delivery.user_id)
-                    .fetch_all(&self.db)
-                    .await?,
+                None => {
+                    sqlx::query_scalar("SELECT device_id FROM chat_devices WHERE user_id = $1")
+                        .bind(delivery.user_id)
+                        .fetch_all(&self.db)
+                        .await?
+                }
             };
             for device in targets {
                 users.push(delivery.user_id);
@@ -135,10 +143,10 @@ impl Chat {
     }
 
     pub async fn max_to_device_pos(&self) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'to_device'), 0)")
-                .fetch_one(&self.db)
-                .await?,
+        Ok(sqlx::query_scalar(
+            "SELECT COALESCE((SELECT pos FROM chat_streams WHERE name = 'to_device'), 0)",
         )
+        .fetch_one(&self.db)
+        .await?)
     }
 }

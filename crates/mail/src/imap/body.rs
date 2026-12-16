@@ -6,7 +6,11 @@ const MAX_DEPTH: usize = 32;
 
 fn unfolded(raw: &[u8]) -> String {
     let text = String::from_utf8_lossy(raw);
-    let joined: Vec<&str> = text.split(['\r', '\n']).map(str::trim).filter(|l| !l.is_empty()).collect();
+    let joined: Vec<&str> = text
+        .split(['\r', '\n'])
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
     encode_2047(&joined.join(" "))
 }
 
@@ -80,9 +84,17 @@ fn address_list(out: &mut Vec<u8>, list: Option<AddressList<'_>>) {
 pub fn envelope(out: &mut Vec<u8>, message: MessageRef<'_>) {
     let headers = message.headers();
     out.push(b'(');
-    nstring(out, header_string(message, "Date").as_deref().map(str::as_bytes));
+    nstring(
+        out,
+        header_string(message, "Date").as_deref().map(str::as_bytes),
+    );
     out.push(b' ');
-    nstring(out, header_string(message, "Subject").as_deref().map(str::as_bytes));
+    nstring(
+        out,
+        header_string(message, "Subject")
+            .as_deref()
+            .map(str::as_bytes),
+    );
     out.push(b' ');
     address_list(out, headers.from());
     out.push(b' ');
@@ -96,9 +108,19 @@ pub fn envelope(out: &mut Vec<u8>, message: MessageRef<'_>) {
     out.push(b' ');
     address_list(out, headers.bcc());
     out.push(b' ');
-    nstring(out, header_string(message, "In-Reply-To").as_deref().map(str::as_bytes));
+    nstring(
+        out,
+        header_string(message, "In-Reply-To")
+            .as_deref()
+            .map(str::as_bytes),
+    );
     out.push(b' ');
-    nstring(out, header_string(message, "Message-ID").as_deref().map(str::as_bytes));
+    nstring(
+        out,
+        header_string(message, "Message-ID")
+            .as_deref()
+            .map(str::as_bytes),
+    );
     out.push(b')');
 }
 
@@ -155,12 +177,17 @@ fn basic_fields(out: &mut Vec<u8>, part: MessagePart<'_>, ctype: &str, subtype: 
         .unwrap_or_default();
     params(out, attributes);
     out.push(b' ');
-    let id = part.content_id().map(|id| format!("<{}>", id.trim_matches(['<', '>'])));
+    let id = part
+        .content_id()
+        .map(|id| format!("<{}>", id.trim_matches(['<', '>'])));
     nstring(out, id.as_deref().map(str::as_bytes));
     out.push(b' ');
     nstring(out, part.content_description().map(str::as_bytes));
     out.push(b' ');
-    let encoding = part.content_transfer_encoding().unwrap_or("7bit").to_ascii_lowercase();
+    let encoding = part
+        .content_transfer_encoding()
+        .unwrap_or("7bit")
+        .to_ascii_lowercase();
     string(out, encoding.as_bytes());
     out.push(b' ');
     number(out, part.raw_body().len());
@@ -176,11 +203,20 @@ pub fn structure(out: &mut Vec<u8>, part: MessagePart<'_>, extended: bool, depth
         return;
     }
     let content = part.content_type();
-    let ctype = content.as_ref().map_or("text", |c| c.ctype()).to_ascii_lowercase();
-    let subtype = content
+    let ctype = content
         .as_ref()
-        .and_then(|c| c.subtype())
-        .map_or_else(|| if ctype == "text" { "plain".to_owned() } else { "octet-stream".to_owned() }, str::to_ascii_lowercase);
+        .map_or("text", |c| c.ctype())
+        .to_ascii_lowercase();
+    let subtype = content.as_ref().and_then(|c| c.subtype()).map_or_else(
+        || {
+            if ctype == "text" {
+                "plain".to_owned()
+            } else {
+                "octet-stream".to_owned()
+            }
+        },
+        str::to_ascii_lowercase,
+    );
     if part.is_multipart() {
         out.push(b'(');
         let mut any = false;
@@ -195,7 +231,12 @@ pub fn structure(out: &mut Vec<u8>, part: MessagePart<'_>, extended: bool, depth
         string(out, subtype.as_bytes());
         if extended {
             out.push(b' ');
-            params(out, content.map(|c| c.attributes().collect()).unwrap_or_default());
+            params(
+                out,
+                content
+                    .map(|c| c.attributes().collect())
+                    .unwrap_or_default(),
+            );
             extension(out, part, false);
         }
         out.push(b')');

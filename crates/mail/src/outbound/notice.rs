@@ -34,8 +34,12 @@ impl Worker {
         let Some(original) = self.read_blob(&item.blob).await else {
             return;
         };
-        let Some(report) = dsn::build(&self.config.hostname, &item.envelope_from, &failures, &original)
-        else {
+        let Some(report) = dsn::build(
+            &self.config.hostname,
+            &item.envelope_from,
+            &failures,
+            &original,
+        ) else {
             return;
         };
         let local = self.cloud.mail.resolve_recipient(&item.envelope_from).await;

@@ -1,6 +1,6 @@
+use super::Wiki;
 use super::model::Space;
 use super::spaces::SPACE_COLUMNS;
-use super::Wiki;
 use crate::{Error, Result};
 
 impl Wiki {

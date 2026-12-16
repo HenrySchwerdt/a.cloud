@@ -50,7 +50,8 @@ fn valid_tag(tag: &str) -> bool {
         && tag.len() <= MAX_TAG_BYTES
         && !tag.starts_with('+')
         && tag.bytes().all(|b| {
-            b.is_ascii_graphic() && !matches!(b, b'(' | b')' | b'{' | b'%' | b'*' | b'"' | b'\\' | b']')
+            b.is_ascii_graphic()
+                && !matches!(b, b'(' | b')' | b'{' | b'%' | b'*' | b'"' | b'\\' | b']')
         })
 }
 
@@ -173,8 +174,15 @@ impl Conn {
                 }
                 Ok(LineEnd::Complete) => break,
                 Ok(LineEnd::Literal { len, synchronising }) => {
-                    let announced = Announced { len, synchronising, authenticated };
-                    if let Some(rejection) = self.take_literal(announced, &mut tokens, &mut budget, &mut permits).await? {
+                    let announced = Announced {
+                        len,
+                        synchronising,
+                        authenticated,
+                    };
+                    if let Some(rejection) = self
+                        .take_literal(announced, &mut tokens, &mut budget, &mut permits)
+                        .await?
+                    {
                         return Ok(rejection);
                     }
                 }
@@ -190,19 +198,31 @@ impl Conn {
         budget: &mut Budget,
         permits: &mut Vec<OwnedSemaphorePermit>,
     ) -> Result<Option<Next>, ReadError> {
-        let Announced { len, synchronising, authenticated } = announced;
+        let Announced {
+            len,
+            synchronising,
+            authenticated,
+        } = announced;
         let allowed = self.literal_allowance(tokens, authenticated, budget);
-        let too_big = len > allowed || (!synchronising && len > self.limits.non_synchronising_literal_bytes);
+        let too_big =
+            len > allowed || (!synchronising && len > self.limits.non_synchronising_literal_bytes);
         if too_big {
             if synchronising {
-                return Ok(Some(rejected(tokens, Reply::no_code("TOOBIG", "literal too large"))));
+                return Ok(Some(rejected(
+                    tokens,
+                    Reply::no_code("TOOBIG", "literal too large"),
+                )));
             }
             return Err(ReadError::Bye("literal too large"));
         }
-        let units = u32::try_from(len.div_ceil(LITERAL_UNIT).max(1)).map_err(|_| ReadError::Bye("literal too large"))?;
+        let units = u32::try_from(len.div_ceil(LITERAL_UNIT).max(1))
+            .map_err(|_| ReadError::Bye("literal too large"))?;
         let Ok(permit) = Arc::clone(&self.literal_pool).try_acquire_many_owned(units) else {
             if synchronising {
-                return Ok(Some(rejected(tokens, Reply::no_code("LIMIT", "server is busy, try again later"))));
+                return Ok(Some(rejected(
+                    tokens,
+                    Reply::no_code("LIMIT", "server is busy, try again later"),
+                )));
             }
             return Err(ReadError::Bye("server is busy"));
         };
@@ -214,7 +234,9 @@ impl Conn {
         let is_message = is_message_literal(tokens);
         let data = self.read_literal(len).await?;
         if !is_message {
-            budget.charge(len).map_err(|_| ReadError::Bye("request too large"))?;
+            budget
+                .charge(len)
+                .map_err(|_| ReadError::Bye("request too large"))?;
         }
         tokens.push(Tok::Literal(data));
         Ok(None)
@@ -226,13 +248,16 @@ impl Conn {
         } else if !authenticated {
             self.limits.unauthenticated_literal_bytes
         } else {
-            budget.remaining.saturating_sub(super::limits::TOKEN_OVERHEAD)
+            budget
+                .remaining
+                .saturating_sub(super::limits::TOKEN_OVERHEAD)
         }
     }
 }
 
 fn is_message_literal(tokens: &[Tok]) -> bool {
-    tokens.len() >= 3 && matches!(&tokens[1], Tok::Atom(name) if name.eq_ignore_ascii_case("APPEND"))
+    tokens.len() >= 3
+        && matches!(&tokens[1], Tok::Atom(name) if name.eq_ignore_ascii_case("APPEND"))
 }
 
 fn rejected(tokens: &[Tok], reply: Reply) -> Next {
@@ -252,7 +277,14 @@ struct Announced {
 fn finish(tokens: Vec<Tok>, permits: Vec<OwnedSemaphorePermit>) -> Next {
     let mut tokens = tokens.into_iter();
     match tokens.next() {
-        Some(Tok::Atom(tag)) if valid_tag(&tag) => Next::Request(RawRequest { tag, tokens: tokens.collect(), permits }),
-        _ => Next::Rejected { tag: None, reply: Reply::bad("invalid tag") },
+        Some(Tok::Atom(tag)) if valid_tag(&tag) => Next::Request(RawRequest {
+            tag,
+            tokens: tokens.collect(),
+            permits,
+        }),
+        _ => Next::Rejected {
+            tag: None,
+            reply: Reply::bad("invalid tag"),
+        },
     }
 }

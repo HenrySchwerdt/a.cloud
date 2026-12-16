@@ -10,7 +10,9 @@ pub fn core_reply(error: &Error) -> Reply {
         Error::Forbidden => Reply::no_code("NOPERM", "permission denied"),
         Error::Unauthorized => Reply::no_code("AUTHENTICATIONFAILED", "authentication failed"),
         Error::Throttled => Reply::no_code("UNAVAILABLE", "too many attempts, try again later"),
-        Error::Changed | Error::Locked => Reply::no_code("CONTACTADMIN", "the mailbox changed, try again"),
+        Error::Changed | Error::Locked => {
+            Reply::no_code("CONTACTADMIN", "the mailbox changed, try again")
+        }
         Error::Invalid { reason, .. } => Reply::no_code("CANNOT", reason),
         other => {
             tracing::error!(error = %other, "imap command failed");

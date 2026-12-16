@@ -3,6 +3,7 @@
 mod accounts;
 mod accounts_review;
 mod agents;
+mod app_token_login;
 mod audit;
 mod backup;
 mod calendar_bridge;
@@ -21,7 +22,6 @@ mod common;
 mod contacts_bridge;
 mod contacts_fields;
 mod contacts_tools;
-mod app_token_login;
 mod credentials;
 mod drafts;
 mod files_tree;

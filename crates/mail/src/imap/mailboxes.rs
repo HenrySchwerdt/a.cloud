@@ -47,7 +47,12 @@ impl Connection {
             Ok(mailbox) => mailbox,
             Err(reply) => return Ok(reply),
         };
-        let outcome = self.ctx.cloud.mail.delete_mailbox(self.uid(), mailbox.id).await;
+        let outcome = self
+            .ctx
+            .cloud
+            .mail
+            .delete_mailbox(self.uid(), mailbox.id)
+            .await;
         Ok(match outcome {
             Ok(()) => Reply::ok("DELETE completed"),
             Err(Error::Invalid { reason, .. }) if reason.contains("child") => {
@@ -65,7 +70,12 @@ impl Connection {
             Ok(mailbox) => mailbox,
             Err(reply) => return Ok(reply),
         };
-        let outcome = self.ctx.cloud.mail.rename_mailbox(self.uid(), mailbox.id, to).await;
+        let outcome = self
+            .ctx
+            .cloud
+            .mail
+            .rename_mailbox(self.uid(), mailbox.id, to)
+            .await;
         Ok(match outcome {
             Ok(_) => Reply::ok("RENAME completed"),
             Err(error) => core_reply(&error),
@@ -79,19 +89,33 @@ impl Connection {
         };
         if subscribe {
             let mailboxes = self.ctx.cloud.mail.mailboxes(self.uid()).await;
-            let subscribed = mailboxes.map_or(0, |all| all.iter().filter(|m| m.is_subscribed).count());
+            let subscribed =
+                mailboxes.map_or(0, |all| all.iter().filter(|m| m.is_subscribed).count());
             if subscribed >= self.ctx.limits.subscriptions {
                 return Ok(Reply::no_code("LIMIT", "too many subscriptions"));
             }
         }
-        let outcome = self.ctx.cloud.mail.set_subscribed(self.uid(), mailbox.id, subscribe).await;
+        let outcome = self
+            .ctx
+            .cloud
+            .mail
+            .set_subscribed(self.uid(), mailbox.id, subscribe)
+            .await;
         Ok(match outcome {
-            Ok(()) => Reply::ok(if subscribe { "SUBSCRIBE completed" } else { "UNSUBSCRIBE completed" }),
+            Ok(()) => Reply::ok(if subscribe {
+                "SUBSCRIBE completed"
+            } else {
+                "UNSUBSCRIBE completed"
+            }),
             Err(error) => core_reply(&error),
         })
     }
 
-    pub async fn status_line(&mut self, mailbox: &Mailbox, items: &[StatusItem]) -> Result<Vec<u8>, Reply> {
+    pub async fn status_line(
+        &mut self,
+        mailbox: &Mailbox,
+        items: &[StatusItem],
+    ) -> Result<Vec<u8>, Reply> {
         let status = self
             .ctx
             .cloud
@@ -125,8 +149,16 @@ impl Connection {
                     number(&mut line, status.unseen);
                 }
                 StatusItem::Deleted => {
-                    let query = acloud_core::mail::Query { deleted: Some(true), ..Default::default() };
-                    let deleted = self.ctx.cloud.mail.search_uids(self.uid(), mailbox.id, &query).await;
+                    let query = acloud_core::mail::Query {
+                        deleted: Some(true),
+                        ..Default::default()
+                    };
+                    let deleted = self
+                        .ctx
+                        .cloud
+                        .mail
+                        .search_uids(self.uid(), mailbox.id, &query)
+                        .await;
                     line.extend_from_slice(b"DELETED ");
                     number(&mut line, deleted.map_or(0, |uids| uids.len()));
                 }

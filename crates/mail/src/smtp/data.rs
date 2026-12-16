@@ -76,7 +76,11 @@ impl Session {
         match self.conn.fill(wait).await {
             Fill::Data => {
                 if self.conn.received > self.limits().max_session_bytes {
-                    self.say(&Reply::new(421, "4.7.0", "Transfer limit of the session reached"));
+                    self.say(&Reply::new(
+                        421,
+                        "4.7.0",
+                        "Transfer limit of the session reached",
+                    ));
                     return false;
                 }
                 true

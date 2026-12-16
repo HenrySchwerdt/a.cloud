@@ -21,8 +21,22 @@ impl Connection {
             }
         }
         for name in [
-            "SASL-IR", "ID", "ENABLE", "IDLE", "NAMESPACE", "UIDPLUS", "MOVE", "CONDSTORE", "QRESYNC",
-            "LITERAL-", "SPECIAL-USE", "LIST-EXTENDED", "LIST-STATUS", "ESEARCH", "UNSELECT", "CHILDREN",
+            "SASL-IR",
+            "ID",
+            "ENABLE",
+            "IDLE",
+            "NAMESPACE",
+            "UIDPLUS",
+            "MOVE",
+            "CONDSTORE",
+            "QRESYNC",
+            "LITERAL-",
+            "SPECIAL-USE",
+            "LIST-EXTENDED",
+            "LIST-STATUS",
+            "ESEARCH",
+            "UNSELECT",
+            "CHILDREN",
             "STATUS=SIZE",
         ] {
             caps.push(name.to_owned());
@@ -57,7 +71,13 @@ impl Connection {
                 _ => {}
             }
         }
-        untagged(&mut self.out, &format!("ENABLED{}", enabled.iter().map(|n| format!(" {n}")).collect::<String>()));
+        untagged(
+            &mut self.out,
+            &format!(
+                "ENABLED{}",
+                enabled.iter().map(|n| format!(" {n}")).collect::<String>()
+            ),
+        );
         Reply::ok("ENABLE completed")
     }
 
@@ -87,14 +107,20 @@ impl Connection {
 
     pub async fn cmd_login(&mut self, user: &str, secret: &str) -> Handled {
         if !self.conn.stream.is_tls() {
-            return Ok(Reply::no_code("PRIVACYREQUIRED", "TLS is required before login"));
+            return Ok(Reply::no_code(
+                "PRIVACYREQUIRED",
+                "TLS is required before login",
+            ));
         }
         self.sign_in(user, secret).await
     }
 
     pub async fn cmd_authenticate(&mut self, mechanism: &str, initial: Option<String>) -> Handled {
         if !self.conn.stream.is_tls() {
-            return Ok(Reply::no_code("PRIVACYREQUIRED", "TLS is required before authentication"));
+            return Ok(Reply::no_code(
+                "PRIVACYREQUIRED",
+                "TLS is required before authentication",
+            ));
         }
         if mechanism != "PLAIN" {
             return Ok(Reply::no("unsupported authentication mechanism"));
@@ -114,7 +140,9 @@ impl Connection {
         let decoded = if encoded == "=" {
             Some(Vec::new())
         } else {
-            base64::engine::general_purpose::STANDARD.decode(encoded.as_bytes()).ok()
+            base64::engine::general_purpose::STANDARD
+                .decode(encoded.as_bytes())
+                .ok()
         };
         let Some(decoded) = decoded else {
             return Ok(Reply::bad("invalid base64"));
@@ -131,25 +159,37 @@ impl Connection {
             return Ok(Reply::bad("invalid PLAIN response"));
         };
         if !authorization.is_empty() && authorization != user {
-            return Ok(Reply::no_code("AUTHORIZATIONFAILED", "proxy authorization is not allowed"));
+            return Ok(Reply::no_code(
+                "AUTHORIZATIONFAILED",
+                "proxy authorization is not allowed",
+            ));
         }
         self.sign_in(user, secret).await
     }
 
     async fn sign_in(&mut self, user: &str, secret: &str) -> Handled {
-        let outcome = crate::auth::Authenticator::new(self.ctx.cloud.clone(), "imap").verify(user, secret, self.peer).await;
+        let outcome = crate::auth::Authenticator::new(self.ctx.cloud.clone(), "imap")
+            .verify(user, secret, self.peer)
+            .await;
         let (found, token_id) = match outcome {
             Ok(found) => found,
             Err(_) => return self.failed_login().await,
         };
         let Some(slot) = self.ctx.claim_user(found.id) else {
-            return Ok(Reply::no_code("LIMIT", "too many connections for this account"));
+            return Ok(Reply::no_code(
+                "LIMIT",
+                "too many connections for this account",
+            ));
         };
         if let Err(error) = self.ctx.cloud.mail.ensure_special_mailboxes(found.id).await {
             tracing::error!(%error, "could not prepare mailboxes");
             return Ok(Reply::no_code("SERVERBUG", "internal error"));
         }
-        self.account = Some(Account { user: found, token_id, _slot: slot });
+        self.account = Some(Account {
+            user: found,
+            token_id,
+            _slot: slot,
+        });
         self.failures = 0;
         let text = format!("CAPABILITY {}", self.capability_text());
         Ok(Reply::ok_code(text, "Authentication successful"))

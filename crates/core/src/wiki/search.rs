@@ -1,5 +1,5 @@
-use super::model::{Hit, HitFilter};
 use super::Wiki;
+use super::model::{Hit, HitFilter};
 use crate::{Error, Result};
 
 pub const MAX_HITS: i64 = 50;
@@ -15,7 +15,13 @@ fn tsquery(term: &str) -> Option<String> {
 }
 
 impl Wiki {
-    pub async fn search(&self, user: i64, query: &str, filter: &HitFilter, limit: i64) -> Result<Vec<Hit>> {
+    pub async fn search(
+        &self,
+        user: i64,
+        query: &str,
+        filter: &HitFilter,
+        limit: i64,
+    ) -> Result<Vec<Hit>> {
         if query.chars().count() > 200 {
             return Err(Error::invalid("q", "use at most 200 characters"));
         }
@@ -50,7 +56,10 @@ impl Wiki {
     }
 
     async fn filtered_only(&self, user: i64, filter: &HitFilter, limit: i64) -> Result<Vec<Hit>> {
-        let any = filter.space_id.is_some() || filter.label.is_some() || filter.author_id.is_some() || filter.since.is_some();
+        let any = filter.space_id.is_some()
+            || filter.label.is_some()
+            || filter.author_id.is_some()
+            || filter.since.is_some();
         if !any {
             return Ok(Vec::new());
         }

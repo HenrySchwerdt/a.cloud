@@ -69,7 +69,9 @@ fn esearch_line(options: &[SearchReturn], numbers: &[i64], uid: bool, tag: &str)
             SearchReturn::Min => numbers.iter().min().map(|first| format!(" MIN {first}")),
             SearchReturn::Max => numbers.iter().max().map(|last| format!(" MAX {last}")),
             SearchReturn::Count => Some(format!(" COUNT {}", numbers.len())),
-            SearchReturn::All => (!numbers.is_empty()).then(|| format!(" ALL {}", uid_set_text(numbers))),
+            SearchReturn::All => {
+                (!numbers.is_empty()).then(|| format!(" ALL {}", uid_set_text(numbers)))
+            }
         };
         if let Some(part) = part {
             line.extend_from_slice(part.as_bytes());

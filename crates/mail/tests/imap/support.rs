@@ -78,7 +78,13 @@ pub async fn token(world: &World, user: i64) -> (i64, String) {
 }
 
 pub async fn inbox(world: &World, user: i64) -> i64 {
-    world.cloud.mail.mailbox_by_role(user, Role::Inbox).await.unwrap().id
+    world
+        .cloud
+        .mail
+        .mailbox_by_role(user, Role::Inbox)
+        .await
+        .unwrap()
+        .id
 }
 
 pub fn message(subject: &str, body: &str) -> Bytes {
@@ -93,7 +99,12 @@ pub async fn deliver(world: &World, user: i64, subject: &str) -> Appended {
     world
         .cloud
         .mail
-        .append(user, mailbox, message(subject, "hello there"), AppendOptions::default())
+        .append(
+            user,
+            mailbox,
+            message(subject, "hello there"),
+            AppendOptions::default(),
+        )
         .await
         .unwrap()
 }
@@ -112,7 +123,12 @@ pub fn certificate() -> Certificate {
     let key_path = dir.path().join("key.pem");
     std::fs::write(&cert_path, generated.cert.pem()).unwrap();
     std::fs::write(&key_path, generated.signing_key.serialize_pem()).unwrap();
-    Certificate { der: generated.cert.der().clone(), cert_path, key_path, _dir: dir }
+    Certificate {
+        der: generated.cert.der().clone(),
+        cert_path,
+        key_path,
+        _dir: dir,
+    }
 }
 
 pub struct Server {
@@ -135,7 +151,8 @@ pub async fn start(world: &World, mode: TlsMode) -> Server {
 
 pub async fn start_with(world: &World, mode: TlsMode, limits: Limits) -> Server {
     let certificate = certificate();
-    let tls = acloud_mail::tls::server_config(&certificate.cert_path, &certificate.key_path).unwrap();
+    let tls =
+        acloud_mail::tls::server_config(&certificate.cert_path, &certificate.key_path).unwrap();
     let ctx = ImapContext::with_limits(world.cloud.clone(), tls, mode, limits);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -143,11 +160,19 @@ pub async fn start_with(world: &World, mode: TlsMode, limits: Limits) -> Server 
     tokio::spawn(serve(listener, ctx.clone(), async move {
         let _ = stopped.await;
     }));
-    Server { addr, certificate, stop: Some(stop) }
+    Server {
+        addr,
+        certificate,
+        stop: Some(stop),
+    }
 }
 
 pub fn fast_limits() -> Limits {
-    Limits { auth_failure_delay: Duration::ZERO, revocation_interval: Duration::from_millis(200), ..Limits::default() }
+    Limits {
+        auth_failure_delay: Duration::ZERO,
+        revocation_interval: Duration::from_millis(200),
+        ..Limits::default()
+    }
 }
 
 pub async fn session(world: &World, server: &Server, name: &str) -> (i64, Client) {
@@ -155,6 +180,5 @@ pub async fn session(world: &World, server: &Server, name: &str) -> (i64, Client
     let secret = token(world, id).await.1;
     (id, Client::login(server, name, &secret).await)
 }
-
 
 pub use crate::client::Client;

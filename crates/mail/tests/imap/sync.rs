@@ -3,7 +3,9 @@ use std::time::Duration;
 use acloud_mail::imap::TlsMode;
 use sqlx::PgPool;
 
-use crate::support::{Client, Server, World, deliver, fast_limits, session, start_with, token, world};
+use crate::support::{
+    Client, Server, World, deliver, fast_limits, session, start_with, token, world,
+};
 
 async fn second(w: &World, server: &Server) -> Client {
     let id = w.cloud.users.find_by_username("ann").await.unwrap().id;
@@ -23,7 +25,11 @@ async fn exists_comes_first_and_new_mail_is_never_announced_with_an_unsolicited_
     let noop = c.cmd("NOOP").await;
     let fetch = c.cmd("UID FETCH 1 (FLAGS)").await;
 
-    assert!(noop.has("* 1 EXISTS\r\n") && !noop.has("FETCH"), "{}", noop.text);
+    assert!(
+        noop.has("* 1 EXISTS\r\n") && !noop.has("FETCH"),
+        "{}",
+        noop.text
+    );
     assert!(fetch.has("* 1 FETCH (UID 1 FLAGS ())"), "{}", fetch.text);
 }
 
@@ -44,7 +50,9 @@ async fn im_11_exists_precedes_responses_that_refer_to_new_messages_during_a_fet
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
-async fn flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers(db: PgPool) {
+async fn flag_changes_and_expunges_by_another_session_reach_this_one_with_consistent_numbers(
+    db: PgPool,
+) {
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
@@ -61,12 +69,22 @@ async fn flag_changes_and_expunges_by_another_session_reach_this_one_with_consis
     let noop = c.cmd("NOOP").await;
     let fetch = c.cmd("FETCH 1:* UID").await;
 
-    assert!(noop.has("* 2 EXPUNGE\r\n* 2 EXPUNGE\r\n* 2 EXISTS\r\n"), "{}", noop.text);
-    assert!(fetch.has("* 1 FETCH (UID 1)") && fetch.has("* 2 FETCH (UID 4)") && !fetch.has("* 3 FETCH"), "{}", fetch.text);
+    assert!(
+        noop.has("* 2 EXPUNGE\r\n* 2 EXPUNGE\r\n* 2 EXISTS\r\n"),
+        "{}",
+        noop.text
+    );
+    assert!(
+        fetch.has("* 1 FETCH (UID 1)") && fetch.has("* 2 FETCH (UID 4)") && !fetch.has("* 3 FETCH"),
+        "{}",
+        fetch.text
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
-async fn no_expunge_is_sent_during_a_sequence_number_fetch_but_does_during_uid_commands(db: PgPool) {
+async fn no_expunge_is_sent_during_a_sequence_number_fetch_but_does_during_uid_commands(
+    db: PgPool,
+) {
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (ann, mut c) = session(&w, &server, "ann").await;
@@ -84,7 +102,11 @@ async fn no_expunge_is_sent_during_a_sequence_number_fetch_but_does_during_uid_c
 
     assert!(!plain.has("EXPUNGE"), "{}", plain.text);
     assert!(by_uid.has("* 1 EXPUNGE"), "{}", by_uid.text);
-    assert!(by_uid.has("* 1 FETCH (UID 2)") && by_uid.has("* 2 FETCH (UID 3)"), "{}", by_uid.text);
+    assert!(
+        by_uid.has("* 1 FETCH (UID 2)") && by_uid.has("* 2 FETCH (UID 3)"),
+        "{}",
+        by_uid.text
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -111,7 +133,10 @@ async fn idle_pushes_arrivals_flag_changes_and_expunges_and_ends_with_done(db: P
     let done = c.until("i1").await;
 
     assert_eq!(arrival, "* 2 EXISTS\r\n");
-    assert!(flags.contains("* 1 FETCH (UID 1 FLAGS (\\Seen))"), "{flags}");
+    assert!(
+        flags.contains("* 1 FETCH (UID 1 FLAGS (\\Seen))"),
+        "{flags}"
+    );
     assert_eq!(expunge, "* 1 EXPUNGE\r\n");
     assert!(done.ok(), "{}", done.tagged);
 }
@@ -172,11 +197,39 @@ async fn copy_reports_copyuid_with_correct_pairs_and_ignores_missing_uids(db: Pg
     let nowhere = c.cmd("COPY 1 Nowhere").await;
     let status = c.cmd("STATUS Target (MESSAGES UIDVALIDITY)").await;
 
-    let validity = status.text.split("UIDVALIDITY ").nth(1).unwrap().split(')').next().unwrap().to_owned();
-    assert!(copy.tagged.contains(&format!("[COPYUID {validity} 1,3 2:3]")), "{} / {}", copy.tagged, validity);
-    assert!(uid_copy.tagged.contains(&format!("[COPYUID {validity} 2 4]")), "{}", uid_copy.tagged);
-    assert!(missing.ok() && !missing.tagged.contains("COPYUID"), "{}", missing.tagged);
-    assert!(nowhere.no() && nowhere.tagged.contains("TRYCREATE"), "{}", nowhere.tagged);
+    let validity = status
+        .text
+        .split("UIDVALIDITY ")
+        .nth(1)
+        .unwrap()
+        .split(')')
+        .next()
+        .unwrap()
+        .to_owned();
+    assert!(
+        copy.tagged
+            .contains(&format!("[COPYUID {validity} 1,3 2:3]")),
+        "{} / {}",
+        copy.tagged,
+        validity
+    );
+    assert!(
+        uid_copy
+            .tagged
+            .contains(&format!("[COPYUID {validity} 2 4]")),
+        "{}",
+        uid_copy.tagged
+    );
+    assert!(
+        missing.ok() && !missing.tagged.contains("COPYUID"),
+        "{}",
+        missing.tagged
+    );
+    assert!(
+        nowhere.no() && nowhere.tagged.contains("TRYCREATE"),
+        "{}",
+        nowhere.tagged
+    );
     assert!(status.has("MESSAGES 4"), "{}", status.text);
 }
 
@@ -201,7 +254,11 @@ async fn move_sends_copyuid_then_expunge_and_renumbers_the_view(db: PgPool) {
     assert!(copyuid < expunge, "{}", moved.text);
     assert!(moved.text.matches("EXPUNGE").count() == 2, "{}", moved.text);
     assert!(after.has("* 1 FETCH (UID 3)"), "{}", after.text);
-    assert!(uid_move.has("* 1 EXPUNGE") && uid_move.ok(), "{}", uid_move.text);
+    assert!(
+        uid_move.has("* 1 EXPUNGE") && uid_move.ok(),
+        "{}",
+        uid_move.text
+    );
     assert!(empty.has("MESSAGES 0"));
 }
 
@@ -223,10 +280,18 @@ async fn expunge_and_uid_expunge_and_close_remove_only_deleted_messages(db: PgPo
     assert!(c.select("INBOX").await.ok());
     let left = c.cmd("FETCH 1:* UID").await;
 
-    assert!(selective.has("* 2 EXPUNGE\r\n* 2 EXPUNGE\r\n") && !selective.text.contains("* 3 EXPUNGE"), "{}", selective.text);
+    assert!(
+        selective.has("* 2 EXPUNGE\r\n* 2 EXPUNGE\r\n") && !selective.text.contains("* 3 EXPUNGE"),
+        "{}",
+        selective.text
+    );
     assert!(rest.has("* 1 EXPUNGE"), "{}", rest.text);
     assert!(close.ok());
-    assert!(left.has("* 1 FETCH (UID 5)") && !left.has("* 2 FETCH"), "{}", left.text);
+    assert!(
+        left.has("* 1 FETCH (UID 5)") && !left.has("* 2 FETCH"),
+        "{}",
+        left.text
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -243,7 +308,15 @@ async fn im_54_uidvalidity_is_stable_across_sessions_and_uids_never_repeat(db: P
     let mut again = second(&w, &server).await;
     let reselect = again.select("INBOX").await;
 
-    let validity = |text: &str| text.split("UIDVALIDITY ").nth(1).unwrap().split(']').next().unwrap().to_owned();
+    let validity = |text: &str| {
+        text.split("UIDVALIDITY ")
+            .nth(1)
+            .unwrap()
+            .split(']')
+            .next()
+            .unwrap()
+            .to_owned()
+    };
     assert_eq!(validity(&first), validity(&reselect.text));
     assert!(reselect.has("[UIDNEXT 3]"), "{}", reselect.text);
     assert!(again.cmd("FETCH 1 UID").await.has("UID 2"));
@@ -259,8 +332,24 @@ async fn qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect(
     }
     assert!(c.cmd("ENABLE QRESYNC").await.has("ENABLED QRESYNC"));
     let select = c.select("INBOX").await;
-    let validity = select.text.split("UIDVALIDITY ").nth(1).unwrap().split(']').next().unwrap().to_owned();
-    let modseq = select.text.split("HIGHESTMODSEQ ").nth(1).unwrap().split(']').next().unwrap().to_owned();
+    let validity = select
+        .text
+        .split("UIDVALIDITY ")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .to_owned();
+    let modseq = select
+        .text
+        .split("HIGHESTMODSEQ ")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .to_owned();
     assert!(c.cmd("LOGOUT").await.has("BYE"));
 
     let mut other = second(&w, &server).await;
@@ -271,21 +360,62 @@ async fn qresync_resync_reports_vanished_and_changed_messages_after_a_reconnect(
     let mut back = second(&w, &server).await;
     assert!(back.cmd("ENABLE QRESYNC").await.ok());
 
-    let resync = back.select(&format!("INBOX (QRESYNC ({validity} {modseq} 1:5))")).await;
+    let resync = back
+        .select(&format!("INBOX (QRESYNC ({validity} {modseq} 1:5))"))
+        .await;
     let stale = back.select(&format!("INBOX (QRESYNC (1 {modseq}))")).await;
     let fresh = back.select("INBOX").await;
-    let current = fresh.text.split("HIGHESTMODSEQ ").nth(1).unwrap().split(']').next().unwrap().to_owned();
-    let nothing = back.select(&format!("INBOX (QRESYNC ({validity} {current}))")).await;
+    let current = fresh
+        .text
+        .split("HIGHESTMODSEQ ")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .to_owned();
+    let nothing = back
+        .select(&format!("INBOX (QRESYNC ({validity} {current}))"))
+        .await;
 
-    assert!(resync.has("* VANISHED (EARLIER) 2:3\r\n"), "{}", resync.text);
-    assert!(resync.has("* 1 FETCH (UID 1 FLAGS (\\Flagged) MODSEQ ("), "{}", resync.text);
-    assert!(!stale.has("VANISHED") && !stale.has("FETCH"), "{}", stale.text);
-    assert!(!nothing.has("VANISHED") && !nothing.has("FETCH"), "{}", nothing.text);
-    let uidfetch = back.cmd(&format!("UID FETCH 1:* (FLAGS) (CHANGEDSINCE {modseq} VANISHED)")).await;
-    assert!(uidfetch.has("VANISHED (EARLIER) 2:3") && uidfetch.has("MODSEQ"), "{}", uidfetch.text);
+    assert!(
+        resync.has("* VANISHED (EARLIER) 2:3\r\n"),
+        "{}",
+        resync.text
+    );
+    assert!(
+        resync.has("* 1 FETCH (UID 1 FLAGS (\\Flagged) MODSEQ ("),
+        "{}",
+        resync.text
+    );
+    assert!(
+        !stale.has("VANISHED") && !stale.has("FETCH"),
+        "{}",
+        stale.text
+    );
+    assert!(
+        !nothing.has("VANISHED") && !nothing.has("FETCH"),
+        "{}",
+        nothing.text
+    );
+    let uidfetch = back
+        .cmd(&format!(
+            "UID FETCH 1:* (FLAGS) (CHANGEDSINCE {modseq} VANISHED)"
+        ))
+        .await;
+    assert!(
+        uidfetch.has("VANISHED (EARLIER) 2:3") && uidfetch.has("MODSEQ"),
+        "{}",
+        uidfetch.text
+    );
     let no_enable = Client::login(&server, "ann", &token(&w, ann).await.1).await;
     let mut no_enable = no_enable;
-    assert!(no_enable.select(&format!("INBOX (QRESYNC ({validity} {modseq}))")).await.bad());
+    assert!(
+        no_enable
+            .select(&format!("INBOX (QRESYNC ({validity} {modseq}))"))
+            .await
+            .bad()
+    );
 }
 
 #[sqlx::test(migrations = "../core/migrations")]
@@ -311,7 +441,9 @@ async fn im_10_pipelined_fetches_with_large_literals_keep_request_order_and_byte
     let w = world(db);
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;
     let (_, mut c) = session(&w, &server, "ann").await;
-    let big: String = (0..2_000_000).map(|n| char::from(b'a' + u8::try_from(n % 26).unwrap())).collect();
+    let big: String = (0..2_000_000)
+        .map(|n| char::from(b'a' + u8::try_from(n % 26).unwrap()))
+        .collect();
     for n in 0..6 {
         let body = format!("Subject: big {n}\r\n\r\n{big}{n}");
         assert!(c.append_raw("INBOX", "", &body).await.ok());
@@ -331,8 +463,16 @@ async fn im_10_pipelined_fetches_with_large_literals_keep_request_order_and_byte
         let reply = c.until(&format!("f{n}")).await;
         assert!(reply.ok(), "f{n}: {}", reply.tagged);
         let expected = format!("{big}{}\r\n", n - 1);
-        assert!(reply.text.contains(&expected[..expected.len() - 2]), "f{n} literal differs");
-        assert!(reply.text.contains(&format!("BODY[TEXT] {{{}}}", expected.len() - 2)), "f{n}: size");
+        assert!(
+            reply.text.contains(&expected[..expected.len() - 2]),
+            "f{n} literal differs"
+        );
+        assert!(
+            reply
+                .text
+                .contains(&format!("BODY[TEXT] {{{}}}", expected.len() - 2)),
+            "f{n}: size"
+        );
         if n == 3 {
             assert!(c.until("s1").await.ok());
             assert!(c.until("x1").await.bad());

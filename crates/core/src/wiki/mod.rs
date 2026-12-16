@@ -20,11 +20,11 @@ use sqlx::PgPool;
 use crate::identity::Notices;
 
 pub use model::{
-    Comment, DraftState, GrantView, Grantee, Hit, HitFilter, NewComment,
-    PageNode, PageView, PersonRef, Reaction, RecentPage, Restriction, RestrictionSet, Role, Space,
-    SpaceFields, SpaceStarter, Template, TemplateInfo, TrashEntry, VersionInfo, VersionView,
+    Comment, DraftState, GrantView, Grantee, Hit, HitFilter, NewComment, PageNode, PageView,
+    PersonRef, Reaction, RecentPage, Restriction, RestrictionSet, Role, Space, SpaceFields,
+    SpaceStarter, Template, TemplateInfo, TrashEntry, VersionInfo, VersionView,
 };
-pub use text::{blank_document, extract, Extract};
+pub use text::{Extract, blank_document, extract};
 
 #[derive(Clone)]
 pub struct Wiki {

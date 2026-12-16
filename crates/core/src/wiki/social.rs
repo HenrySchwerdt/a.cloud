@@ -1,5 +1,5 @@
-use super::model::{RecentPage, Role};
 use super::Wiki;
+use super::model::{RecentPage, Role};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -180,11 +180,18 @@ impl Wiki {
             Vec::new()
         };
         let message = format!("{name}: {title}");
-        for target in mentioned.iter().chain(watchers.iter().filter(|w| !mentioned.contains(w))) {
+        for target in mentioned
+            .iter()
+            .chain(watchers.iter().filter(|w| !mentioned.contains(w)))
+        {
             if *target == author || self.page_role(page, *target).await? == 0 {
                 continue;
             }
-            let kind = if mentioned.contains(target) { "wiki_mention" } else { "wiki_page" };
+            let kind = if mentioned.contains(target) {
+                "wiki_mention"
+            } else {
+                "wiki_page"
+            };
             self.notices.create(*target, kind, &message).await?;
         }
         Ok(())

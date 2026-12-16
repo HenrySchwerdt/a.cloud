@@ -67,7 +67,12 @@ impl ImapContext {
         Self::with_limits(cloud, tls, mode, Limits::default())
     }
 
-    pub fn with_limits(cloud: Cloud, tls: Arc<ServerConfig>, mode: TlsMode, limits: Limits) -> Self {
+    pub fn with_limits(
+        cloud: Cloud,
+        tls: Arc<ServerConfig>,
+        mode: TlsMode,
+        limits: Limits,
+    ) -> Self {
         let units = limits.literal_memory_bytes / LITERAL_UNIT;
         let (hub, _) = broadcast::channel(4096);
         Self {
@@ -92,7 +97,11 @@ impl ImapContext {
             tokio::spawn(async move {
                 while !db.is_closed() {
                     if let Ok(mut listener) = MailListener::connect(&db).await {
-                        let _ = hub.send(MailChange { user_id: 0, mailbox_id: 0, modseq: 0 });
+                        let _ = hub.send(MailChange {
+                            user_id: 0,
+                            mailbox_id: 0,
+                            modseq: 0,
+                        });
                         while let Ok(change) = listener.recv().await {
                             let _ = hub.send(change);
                         }
@@ -111,7 +120,10 @@ impl ImapContext {
             return None;
         }
         *count += 1;
-        Some(IpSlot { ctx: self.clone(), key })
+        Some(IpSlot {
+            ctx: self.clone(),
+            key,
+        })
     }
 
     pub fn claim_user(&self, user_id: i64) -> Option<UserSlot> {
@@ -121,7 +133,10 @@ impl ImapContext {
             return None;
         }
         *count += 1;
-        Some(UserSlot { ctx: self.clone(), user_id })
+        Some(UserSlot {
+            ctx: self.clone(),
+            user_id,
+        })
     }
 }
 
@@ -139,7 +154,11 @@ impl Drop for IpSlot {
 
 impl Drop for UserSlot {
     fn drop(&mut self) {
-        let mut users = self.ctx.users.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut users = self
+            .ctx
+            .users
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some(count) = users.get_mut(&self.user_id) {
             *count = count.saturating_sub(1);
             if *count == 0 {

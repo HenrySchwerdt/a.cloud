@@ -194,7 +194,13 @@ fn form(input: &ProviderInput) -> ProviderForm {
         label: input.label.clone(),
         issuer: input.issuer.clone(),
         client_id: input.client_id.clone(),
-        scopes: if input.scopes.as_deref().unwrap_or_default().trim().is_empty() {
+        scopes: if input
+            .scopes
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .is_empty()
+        {
             "openid profile email".to_owned()
         } else {
             input.scopes.clone().unwrap_or_default()

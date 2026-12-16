@@ -39,13 +39,48 @@ struct Row {
 
 fn rows() -> Vec<Row> {
     let mut rows = vec![
-        Row { door: Door::Inbound, authed: false, from: "x@elsewhere.example", to: "alice@here.example", mail: 250, rcpt: 250 },
-        Row { door: Door::Inbound, authed: false, from: "bob@here.example", to: "alice@here.example", mail: 250, rcpt: 250 },
-        Row { door: Door::Inbound, authed: false, from: "x@elsewhere.example", to: "y@third.example", mail: 250, rcpt: 554 },
-        Row { door: Door::Inbound, authed: false, from: "alice@here.example", to: "y@third.example", mail: 250, rcpt: 554 },
+        Row {
+            door: Door::Inbound,
+            authed: false,
+            from: "x@elsewhere.example",
+            to: "alice@here.example",
+            mail: 250,
+            rcpt: 250,
+        },
+        Row {
+            door: Door::Inbound,
+            authed: false,
+            from: "bob@here.example",
+            to: "alice@here.example",
+            mail: 250,
+            rcpt: 250,
+        },
+        Row {
+            door: Door::Inbound,
+            authed: false,
+            from: "x@elsewhere.example",
+            to: "y@third.example",
+            mail: 250,
+            rcpt: 554,
+        },
+        Row {
+            door: Door::Inbound,
+            authed: false,
+            from: "alice@here.example",
+            to: "y@third.example",
+            mail: 250,
+            rcpt: 554,
+        },
     ];
     for door in [Door::Starttls, Door::Implicit] {
-        rows.push(Row { door, authed: false, from: "alice@here.example", to: "bob@here.example", mail: 530, rcpt: 0 });
+        rows.push(Row {
+            door,
+            authed: false,
+            from: "alice@here.example",
+            to: "bob@here.example",
+            mail: 530,
+            rcpt: 0,
+        });
     }
     for (from, to, mail, rcpt) in [
         ("alice@here.example", "bob@here.example", 250, 250),
@@ -53,8 +88,22 @@ fn rows() -> Vec<Row> {
         ("x@elsewhere.example", "bob@here.example", 553, 0),
         ("bob@here.example", "bob@here.example", 553, 0),
     ] {
-        rows.push(Row { door: Door::Starttls, authed: true, from, to, mail, rcpt });
-        rows.push(Row { door: Door::Implicit, authed: true, from, to, mail, rcpt });
+        rows.push(Row {
+            door: Door::Starttls,
+            authed: true,
+            from,
+            to,
+            mail,
+            rcpt,
+        });
+        rows.push(Row {
+            door: Door::Implicit,
+            authed: true,
+            from,
+            to,
+            mail,
+            rcpt,
+        });
     }
     rows
 }
@@ -116,7 +165,11 @@ async fn sm_51_routing_tricks_never_relay() {
 async fn sm_52_and_sm_09d_case_and_trailing_dot_match_once_and_local_parts_keep_working() {
     let world = world().await;
     let running = start(&world, Tuning::default()).await;
-    for address in ["ALICE@Here.Example.", "Alice@here.example", "alice@HERE.EXAMPLE"] {
+    for address in [
+        "ALICE@Here.Example.",
+        "Alice@here.example",
+        "alice@HERE.EXAMPLE",
+    ] {
         let mut client = Client::greeting(running.inbound).await;
         client.ehlo().await;
         client.expect("MAIL FROM:<x@elsewhere.example>", 250).await;

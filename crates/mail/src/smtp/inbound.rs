@@ -6,8 +6,7 @@ use mail_auth::dmarc::verify::DmarcParameters;
 use mail_auth::headers::HeaderWriter;
 use mail_auth::spf::verify::SpfParameters;
 use mail_auth::{
-    AuthenticatedMessage, AuthenticationResults, DmarcOutput, DmarcResult, Parameters,
-    ReceivedSpf,
+    AuthenticatedMessage, AuthenticationResults, DmarcOutput, DmarcResult, Parameters, ReceivedSpf,
 };
 
 use super::headers::{prepend, strip};
@@ -87,11 +86,7 @@ impl Session {
         self.deliver_local(&tx, stored, role).await
     }
 
-    async fn authenticate_message(
-        &self,
-        sender: &str,
-        raw: &[u8],
-    ) -> Result<Verdict, Reply> {
+    async fn authenticate_message(&self, sender: &str, raw: &[u8]) -> Result<Verdict, Reply> {
         let dns = &self.server.config.dns;
         let records = &*dns.records;
         let auth = &dns.authenticator;
@@ -159,7 +154,10 @@ impl Session {
             }
         };
         let stored_any = report.recipients.iter().any(|(_, outcome)| {
-            matches!(outcome, RecipientOutcome::Delivered(_) | RecipientOutcome::Duplicate)
+            matches!(
+                outcome,
+                RecipientOutcome::Delivered(_) | RecipientOutcome::Duplicate
+            )
         });
         if stored_any {
             return Reply::new(250, "2.0.0", "Message accepted");

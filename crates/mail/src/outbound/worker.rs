@@ -5,10 +5,10 @@ use acloud_core::Cloud;
 use acloud_core::mail::{QueueItem, parse_address};
 use futures_util::TryStreamExt;
 
+use super::Outcome;
 use super::config::DeliveryConfig;
 use super::route::{self, Target};
 use super::send::{self, Delivery};
-use super::Outcome;
 use crate::smtp::Shutdown;
 
 #[derive(Clone)]
@@ -57,14 +57,23 @@ impl Worker {
     }
 
     pub(super) async fn read_blob(&self, hash: &str) -> Option<Vec<u8>> {
-        let stream = self.cloud.files.blobs().read(hash, 0, u64::MAX).await.ok()?;
+        let stream = self
+            .cloud
+            .files
+            .blobs()
+            .read(hash, 0, u64::MAX)
+            .await
+            .ok()?;
         let chunks: Vec<bytes::Bytes> = stream.try_collect().await.ok()?;
         Some(chunks.concat())
     }
 
     async fn deliver_item(&self, item: QueueItem) {
         let Some(raw) = self.read_blob(&item.blob).await else {
-            tracing::warn!(queue_id = item.id, "the message of a queue item could not be read");
+            tracing::warn!(
+                queue_id = item.id,
+                "the message of a queue item could not be read"
+            );
             return;
         };
         let mut by_domain: BTreeMap<String, Vec<String>> = BTreeMap::new();

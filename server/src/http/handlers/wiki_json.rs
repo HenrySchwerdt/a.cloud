@@ -65,7 +65,12 @@ pub async fn save_draft(
 ) -> Result<Json<WikiSaved>> {
     let saved_at = cloud
         .wiki
-        .save_draft(account.user.id, id, input.title.as_deref().unwrap_or_default(), &input.model)
+        .save_draft(
+            account.user.id,
+            id,
+            input.title.as_deref().unwrap_or_default(),
+            &input.model,
+        )
         .await?;
 
     Ok(Json(WikiSaved { saved_at }))

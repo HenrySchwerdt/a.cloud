@@ -48,7 +48,11 @@ impl Search<'_, '_> {
                     }
                     keys.push(self.key(depth + 1)?);
                 }
-                if keys.is_empty() { bad("empty search group") } else { Ok(SearchKey::And(keys)) }
+                if keys.is_empty() {
+                    bad("empty search group")
+                } else {
+                    Ok(SearchKey::And(keys))
+                }
             }
             Some(Tok::Atom(word)) => self.word(word, depth),
             _ => bad("a search key is expected"),
@@ -156,7 +160,11 @@ pub fn parse_search(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
             ));
         }
     };
-    let mut search = Search { args, charset_latin1: latin1, criteria: 0 };
+    let mut search = Search {
+        args,
+        charset_latin1: latin1,
+        criteria: 0,
+    };
     let mut keys = Vec::new();
     while !search.args.at_end() {
         keys.push(search.key(1)?);
@@ -164,6 +172,15 @@ pub fn parse_search(args: &mut Args<'_>, uid: bool) -> Parsed<Command> {
     if keys.is_empty() {
         return bad("a search key is expected");
     }
-    let key = if keys.len() == 1 { keys.remove(0) } else { SearchKey::And(keys) };
-    Ok(Command::Search { uid, charset, returns: return_options, key })
+    let key = if keys.len() == 1 {
+        keys.remove(0)
+    } else {
+        SearchKey::And(keys)
+    };
+    Ok(Command::Search {
+        uid,
+        charset,
+        returns: return_options,
+        key,
+    })
 }
