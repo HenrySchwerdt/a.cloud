@@ -19,9 +19,19 @@ pub fn run(repo: &Repo) -> Result<Findings> {
         findings.scanned += 1;
         for (index, line) in file.text.lines().enumerate() {
             if let Some(class) = rounded_class(line) {
-                findings.push(Violation::new(&file.rel, index + 1, format!("radius class `{class}` is not a theme value"), ROUNDED_HINT));
+                findings.push(Violation::new(
+                    &file.rel,
+                    index + 1,
+                    format!("radius class `{class}` is not a theme value"),
+                    ROUNDED_HINT,
+                ));
             } else if line.contains("style=") && line.contains("borderRadius") {
-                findings.push(Violation::new(&file.rel, index + 1, "inline `borderRadius` in a style attribute".to_string(), ROUNDED_HINT));
+                findings.push(Violation::new(
+                    &file.rel,
+                    index + 1,
+                    "inline `borderRadius` in a style attribute".to_string(),
+                    ROUNDED_HINT,
+                ));
             } else if let Some(value) = radius_value(line) {
                 if too_round(value) {
                     findings.push(Violation::new(
@@ -42,11 +52,18 @@ fn rounded_class(line: &str) -> Option<&str> {
     while let Some(at) = rest.find("rounded") {
         let before = rest[..at].chars().last();
         let tail = &rest[at..];
-        let end = tail.find(|c: char| c.is_whitespace() || matches!(c, '\'' | '"' | '`')).unwrap_or(tail.len());
+        let end = tail
+            .find(|c: char| c.is_whitespace() || matches!(c, '\'' | '"' | '`'))
+            .unwrap_or(tail.len());
         let class = &tail[..end];
-        let boundary = before.is_none_or(|c| c.is_whitespace() || matches!(c, '\'' | '"' | '`' | ':'));
+        let boundary =
+            before.is_none_or(|c| c.is_whitespace() || matches!(c, '\'' | '"' | '`' | ':'));
         let size = class.rsplit('-').next().unwrap_or("");
-        if boundary && (class.contains("-[") || class.contains("-(") || matches!(size, "xl" | "2xl" | "3xl" | "4xl")) {
+        if boundary
+            && (class.contains("-[")
+                || class.contains("-(")
+                || matches!(size, "xl" | "2xl" | "3xl" | "4xl"))
+        {
             return Some(class);
         }
         rest = &tail[end.max(1)..];
