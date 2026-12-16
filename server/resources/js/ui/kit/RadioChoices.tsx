@@ -1,12 +1,17 @@
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
+import { useId } from 'react'
+import { RadioGroup, RadioGroupItem } from '../shadcn/radio-group'
 import type { Choice } from './ChoiceGroup'
 
 export function RadioChoices({ label, value, options, onChange }: { label: string; value: string; options: readonly Choice[]; onChange: (value: string) => void }) {
+  const prefix = useId()
   return (
-    <RadioGroup aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} sx={{ mt: 2 }}>
-      {options.map((option) => <FormControlLabel key={option.id} value={option.id} disabled={option.disabled} control={<Radio />} label={option.label} />)}
+    <RadioGroup aria-label={label} value={value} onValueChange={onChange}>
+      {options.map((option) => (
+        <label key={option.id} htmlFor={`${prefix}-${option.id}`} className="flex min-h-control items-center gap-2 text-sm has-disabled:opacity-50">
+          <RadioGroupItem id={`${prefix}-${option.id}`} value={option.id} disabled={option.disabled} />
+          {option.label}
+        </label>
+      ))}
     </RadioGroup>
   )
 }

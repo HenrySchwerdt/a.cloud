@@ -1,9 +1,11 @@
 import { enAdminMail } from './adminMail'
 import { enAudit } from './audit'
+import { enPermissions } from './permissions'
 
 export const enAdmin = {
   ...enAdminMail,
   ...enAudit,
+  ...enPermissions,
   'common.copy': 'Copy',
   'common.copied': 'Copied',
   'admin.nav.home': 'Overview',
@@ -177,7 +179,7 @@ export const enAdmin = {
   'admin.home.connections': 'Mail and sign-in',
   'admin.home.activity': 'Last 24 hours',
   'admin.home.overviewBody': 'System statistics and shortcuts.',
-  'admin.home.permissionsBody': 'Central roles and policy rules, coming soon.',
+  'admin.home.permissionsBody': 'Roles, rules and an explainer for who may do what in every app.',
   'admin.home.mailBody': 'Mail domains, DKIM keys and the DNS records to publish.',
   'admin.home.storageBody': 'Team folders owned by the organisation, with their own quota and trash.',
   'admin.home.securityBody': 'Single sign-on providers, two-factor policy and who has a second factor.',
@@ -192,12 +194,6 @@ export const enAdmin = {
   'admin.stats.events': 'Audit events',
   'admin.stats.failures': 'Failed or denied',
   'admin.stats.failuresHint': 'Worth a look if it climbs',
-  'admin.permissions.title': 'Permissions',
-  'admin.permissions.lead': 'Who may do what across all apps, managed in one place.',
-  'admin.permissions.soonTitle': 'Central roles and policy rules are coming',
-  'admin.permissions.soon': 'This page will let you define roles and policy rules once and apply them to people and groups in every app. It is being built and will appear here when it is ready.',
-  'admin.permissions.todayTitle': 'What applies today',
-  'admin.permissions.todayBody': 'Until then, administrators are set per person on the Users page, and access to team folders is granted to groups with a role on the Storage page.',
   'admin.users.fate.title': 'What happens to the files',
   'admin.groups.createBody': 'Choose a short, recognisable name. You add the members on the next page.',
   'admin.groups.detailLead': 'Members get everything that is shared with this group. Changes apply at once.',

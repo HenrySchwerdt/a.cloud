@@ -1,6 +1,6 @@
 import { http } from '@inertiajs/react'
 import { HttpCancelledError, HttpResponseError } from '@inertiajs/core'
-import type { CreateAgentTokenRequest, CreatedAgentToken, DeletionPlanView, ApiError, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView, CreateShareRequest, UpdateShareRequest, CreatedAppToken, CreateAppTokenRequest, MailDomainView, MailDomainSetup, MailDnsCheckView } from '@/types/api'
+import type { CreateAgentTokenRequest, CreatedAgentToken, DeletionPlanView, ApiError, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView, CreateShareRequest, UpdateShareRequest, CreatedAppToken, CreateAppTokenRequest, MailDomainView, MailDomainSetup, MailDnsCheckView, IamRuleRequest, IamRuleView, IamAccessCheckRequest, IamAccessCheckView, IamWhoCanRequest, IamWhoCanEntry, IamWhatCanView } from '@/types/api'
 import { withQuery } from './url'
 import { CONFIRMATION_REQUIRED, askConfirmation } from './confirmation'
 
@@ -69,6 +69,11 @@ export const httpApi = {
   removeDkim: (id: number) => call<void>('delete', `/admin/mail/domains/${id}/dkim`),
   mailRecords: (id: number) => call<MailDomainSetup>('get', `/admin/mail/domains/${id}/records`),
   checkMailDns: (id: number) => call<MailDnsCheckView[]>('get', `/admin/mail/domains/${id}/check`),
+  createIamRule: (body: IamRuleRequest) => call<IamRuleView>('post', '/admin/iam/rules', body),
+  updateIamRule: (id: number, body: IamRuleRequest) => call<IamRuleView>('put', `/admin/iam/rules/${id}`, body),
+  checkAccess: (body: IamAccessCheckRequest) => call<IamAccessCheckView>('post', '/admin/iam/check', body),
+  whoCan: (body: IamWhoCanRequest) => call<IamWhoCanEntry[]>('post', '/admin/iam/who-can', body),
+  accessOf: (userId: number) => call<IamWhatCanView>('get', `/admin/iam/users/${userId}/access`),
   createToken: (body: CreateAppTokenRequest) => confirmed(() => call<CreatedAppToken>('post', '/account/apps', body)),
 }
 

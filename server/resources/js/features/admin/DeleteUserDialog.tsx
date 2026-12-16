@@ -5,6 +5,7 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { SelectField } from '@/ui/Fields'
+import { RadioChoices } from '@/ui/kit'
 import { DeletionPlan } from './DeletionPlan'
 
 type Props = { user: AdminUser; users: AdminUser[]; teams: TeamFolderView[]; onClose: () => void }
@@ -46,20 +47,20 @@ export function DeleteUserDialog({ user, users, teams, onClose }: Props) {
         <Suspense fallback={<p className="text-sm text-muted-foreground">{t('common.loading')}</p>}>
           <DeletionPlan id={user.id} />
         </Suspense>
-        <SelectField
-          label={t('admin.users.fate.title')}
-          value={mode}
-          onChange={(event) => {
-            if (isMode(event.target.value)) {
-              setMode(event.target.value)
-              setTarget('')
-            }
-          }}
-        >
-          <option value="keep">{t('admin.users.fate.keep')}</option>
-          <option value="user">{t('admin.users.fate.user')}</option>
-          <option value="team">{t('admin.users.fate.team')}</option>
-        </SelectField>
+        <div className="grid gap-1">
+          <p className="text-sm font-medium">{t('admin.users.fate.title')}</p>
+          <RadioChoices
+            label={t('admin.users.fate.title')}
+            value={mode}
+            options={(['keep', 'user', 'team'] as const).map((id) => ({ id, label: t(`admin.users.fate.${id}`) }))}
+            onChange={(next) => {
+              if (isMode(next)) {
+                setMode(next)
+                setTarget('')
+              }
+            }}
+          />
+        </div>
         {mode === 'keep' ? null : (
           <SelectField label={t('admin.users.fate.target')} value={target} onChange={(event) => setTarget(Number(event.target.value))}>
             {target === '' ? (

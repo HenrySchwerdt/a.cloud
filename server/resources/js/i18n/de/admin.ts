@@ -1,9 +1,11 @@
 import { deAdminMail } from './adminMail'
 import { deAudit } from './audit'
+import { dePermissions } from './permissions'
 
 export const deAdmin = {
   ...deAdminMail,
   ...deAudit,
+  ...dePermissions,
   'common.copy': 'Kopieren',
   'common.copied': 'Kopiert',
   'admin.nav.home': 'Übersicht',
@@ -177,7 +179,7 @@ export const deAdmin = {
   'admin.home.connections': 'E-Mail und Anmeldung',
   'admin.home.activity': 'Letzte 24 Stunden',
   'admin.home.overviewBody': 'Systemstatistik und Abkürzungen.',
-  'admin.home.permissionsBody': 'Zentrale Rollen und Richtlinien, bald verfügbar.',
+  'admin.home.permissionsBody': 'Rollen, Regeln und ein Erklärer dafür, wer in jeder App was darf.',
   'admin.home.mailBody': 'E-Mail-Domains, DKIM-Schlüssel und die zu veröffentlichenden DNS-Einträge.',
   'admin.home.storageBody': 'Teamordner der Organisation mit eigenem Speicherlimit und Papierkorb.',
   'admin.home.securityBody': 'Single-Sign-on-Anbieter, Zwei-Faktor-Richtlinie und wer einen zweiten Faktor hat.',
@@ -192,12 +194,6 @@ export const deAdmin = {
   'admin.stats.events': 'Audit-Ereignisse',
   'admin.stats.failures': 'Fehlgeschlagen oder verweigert',
   'admin.stats.failuresHint': 'Beobachten, wenn die Zahl steigt',
-  'admin.permissions.title': 'Berechtigungen',
-  'admin.permissions.lead': 'Wer in allen Apps was darf, zentral verwaltet.',
-  'admin.permissions.soonTitle': 'Zentrale Rollen und Richtlinien kommen',
-  'admin.permissions.soon': 'Hier definierst du künftig Rollen und Richtlinien einmal und wendest sie in allen Apps auf Personen und Gruppen an. Die Funktion wird gerade gebaut und erscheint hier, sobald sie fertig ist.',
-  'admin.permissions.todayTitle': 'Was heute gilt',
-  'admin.permissions.todayBody': 'Bis dahin legst du Administratoren pro Person auf der Seite Benutzer fest und erteilst den Zugriff auf Teamordner an Gruppen mit einer Rolle auf der Seite Speicher.',
   'admin.users.fate.title': 'Was mit den Dateien geschieht',
   'admin.groups.createBody': 'Wähle einen kurzen, wiedererkennbaren Namen. Die Mitglieder fügst du auf der nächsten Seite hinzu.',
   'admin.groups.detailLead': 'Mitglieder erhalten alles, was mit dieser Gruppe geteilt wird. Änderungen gelten sofort.',
