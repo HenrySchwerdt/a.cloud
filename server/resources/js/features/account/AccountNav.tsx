@@ -1,14 +1,13 @@
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { NavItem } from '@/ui/NavItem'
-import styles from './account.module.css'
 import { CodeIcon, MonitorIcon, MonitorSmartphoneIcon, ShieldIcon, UserIcon } from 'lucide-react'
 
 export function AccountNav() {
   const t = useT()
   const path = new URL(usePage().url, 'http://local').pathname
   return (
-    <nav aria-label={t('app.account')} className={styles.nav}>
+    <nav aria-label={t('app.account')} className="flex flex-col gap-0.5">
       <NavItem href="/account" icon={UserIcon} label={t('account.nav.profile')} active={path === '/account'} />
       <NavItem href="/account/security" icon={ShieldIcon} label={t('account.nav.security')} active={path === '/account/security'} />
       <NavItem href="/account/sessions" icon={MonitorIcon} label={t('account.nav.sessions')} active={path === '/account/sessions'} />

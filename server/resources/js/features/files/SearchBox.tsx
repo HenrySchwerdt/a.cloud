@@ -1,51 +1,47 @@
-import { Suspense, useReducer, useRef } from 'react'
+import { useReducer, useRef } from 'react'
 import { router, usePage } from '@inertiajs/react'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import { ListAction, SearchField } from '@/ui/kit'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Paper from '@mui/material/Paper'
-import Typography from '@mui/material/Typography'
-import { usePeek, useResource } from '@/http/resource'
-import { loaders, suggestCache } from '@/http/resources'
+import type { FileEntry } from '@/types/api'
+import { httpApi } from '@/http/client'
 import { withQuery } from '@/http/url'
 import { useT } from '@/i18n'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Skeleton } from '@/ui/Skeleton'
+import { Placeholder } from '@/ui/Placeholder'
+import { RowButton, SearchField } from '@/ui/kit'
+import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useOutsideClick } from '@/ui/hooks/useOutsideClick'
+import { cn } from '@/ui/shadcn/utils'
 import { openEntry } from './openEntry'
 import { initialSearch, searchReducer } from './searchState'
-import styles from './search.module.css'
 
 const MIN_QUERY = 2
 const DEBOUNCE_MS = 180
+type Found = { q: string; entries: FileEntry[] }
 
-function Results({ q, active }: { q: string; active: number }) {
+function Results({ q, entries, active }: { q: string; entries: readonly FileEntry[] | null; active: number }) {
   const t = useT()
-  const results = useResource(suggestCache, q, loaders.suggest(q)).entries.slice(0, 8)
-  if (results.length === 0) {
+  if (entries === null) {
     return (
-      <Typography variant="body1" color="text.secondary" sx={{ p: 2 }}>
-        {t('search.none', { q })}
-      </Typography>
+      <div className="flex flex-col gap-2 px-3 py-2">
+        <Placeholder className="h-8" />
+        <Placeholder className="h-8" />
+      </div>
     )
   }
+  if (entries.length === 0) return <p className="p-3 text-sm text-muted-foreground">{t('search.none', { q })}</p>
   return (
-    <List role="listbox" aria-label={t('search.suggestions')} disablePadding>
-      {results.map((entry, index) => (
-        <ListItem key={entry.id} id={`suggest-${entry.id}`} role="option" aria-selected={active === index} disablePadding>
-          <ListAction selected={active === index} onClick={() => openEntry(entry)} tabIndex={-1} variant="compact">
-            <ListItemIcon>
-              <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} />
-            </ListItemIcon>
-            <ListItemText primary={entry.name} secondary={entry.owner.displayName} slotProps={{ primary: { noWrap: true, variant: 'subtitle2' }, secondary: { noWrap: true } }} />
-          </ListAction>
-        </ListItem>
+    <ul role="listbox" aria-label={t('search.suggestions')}>
+      {entries.map((entry, index) => (
+        <li key={entry.id} id={`suggest-${entry.id}`} role="option" aria-selected={active === index}>
+          <RowButton tabIndex={-1} className={cn('h-9 rounded-none px-3', active === index && 'bg-accent')} onClick={() => openEntry(entry)}>
+            <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} size={20} />
+            <span className="truncate font-medium">{entry.name}</span>
+            <span className="ml-auto truncate text-xs text-muted-foreground">{entry.owner.displayName}</span>
+          </RowButton>
+        </li>
       ))}
-    </List>
+    </ul>
   )
 }
 
@@ -57,8 +53,10 @@ export function SearchBox() {
   const [state, dispatch] = useReducer(searchReducer, initialSearch)
   const value = state.typed ?? props.query ?? ''
   const debounced = useDebounced(value.trim(), DEBOUNCE_MS)
-  const known = usePeek(suggestCache, debounced)?.entries.slice(0, 8) ?? []
   const showResults = state.open && state.typed !== null && debounced.length >= MIN_QUERY
+  const found = useAsyncResult<Found | null>(showResults ? debounced : null, (q) => httpApi.suggest(q).then((list) => ({ q, entries: list.entries.slice(0, 8) })), null, 0)
+  const loaded = found !== null && found.q === debounced ? found.entries : null
+  const known = loaded ?? []
 
   useHotkeys((event) => {
     if (event.key !== '/') return
@@ -82,7 +80,7 @@ export function SearchBox() {
   }
 
   return (
-    <div ref={rootRef} className={styles.root} data-open={showResults || undefined}>
+    <div ref={rootRef} className="relative w-full max-w-180">
       <SearchField
         inputRef={inputRef}
         label={t('search.label')}
@@ -112,18 +110,9 @@ export function SearchBox() {
         }}
       />
       {showResults ? (
-        <Paper id="search-results" elevation={2} className={styles.dropdown} sx={{ borderRadius: '0 0 8px 8px', backgroundColor: 'background.paper', border: '1px solid', borderTop: 0, borderColor: 'outlineVariant', overflow: 'hidden', py: 0.5 }}>
-          <Suspense
-            fallback={
-              <div className={styles.loading}>
-                <Skeleton height={40} />
-                <Skeleton height={40} />
-              </div>
-            }
-          >
-            <Results q={debounced} active={state.active} />
-          </Suspense>
-        </Paper>
+        <div id="search-results" className="absolute inset-x-0 top-full z-20 overflow-hidden rounded-b-lg border border-t-0 border-border bg-popover py-1 shadow-md">
+          <Results q={debounced} entries={loaded} active={state.active} />
+        </div>
       ) : null}
     </div>
   )

@@ -1,4 +1,3 @@
-import Typography from '@mui/material/Typography'
 import type { MeetAccess, RoomView } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
@@ -22,7 +21,7 @@ export function PreJoin({ room, access, choice, onChange, onJoin }: Props) {
       <section>
         <div className={styles.preview}>
           {showVideo && preview.stream ? <StreamVideo stream={preview.stream} mirror label={t('meet.you')} /> : <Avatar name={access.name} size={96} />}
-          {!showVideo ? <Typography className={styles.previewNote} variant="body2">{note ?? t('meet.prejoin.cameraOff')}</Typography> : null}
+          {!showVideo ? <p className={styles.previewNote}>{note ?? t('meet.prejoin.cameraOff')}</p> : null}
           <div className={styles.previewOverlay}>
             <RoundButton icon={choice.micOn ? MicIcon : MicOffIcon} tone={choice.micOn ? 'neutral' : 'alert'} label={choice.micOn ? t('meet.mic.on') : t('meet.mic.off')} pressed={choice.micOn} onClick={() => onChange({ ...choice, micOn: !choice.micOn })} />
             <RoundButton icon={choice.camOn ? VideoIcon : VideoOffIcon} tone={choice.camOn ? 'neutral' : 'alert'} label={choice.camOn ? t('meet.camera.on') : t('meet.camera.off')} pressed={choice.camOn} onClick={() => onChange({ ...choice, camOn: !choice.camOn })} />
@@ -31,10 +30,8 @@ export function PreJoin({ room, access, choice, onChange, onJoin }: Props) {
         <DevicePickers devices={preview.devices} choice={choice} onChange={onChange} />
       </section>
       <section className={styles.sideColumn}>
-        <Typography variant="h4" component="h1">
-          {room.title || t('meet.prejoin.ready')}
-        </Typography>
-        <Typography color="text.secondary">{t('meet.prejoin.joiningAs', { name: access.name })}</Typography>
+        <h1 className="text-xl font-semibold tracking-tight">{room.title || t('meet.prejoin.ready')}</h1>
+        <p className="text-sm text-muted-foreground">{t('meet.prejoin.joiningAs', { name: access.name })}</p>
         <div>
           <Button variant="filled" icon={VideoIcon} onClick={onJoin}>
             {t('meet.prejoin.joinNow')}

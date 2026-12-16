@@ -1,8 +1,8 @@
 import type { ToolItem } from './types'
 
 export const TOOL_BUTTON_WIDTH = 32
-export const TOOL_DROPDOWN_WIDTH = 46
-export const TOOL_STEPPER_WIDTH = 100
+export const TOOL_DROPDOWN_WIDTH = 52
+export const TOOL_STEPPER_WIDTH = 128
 export const TOOL_DIVIDER_WIDTH = 17
 export const TOOL_GAP = 0
 const TEXT_CHAR_WIDTH = 7.6

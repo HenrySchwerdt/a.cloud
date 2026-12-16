@@ -1,16 +1,11 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { IconButton } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { ToolbarButton } from '@/ui/kit'
 import { useContactsT } from '../messages'
-import { Icon } from '@/ui/Icon'
 import { DownloadIcon, MergeIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
   count: number
-  total: number | null
-  allSelected: boolean
+  total: number
   labelEntries: MenuEntry[]
   canMerge: boolean
   canWrite: boolean
@@ -21,18 +16,25 @@ type Props = {
   onDelete: () => void
 }
 
-export function SelectionBar({ count, total, allSelected, labelEntries, canMerge, canWrite, onClear, onSelectAll, onExport, onMerge, onDelete }: Props) {
+export function SelectionBar({ count, total, labelEntries, canMerge, canWrite, onClear, onSelectAll, onExport, onMerge, onDelete }: Props) {
   const t = useContactsT()
   return (
-    <Box role="toolbar" aria-label={t('con.selection.bar')} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: 48, px: { xs: 0.5, sm: 1.5 }, bgcolor: 'secondaryContainer.main', color: 'secondaryContainer.contrastText', borderRadius: { xs: 0, sm: '16px' }, mx: { sm: 1 } }}>
-      <IconButton icon={XIcon} label={t('con.selection.clear')} onClick={onClear} />
-      <Typography component="h1" sx={{ fontSize: 16, fontWeight: 500, mr: 1 }} aria-live="polite">{t.plural('con.selection.count', count)}</Typography>
-      {!allSelected && total !== null && count < total ? <ToolbarButton label={t('con.selection.all', { n: total })} text={t('con.selection.all', { n: total })} onClick={onSelectAll} /> : null}
-      <Box sx={{ flex: 1 }} />
-      {canWrite ? <Menu trigger={<ToolbarButton icon={<Icon icon={TagIcon} size={22} />} label={t('con.labels.manage')} menu />} entries={labelEntries} align="end" /> : null}
-      {canMerge ? <ToolbarButton icon={<Icon icon={MergeIcon} size={22} />} label={t('con.merge.selected')} onClick={onMerge} /> : null}
-      <ToolbarButton icon={<Icon icon={DownloadIcon} size={22} />} label={t('con.export.selected')} onClick={onExport} />
-      {canWrite ? <ToolbarButton icon={<Icon icon={Trash2Icon} size={22} />} label={t('con.delete')} onClick={onDelete} /> : null}
-    </Box>
+    <div role="toolbar" aria-label={t('con.selection.bar')} className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-2 border-b border-border bg-selected px-6">
+      <IconButton small icon={XIcon} label={t('con.selection.clear')} onClick={onClear} />
+      <h1 className="text-base font-semibold" aria-live="polite">
+        {t.plural('con.selection.count', count)}
+      </h1>
+      {count < total ? (
+        <Button variant="text" compact onClick={onSelectAll}>
+          {t('con.selection.all', { n: total })}
+        </Button>
+      ) : null}
+      <div className="ml-auto flex items-center gap-1">
+        {canWrite ? <Menu align="end" trigger={<Button variant="outlined" icon={TagIcon}>{t('con.labels.manage')}</Button>} entries={labelEntries} /> : null}
+        {canMerge ? <Button variant="outlined" icon={MergeIcon} onClick={onMerge}>{t('con.merge.selected')}</Button> : null}
+        <Button variant="outlined" icon={DownloadIcon} onClick={onExport}>{t('con.export.selected')}</Button>
+        {canWrite ? <Button variant="outlined" icon={Trash2Icon} onClick={onDelete}>{t('con.delete')}</Button> : null}
+      </div>
+    </div>
   )
 }

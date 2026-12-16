@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use acloud_office::{
-    OfficeError, OfficeKind, OpenMeta, blank_in_child, child_program, open_in_child, part_in_child,
-    save_in_child, split_open,
+    OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, child_program, open_in_child,
+    part_in_child, save_in_child, split_open,
 };
 use flate2::Compression;
 use flate2::read::GzDecoder;
@@ -125,7 +125,7 @@ impl Office {
         }
     }
 
-    async fn remember_open(&self, key: &str, output: &[u8]) -> Fallible<Remembered> {
+    pub async fn remember_open(&self, key: &str, output: &[u8]) -> Fallible<Remembered> {
         let (meta, model) = split_open(output)?;
         let remembered = Remembered::Ok(meta);
         self.store(key, &remembered, Some(model.to_vec())).await?;
@@ -189,7 +189,7 @@ impl Office {
         kind: OfficeKind,
         source: &Path,
         model_json: &[u8],
-    ) -> Fallible<Vec<u8>> {
+    ) -> Fallible<Saved> {
         let _slot = self.slot(user_id).await?;
         save_in_child(&self.program, kind, source, model_json).await
     }

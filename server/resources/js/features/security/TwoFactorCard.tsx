@@ -1,24 +1,19 @@
 import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import { StatusChip } from '@/ui/kit'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import type { SecurityOverview, TotpSetup as Setup } from '@/types/api'
 import { identityApi } from '@/http/identity'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
+import { Card } from '@/ui/Card'
 import { Dialog } from '@/ui/Dialog'
-import { Icon } from '@/ui/Icon'
 import { TextField } from '@/ui/Fields'
-import { Card } from '@/features/account'
+import { ListRow, RowList } from '@/ui/ListRow'
+import { StatusChip } from '@/ui/kit'
 import { PasskeysCard } from './PasskeysCard'
 import { RecoveryCodes } from './RecoveryCodes'
 import { TotpSetup } from './TotpSetup'
-import { InfoIcon, LockIcon, ShieldIcon } from 'lucide-react'
+import { LockIcon, ShieldIcon } from 'lucide-react'
 
 type Ask = 'recovery' | 'remove' | null
 type State = { setup: Setup | null; password: string; codes: string[]; failed: boolean; asking: Ask }
@@ -29,86 +24,62 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
   const t = useT()
   const [state, patch] = useReducer(merge, initial)
   const { setup, password, codes, failed, asking } = state
-  const setSetup = (next: Setup | null) => patch({ setup: next })
-  const setPassword = (next: string) => patch({ password: next })
-  const setCodes = (next: string[]) => patch({ codes: next })
-  const setFailed = (next: boolean) => patch({ failed: next })
-  const setAsking = (next: Ask) => patch({ asking: next })
   const run = () => {
     if (asking === 'remove') {
-      router.delete('/account/security/totp', { preserveScroll: true, onSuccess: () => setAsking(null), onError: () => setFailed(true) })
+      router.delete('/account/security/totp', { preserveScroll: true, onSuccess: () => patch({ asking: null }), onError: () => patch({ failed: true }) })
       return
     }
     identityApi.regenerateRecovery().then(
-      (result) => {
-        setCodes(result.codes)
-        setAsking(null)
-        setFailed(false)
-      },
-      () => setFailed(true),
+      (result) => patch({ codes: result.codes, asking: null, failed: false }),
+      () => patch({ failed: true }),
     )
   }
   const submit = () => {
     const secret = password === '' ? null : password
-    identityApi
-      .confirm({ currentPassword: security.hasPassword ? secret : null, code: security.hasPassword ? null : secret })
-      .then(run, () => setFailed(true))
+    identityApi.confirm({ currentPassword: security.hasPassword ? secret : null, code: security.hasPassword ? null : secret }).then(run, () => patch({ failed: true }))
   }
-  const close = () => {
-    setAsking(null)
-    setPassword('')
-    setFailed(false)
-  }
+  const close = () => patch({ asking: null, password: '', failed: false })
   return (
     <>
-      <Card title={t('twofactor.title')}>
-        <Box sx={{ display: 'grid', gap: 2 }}>
-          {security.mustEnroll ? (
-            <StatusChip tone="warning" icon={<Icon icon={InfoIcon} size={18} />} label={t('twofactor.required')} />
-          ) : null}
-          <Typography variant="body2" color="text.secondary">
-            {t('twofactor.policy', { policy: security.twoFactorPolicy })}
-          </Typography>
-          <List disablePadding>
-            <ListItem
-              disableGutters
-              secondaryAction={
-                security.totpEnabled ? (
-                  <Button variant="text" onClick={() => setAsking('remove')}>
+      <Card title={t('twofactor.title')} description={t('twofactor.body')}>
+        {security.mustEnroll ? <Callout tone="warning">{t('twofactor.required')}</Callout> : null}
+        <p className="text-sm text-muted-foreground">{t('twofactor.policy', { policy: security.twoFactorPolicy })}</p>
+        <RowList label={t('twofactor.title')}>
+          <ListRow
+            icon={ShieldIcon}
+            title={t('twofactor.totp.name')}
+            description={t('twofactor.totp.body')}
+            trailing={
+              <>
+                <StatusChip label={security.totpEnabled ? t('twofactor.totp.on') : t('twofactor.totp.off')} signal={security.totpEnabled ? 'green' : 'gray'} />
+                {security.totpEnabled ? (
+                  <Button variant="text" compact onClick={() => patch({ asking: 'remove' })}>
                     {t('twofactor.totp.remove')}
                   </Button>
                 ) : (
-                  <Button variant="tonal" onClick={() => void identityApi.beginTotp().then(setSetup)}>
+                  <Button variant="tonal" compact onClick={() => void identityApi.beginTotp().then((next) => patch({ setup: next }))}>
                     {t('twofactor.totp.start')}
                   </Button>
-                )
+                )}
+              </>
+            }
+          />
+          {security.totpEnabled ? (
+            <ListRow
+              icon={LockIcon}
+              title={t('twofactor.recovery.name')}
+              description={t('twofactor.recovery.left', { n: security.recoveryRemaining })}
+              trailing={
+                <Button variant="text" compact onClick={() => patch({ asking: 'recovery' })}>
+                  {t('twofactor.recovery.new')}
+                </Button>
               }
-            >
-              <ListItemIcon>
-                <Icon icon={ShieldIcon} size={24} />
-              </ListItemIcon>
-              <ListItemText primary={t('twofactor.totp.name')} secondary={security.totpEnabled ? t('twofactor.totp.on') : t('twofactor.totp.off')} />
-            </ListItem>
-            {security.totpEnabled ? (
-              <ListItem
-                disableGutters
-                secondaryAction={
-                  <Button variant="text" onClick={() => setAsking('recovery')}>
-                    {t('twofactor.recovery.new')}
-                  </Button>
-                }
-              >
-                <ListItemIcon>
-                  <Icon icon={LockIcon} size={24} />
-                </ListItemIcon>
-                <ListItemText primary={t('twofactor.recovery.name')} secondary={t('twofactor.recovery.left', { n: security.recoveryRemaining })} />
-              </ListItem>
-            ) : null}
-          </List>
-        </Box>
+            />
+          ) : null}
+        </RowList>
       </Card>
       <PasskeysCard security={security} />
-      {setup ? <TotpSetup setup={setup} onClose={() => setSetup(null)} /> : null}
+      {setup ? <TotpSetup setup={setup} onClose={() => patch({ setup: null })} /> : null}
       {asking ? (
         <Dialog
           open
@@ -123,15 +94,27 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
             </>
           }
         >
-          {security.hasPassword ? (
-            <TextField label={t('account.security.current')} type="password" value={password} onChange={(event) => setPassword(event.target.value)} error={failed ? t('twofactor.failed') : null} autoFocus />
-          ) : (
-            <TextField label={t('confirm.code')} value={password} onChange={(event) => setPassword(event.target.value)} error={failed ? t('twofactor.failed') : null} autoFocus />
-          )}
+          <TextField
+            label={security.hasPassword ? t('account.security.current') : t('confirm.code')}
+            type={security.hasPassword ? 'password' : 'text'}
+            value={password}
+            onChange={(event) => patch({ password: event.target.value })}
+            error={failed ? t('twofactor.failed') : null}
+            autoFocus
+          />
         </Dialog>
       ) : null}
       {codes.length > 0 ? (
-        <Dialog open onOpenChange={(open) => (open ? undefined : setCodes([]))} title={t('twofactor.recovery.new')} actions={<Button variant="filled" onClick={() => setCodes([])}>{t('twofactor.done')}</Button>}>
+        <Dialog
+          open
+          onOpenChange={(open) => (open ? undefined : patch({ codes: [] }))}
+          title={t('twofactor.recovery.new')}
+          actions={
+            <Button variant="filled" onClick={() => patch({ codes: [] })}>
+              {t('twofactor.done')}
+            </Button>
+          }
+        >
           <RecoveryCodes codes={codes} />
         </Dialog>
       ) : null}

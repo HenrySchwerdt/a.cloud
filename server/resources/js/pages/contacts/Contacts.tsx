@@ -1,18 +1,17 @@
 import { Suspense, type ReactNode } from 'react'
 import { Head, usePage } from '@inertiajs/react'
 import SuiteLayout from '@/layouts/SuiteLayout'
-import { ContactsApp } from '@/features/contacts'
-import type { AddressBookView } from '@/types/api'
+import { ContactsApp, type ContactsProps } from '@/features/contacts'
 import { useT } from '@/i18n'
 
-export default function Contacts({ books }: { books: AddressBookView[] }) {
+export default function Contacts(props: Omit<ContactsProps, 'url'>) {
   const t = useT()
   const { url } = usePage()
   return (
     <>
       <Head title={t('app.contacts')} />
       <Suspense fallback={null}>
-        <ContactsApp books={books} url={url} />
+        <ContactsApp {...props} url={url} />
       </Suspense>
     </>
   )

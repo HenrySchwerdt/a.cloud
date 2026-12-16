@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import { router } from '@inertiajs/react'
+import { httpApi } from '@/http/client'
+import { useT } from '@/i18n'
+import { failureText } from '@/i18n/serverErrors'
+import { Button, IconButton } from '@/ui/Button'
+import { ConfirmDialog } from '@/ui/ConfirmDialog'
+import { EmptyNote } from '@/ui/EmptyNote'
+import { Switch } from '@/ui/Fields'
+import { StatusChip, Tag } from '@/ui/kit'
+import { TableCard } from '@/ui/TableCard'
+import { Toolbar, HOVER_ACTION, ROW_CLASS } from '@/ui/Toolbar'
+import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { openRow, useListKeys } from '@/ui/hooks/useListKeys'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import type { IamRuleView } from '@/types/api'
+import { draftOf, requestOf, type Data } from './model'
+import { RuleDialog } from './RuleDialog'
+import { actionsText, scopeText, whenText, whoText } from './ruleText'
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+
+type Dialog = { kind: 'edit'; rule: IamRuleView | null } | { kind: 'delete'; rule: IamRuleView } | null
+
+export function RulesPanel({ data, highlight }: { data: Data; highlight: number | null }) {
+  const t = useT()
+  const [dialog, setDialog] = useState<Dialog>(null)
+  useListKeys()
+  async function toggle(rule: IamRuleView, enabled: boolean): Promise<void> {
+    try {
+      await httpApi.updateIamRule(rule.id, requestOf({ ...draftOf(rule, data), enabled }))
+      router.reload({ only: ['rules'] })
+    } catch (failure) {
+      notifyError(failureText(t, failure))
+    }
+  }
+  function remove(rule: IamRuleView): void {
+    setDialog(null)
+    router.delete(`/admin/iam/rules/${rule.id}`, { preserveScroll: true, only: ['rules'], onSuccess: () => notify(t('admin.permissions.rules.deleted')) })
+  }
+  const add = (
+    <Button variant="filled" icon={PlusIcon} onClick={() => setDialog({ kind: 'edit', rule: null })}>
+      {t('admin.permissions.rules.new')}
+    </Button>
+  )
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted-foreground">{t('admin.permissions.rules.lead')}</p>
+      <Toolbar label={t('admin.permissions.tab.rules')} end={add}>
+        <span className="text-sm text-muted-foreground">{t('admin.permissions.rules.count', { n: data.rules.length })}</span>
+      </Toolbar>
+      {data.rules.length === 0 ? (
+        <EmptyNote title={t('admin.permissions.rules.empty')} action={add}>
+          {t('admin.permissions.rules.emptyBody')}
+        </EmptyNote>
+      ) : (
+        <TableCard>
+          <Table aria-label={t('admin.permissions.tab.rules')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('admin.permissions.col.rule')}</TableHead>
+                <TableHead>{t('admin.permissions.col.effect')}</TableHead>
+                <TableHead className="hidden lg:table-cell">{t('admin.permissions.col.applies')}</TableHead>
+                <TableHead>{t('admin.permissions.col.enabled')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.rules.map((rule) => {
+                const draft = draftOf(rule, data)
+                const when = whenText(t, draft)
+                return (
+                  <TableRow key={rule.id} data-row tabIndex={-1} data-state={rule.id === highlight ? 'selected' : undefined} className={ROW_CLASS} onClick={(event) => openRow(event, () => setDialog({ kind: 'edit', rule }))}>
+                    <TableCell className="max-w-90 py-2 whitespace-normal">
+                      <span className="flex items-center gap-2">
+                        <span className="text-base">{rule.name}</span>
+                        {rule.builtIn ? <Tag>{t('admin.permissions.builtIn')}</Tag> : null}
+                      </span>
+                      {rule.description ? <span className="block truncate text-sm text-muted-foreground">{rule.description}</span> : null}
+                    </TableCell>
+                    <TableCell>
+                      <StatusChip label={t(rule.effect === 'allow' ? 'admin.permissions.allow' : 'admin.permissions.deny')} signal={rule.effect === 'allow' ? 'green' : 'red'} />
+                    </TableCell>
+                    <TableCell className="hidden max-w-100 py-2 whitespace-normal text-muted-foreground lg:table-cell">
+                      <span className="block truncate text-foreground">{actionsText(t, data, rule.actions)}</span>
+                      <span className="block truncate text-sm">{[whoText(t, data, draft.who), scopeText(t, data, draft), when].filter(Boolean).join(' · ')}</span>
+                    </TableCell>
+                    <TableCell>
+                      <Switch checked={rule.enabled} label={t('admin.permissions.rules.enable', { name: rule.name })} onChange={(checked) => void toggle(rule, checked)} />
+                    </TableCell>
+                    <TableCell className="w-24 text-right">
+                      <div className={`flex justify-end ${HOVER_ACTION}`}>
+                        <IconButton icon={PencilIcon} label={t('admin.permissions.rules.edit', { name: rule.name })} onClick={() => setDialog({ kind: 'edit', rule })} />
+                        {rule.builtIn ? null : <IconButton icon={Trash2Icon} label={t('admin.permissions.rules.delete', { name: rule.name })} onClick={() => setDialog({ kind: 'delete', rule })} />}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </TableCard>
+      )}
+      {dialog?.kind === 'edit' ? <RuleDialog key={dialog.rule?.id ?? 'new'} data={data} rule={dialog.rule} onClose={() => setDialog(null)} /> : null}
+      {dialog?.kind === 'delete' ? (
+        <ConfirmDialog
+          title={t('admin.permissions.rules.deleteTitle', { name: dialog.rule.name })}
+          description={t('admin.permissions.rules.deleteBody')}
+          confirmLabel={t('admin.permissions.rules.delete', { name: dialog.rule.name })}
+          cancelLabel={t('common.cancel')}
+          onConfirm={() => remove(dialog.rule)}
+          onCancel={() => setDialog(null)}
+        />
+      ) : null}
+    </>
+  )
+}

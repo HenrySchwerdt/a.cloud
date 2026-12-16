@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import { StatusChip } from '@/ui/kit'
-import ListItem from '@mui/material/ListItem'
-import { ListAction } from '@/ui/kit'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
 import type { GroupView, TeamFolderView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Icon } from '@/ui/Icon'
+import { Meter } from '@/ui/Meter'
+import { StatusChip, Tag } from '@/ui/kit'
 import { TeamFolderDialog } from './TeamFolderDialog'
 import { FolderSymlinkIcon, PencilIcon } from 'lucide-react'
 
@@ -23,47 +19,34 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
   const isDeleted = folder.deletedAt !== null
   const quota = folder.quotaBytes === null ? t('admin.teams.noQuota') : t('admin.teams.quotaOf', { used: format.bytes(folder.used), quota: format.bytes(folder.quotaBytes) })
   return (
-    <ListItem
-      disablePadding
-      divider
-      aria-label={folder.name}
-      secondaryAction={
-        isDeleted ? (
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button variant="tonal" onClick={() => router.post(`/admin/team-folders/${folder.id}/restore`, {}, keep)}>
-              {t('admin.teams.restore')}
-            </Button>
-            <Button variant="danger" onClick={() => setDialog('purge')}>
-              {t('admin.teams.purge')}
-            </Button>
-          </Box>
-        ) : (
-          <Button variant="text" icon={PencilIcon} onClick={() => setDialog('edit')}>
-            {t('admin.teams.edit')}
+    <li aria-label={folder.name} className="flex flex-wrap items-center gap-3 border-b border-border px-3 py-2 last:border-0">
+      <Icon icon={FolderSymlinkIcon} size={16} className="text-muted-foreground" />
+      <div className="min-w-60 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-base font-medium">{folder.name}</p>
+          {isDeleted ? <StatusChip label={t('admin.teams.deleted')} signal="red" /> : null}
+          {folder.groups.map((granted) => (
+            <Tag key={granted.groupId}>{`${granted.name} · ${t(`admin.teams.role.${granted.role}`)}`}</Tag>
+          ))}
+          {!isDeleted && folder.groups.length === 0 ? <span className="text-sm text-muted-foreground">{t('admin.teams.noGroups')}</span> : null}
+        </div>
+        <p className="text-sm text-muted-foreground">{quota}</p>
+        {folder.quotaBytes ? <Meter className="mt-1 max-w-60" value={folder.used / folder.quotaBytes} label={t('admin.users.usageOf', { name: folder.name })} /> : null}
+      </div>
+      {isDeleted ? (
+        <>
+          <Button variant="outlined" onClick={() => router.post(`/admin/team-folders/${folder.id}/restore`, {}, keep)}>
+            {t('admin.teams.restore')}
           </Button>
-        )
-      }
-    >
-      <ListAction variant="card" trailingSpace={isDeleted} onClick={isDeleted ? undefined : () => setDialog('edit')}>
-        <ListItemIcon sx={{ mt: 0.5 }}>
-          <Icon icon={FolderSymlinkIcon} size={24} />
-        </ListItemIcon>
-        <ListItemText
-          primary={folder.name}
-          secondary={
-            <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mt: 0.5 }}>
-              <span>{quota}</span>
-              <span aria-hidden>·</span>
-              {isDeleted ? <StatusChip label={t('admin.teams.deleted')} /> : null}
-              {folder.groups.map((granted) => (
-                <StatusChip key={granted.groupId} outlined label={`${granted.name} · ${t(`admin.teams.role.${granted.role}`)}`} />
-              ))}
-              {!isDeleted && folder.groups.length === 0 ? <span>{t('admin.teams.noGroups')}</span> : null}
-            </Box>
-          }
-          slotProps={{ primary: { sx: { fontWeight: 450 } }, secondary: { component: 'div' } }}
-        />
-      </ListAction>
+          <Button variant="danger" onClick={() => setDialog('purge')}>
+            {t('admin.teams.purge')}
+          </Button>
+        </>
+      ) : (
+        <Button variant="outlined" icon={PencilIcon} onClick={() => setDialog('edit')}>
+          {t('admin.teams.edit')}
+        </Button>
+      )}
       {dialog === 'edit' ? <TeamFolderDialog folder={folder} groups={groups} onClose={() => setDialog(null)} /> : null}
       {dialog === 'purge' ? (
         <Dialog
@@ -81,6 +64,6 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
           }
         />
       ) : null}
-    </ListItem>
+    </li>
   )
 }

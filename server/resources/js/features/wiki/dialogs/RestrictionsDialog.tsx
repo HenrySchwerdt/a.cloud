@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { TagChip } from '@/ui/kit'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import { Skeleton } from '@/ui/Skeleton'
+import { Loading } from '@/ui/Empty'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiRestriction } from '@/types/api'
 import { send, wikiApi } from '../data/api'
@@ -48,12 +46,12 @@ export function RestrictionsDialog({ pageId, onClose }: Props) {
       }
     >
       {viewers === null || editors === null ? (
-        <Skeleton height={120} />
+        <Loading rows={4} />
       ) : (
-        <Box sx={{ display: 'grid', gap: 3, pt: 1 }}>
+        <div className="grid gap-6 pt-1">
           <Section title={t('wiki.restrict.view')} empty={t('wiki.restrict.everyone')} list={viewers} onChange={setView} />
           <Section title={t('wiki.restrict.edit')} empty={t('wiki.restrict.everyoneEdit')} list={editors} onChange={setEdit} />
-        </Box>
+        </div>
       )}
     </Dialog>
   )
@@ -61,19 +59,15 @@ export function RestrictionsDialog({ pageId, onClose }: Props) {
 
 function Section({ title, empty, list, onChange }: { title: string; empty: string; list: Grantee[]; onChange: (next: Grantee[]) => void }) {
   return (
-    <Box sx={{ display: 'grid', gap: 1 }}>
-      <Typography variant="subtitle2">{title}</Typography>
-      <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-        {list.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {empty}
-          </Typography>
-        ) : null}
+    <section className="grid gap-2">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {list.length === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : null}
         {list.map((entry) => (
           <TagChip key={`${entry.userId}-${entry.groupId}`} label={entry.name} onDelete={() => onChange(list.filter((other) => !same(other, entry)))} />
         ))}
-      </Box>
+      </div>
       <PeoplePicker exclude={(row) => list.some((entry) => same(entry, row))} onPick={(row) => onChange([...list, row])} />
-    </Box>
+    </section>
   )
 }

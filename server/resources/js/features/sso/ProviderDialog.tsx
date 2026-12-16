@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { useForm } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Step from '@mui/material/Step'
-import StepLabel from '@mui/material/StepLabel'
-import Stepper from '@mui/material/Stepper'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { serverError } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
+import { CopyField } from '@/ui/CopyField'
+import { StepHeader } from '@/ui/StepHeader'
 import { Dialog } from '@/ui/Dialog'
 import { Checkbox, TextField } from '@/ui/Fields'
-import { CopyField } from './CopyField'
 import { requestOf, type ProviderDraft } from './draft'
 
 type Props = { initial: ProviderDraft; id: number | null; callback: string | null; onClose: () => void }
@@ -41,10 +37,11 @@ export function ProviderDialog({ initial, id, callback, onClose }: Props) {
       open
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={id === null ? t('admin.sso.new') : t('admin.sso.edit')}
+      description={t('admin.sso.dialogBody')}
       width={640}
       actions={
         <>
-          <Button onClick={onClose}>{t('sso.confirm.cancel')}</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           {step > 0 ? <Button onClick={() => setStep(step - 1)}>{t('common.back')}</Button> : null}
           {last ? (
             <Button variant="filled" disabled={processing} onClick={save}>
@@ -58,17 +55,11 @@ export function ProviderDialog({ initial, id, callback, onClose }: Props) {
         </>
       }
     >
-      <Stepper activeStep={step} alternativeLabel sx={{ mb: 3 }}>
-        {steps.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
-      <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+      <StepHeader steps={steps} current={step} label={t('admin.sso.steps')} />
+      <div className="grid gap-3">
         {step === 0 ? (
           <>
-            {callback ? <CopyField label={t('admin.sso.callbackLabel')} value={callback} /> : <Typography variant="body2" color="text.secondary">{t('admin.sso.callbackLater')}</Typography>}
+            {callback ? <CopyField label={t('admin.sso.callbackLabel')} value={callback} copyLabel={t('common.copy')} copiedLabel={t('common.copied')} failedLabel={t('error.generic')} /> : <p className="text-sm text-muted-foreground">{t('admin.sso.callbackLater')}</p>}
             {text('label', t('admin.sso.label'))}
             {text('slug', t('admin.sso.slug'))}
             {text('issuer', t('admin.sso.issuer'))}
@@ -99,7 +90,7 @@ export function ProviderDialog({ initial, id, callback, onClose }: Props) {
             {flag('providerHandlesSecondFactor', t('admin.sso.providerHandlesSecondFactor'))}
           </>
         ) : null}
-      </Box>
+      </div>
     </Dialog>
   )
 }

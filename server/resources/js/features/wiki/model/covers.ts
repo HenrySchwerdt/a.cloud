@@ -1,14 +1,28 @@
+import type { Signal } from '@/ui/theme/signal'
+
 export const COVERS = ['blue', 'green', 'yellow', 'red', 'purple', 'grey'] as const
 
-const GRADIENTS: Record<string, string> = {
-  blue: 'linear-gradient(120deg, #a8c7fa, #d3e3fd)',
-  green: 'linear-gradient(120deg, #a8dab5, #c4eed0)',
-  yellow: 'linear-gradient(120deg, #fde293, #feefc3)',
-  red: 'linear-gradient(120deg, #f6aea9, #fad2cf)',
-  purple: 'linear-gradient(120deg, #d7aefb, #e9d2fd)',
-  grey: 'linear-gradient(120deg, #c4c7c5, #e3e3e3)',
+const SIGNALS: Record<string, Signal> = { blue: 'blue', green: 'green', yellow: 'amber', red: 'red', purple: 'violet', grey: 'gray' }
+
+const BACKGROUNDS: Record<Signal, string> = {
+  blue: 'bg-signal-blue/25',
+  green: 'bg-signal-green/25',
+  amber: 'bg-signal-amber/25',
+  red: 'bg-signal-red/25',
+  violet: 'bg-signal-violet/25',
+  gray: 'bg-signal-gray/25',
+  indigo: 'bg-signal-indigo/25',
+  orange: 'bg-signal-orange/25',
+  teal: 'bg-signal-teal/25',
+  pink: 'bg-signal-pink/25',
 }
 
-export function coverBackground(name: string): string | null {
-  return GRADIENTS[name] ?? null
+export function coverImage(name: string): string | null {
+  const match = /^attachment:(\d+)$/.exec(name)
+  return match ? `/wiki/attachments/${match[1]}` : null
+}
+
+export function coverClass(name: string): string | null {
+  const signal = SIGNALS[name]
+  return signal ? BACKGROUNDS[signal] : null
 }

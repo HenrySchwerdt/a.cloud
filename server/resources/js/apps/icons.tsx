@@ -1,15 +1,19 @@
-import Box from '@mui/material/Box'
 import { Icon, type LucideIcon } from '@/ui/Icon'
+import { cn } from '@/ui/shadcn/utils'
 import { CalendarDaysIcon, FileTextIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
 
-const appIcons = { files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, admin: ShieldIcon, account: UserCogIcon } as const satisfies Record<string, LucideIcon>
+export const APP_GLYPHS = { home: HouseIcon, files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, admin: ShieldIcon, account: UserCogIcon } as const satisfies Record<string, LucideIcon>
 
-export type AppId = keyof typeof appIcons | 'home'
+export type AppId = keyof typeof APP_GLYPHS
 
 export function markUrl(): string {
   return '/favicon.svg?v=3'
 }
 
-export function AppIcon({ app, size = 24 }: { app: AppId; size?: number }) {
-  return <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'primary.main' }}><Icon icon={app === 'home' ? HouseIcon : appIcons[app]} size={size} /></Box>
+export function AppIcon({ app, size = 24, className }: { app: AppId; size?: number; className?: string }) {
+  return (
+    <span className={cn('inline-flex flex-none text-primary', className)}>
+      <Icon icon={APP_GLYPHS[app]} size={size} />
+    </span>
+  )
 }

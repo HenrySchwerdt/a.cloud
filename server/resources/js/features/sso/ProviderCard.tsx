@@ -1,40 +1,34 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Card from '@mui/material/Card'
-import { StatusChip } from '@/ui/kit'
-import Typography from '@mui/material/Typography'
 import type { ProviderView } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { CopyField } from '@/ui/CopyField'
 import { Dialog } from '@/ui/Dialog'
-import { CopyField } from './CopyField'
+import { StatusChip } from '@/ui/kit'
 import { PencilIcon } from 'lucide-react'
 
 export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onEdit: () => void }) {
   const t = useT()
   const [removing, setRemoving] = useState(false)
+  const copy = { copyLabel: t('common.copy'), copiedLabel: t('common.copied'), failedLabel: t('error.generic') }
   return (
-    <Card sx={{ p: 2.5 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="subtitle1">{provider.label}</Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {provider.issuer}
-          </Typography>
-        </Box>
-        <StatusChip label={provider.isEnabled ? t('admin.users.active') : t('admin.users.suspended')} tone={provider.isEnabled ? 'primary' : 'neutral'} />
-      </Box>
-      <Box sx={{ display: 'grid', gap: 1.5, mb: 2 }}>
-        <CopyField label={t('admin.sso.callbackLabel')} value={provider.callbackUrl} />
-        <CopyField label={t('admin.sso.backchannelLabel')} value={provider.backchannelLogoutUrl} />
-      </Box>
-      <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button variant="tonal" icon={PencilIcon} onClick={onEdit}>
+    <article aria-label={provider.label} className="grid gap-3 rounded-md border border-border p-3">
+      <header className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-medium">{provider.label}</h3>
+          <p className="truncate text-sm text-muted-foreground">{provider.issuer}</p>
+        </div>
+        <StatusChip label={provider.isEnabled ? t('admin.sso.enabledState') : t('admin.sso.disabledState')} signal={provider.isEnabled ? 'green' : 'gray'} />
+      </header>
+      <CopyField label={t('admin.sso.callbackLabel')} value={provider.callbackUrl} {...copy} />
+      <CopyField label={t('admin.sso.backchannelLabel')} value={provider.backchannelLogoutUrl} {...copy} />
+      <footer className="flex gap-2">
+        <Button variant="outlined" icon={PencilIcon} onClick={onEdit}>
           {t('admin.sso.edit')}
         </Button>
         <Button onClick={() => setRemoving(true)}>{t('admin.sso.delete')}</Button>
-      </Box>
+      </footer>
       {removing ? (
         <Dialog
           open
@@ -51,6 +45,6 @@ export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onE
           }
         />
       ) : null}
-    </Card>
+    </article>
   )
 }

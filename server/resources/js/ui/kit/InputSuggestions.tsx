@@ -1,30 +1,50 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
+import { PopoverAnchor, Popover, PopoverContent } from '../shadcn/popover'
+import { cn } from '../shadcn/utils'
 
 export type InputSuggestion = { id: string; label: ReactNode }
 
-export function InputSuggestions({ anchor, label, options, active, onPick, id }: {
+type Props = {
   anchor: HTMLElement | null
   label: string
   options: readonly InputSuggestion[]
   active: number
   onPick: (index: number) => void
   id: string
-}) {
+}
+
+export function InputSuggestions({ anchor, label, options, active, onPick, id }: Props) {
+  const open = anchor !== null && options.length > 0
   return (
-    <Popper open={anchor !== null && options.length > 0} anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal' }}>
-      <Paper id={id} role="listbox" aria-label={label} elevation={3} sx={{ minWidth: 200, maxHeight: 280, overflowY: 'auto', borderRadius: 2, py: 0.5 }}>
+    <Popover open={open}>
+      <PopoverAnchor virtualRef={{ current: anchor }} />
+      <PopoverContent
+        id={id}
+        role="listbox"
+        aria-label={label}
+        align="start"
+        sideOffset={0}
+        className="max-h-70 min-w-50 w-auto overflow-y-auto p-1"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         {options.map((option, index) => (
-          <ButtonBase key={option.id} id={`${id}-${index}`} role="option" aria-selected={index === active} tabIndex={-1}
-            onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(index)}
-            sx={{ display: 'flex', justifyContent: 'flex-start', width: '100%', px: 1.5, py: 0.75, bgcolor: index === active ? 'secondaryContainer.main' : 'transparent' }}>
-            <Box component="span">{option.label}</Box>
-          </ButtonBase>
+          <div
+            key={option.id}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === active}
+            tabIndex={-1}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onPick(index)}
+            className={cn('flex min-h-control w-full cursor-pointer items-center rounded-sm px-2 text-sm hover:bg-accent', index === active && 'bg-accent')}
+          >
+            {option.label}
+          </div>
         ))}
-      </Paper>
-    </Popper>
+      </PopoverContent>
+    </Popover>
   )
 }

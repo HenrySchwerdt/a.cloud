@@ -1,6 +1,6 @@
 use acloud_api::{
-    ContactChanges, ContactList, ContactView, CreateContactRequest, DuplicateGroup, MergeRequest,
-    RelabelRequest, UpdateContactRequest,
+    ContactChanges, ContactList, ContactView, CreateContactRequest, MergeRequest, RelabelRequest,
+    UpdateContactRequest,
 };
 use acloud_core::contacts::MAX_PAGE;
 use acloud_core::{Cloud, Error as CoreError};
@@ -164,16 +164,6 @@ pub async fn relabel(
         .map_err(stale)?;
 
     Ok(Json(contact_views::changes(&changes)?))
-}
-
-pub async fn duplicates(
-    Authenticated(account): Authenticated<Account>,
-    Params(book): Params<String>,
-    cloud: Inject<Cloud>,
-) -> Result<Json<Vec<DuplicateGroup>>> {
-    let found = cloud.contacts.duplicates(account.user.id, &book).await?;
-
-    Ok(Json(convert(&found)?))
 }
 
 pub async fn merge(

@@ -1,9 +1,9 @@
 import { Button } from '@/ui/Button'
-import Stack from '@mui/material/Stack'
 import type { FileEntry } from '@/types/api'
 import { useT } from '@/i18n'
 import type { MenuEntry } from '@/ui/Menu'
 import { FilterChip } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { isFiltering, KIND_OPTIONS, MODIFIED_OPTIONS, noFilters, ownersOf, placesOf, type Filters } from './filters'
 import { ClockIcon, FileTextIcon, FolderIcon, UserIcon } from 'lucide-react'
 
@@ -20,12 +20,12 @@ export function FilterChips({ flush, places, entries, filters, onChange }: Props
   const placeName = placeList.find((place) => place.key === filters.place)?.name ?? null
   const ownerName = owners.find((owner) => owner.id === filters.owner)?.name ?? null
   return (
-    <Stack direction="row" role="group" aria-label={t('files.home.filters')} sx={{ gap: 1, px: flush ? 0 : 2, pb: flush ? 0 : 1, flexWrap: 'wrap', alignItems: 'center' }}>
+    <div role="group" aria-label={t('files.home.filters')} className={cn('flex flex-wrap items-center gap-2', !flush && 'h-12 px-4')}>
       <FilterChip icon={FileTextIcon} label={t('files.filter.type')} value={filters.kind ? t(`files.filter.kind.${filters.kind}`) : null} entries={kindEntries} onClear={() => onChange({ ...filters, kind: null })} />
       <FilterChip icon={UserIcon} label={t('files.filter.people')} value={ownerName} entries={ownerEntries} onClear={() => onChange({ ...filters, owner: null })} />
       <FilterChip icon={ClockIcon} label={t('files.filter.modified')} value={filters.modified ? t(`files.filter.when.${filters.modified}`) : null} entries={whenEntries} onClear={() => onChange({ ...filters, modified: null })} />
       {places ? <FilterChip icon={FolderIcon} label={t('files.filter.place')} value={placeName} entries={placeEntries} onClear={() => onChange({ ...filters, place: null })} /> : null}
       {isFiltering(filters) ? <Button compact onClick={() => onChange(noFilters)}>{t('files.filter.reset')}</Button> : null}
-    </Stack>
+    </div>
   )
 }

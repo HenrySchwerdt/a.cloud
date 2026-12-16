@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
 import { useT } from '@/i18n'
 import { ColorPicker, Surface, ToolbarButton } from '@/ui/kit'
 import { OfficeIcon } from '../icons/OfficeIcon'
@@ -22,13 +21,12 @@ export function ColorTool({ item }: { item: Item }) {
         {...roving}
         label={item.label}
         menu
-        width={46}
         aria-haspopup="true"
         icon={
-          <Box sx={{ position: 'relative', display: 'flex' }}>
-            <OfficeIcon name={item.icon} size={20} />
-            <Box sx={{ position: 'absolute', left: 2, right: 2, bottom: -1, height: 4, bgcolor: item.value ?? 'transparent', border: item.value ? undefined : '1px solid', borderColor: 'outlineVariant' }} />
-          </Box>
+          <span className="relative flex">
+            <OfficeIcon name={item.icon} size={18} />
+            <span className={item.value ? 'absolute inset-x-0.5 -bottom-0.5 h-1 rounded-sm' : 'absolute inset-x-0.5 -bottom-0.5 h-1 rounded-sm border border-border'} style={item.value ? { backgroundColor: item.value } : undefined} />
+          </span>
         }
         onClick={(event) => setAnchor(event.currentTarget)}
       />

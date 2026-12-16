@@ -1,25 +1,29 @@
-import Box from '@mui/material/Box'
-import MuiCheckbox from '@mui/material/Checkbox'
-import Typography from '@mui/material/Typography'
 import type { MouseEvent } from 'react'
+import { Link } from '@inertiajs/react'
 import type { ContactSummary } from '@/types/api'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { Pressable, StatusChip } from '@/ui/kit'
-import { Skeleton } from '@/ui/Skeleton'
+import { RowCheck } from '@/ui/RowCheck'
+import { Tag } from '@/ui/kit'
+import { cn } from '@/ui/shadcn/utils'
 import { useContactsT } from '../messages'
 import { listName } from '../model/display'
 import { hrefOf } from '../model/route'
 import { ContactAvatar } from './ContactAvatar'
-import { RowFrame, type Columns } from './Rows'
 import { EllipsisVerticalIcon, PencilIcon, StarIcon } from 'lucide-react'
 
+export const COLUMN = {
+  email: 'hidden min-w-0 flex-2 truncate md:block',
+  phone: 'hidden w-36 shrink-0 truncate md:block',
+  company: 'hidden w-48 shrink-0 truncate lg:block',
+  labels: 'hidden w-44 shrink-0 items-center gap-1 overflow-hidden lg:flex',
+  actions: 'flex w-24 shrink-0 items-center justify-end',
+}
+
 type Props = {
-  contact: ContactSummary | undefined
-  columns: Columns
+  contact: ContactSummary
   selected: boolean
   selecting: boolean
-  tabIndex: number
   onOpen: (contact: ContactSummary) => void
   onToggle: (contact: ContactSummary) => void
   onEdit: (contact: ContactSummary) => void
@@ -28,87 +32,59 @@ type Props = {
   menu: (contact: ContactSummary) => MenuEntry[]
 }
 
-const cell = { fontSize: 14, minWidth: 0, color: 'text.primary' } as const
-
-export function ContactRow({ contact, columns, selected, selecting, tabIndex, onOpen, onToggle, onEdit, onStar, canWrite, menu }: Props) {
+export function ContactRow({ contact, selected, selecting, onOpen, onToggle, onEdit, onStar, canWrite, menu }: Props) {
   const t = useContactsT()
-  if (!contact) {
-    return (
-      <RowFrame columns={columns}>
-        <Skeleton width={40} height={40} radius="50%" />
-        <Skeleton width="60%" height={14} />
-        {columns === 'narrow' ? <span /> : <Skeleton width="70%" height={14} />}
-      </RowFrame>
-    )
-  }
   const name = listName(contact) || t('con.noName')
-  const sub = contact.organization || contact.email || contact.phone || ''
   const stop = (event: MouseEvent) => event.stopPropagation()
-  const open = (event: MouseEvent) => {
-    event.preventDefault()
-    onOpen(contact)
-  }
+  const visible = selecting || selected
+  const reveal = 'md:opacity-0 md:group-focus-within/row:opacity-100 md:group-hover/row:opacity-100'
   return (
-    <Box
+    <div
       role="listitem"
-      onClick={() => onOpen(contact)}
+      data-row={contact.id}
       data-selected={selected}
-      sx={{
-        position: 'relative',
-        cursor: 'pointer',
-        bgcolor: selected ? 'secondaryContainer.main' : 'transparent',
-        '&:hover': { bgcolor: selected ? 'secondaryContainer.main' : 'action.hover' },
-        '&:hover .row-actions, &:focus-within .row-actions': { opacity: 1 },
-        '&:hover .row-check, &:focus-within .row-check': { opacity: 1 },
-        '&:hover .row-avatar, &:focus-within .row-avatar': { opacity: 0 },
-      }}
+      onClick={() => onOpen(contact)}
+      onKeyDown={(event) => (event.key === 'x' && event.target instanceof HTMLAnchorElement ? onToggle(contact) : undefined)}
+      className={cn('group/row flex h-row cursor-pointer items-center gap-3 border-b border-border px-6 text-sm', selected ? 'bg-selected' : 'hover:bg-sidebar')}
     >
-      <RowFrame columns={columns}>
-        <Box sx={{ position: 'relative', width: 32, height: 32 }} onClick={stop}>
-          <Box className="row-avatar" sx={{ position: 'absolute', inset: 0, opacity: selecting || selected ? 0 : 1, pointerEvents: 'none' }}>
-            <ContactAvatar name={name} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
-          </Box>
-          <MuiCheckbox
-            className="row-check"
-            checked={selected}
-            onChange={() => onToggle(contact)}
-            slotProps={{ input: { 'aria-label': t('con.select', { name }) } }}
-            sx={{ position: 'absolute', inset: 0, m: 0, p: 0, opacity: selecting || selected ? 1 : 0, '&:focus-within': { opacity: 1 }, '& .MuiSvgIcon-root': { width: 20, height: 20, m: 'auto' } }}
-          />
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Pressable href={hrefOf({ kind: 'detail', book: contact.addressBookId, uid: contact.uid })} onClick={open} sx={{ display: 'block', textAlign: 'left', maxWidth: '100%', borderRadius: 1, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } }} tabIndex={tabIndex}>
-            <Typography noWrap sx={{ ...cell, fontWeight: 500 }}>{name}</Typography>
-          </Pressable>
-          {columns === 'narrow' && sub ? <Typography noWrap sx={{ ...cell, color: 'text.secondary', fontSize: 13 }}>{sub}</Typography> : null}
-        </Box>
-        {columns === 'narrow' ? null : (
-          <>
-            <Typography noWrap sx={cell}>{contact.email ?? ''}</Typography>
-            <Typography noWrap sx={cell}>{contact.phone ?? ''}</Typography>
-          </>
-        )}
-        {columns === 'wide' ? (
-          <>
-            <Typography noWrap sx={cell}>{contact.organization}</Typography>
-            <Box sx={{ display: 'flex', gap: 0.5, minWidth: 0, overflow: 'hidden' }}>
-              {contact.labels.slice(0, 2).map((label) => <StatusChip key={label} label={label} />)}
-              {contact.labels.length > 2 ? <StatusChip label={`+${contact.labels.length - 2}`} /> : null}
-            </Box>
-          </>
+      <span className="w-4 shrink-0" onClick={stop}>
+        <RowCheck checked={selected} onChange={() => onToggle(contact)} label={t('con.select', { name })} className={visible ? undefined : reveal} />
+      </span>
+      <ContactAvatar name={name} size={20} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
+      <div className="min-w-0 flex-2">
+        <Link
+          href={hrefOf({ kind: 'detail', book: contact.addressBookId, uid: contact.uid })}
+          data-row-link
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onOpen(contact)
+          }}
+          className="block truncate rounded-sm font-medium text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        >
+          {name}
+        </Link>
+      </div>
+      <span className={cn(COLUMN.email, 'text-muted-foreground')}>{contact.email ?? ''}</span>
+      <span className={cn(COLUMN.phone, 'text-muted-foreground')}>{contact.phone ?? ''}</span>
+      <span className={cn(COLUMN.company, 'text-muted-foreground')}>{contact.organization}</span>
+      <span className={COLUMN.labels}>
+        {contact.labels.slice(0, 2).map((label) => (
+          <Tag key={label}>{label}</Tag>
+        ))}
+        {contact.labels.length > 2 ? <Tag>{`+${contact.labels.length - 2}`}</Tag> : null}
+      </span>
+      <div className={COLUMN.actions} onClick={stop}>
+        {canWrite ? (
+          <span className={contact.isFavorite ? 'text-signal-amber' : reveal}>
+            <IconButton small icon={StarIcon} filled={contact.isFavorite} label={contact.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} aria-pressed={contact.isFavorite} onClick={() => onStar(contact)} className={contact.isFavorite ? 'text-signal-amber hover:text-signal-amber [&_svg]:text-signal-amber' : undefined} />
+          </span>
         ) : null}
-        <Box onClick={stop} sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
-          {canWrite ? (
-            <Box className={contact.isFavorite ? undefined : 'row-actions'} sx={{ opacity: contact.isFavorite ? 1 : { xs: 0, sm: 0 }, '&:focus-within': { opacity: 1 } }}>
-              <IconButton small icon={StarIcon} filled={contact.isFavorite} label={contact.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} aria-pressed={contact.isFavorite} onClick={() => onStar(contact)} style={contact.isFavorite ? { color: 'var(--mui-palette-warning-main, #b45309)' } : undefined} />
-            </Box>
-          ) : null}
-          <Box className="row-actions" sx={{ display: 'flex', opacity: { xs: columns === 'narrow' ? 1 : 0, sm: 0 }, '&:focus-within': { opacity: 1 } }}>
-            {columns === 'narrow' || !canWrite ? null : <IconButton small icon={PencilIcon} label={t('con.edit')} onClick={() => onEdit(contact)} />}
-            <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('con.moreFor', { name })} />} entries={menu(contact)} align="end" />
-          </Box>
-        </Box>
-      </RowFrame>
-    </Box>
+        <span className={cn('flex', reveal)}>
+          {canWrite ? <IconButton small icon={PencilIcon} label={t('con.edit')} onClick={() => onEdit(contact)} /> : null}
+          <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('con.moreFor', { name })} />} entries={menu(contact)} align="end" />
+        </span>
+      </div>
+    </div>
   )
 }

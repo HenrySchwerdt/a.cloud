@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent } from 'react'
-import Typography from '@mui/material/Typography'
 import type { ChatMessage } from '@/ui/hooks/liveSnapshot'
 import { CHAT_MAX_CHARS } from '@/ui/hooks/liveSnapshot'
 import { useFormat } from '@/i18n'
@@ -51,9 +50,7 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
         <span>{t('meet.chat.title')}</span>
         <IconButton icon={XIcon} label={t('meet.participants.close')} onClick={onClose} />
       </div>
-      <Typography variant="caption" color="text.secondary" sx={{ px: 2, pb: 1 }}>
-        {t('meet.chat.ephemeral')}
-      </Typography>
+      <p className="px-4 pb-2 text-xs text-muted-foreground">{t('meet.chat.ephemeral')}</p>
       {host ? (
         <div className={chat.chatSetting}>
           <span>{t('meet.chat.allow')}</span>
@@ -79,9 +76,7 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
             <IconButton icon={SendIcon} label={t('meet.chat.send')} onClick={send} />
           </>
         ) : (
-          <Typography variant="body2" color="text.secondary">
-            {t('meet.chat.off')}
-          </Typography>
+          <p className="text-sm text-muted-foreground">{t('meet.chat.off')}</p>
         )}
       </div>
     </aside>

@@ -1,5 +1,3 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -19,6 +17,7 @@ export function WordCountDialog({ engine, onClose }: Props) {
     { label: t('office.count.characters'), value: (stats) => stats.characters },
     { label: t('office.count.charactersNoSpaces'), value: (stats) => stats.charactersWithoutSpaces },
   ]
+  const lines = [{ label: t('office.count.pages'), whole: engine.getPages(), part: null }, ...rows.map((row) => ({ label: row.label, whole: row.value(whole), part: part ? row.value(part) : null }))]
   const format = new Intl.NumberFormat()
   return (
     <Dialog
@@ -32,31 +31,20 @@ export function WordCountDialog({ engine, onClose }: Props) {
         </Button>
       }
     >
-      <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: part ? '1fr auto auto' : '1fr auto', columnGap: 3, rowGap: 1, m: 0 }}>
-        <span />
-        <Typography variant="caption" color="text.secondary" align="right">
-          {t('office.count.document')}
-        </Typography>
-        {part ? (
-          <Typography variant="caption" color="text.secondary" align="right">
-            {t('office.count.selection')}
-          </Typography>
-        ) : null}
-        <Typography component="dt">{t('office.count.pages')}</Typography>
-        <Typography component="dd" align="right" sx={{ m: 0 }}>
-          {format.format(engine.getPages())}
-        </Typography>
-        {part ? <span /> : null}
-        {rows.flatMap((row) => [
-          <Typography component="dt" key={`${row.label}-l`}>
-            {row.label}
-          </Typography>,
-          <Typography component="dd" key={`${row.label}-d`} align="right" sx={{ m: 0 }}>
-            {format.format(row.value(whole))}
-          </Typography>,
-          ...(part ? [<Typography component="dd" key={`${row.label}-s`} align="right" sx={{ m: 0 }}>{format.format(row.value(part))}</Typography>] : []),
-        ])}
-      </Box>
+      <dl className="m-0 grid gap-2 text-base">
+        <div className="flex gap-6 text-xs text-muted-foreground">
+          <span className="flex-1" />
+          <span className="w-20 text-right">{t('office.count.document')}</span>
+          {part ? <span className="w-20 text-right">{t('office.count.selection')}</span> : null}
+        </div>
+        {lines.map((line) => (
+          <div key={line.label} className="flex gap-6">
+            <dt className="flex-1">{line.label}</dt>
+            <dd className="m-0 w-20 text-right">{format.format(line.whole)}</dd>
+            {part ? <dd className="m-0 w-20 text-right">{line.part === null ? null : format.format(line.part)}</dd> : null}
+          </div>
+        ))}
+      </dl>
     </Dialog>
   )
 }

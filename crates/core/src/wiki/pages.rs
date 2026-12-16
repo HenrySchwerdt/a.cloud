@@ -121,6 +121,7 @@ impl Wiki {
         if emoji.chars().count() > 8 || cover.len() > 64 {
             return Err(Error::invalid("emoji", "too long"));
         }
+        self.require_cover(page, cover).await?;
         sqlx::query("UPDATE wiki_pages SET emoji = $2, cover = $3 WHERE id = $1")
             .bind(page)
             .bind(emoji)

@@ -1,11 +1,8 @@
 import { router } from '@inertiajs/react'
-import { Button } from '@/ui/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import type { DeletedAccountView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
+import { Button } from '@/ui/Button'
+import { Card } from '@/ui/Card'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 
@@ -14,31 +11,23 @@ export function DeletedAccounts({ accounts }: { accounts: DeletedAccountView[] }
   const format = useFormat()
   if (accounts.length === 0) return null
   return (
-    <Stack component="section" spacing={1} aria-label={t('admin.users.kept.title')} sx={{ mt: 4 }}>
-      <Typography variant="h6" component="h2">
-        {t('admin.users.kept.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('admin.users.kept.lead')}
-      </Typography>
-      {accounts.map((account) => (
-        <Card key={account.id} variant="outlined">
-          <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-            <Stack sx={{ flex: 1, minWidth: 220 }}>
-              <Typography>{account.displayName}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {t('admin.users.kept.detail', { files: account.files, size: format.bytes(account.bytes), date: format.date(account.purgeAt) })}
-              </Typography>
-            </Stack>
+    <Card title={t('admin.users.kept.title')} description={t('admin.users.kept.lead')} className="mt-6" flush>
+      <ul>
+        {accounts.map((account) => (
+          <li key={account.id} className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2">
+            <div className="min-w-60 flex-1">
+              <p className="text-base">{account.displayName}</p>
+              <p className="text-sm text-muted-foreground">{t('admin.users.kept.detail', { files: account.files, size: format.bytes(account.bytes), date: format.date(account.purgeAt) })}</p>
+            </div>
             <Button variant="outlined" onClick={() => router.post(`/admin/users/${account.id}/restore`, {}, keep)}>
               {t('admin.users.kept.restore')}
             </Button>
             <Button variant="danger" onClick={() => router.delete(`/admin/users/${account.id}/purge`, keep)}>
               {t('admin.users.kept.purge')}
             </Button>
-          </CardContent>
-        </Card>
-      ))}
-    </Stack>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }

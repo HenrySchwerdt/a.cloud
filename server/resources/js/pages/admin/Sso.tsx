@@ -17,7 +17,7 @@ export default function Sso({
   const t = useT()
   return (
     <>
-      <Head title={t('admin.nav.sso')} />
+      <Head title={t('admin.nav.security')} />
       <AdminSsoView providers={providers} settings={settings} enrolled={enrolled} />
     </>
   )
