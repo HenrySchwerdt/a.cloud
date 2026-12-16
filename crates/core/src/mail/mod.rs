@@ -12,6 +12,7 @@ mod messages;
 mod notify;
 mod queue;
 mod queue_work;
+mod raw;
 mod search;
 mod sequence;
 mod summary;

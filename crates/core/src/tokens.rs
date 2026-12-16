@@ -10,6 +10,8 @@ use crate::secret::{digest, random_token, unix_now};
 use crate::users::{User, Users};
 use crate::{Error, Result};
 
+mod app_only;
+
 const TOKEN_LENGTH: usize = 72;
 const FLOW_TOKEN_LENGTH: usize = 128;
 const MAX_NAME_LENGTH: usize = 120;
