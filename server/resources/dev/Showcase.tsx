@@ -3,7 +3,8 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useLocale } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip } from '@/ui/kit'
+import { FileNodePicker } from '@/ui/FileNodePicker'
+import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchInput, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip, ToggleChip } from '@/ui/kit'
 
 function Cell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -44,6 +45,7 @@ export function Showcase({ touch }: { touch: boolean }) {
   const [align, setAlign] = useState('left')
   const [font, setFont] = useState('sans')
   const [pressed, setPressed] = useState(true)
+  const [picking, setPicking] = useState(false)
   const [color, setColor] = useState<string | null>('#4a86e8')
   const [picked, setPicked] = useState<string | null>('b')
   const [colorAnchor, setColorAnchor] = useState<HTMLElement | null>(null)
@@ -81,6 +83,11 @@ export function Showcase({ touch }: { touch: boolean }) {
           { id: 'documents', label: 'Documents', onSelect: () => setFilter('Documents') },
           { id: 'images', label: 'Images', onSelect: () => setFilter('Images') },
         ]} />
+        <ToggleChip label="Mine" pressed={pressed} onChange={setPressed} />
+      </Cell>
+      <Cell title="File picker">
+        <ToolbarButton label="Pick a file" text="Pick a file" onClick={() => setPicking(true)} />
+        {picking ? <FileNodePicker title="Attach a file" placeholder="Search your files" emptyText="No matching files" search={async (query) => [{ id: 1, name: `${query}.pdf`, mime: 'application/pdf' }]} onPick={() => setPicking(false)} onClose={() => setPicking(false)} /> : null}
       </Cell>
       <Cell title="Disclosure and tile">
         <DisclosureSection title="Suggestions">

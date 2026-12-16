@@ -19,6 +19,7 @@ pub mod locks;
 pub mod mail;
 mod passwords;
 mod pipeline;
+pub mod projects;
 pub mod transfers;
 pub use pipeline::BlobStream;
 pub mod properties;
@@ -85,6 +86,7 @@ pub struct Cloud {
     pub jobs: Jobs,
     pub locks: Locks,
     pub mail: Mail,
+    pub projects: projects::Projects,
     pub properties: Properties,
     pub settings: Settings,
     pub shares: Shares,
@@ -158,6 +160,7 @@ impl Cloud {
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
+            projects: projects::Projects::new(db.clone(), files.clone()),
             properties: Properties::new(db.clone()),
             settings,
             shares: Shares::new(db.clone(), files.clone()),

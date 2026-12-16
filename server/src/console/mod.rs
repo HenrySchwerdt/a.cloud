@@ -5,6 +5,7 @@ mod healthcheck;
 mod mail_healthcheck;
 mod mail_serve;
 mod meetings;
+mod reminders;
 mod serve;
 mod sweep;
 
@@ -12,6 +13,7 @@ use laravel::console::Commands;
 
 pub use chat_upkeep::chat_upkeep;
 pub use meetings::expire_requests;
+pub use reminders::remind_due;
 pub use sweep::sweep;
 
 pub fn register(commands: &mut Commands) {

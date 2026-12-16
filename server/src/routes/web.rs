@@ -10,8 +10,9 @@ use crate::http::handlers::{
     file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
     folder_children, folder_entries, folders, global_search, group_members, groups, home,
     login_flows, office_copies, office_creations, office_editors, office_media, office_models,
-    office_patches, office_saves, profile, public_files, public_shares, recent_files,
-    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
+    office_patches, office_saves, profile, project_issues, project_pages, project_work,
+    projects_pages, projects_write, public_files, public_shares, recent_files, search_results,
+    security, sessions, setup, share_targets, shared_files, shares, starred_files,
     team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
     version_restores,
 };
@@ -40,6 +41,7 @@ pub fn routes(route: &mut Router) {
             calendar(route);
             contacts(route);
             wiki::routes(route);
+            projects(route);
         });
     route
         .prefix("/admin")
@@ -213,6 +215,63 @@ fn contacts(route: &mut Router) {
             Timeout::none(),
         ));
     route.get("/contacts/books/{book}/export", contact_transfers::export);
+}
+
+fn projects(route: &mut Router) {
+    route.get("/projects", projects_pages::work);
+    route.post("/projects", projects_write::store);
+    route.get("/projects/directory", projects_pages::directory);
+    route.get("/projects/search", projects_pages::search);
+    route.get("/projects/notifications", projects_pages::notifications);
+    route.get("/projects/quick", project_work::quick);
+    route.post("/projects/notices/read", project_work::read_notices);
+    route.post("/projects/issue/bulk", project_issues::bulk);
+    route.patch("/projects/issue/{id}", project_issues::update);
+    route.delete("/projects/issue/{id}", project_issues::destroy);
+    route.post("/projects/issue/{id}/move", project_issues::move_issue);
+    route.post("/projects/issue/{id}/comments", project_issues::comment);
+    route.post("/projects/issue/{id}/links", project_issues::link);
+    route.put("/projects/issue/{id}/watch", project_issues::watch);
+    route.post("/projects/issue/{id}/attachments", project_issues::attach);
+    route.put("/projects/comment/{id}", project_issues::edit_comment);
+    route.delete("/projects/comment/{id}", project_issues::delete_comment);
+    route.delete("/projects/link/{id}", project_issues::unlink);
+    route.delete("/projects/attachment/{id}", project_issues::detach);
+    route.put("/projects/sprint/{id}", project_work::rename_sprint);
+    route.post("/projects/sprint/{id}/start", project_work::start_sprint);
+    route.post(
+        "/projects/sprint/{id}/complete",
+        project_work::complete_sprint,
+    );
+    route.delete("/projects/sprint/{id}", project_work::delete_sprint);
+    route.post("/projects/filter", project_work::create_filter);
+    route.put("/projects/filter/{id}", project_work::update_filter);
+    route.delete("/projects/filter/{id}", project_work::delete_filter);
+    route.get("/projects/filter/{id}/shares", project_work::filter_shares);
+    route.post("/projects/filter/{id}/shares", project_work::share_filter);
+    route.delete(
+        "/projects/filter/{id}/shares/{share}",
+        project_work::unshare_filter,
+    );
+    route.put("/projects/{project}", projects_write::update);
+    route.put("/projects/{project}/star", projects_write::star);
+    route.put("/projects/{project}/members", projects_write::set_member);
+    route.delete(
+        "/projects/{project}/members/{member}",
+        projects_write::remove_member,
+    );
+    route.post("/projects/{project}/config", projects_write::configure);
+    route.get("/projects/{project}/config", projects_write::config);
+    route.get("/projects/{project}/people", projects_write::people);
+    route.post("/projects/{project}/issues", project_issues::store);
+    route.post("/projects/{project}/sprints", projects_write::create_sprint);
+    route.get("/projects/{project}/board", project_pages::board);
+    route.get("/projects/{project}/backlog", project_pages::backlog);
+    route.get("/projects/{project}/issues", project_pages::list);
+    route.get("/projects/{project}/issues/{key}", project_pages::issue);
+    route.get("/projects/{project}/roadmap", project_pages::roadmap);
+    route.get("/projects/{project}/reports", project_pages::reports);
+    route.get("/projects/{project}/settings", project_pages::settings);
 }
 
 fn administration(route: &mut Router) {

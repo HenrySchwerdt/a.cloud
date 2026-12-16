@@ -1311,3 +1311,190 @@ tests = ["crates/matrix/tests/matrix_it/e2ee.rs::claiming_falls_back_and_never_h
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+
+[[feature]]
+id = "projects.directory"
+area = "projects"
+title = "Create, list, star, archive and configure projects with a key, a lead, a colour and Scrum or Kanban"
+status = "done"
+endpoints = ["GET /projects/directory", "POST /projects", "PUT /projects/{project}", "PUT /projects/{project}/star", "PUT /projects/{project}/members", "DELETE /projects/{project}/members/{member}", "GET /projects/{project}/config", "POST /projects/{project}/config", "GET /projects/{project}/settings"]
+tests = ["crates/core/tests/projects.rs::issue_keys_count_up_per_project_and_stay_unique_under_concurrency", "crates/core/tests/projects.rs::project_keys_are_validated_and_unique", "crates/core/tests/projects.rs::roles_decide_who_may_edit_and_groups_grant_access", "crates/core/tests/projects_work.rs::custom_fields_stay_typed_and_configuration_needs_an_administrator", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/directory"
+control = "Create project"
+
+[[feature]]
+id = "projects.access"
+area = "projects"
+title = "Members see and edit by role, viewers cannot edit, and the keys and issues of projects you cannot see never leak"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/projects.rs::people_outside_a_project_cannot_see_it_or_its_keys", "crates/core/tests/projects.rs::roles_decide_who_may_edit_and_groups_grant_access", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists"]
+[feature.ui]
+route = "/projects/directory"
+control = "Project directory"
+
+[[feature]]
+id = "projects.workflow"
+area = "projects"
+title = "Workflows with status categories and transitions, resolution on done, and board columns with work in progress limits"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/projects.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution"]
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "Workflow transitions"
+
+[[feature]]
+id = "projects.issues"
+area = "projects"
+title = "Create issues with atomic keys, edit every field inline, comment with mentions, link, attach files with their rights, watch and bulk edit"
+status = "done"
+endpoints = ["POST /projects/{project}/issues", "PATCH /projects/issue/{id}", "POST /projects/issue/{id}/move", "DELETE /projects/issue/{id}", "POST /projects/issue/bulk", "POST /projects/issue/{id}/comments", "PUT /projects/comment/{id}", "DELETE /projects/comment/{id}", "POST /projects/issue/{id}/links", "DELETE /projects/link/{id}", "PUT /projects/issue/{id}/watch", "POST /projects/issue/{id}/attachments", "DELETE /projects/attachment/{id}", "GET /projects/{project}/people", "GET /projects/{project}/issues/{key}"]
+tests = ["crates/core/tests/projects.rs::issue_keys_count_up_per_project_and_stay_unique_under_concurrency", "crates/core/tests/projects_work.rs::changes_are_logged_comments_mention_and_watchers_are_notified", "crates/core/tests/projects_work.rs::hierarchy_links_and_attachments_follow_the_rules", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/issues/{key}"
+control = "Issue panel"
+
+[[feature]]
+id = "projects.board"
+area = "projects"
+title = "Kanban and sprint boards with drag and drop, ranking, swimlanes and quick filters"
+status = "done"
+endpoints = ["GET /projects/{project}/board"]
+tests = ["crates/core/tests/projects.rs::ranking_places_issues_between_neighbours_and_survives_concurrent_moves", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/board"
+control = "Board"
+
+[[feature]]
+id = "projects.sprints"
+area = "projects"
+title = "Backlog with sprints that are created, started and completed, with open issues moved on"
+status = "done"
+endpoints = ["GET /projects/{project}/backlog", "POST /projects/{project}/sprints", "PUT /projects/sprint/{id}", "POST /projects/sprint/{id}/start", "POST /projects/sprint/{id}/complete", "DELETE /projects/sprint/{id}"]
+tests = ["crates/core/tests/projects_work.rs::sprints_start_once_and_completing_moves_open_issues_on", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/{project}/backlog"
+control = "Backlog"
+
+[[feature]]
+id = "projects.list"
+area = "projects"
+title = "List of issues with a column chooser, sorting, grouping and bulk edit"
+status = "done"
+endpoints = ["GET /projects/{project}/issues"]
+tests = ["crates/core/tests/projects_work.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql"]
+[feature.ui]
+route = "/projects/{project}/issues"
+control = "Issue list"
+
+[[feature]]
+id = "projects.search"
+area = "projects"
+title = "Search issues across projects with a query language, saved and shared filters"
+status = "done"
+endpoints = ["GET /projects/search", "GET /projects/quick", "POST /projects/filter", "PUT /projects/filter/{id}", "DELETE /projects/filter/{id}", "GET /projects/filter/{id}/shares", "POST /projects/filter/{id}/shares", "DELETE /projects/filter/{id}/shares/{share}"]
+tests = ["crates/core/tests/projects_work.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "crates/core/tests/projects_work.rs::saved_filters_can_be_shared_with_people_and_run", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists"]
+[feature.ui]
+route = "/projects/search"
+control = "Query field"
+
+[[feature]]
+id = "projects.roadmap"
+area = "projects"
+title = "Roadmap of epics on a timeline, dates change by dragging the bars"
+status = "done"
+endpoints = ["GET /projects/{project}/roadmap"]
+tests = ["crates/core/tests/projects_work.rs::hierarchy_links_and_attachments_follow_the_rules"]
+[feature.ui]
+route = "/projects/{project}/roadmap"
+control = "Roadmap"
+
+[[feature]]
+id = "projects.reports"
+area = "projects"
+title = "Burndown, cumulative flow, velocity and created versus resolved"
+status = "done"
+endpoints = ["GET /projects/{project}/reports"]
+tests = ["crates/core/tests/projects_work.rs::sprints_start_once_and_completing_moves_open_issues_on"]
+[feature.ui]
+route = "/projects/{project}/reports"
+control = "Reports"
+
+[[feature]]
+id = "projects.work"
+area = "projects"
+title = "Your work: assigned and recently viewed issues, notifications for assignment, mentions, comments and due dates"
+status = "done"
+endpoints = ["GET /projects", "GET /projects/notifications", "POST /projects/notices/read"]
+tests = ["crates/core/tests/projects_work.rs::changes_are_logged_comments_mention_and_watchers_are_notified", "crates/core/tests/projects_work.rs::due_reminders_reach_assignees_once_and_skip_far_dates", "server/tests/projects.rs::a_project_goes_from_creation_to_a_commented_issue_on_the_board"]
+[feature.ui]
+route = "/projects/notifications"
+control = "Notification list"
+
+[[feature]]
+id = "projects.dashboards"
+area = "projects"
+title = "Dashboards with gadgets in the navigation of Projects"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects"
+control = "Dashboards"
+
+[[feature]]
+id = "projects.home"
+area = "projects"
+title = "Assigned issues and recently viewed issues on the start page Today"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects"
+control = "Your work"
+
+[[feature]]
+id = "projects.global-search"
+area = "projects"
+title = "Issues in the global search of the start page"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/search"
+control = "Query field"
+
+[[feature]]
+id = "projects.group-members"
+area = "projects"
+title = "Add whole groups as project members from the settings"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "People"
+
+[[feature]]
+id = "projects.automation"
+area = "projects"
+title = "Rules that act on issue events and a queue for slow bulk work"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/{project}/settings"
+control = "Workflow transitions"
+
+[[feature]]
+id = "projects.import"
+area = "projects"
+title = "Import issues from CSV and export search results"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/projects/search"
+control = "Query field"
