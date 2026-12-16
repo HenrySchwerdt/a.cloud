@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
-import Box from '@mui/material/Box'
 import { LinkDialog, TableControls, setLink } from '@/features/office'
+import { cn } from '@/ui/shadcn/utils'
 import { FormatBar } from './FormatBar'
 import { StatusDialog } from './StatusDialog'
 import { Toolbar } from './Toolbar'
@@ -33,16 +33,16 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
     onComment(view.state.doc.textBetween(from, to, ' '), typeof id === 'string' ? id : null)
   }
   return (
-    <Box className={`${styles.root} ${compact ? styles.compact : ''}`}>
+    <div className={`${styles.root} ${compact ? styles.compact : ''}`}>
       {editable ? (
-        <Box sx={{ position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', py: 0.5, mb: 2 }}>
+        <div className={cn('sticky z-10 mb-3 border-b border-border bg-background py-1', compact ? 'top-0' : 'top-toolbar')}>
           <Toolbar engine={engine} actions={actions} compact={compact} onLink={() => setDialog('link')} />
-        </Box>
+        </div>
       ) : null}
-      <Box sx={{ position: 'relative' }}>
+      <div className="relative">
         <div ref={(element: HTMLElement | null) => engine.attach(element)} />
         {editable ? <TableControls engine={engine} zoom={1} /> : null}
-      </Box>
+      </div>
       {editable ? <FormatBar engine={engine} onLink={() => setDialog('link')} onComment={onComment ? comment : undefined} /> : null}
       {!editable && onComment ? <FormatBar engine={engine} onLink={() => undefined} onComment={comment} /> : null}
       {editable ? <TriggerMenus engine={engine} store={triggers} actions={actions} mentions={mentions} /> : null}
@@ -70,6 +70,6 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
           onClose={() => setDialog(null)}
         />
       ) : null}
-    </Box>
+    </div>
   )
 }

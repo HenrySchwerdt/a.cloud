@@ -1,11 +1,9 @@
 import type { DragEvent } from 'react'
-import Box from '@mui/material/Box'
-import { Pressable } from '@/ui/kit'
-import ListItemButton from '@mui/material/ListItemButton'
-import Typography from '@mui/material/Typography'
+import { Link } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
+import { navItemClass } from '@/ui/NavItem'
+import { cn } from '@/ui/shadcn/utils'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import type { WikiNode } from '@/types/api'
 import type { Groups } from '../model/tree'
@@ -33,11 +31,10 @@ function zoneOf(event: DragEvent<HTMLElement>): Zone {
   return ratio < 0.25 ? 'before' : ratio > 0.75 ? 'after' : 'inside'
 }
 
-function indicator(zone: Zone | undefined) {
-  if (zone === 'inside') return { outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: -2 }
-  if (zone === 'before') return { boxShadow: 'inset 0 2px 0 var(--mui-palette-primary-main)' }
-  if (zone === 'after') return { boxShadow: 'inset 0 -2px 0 var(--mui-palette-primary-main)' }
-  return {}
+const ZONE_CLASS: Record<Zone, string> = {
+  inside: 'rounded-md ring-2 ring-primary',
+  before: 'before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-0.5 before:bg-primary',
+  after: 'after:absolute after:inset-x-0 after:bottom-0 after:z-10 after:h-0.5 after:bg-primary',
 }
 
 export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; ctx: TreeContext }) {
@@ -50,11 +47,10 @@ export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; c
   const active = ctx.currentId === node.id
   const over = ctx.hover?.id === node.id ? ctx.hover.zone : undefined
   return (
-    <>
-      <Box sx={{ position: 'relative', '&:hover .tree-add, &:focus-within .tree-add': { opacity: 1 } }}>
-        <ListItemButton
+    <li>
+      <div className={cn('group/row relative', over && ZONE_CLASS[over])}>
+        <Link
           href={`/wiki/pages/${node.id}`}
-          selected={active}
           aria-current={active ? 'page' : undefined}
           draggable={ctx.writable}
           onDragStart={(event) => ctx.dragStart(event, node)}
@@ -68,35 +64,44 @@ export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; c
             event.preventDefault()
             ctx.drop(node, zoneOf(event))
           }}
-          sx={{ pl: 0.5 + depth * 1.5, pr: ctx.writable ? 4 : 1, py: 0.25, minHeight: 32, gap: 0.5, ...indicator(over), '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primaryContainer.main', color: 'primaryContainer.contrastText' } }}
+          className={cn(navItemClass, 'gap-1', ctx.writable && 'pr-8')}
+          style={{ paddingLeft: 4 + depth * 12 }}
         >
-          <Pressable
-            aria-label={open ? t('wiki.tree.collapse') : t('wiki.tree.expand')}
-            aria-expanded={node.hasChildren ? open : undefined}
-            disabled={!node.hasChildren}
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              ctx.toggle(node.id)
-            }}
-            sx={{ width: 24, height: 24, borderRadius: '50%', flex: 'none', color: 'inherit', visibility: node.hasChildren ? 'visible' : 'hidden' }}
-          >
-            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }}><Icon icon={ChevronRightIcon} size={18} /></Box>
-          </Pressable>
-          <Typography component="span" sx={{ width: 20, textAlign: 'center', flex: 'none', fontSize: 15 }}>
+          <span className="inline-flex size-5 shrink-0 items-center justify-center">
+            {node.hasChildren ? (
+              <IconButton
+                small
+                tip={false}
+                icon={ChevronRightIcon}
+                label={open ? t('wiki.tree.collapse') : t('wiki.tree.expand')}
+                aria-expanded={open}
+                className={cn('size-5 text-subtle transition-transform duration-100', open && 'rotate-90')}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  ctx.toggle(node.id)
+                }}
+              />
+            ) : null}
+          </span>
+          <span aria-hidden className="w-4 shrink-0 text-center text-base leading-none">
             {node.emoji || ''}
-          </Typography>
-          <Typography noWrap variant="body2" sx={{ flex: 1, fontWeight: active ? 500 : 400, color: 'inherit', opacity: node.published ? 1 : 0.65, fontStyle: node.published ? 'normal' : 'italic' }}>
-            {node.title || t('wiki.untitled')}
-          </Typography>
-        </ListItemButton>
+          </span>
+          <span className={cn('flex-1 truncate', !node.published && 'text-subtle italic')}>{node.title || t('wiki.untitled')}</span>
+        </Link>
         {ctx.writable ? (
-          <Box className="tree-add" sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', opacity: { xs: 1, md: 0 } }}>
+          <span className="absolute top-1/2 right-0.5 -translate-y-1/2 md:opacity-0 md:group-focus-within/row:opacity-100 md:group-hover/row:opacity-100">
             <IconButton small icon={PlusIcon} label={t('wiki.tree.addChild')} onClick={() => ctx.add(node)} />
-          </Box>
+          </span>
         ) : null}
-      </Box>
-      {open && children ? children.map((child) => <TreeRow key={child.id} node={child} depth={depth + 1} ctx={ctx} />) : null}
-    </>
+      </div>
+      {open && children ? (
+        <ul className="flex flex-col gap-px">
+          {children.map((child) => (
+            <TreeRow key={child.id} node={child} depth={depth + 1} ctx={ctx} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
   )
 }

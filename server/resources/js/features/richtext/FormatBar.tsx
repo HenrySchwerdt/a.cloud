@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { OfficeIcon, clearFormatting, setLink, toggle, type DocsEngine } from '@/features/office'
 import { useT } from '@/i18n'
-import { FloatingBar, ToolbarButton, type Rect } from '@/ui/kit'
+import { FloatingToolbar } from '@/ui/FloatingToolbar'
+import type { Rect } from '@/ui/Floating'
+import { ToolbarButton } from '@/ui/kit'
 
 type Props = { engine: DocsEngine; onLink: () => void; onComment?: () => void }
 
@@ -22,7 +24,7 @@ export function FormatBar({ engine, onLink, onComment }: Props) {
   const rect = state.hasSelection ? selectionRect(engine) : null
   const mark = (name: string) => () => void engine.exec(toggle(name))
   return (
-    <FloatingBar open={rect !== null && !state.inTable} rect={rect} label={t('rt.format.label')}>
+    <FloatingToolbar open={rect !== null && !state.inTable} rect={rect} label={t('rt.format.label')}>
       <ToolbarButton icon={<OfficeIcon name="format_bold" />} label={t('rt.bold')} shortcut="Ctrl+B" pressed={state.bold} onMouseDown={(event) => event.preventDefault()} onClick={mark('bold')} />
       <ToolbarButton icon={<OfficeIcon name="format_italic" />} label={t('rt.italic')} shortcut="Ctrl+I" pressed={state.italic} onMouseDown={(event) => event.preventDefault()} onClick={mark('italic')} />
       <ToolbarButton icon={<OfficeIcon name="format_underlined" />} label={t('rt.underline')} shortcut="Ctrl+U" pressed={state.underline} onMouseDown={(event) => event.preventDefault()} onClick={mark('underline')} />
@@ -31,6 +33,6 @@ export function FormatBar({ engine, onLink, onComment }: Props) {
       {state.link ? <ToolbarButton icon={<OfficeIcon name="close" />} label={t('rt.unlink')} onMouseDown={(event) => event.preventDefault()} onClick={() => void engine.exec(setLink(null))} /> : null}
       <ToolbarButton icon={<OfficeIcon name="format_clear" />} label={t('rt.clear')} onMouseDown={(event) => event.preventDefault()} onClick={() => void engine.exec(clearFormatting)} />
       {onComment ? <ToolbarButton icon={<OfficeIcon name="add_comment" />} label={t('rt.comment')} onMouseDown={(event) => event.preventDefault()} onClick={onComment} /> : null}
-    </FloatingBar>
+    </FloatingToolbar>
   )
 }

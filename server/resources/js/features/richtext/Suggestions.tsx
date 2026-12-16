@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import { InputSuggestions } from '@/ui/kit/InputSuggestions'
+import { SuggestMenu } from '@/ui/SuggestMenu'
+import type { Rect } from '@/ui/Floating'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { insertText, setStyle, STYLE_CHOICES, toggleList, toggle, type DocsEngine } from '@/features/office'
 import { triggerKey, triggerOf } from './triggers'
@@ -32,20 +32,17 @@ const COMMANDS: readonly Command[] = [
   { id: 'issue', run: (e) => e.exec(insertText('#')) },
 ]
 
-function anchorOf(engine: DocsEngine, host: HTMLElement | null): { left: number; top: number } {
+function caretRect(engine: DocsEngine): Rect | null {
   const view = engine.getView()
-  if (!view || !host) return { left: 0, top: 0 }
+  if (!view) return null
   const caret = view.coordsAtPos(view.state.selection.from)
-  const box = host.getBoundingClientRect()
-  return { left: caret.left - box.left, top: caret.bottom - box.top }
+  return { left: caret.left, top: caret.top, width: 1, height: caret.bottom - caret.top }
 }
 
 export function Suggestions({ engine, source, children }: { engine: DocsEngine; source: Source; children: ReactNode }) {
   const key = useSyncExternalStore(engine.subscribe, () => triggerKey(engine.getState()), () => '')
   const [box, setBox] = useState<{ loaded: { key: string; items: readonly Pick[] }; chosen: { key: string; index: number } }>({ loaded: { key: '', items: [] }, chosen: { key: '', index: 0 } })
   const { loaded, chosen } = box
-  const [els, setEls] = useState<{ host: HTMLElement | null; anchor: HTMLElement | null }>({ host: null, anchor: null })
-  const { host, anchor: anchorEl } = els
   const trigger = triggerOf(engine.getState())
   useLoadOnChange(key, () => {
     const current = triggerOf(engine.getState())
@@ -79,10 +76,9 @@ export function Suggestions({ engine, source, children }: { engine: DocsEngine; 
       }
     }
   }
-  const position = anchorOf(engine, host)
   return (
-    <Box
-      ref={(element: HTMLElement | null) => setEls((state) => ({ ...state, host: element }))}
+    <div
+      className="relative"
       onKeyDownCapture={(event) => {
         if (items.length === 0) return
         const move = (delta: number) => {
@@ -98,11 +94,9 @@ export function Suggestions({ engine, source, children }: { engine: DocsEngine; 
           pick(active)
         }
       }}
-      sx={{ position: 'relative' }}
     >
       {children}
-      <Box ref={(element: HTMLElement | null) => setEls((state) => ({ ...state, anchor: element }))} sx={{ position: 'absolute', left: position.left, top: position.top, width: 1, height: 1, pointerEvents: 'none' }} />
-      <InputSuggestions anchor={items.length > 0 ? anchorEl : null} label={source.list} id="rich-suggestions" active={active} onPick={pick} options={items.map((item) => ({ id: item.id, label: item.label }))} />
-    </Box>
+      <SuggestMenu open={items.length > 0} rect={items.length > 0 ? caretRect(engine) : null} label={source.list} items={items.map((item) => ({ id: item.id, label: item.label }))} active={active} emptyText="" onPick={pick} onHover={(index) => setBox({ ...box, chosen: { key, index } })} />
+    </div>
   )
 }

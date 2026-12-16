@@ -1,11 +1,10 @@
 import { useReducer } from 'react'
 import { Head, router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { RichEditor } from '@/features/richtext'
 import { useFormat, useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
+import { cn } from '@/ui/shadcn/utils'
 import { InlineInput } from '@/ui/kit'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
@@ -14,7 +13,7 @@ import type { WikiDraftView, WikiNode, WikiPageView, WikiSpaceView } from '@/typ
 import { navigate, wikiApi } from '../data/api'
 import { useRichPage } from '../page/useRichPage'
 import { PublishDialog } from './PublishDialog'
-import { CloudCheckIcon, EllipsisVerticalIcon, Trash2Icon } from 'lucide-react'
+import { CloudCheckIcon, EllipsisIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; draft: WikiDraftView; tree: WikiNode[]; crumbs: WikiNode[] }
 
@@ -57,15 +56,15 @@ function Editing({ page, space, draft, tree }: Props) {
   const { title, status, savedAt } = state
   const label = status === 'saving' ? t('wiki.edit.saving') : status === 'failed' ? t('wiki.edit.failed') : status === 'dirty' ? t('wiki.edit.unsaved') : savedAt ? t('wiki.edit.saved', { when: format.modified(savedAt) }) : ''
   return (
-    <Box sx={{ minHeight: '100%' }}>
+    <div className="scroll-thin h-full overflow-y-auto">
       <Head title={`${title || t('wiki.untitled')} – ${t('wiki.edit.title')}`} />
-      <Box sx={{ position: 'sticky', top: 0, zIndex: 4, bgcolor: 'background.paper', display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, md: 4 }, py: 1, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="body2" sx={{ flex: 1 }} color={status === 'failed' ? 'error' : 'text.secondary'} role="status">
+      <header className="sticky top-0 z-20 flex min-h-toolbar items-center gap-2 border-b border-border bg-background px-4 py-1 md:px-6">
+        <p role="status" className={cn('flex-1 truncate text-sm', status === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
           {space.emoji} {space.name} · {label}
-        </Typography>
+        </p>
         <Menu
           align="end"
-          trigger={<IconButton icon={EllipsisVerticalIcon} label={t('wiki.page.more')} />}
+          trigger={<IconButton icon={EllipsisIcon} label={t('wiki.page.more')} />}
           entries={[
             { id: 'save', label: t('wiki.edit.saveDraft'), icon: CloudCheckIcon, onSelect: () => void flush().then(() => notify(t('wiki.edit.draftSaved'))) },
             { id: 'discard', label: page.published ? t('wiki.edit.discard') : t('wiki.edit.cancelNew'), icon: Trash2Icon, danger: true, onSelect: () => navigate('delete', `/wiki/pages/${page.id}/draft`, {}, { onError: () => notifyError(t('wiki.edit.failed')) }) },
@@ -77,12 +76,12 @@ function Editing({ page, space, draft, tree }: Props) {
         <Button variant="filled" disabled={title.trim().length === 0} onClick={() => dispatch({ publishing: true })}>
           {t('wiki.publish')}
         </Button>
-      </Box>
-      <Box sx={{ maxWidth: 1040, mx: 'auto', px: { xs: 2, md: 6 }, pt: 4, pb: 10 }}>
+      </header>
+      <div className="mx-auto max-w-240 px-4 pt-6 pb-16 md:px-6">
         <InlineInput label={t('wiki.page.title')} placeholder={t('wiki.page.title.placeholder')} value={title} variant="title" width="100%" autoFocus={!page.published} onChange={(event) => dispatch({ title: event.target.value, status: 'dirty', edits: state.edits + 1 })} />
-        <Box sx={{ mt: 2 }}>{rich ? <RichEditor rich={rich} editable /> : <Typography>{t('wiki.page.cannotOpen')}</Typography>}</Box>
-      </Box>
+        <div className="mt-3">{rich ? <RichEditor rich={rich} editable /> : <p>{t('wiki.page.cannotOpen')}</p>}</div>
+      </div>
       {state.publishing ? <PublishDialog first={!page.published} onPublish={publish} onClose={() => dispatch({ publishing: false })} /> : null}
-    </Box>
+    </div>
   )
 }

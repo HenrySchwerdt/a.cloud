@@ -1,11 +1,8 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Breadcrumbs from '@mui/material/Breadcrumbs'
-import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { Pressable } from '@/ui/kit'
+import { Crumbs } from '@/ui/Crumbs'
 import { printPage } from '@/ui/hooks/saveText'
 import type { WikiNode, WikiPageView, WikiSpaceView } from '@/types/api'
 import { navigate, send, visit } from '../data/api'
@@ -14,7 +11,7 @@ import { MoveDialog } from '../dialogs/MoveDialog'
 import { RestrictionsDialog } from '../dialogs/RestrictionsDialog'
 import { TemplateDialog } from '../dialogs/TemplateDialog'
 import { canComment, canEdit } from '../model/context'
-import { ArchiveIcon, BellIcon, CopyIcon, EllipsisVerticalIcon, FileIcon, FolderInputIcon, HistoryIcon, HouseIcon, LockIcon, MessageSquareTextIcon, PencilIcon, PrinterIcon, StarIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, BellIcon, CopyIcon, EllipsisIcon, FileIcon, FolderInputIcon, HistoryIcon, HouseIcon, LockIcon, MessageSquareTextIcon, PencilIcon, PrinterIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; crumbs: readonly WikiNode[]; commentCount: number; panel: boolean; onPanel: () => void }
 
@@ -45,25 +42,18 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
         ] satisfies MenuEntry[])
       : []),
   ]
+  const trail = [
+    { id: 'space', label: `${space.emoji} ${space.name}`.trim(), href: space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces' },
+    ...crumbs.map((node) => ({ id: String(node.id), label: node.title || t('wiki.untitled'), href: `/wiki/pages/${node.id}` })),
+    { id: 'page', label: page.title || t('wiki.untitled') },
+  ]
   return (
-    <Box sx={{ position: 'sticky', top: 0, zIndex: 3, bgcolor: 'background.paper', display: 'flex', alignItems: 'center', gap: 1, px: { xs: 2, md: 4 }, py: 1, minHeight: 56, borderBottom: 1, borderColor: 'divider', '@media print': { display: 'none' } }}>
-      <Breadcrumbs aria-label={t('wiki.breadcrumb')} sx={{ flex: 1, minWidth: 0, '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' } }}>
-        <Pressable href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces'} sx={{ color: 'text.secondary', typography: 'body2', '&:hover': { textDecoration: 'underline' } }}>
-          {space.emoji} {space.name}
-        </Pressable>
-        {crumbs.map((node) => (
-          <Pressable key={node.id} href={`/wiki/pages/${node.id}`} sx={{ color: 'text.secondary', typography: 'body2', '&:hover': { textDecoration: 'underline' } }}>
-            {node.title}
-          </Pressable>
-        ))}
-        <Typography variant="body2" color="text.primary" noWrap>
-          {page.title}
-        </Typography>
-      </Breadcrumbs>
+    <header className="sticky top-0 z-10 flex min-h-toolbar items-center gap-1 border-b border-border bg-background px-4 py-1 md:px-6 print:hidden">
+      <Crumbs items={trail} label={t('wiki.breadcrumb')} />
       <IconButton icon={StarIcon} filled={page.starred} label={page.starred ? t('wiki.page.unstar') : t('wiki.page.star')} onClick={star} />
       <IconButton icon={BellIcon} filled={page.watching} label={page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch')} onClick={watch} />
       {canComment(page.role) || commentCount > 0 ? (
-        <Button variant={panel ? 'tonal' : 'text'} icon={MessageSquareTextIcon} onClick={onPanel}>
+        <Button variant={panel ? 'tonal' : 'text'} compact icon={MessageSquareTextIcon} onClick={onPanel}>
           {commentCount > 0 ? t('wiki.comments.count', { n: commentCount }) : t('wiki.comments')}
         </Button>
       ) : null}
@@ -72,11 +62,11 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
           {t('wiki.page.edit')}
         </Button>
       ) : null}
-      <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('wiki.page.more')} />} entries={entries} />
+      <Menu align="end" trigger={<IconButton icon={EllipsisIcon} label={t('wiki.page.more')} />} entries={entries} />
       {dialog === 'move' || dialog === 'copy' ? <MoveDialog mode={dialog} page={page} space={space} onClose={() => setDialog(null)} /> : null}
       {dialog === 'restrict' ? <RestrictionsDialog pageId={page.id} onClose={() => setDialog(null)} /> : null}
       {dialog === 'look' ? <LookDialog pageId={page.id} emoji={page.emoji} cover={page.cover} onClose={() => setDialog(null)} /> : null}
       {dialog === 'template' ? <TemplateDialog pageId={page.id} defaultTitle={page.title} onClose={() => setDialog(null)} /> : null}
-    </Box>
+    </header>
   )
 }

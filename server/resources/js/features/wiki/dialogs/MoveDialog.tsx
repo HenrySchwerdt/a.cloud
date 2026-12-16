@@ -1,12 +1,9 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import Typography from '@mui/material/Typography'
 import { useLocale, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Checkbox, TextField } from '@/ui/Fields'
+import { RowButton } from '@/ui/kit'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiPageHit, WikiPageView, WikiSpaceView } from '@/types/api'
 import { navigate, send, wikiApi } from '../data/api'
@@ -45,25 +42,23 @@ export function MoveDialog({ mode, page, space, onClose }: Props) {
         </>
       }
     >
-      <Box sx={{ display: 'grid', gap: 1, pt: 1 }}>
+      <div className="grid gap-2 pt-1">
         <TextField label={t('wiki.move.search')} value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
         {mode === 'copy' ? <Checkbox label={t('wiki.copy.children')} checked={children} onChange={(event) => setChildren(event.target.checked)} /> : null}
-        <List dense aria-label={t('wiki.move.results')} sx={{ maxHeight: 240, overflowY: 'auto' }}>
+        <ul aria-label={t('wiki.move.results')} className="scroll-thin max-h-60 overflow-y-auto">
           {choices.map((hit) => (
-            <ListItemButton key={hit.id} onClick={() => run(hit.spaceId, hit.id)} sx={{ gap: 1.5 }}>
-              <Typography component="span">{hit.emoji || '📄'}</Typography>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body2" noWrap>
-                  {hit.title}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {hit.spaceName}
-                </Typography>
-              </Box>
-            </ListItemButton>
+            <li key={hit.id}>
+              <RowButton onClick={() => run(hit.spaceId, hit.id)} className="min-h-row gap-3 px-2">
+                <span aria-hidden className="w-5 text-center">{hit.emoji || '📄'}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{hit.title}</span>
+                  <span className="block text-xs text-muted-foreground">{hit.spaceName}</span>
+                </span>
+              </RowButton>
+            </li>
           ))}
-        </List>
-      </Box>
+        </ul>
+      </div>
     </Dialog>
   )
 }
