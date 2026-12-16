@@ -1,0 +1,209 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::{Config, ExportError, TS};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailboxView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub role: Option<String>,
+    #[ts(type = "number")]
+    pub total: i64,
+    #[ts(type = "number")]
+    pub unseen: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailPerson {
+    pub name: String,
+    pub address: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRef {
+    #[ts(type = "number")]
+    pub mailbox_id: i64,
+    #[ts(type = "number")]
+    pub uid: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRowView {
+    pub message: MailRef,
+    #[ts(type = "number")]
+    pub thread_id: i64,
+    pub subject: String,
+    pub from: String,
+    pub preview: String,
+    #[ts(type = "number")]
+    pub sent_at: i64,
+    #[ts(type = "number")]
+    pub count: i64,
+    #[ts(type = "number")]
+    pub unseen: i64,
+    pub flagged: bool,
+    pub has_attachment: bool,
+    pub draft: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailListView {
+    #[ts(type = "number | null")]
+    pub folder: Option<i64>,
+    pub query: String,
+    pub rows: Vec<MailRowView>,
+    #[ts(type = "number")]
+    pub offset: i64,
+    pub has_more: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailAttachmentView {
+    #[ts(type = "number")]
+    pub index: i64,
+    pub name: String,
+    pub content_type: String,
+    #[ts(type = "number")]
+    pub size: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailMessageView {
+    pub message: MailRef,
+    pub subject: String,
+    pub from: MailPerson,
+    pub to: Vec<MailPerson>,
+    pub cc: Vec<MailPerson>,
+    pub bcc: Vec<MailPerson>,
+    #[ts(type = "number")]
+    pub sent_at: i64,
+    pub seen: bool,
+    pub flagged: bool,
+    pub answered: bool,
+    pub draft: bool,
+    pub text: String,
+    pub has_html: bool,
+    pub has_remote_content: bool,
+    pub attachments: Vec<MailAttachmentView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailThreadView {
+    #[ts(type = "number")]
+    pub thread_id: i64,
+    pub subject: String,
+    pub messages: Vec<MailMessageView>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "lowercase")]
+pub enum MailFlag {
+    Seen,
+    Flagged,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailFlagRequest {
+    #[ts(type = "number")]
+    pub mailbox_id: i64,
+    #[ts(type = "number[]")]
+    pub uids: Vec<i64>,
+    #[ts(type = "number | null")]
+    pub thread_id: Option<i64>,
+    pub flag: MailFlag,
+    pub value: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "lowercase")]
+pub enum MailDestination {
+    Inbox,
+    Archive,
+    Junk,
+    Trash,
+    Delete,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailMoveRequest {
+    #[ts(type = "number")]
+    pub mailbox_id: i64,
+    #[ts(type = "number[]")]
+    pub uids: Vec<i64>,
+    #[ts(type = "number | null")]
+    pub thread_id: Option<i64>,
+    pub to: MailDestination,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSenderView {
+    pub name: String,
+    pub address: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailComposeFields {
+    pub from: String,
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
+    pub bcc: Vec<String>,
+    pub subject: String,
+    pub body: String,
+    pub reply_to: Option<MailRef>,
+    pub source: Option<MailRef>,
+    #[ts(type = "number[]")]
+    pub keep: Vec<i64>,
+    pub draft: Option<MailRef>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailDraftSaved {
+    pub draft: MailRef,
+}
+
+pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
+    MailboxView::export_all(config)?;
+    MailPerson::export_all(config)?;
+    MailRef::export_all(config)?;
+    MailRowView::export_all(config)?;
+    MailListView::export_all(config)?;
+    MailAttachmentView::export_all(config)?;
+    MailMessageView::export_all(config)?;
+    MailThreadView::export_all(config)?;
+    MailFlag::export_all(config)?;
+    MailFlagRequest::export_all(config)?;
+    MailDestination::export_all(config)?;
+    MailMoveRequest::export_all(config)?;
+    MailSenderView::export_all(config)?;
+    MailComposeFields::export_all(config)?;
+    MailDraftSaved::export_all(config)?;
+    Ok(())
+}

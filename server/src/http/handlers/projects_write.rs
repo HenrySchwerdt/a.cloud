@@ -1,7 +1,7 @@
 use acloud_api::{
-    CreateProjectRequest, CreateSprintRequest, MentionPerson, ProjectConfigChange,
-    ProjectConfigView, ProjectMemberRequest, ProjectMemberView, ProjectStarRequest, ProjectView,
-    SprintView, UpdateProjectRequest,
+    CreateProjectRequest, CreateSprintRequest, MemberCandidates, MemberGroup, MentionPerson,
+    ProjectConfigChange, ProjectConfigView, ProjectMemberRequest, ProjectMemberView,
+    ProjectStarRequest, ProjectView, SprintView, UpdateProjectRequest,
 };
 use acloud_core::Cloud;
 use acloud_core::projects::Role;
@@ -165,4 +165,31 @@ pub async fn config(
     let id = resolve(&cloud, me, &reference).await?;
 
     Ok(Json(convert(&cloud.projects.config(me, id).await?)?))
+}
+
+pub async fn candidates(
+    Authenticated(account): Authenticated<Account>,
+    Params(reference): Params<String>,
+    Query(term): Query<Term>,
+    cloud: Inject<Cloud>,
+) -> Result<Json<MemberCandidates>> {
+    let me = account.user.id;
+    let id = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Administer).await?;
+    let (people, groups) = cloud.projects.member_candidates(me, id, &term.q).await?;
+
+    Ok(Json(MemberCandidates {
+        people: people
+            .into_iter()
+            .map(|(id, username, display_name)| MentionPerson {
+                id,
+                username,
+                display_name,
+            })
+            .collect(),
+        groups: groups
+            .into_iter()
+            .map(|(id, name)| MemberGroup { id, name })
+            .collect(),
+    }))
 }

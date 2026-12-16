@@ -92,3 +92,22 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn media_visible_to(&self, user_id: i64, media_id: &str) -> Result<bool> {
+        let uri = format!("mxc://%/{media_id}");
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM chat_media m WHERE m.media_id = $2 AND (m.owner_id = $1 \
+             OR EXISTS (SELECT 1 FROM chat_events e \
+               JOIN chat_visibility_spans s ON s.room_id = e.room_id AND s.user_id = $1 \
+                 AND e.stream_pos >= s.from_pos AND (s.to_pos IS NULL OR e.stream_pos <= s.to_pos) \
+               WHERE e.content ->> 'url' LIKE $3 OR e.content -> 'file' ->> 'url' LIKE $3 \
+                 OR e.content -> 'info' ->> 'thumbnail_url' LIKE $3)))",
+        )
+        .bind(user_id)
+        .bind(media_id)
+        .bind(uri)
+        .fetch_one(&self.db)
+        .await?)
+    }
+}

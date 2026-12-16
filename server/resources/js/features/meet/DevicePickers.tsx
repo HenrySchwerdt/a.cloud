@@ -1,7 +1,6 @@
 import type { DeviceLists, DeviceOption, MediaChoice } from '@/ui/hooks/useMediaPreview'
 import { Select } from '@/ui/kit'
 import { useMeetT } from './messages'
-import styles from './meet.module.css'
 
 type Props = { devices: DeviceLists; choice: MediaChoice; onChange: (next: MediaChoice) => void; stacked?: boolean }
 
@@ -13,7 +12,7 @@ export function DevicePickers({ devices, choice, onChange }: Props) {
   const t = useMeetT()
   const fallback = t('meet.devices.default')
   return (
-    <div className={styles.devices}>
+    <div className="mt-3 flex flex-wrap gap-2">
       <Select field width={220} label={t('meet.devices.microphone')} value={choice.micId} options={options(devices.microphones, fallback)} onChange={(micId) => onChange({ ...choice, micId })} />
       <Select field width={220} label={t('meet.devices.camera')} value={choice.camId} options={options(devices.cameras, fallback)} onChange={(camId) => onChange({ ...choice, camId })} />
       {devices.speakers.length > 0 ? (

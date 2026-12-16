@@ -26,6 +26,8 @@ export const deCore: Record<keyof typeof enCore, string> = {
   'app.calendar': 'Kalender',
   'app.contacts': 'Kontakte',
   'app.meet': 'Meet',
+  'app.mail': 'Mail',
+  'app.chat': 'Chat',
   'app.projects': 'Projekte',
   'app.admin': 'Admin',
   'app.account': 'Konto',

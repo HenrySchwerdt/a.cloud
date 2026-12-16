@@ -39,9 +39,11 @@ export const APP_SIGNALS: Record<string, Signal> = {
   files: 'blue',
   calendar: 'red',
   meet: 'green',
+  chat: 'green',
   contacts: 'orange',
   wiki: 'teal',
   projects: 'indigo',
+  mail: 'violet',
   admin: 'gray',
   account: 'gray',
 }

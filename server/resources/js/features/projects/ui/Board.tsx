@@ -16,7 +16,7 @@ type Group = (typeof GROUPS)[number]
 
 function lanesOf(issues: IssueRowView[], group: Group, none: string): { id: string; title: string; issues: IssueRowView[] }[] {
   if (group === 'none') return [{ id: 'all', title: '', issues }]
-  const keyOf = (issue: IssueRowView) => (group === 'assignee' ? (issue.assigneeName ?? none) : group === 'priority' ? String(issue.priority) : (issue.parentKey ?? none))
+  const keyOf = (issue: IssueRowView) => (group === 'assignee' ? (issue.assigneeName ?? none) : group === 'priority' ? String(issue.priority) : (issue.parentSummary ?? issue.parentKey ?? none))
   const map = new Map<string, IssueRowView[]>()
   issues.forEach((issue) => map.set(keyOf(issue), [...(map.get(keyOf(issue)) ?? []), issue]))
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, list]) => ({ id, title: group === 'priority' ? `P${id}` : id, issues: list }))

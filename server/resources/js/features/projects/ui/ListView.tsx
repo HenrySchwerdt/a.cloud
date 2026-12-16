@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueFilterView, IssuePage } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
@@ -15,9 +13,10 @@ import { withParam } from '../model/nav'
 import { useScope } from '../state/context'
 import { BulkBar } from './BulkBar'
 import { IssueTable } from './IssueTable'
+import { ImportDialog } from './ImportDialog'
 import { QueryBar } from './QueryBar'
 import { useCursor } from './useCursor'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon, UploadIcon } from 'lucide-react'
 
 type ViewState = { group: GroupId; sort: { column: ColumnId; desc: boolean }; checked: ReadonlySet<number> }
 
@@ -28,8 +27,9 @@ type Props = { url: string; result: IssuePage; query: string; error: string | nu
 
 export function ListView({ url, result, query, error, filters, selected, offset }: Props) {
   const t = useProjectsT()
-  const { canEdit, config } = useScope()
+  const { canEdit, config, project } = useScope()
   const columns = parseColumns(useStoredValue(STORE, ''))
+  const [importing, setImporting] = useState(false)
   const [view, setView] = useState<ViewState>({ group: 'none', sort: { column: 'key', desc: true }, checked: new Set() })
   const { group, sort, checked } = view
   useCursor(result.issues.map((issue) => issue.key), selected)
@@ -41,26 +41,28 @@ export function ListView({ url, result, query, error, filters, selected, offset 
   const check = (ids: number[], on: boolean) => setView((current) => ({ ...current, checked: new Set(on ? [...current.checked, ...ids] : [...current.checked].filter((id) => !ids.includes(id))) }))
   const page = (next: number) => router.visit(withParam(url, 'offset', next > 0 ? String(next) : null), { preserveState: true, preserveScroll: false })
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
+    <div className="grid gap-4 px-6 py-4">
       <QueryBar url={url} query={query} error={error} total={result.total} filters={filters} />
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <div className="flex items-center gap-3">
         {checked.size > 0 && canEdit ? <BulkBar ids={[...checked]} statuses={config.statuses} onDone={() => setView({ ...view, checked: new Set() })} /> : null}
-        <Box sx={{ flex: 1 }} />
+        <div className="flex-1" />
         <Select label={t('prj.board.group')} value={group} pill width={170} options={GROUPS.map((id) => ({ value: id, label: t.by(`prj.group.${id}`) }))} onChange={(value) => setView({ ...view, group: choose(GROUPS, value) ?? 'none' })} />
-        <Menu trigger={<Button variant="tonal">{t('prj.list.columns')}</Button>} entries={entries} align="end" />
-      </Box>
+        {canEdit ? <Button variant="outlined" compact icon={UploadIcon} onClick={() => setImporting(true)}>{t('prj.import.action')}</Button> : null}
+        <Menu trigger={<Button variant="outlined" compact>{t('prj.list.columns')}</Button>} entries={entries} align="end" />
+      </div>
+      {importing ? <ImportDialog project={project.id} onClose={() => setImporting(false)} /> : null}
       {result.issues.length === 0 ? (
         <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
       ) : (
         <IssueTable issues={result.issues} columns={columns} group={group} sort={sort} onSort={(column) => setView((current) => ({ ...current, sort: { column, desc: current.sort.column === column ? !current.sort.desc : false } }))} selected={selected} checked={checked} onCheck={check} />
       )}
       {result.total > PAGE ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'center' }}>
-          <Button variant="text" disabled={offset === 0} onClick={() => page(Math.max(0, offset - PAGE))}>{t('prj.list.previous')}</Button>
-          <Typography sx={{ fontSize: 13 }}>{`${offset + 1}–${Math.min(offset + PAGE, result.total)} / ${result.total}`}</Typography>
-          <Button variant="text" disabled={offset + PAGE >= result.total} onClick={() => page(offset + PAGE)}>{t('prj.list.next')}</Button>
-        </Box>
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="quiet" compact disabled={offset === 0} onClick={() => page(Math.max(0, offset - PAGE))}>{t('prj.list.previous')}</Button>
+          <span className="text-sm text-muted-foreground">{`${offset + 1}–${Math.min(offset + PAGE, result.total)} / ${result.total}`}</span>
+          <Button variant="quiet" compact disabled={offset + PAGE >= result.total} onClick={() => page(offset + PAGE)}>{t('prj.list.next')}</Button>
+        </div>
       ) : null}
-    </Box>
+    </div>
   )
 }
