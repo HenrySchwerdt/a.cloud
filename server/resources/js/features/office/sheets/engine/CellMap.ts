@@ -33,7 +33,10 @@ export class CellMap<V> implements ReadonlyMap<number, V> {
     for (const [key, value] of changes) {
       const index = blockOf(key)
       let block = touched.get(index)
-      if (!block) touched.set(index, (block = new Map(this.blocks.get(index))))
+      if (!block) {
+        if (value === null && !this.has(key)) continue
+        touched.set(index, (block = new Map(this.blocks.get(index))))
+      }
       const had = block.has(key)
       if (value === null) {
         if (had) size -= 1

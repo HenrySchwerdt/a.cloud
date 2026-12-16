@@ -56,7 +56,7 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
         onKeyDown={onKeyDown}
         role="toolbar"
         aria-label={t('office.toolbar')}
-        className="flex h-toolbar flex-none items-center gap-1 border-y border-border bg-background px-3 pointer-coarse:h-12 print:hidden"
+        className="flex h-toolbar flex-none items-center gap-1 border-b border-border bg-background px-6 pointer-coarse:h-12 print:hidden"
       >
         <CommandSearch menus={menus} commands={commands} />
         <div ref={area} className="flex min-w-0 flex-1 items-center overflow-hidden pl-1">

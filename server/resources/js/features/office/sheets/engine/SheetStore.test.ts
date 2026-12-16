@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Cell, Sheet } from '@/types/api'
+import type { FromWorker } from '../calc/protocol'
 import type { SheetsModel } from '../model'
 import { CellMap } from './CellMap'
 import { posKey } from './addr'
@@ -47,15 +48,19 @@ describe('SheetStore structural sharing', () => {
     expect(cellsOf(target, 's1').sharesBlockWith(original, posKey(1500, 0))).toBe(true)
   })
 
-  test('computed values of untouched rows are shared between changes', () => {
-    const target = store()
-    target.commit(new Map([[posKey(0, 0), { f: 'A2+1' }], [posKey(1500, 0), { f: 'A2+2' }]]))
+  test('computed values of untouched rows are shared between batches from the calculation', () => {
+    let deliver: (message: FromWorker) => void = () => undefined
+    const model: SheetsModel = { kind: 'spreadsheet', sheets: [sheet('s1', 2000)], styles: [], definedNames: [], activeSheet: 's1', date1904: false }
+    const target = new SheetStore(model, { locale: 'en', writable: true, onChange: () => undefined, spawn: (onMessage) => { deliver = onMessage; return { post: () => undefined, close: () => undefined } } })
+    deliver({ t: 'values', sheet: 0, cells: [[0, 0, 'n', 5], [1500, 0, 'n', 6]] })
     const first = target.state.computed.get('s1')
-    expect(first).toBeInstanceOf(CellMap)
-    target.commit(new Map([[posKey(0, 0), { f: 'A2+3' }]]))
+    deliver({ t: 'values', sheet: 0, cells: [[0, 0, 'n', 7]] })
     const second = target.state.computed.get('s1')
-    expect(second).toBeInstanceOf(CellMap)
-    expect(second).not.toBe(first)
+    if (!(first instanceof CellMap) || !(second instanceof CellMap)) throw new Error('computed is not structural')
+    expect(second.get(posKey(0, 0))).toBe(7)
+    expect(second.get(posKey(1500, 0))).toBe(6)
+    expect(second.sharesBlockWith(first, posKey(1500, 0))).toBe(true)
+    expect(second.sharesBlockWith(first, posKey(0, 0))).toBe(false)
   })
 
   test('a change that changes nothing keeps the data identity', () => {

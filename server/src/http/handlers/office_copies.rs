@@ -69,8 +69,8 @@ pub async fn store(
             if entry.node.size == 0 {
                 let _ = tokio::fs::remove_file(&source).await;
             }
-            let bytes = produced.map_err(|error| shared::failure(&error))?;
-            create_file(&cloud, user_id, request.parent_id, &name, bytes).await?
+            let saved = produced.map_err(|error| shared::failure(&error))?;
+            create_file(&cloud, user_id, request.parent_id, &name, saved.file).await?
         }
     };
 

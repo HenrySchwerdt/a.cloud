@@ -56,7 +56,7 @@ export function EditorShell(props: ShellProps) {
   }
   return (
     <div onKeyDown={onKeyDown} className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground print:block print:h-auto print:overflow-visible">
-      <header className="flex flex-none items-start gap-2 px-4 py-2 print:hidden">
+      <header className="flex flex-none items-start gap-2 px-6 py-2 print:hidden">
         <MarkLink icon={props.mark} label={props.markLabel} href={props.homeHref} />
         <div className="min-w-0 flex-1">
           <TitleBlock

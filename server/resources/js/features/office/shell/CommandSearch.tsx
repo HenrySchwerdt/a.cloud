@@ -27,6 +27,6 @@ export function CommandSearch({ menus, commands }: Props) {
   return (
     <CommandPicker options={hits.map((hit) => ({ id: hit.key, label: hit.label }))}
       label={t('office.searchLabel')} placeholder={t('office.search')} emptyText={t('office.searchNone')}
-      icon={<OfficeIcon name="search" size={20} />} onPick={(id) => hits.find((hit) => hit.key === id)?.command.run()} />
+      icon={<OfficeIcon name="search" size={16} />} onPick={(id) => hits.find((hit) => hit.key === id)?.command.run()} />
   )
 }
