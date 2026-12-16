@@ -20,7 +20,7 @@ export function DetailsPanel({ room, people, t }: Props) {
     <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       {room.topic !== '' ? (
         <section>
-          <h3 className="mb-1 text-xs font-medium text-subtle">{t('chat.topic')}</h3>
+          <h3 className="mb-1 text-xs font-medium text-subtle">{t('chat.topicLabel')}</h3>
           <p className="text-base whitespace-pre-wrap">{room.topic}</p>
         </section>
       ) : null}
@@ -40,12 +40,12 @@ export function DetailsPanel({ room, people, t }: Props) {
             <li key={member.userId} className="flex h-row items-center gap-2">
               <Avatar name={member.name} size={20} />
               <span className="min-w-0 flex-1 truncate text-base">{member.name}</span>
-              {member.membership === 'invite' ? <Tag>{t('chat.invites')}</Tag> : member.power >= 50 ? <Tag strong>{member.power >= 100 ? 'Admin' : 'Mod'}</Tag> : null}
+              {member.membership === 'invite' ? <Tag>{t('chat.invites')}</Tag> : !direct && member.power >= 50 ? <Tag strong>{member.power >= 100 ? 'Admin' : 'Mod'}</Tag> : null}
             </li>
           ))}
         </ul>
       </section>
-      <Button variant="quiet" className="justify-start text-destructive hover:text-destructive" icon={LogOutIcon} onClick={() => setLeaving(true)}>
+      <Button variant="quiet" className="-ml-2 justify-start self-start text-destructive hover:text-destructive" icon={LogOutIcon} onClick={() => setLeaving(true)}>
         {t('chat.leave')}
       </Button>
       <InviteDialog open={inviting} onOpenChange={setInviting} room={room} people={people} t={t} />

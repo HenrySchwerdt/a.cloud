@@ -103,5 +103,6 @@ export const enChat = {
   'chat.state.invite': 'invited {name}',
   'chat.state.name': 'changed the room name to {name}',
   'chat.state.topic': 'changed the topic to {name}',
+  'chat.topicLabel': 'Topic',
   'chat.failed': 'That did not work. Try again.',
 } as const

@@ -5,6 +5,7 @@ import { openChatStream } from '@/http/chat'
 import { Blank } from '@/ui/Blank'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
+import { focusFirst, moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { chatActions } from './actions'
 import { ChatRoom } from './ChatRoom'
@@ -17,6 +18,12 @@ export function ChatApp({ chat }: { chat: ChatHome }) {
   useSubscription(openChatStream, reload)
   const navSlot = useSlot(NAV_SLOT)
   const room = chat.room
+  useKeyMap({
+    '/': () => focusFirst('nav [role="search"] input'),
+    j: () => moveFocus('[data-room]', 1, '[data-room][aria-current]'),
+    k: () => moveFocus('[data-room]', -1, '[data-room][aria-current]'),
+    Escape: () => (room?.thread ? chatActions.openThread(room.id, null) : undefined),
+  })
   const view = room ? chat.rooms.find((entry) => entry.id === room.id) : undefined
   return (
     <div className="flex h-full min-h-0 bg-background text-foreground">

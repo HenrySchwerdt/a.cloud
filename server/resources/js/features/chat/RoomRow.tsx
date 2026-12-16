@@ -9,7 +9,7 @@ import { roomPath } from './actions'
 export function RoomRow({ room, active }: { room: ChatRoomView; active: boolean }) {
   const direct = room.kind === 'dm'
   return (
-    <Link href={roomPath(room.id)} aria-current={active ? 'page' : undefined} title={room.preview || room.name} className={cn('flex h-row no-underline items-center gap-2 rounded-md px-2 text-base outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', active ? 'bg-accent font-medium text-foreground' : room.unread > 0 ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+    <Link data-room href={roomPath(room.id)} aria-current={active ? 'page' : undefined} title={room.preview || room.name} className={cn('flex h-row no-underline items-center gap-2 rounded-md px-2 text-base outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', active ? 'bg-accent font-medium text-foreground' : room.unread > 0 ? 'font-medium text-foreground' : 'text-muted-foreground')}>
       {direct ? (
         <Avatar name={room.name} size={20} />
       ) : (

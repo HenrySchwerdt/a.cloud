@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react'
 import { BellIcon } from 'lucide-react'
 import type { ChatNotificationView } from '@/types/api'
-import { IconButton } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
+import { RowButton, Tag } from '@/ui/kit'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
 import { cn } from '@/ui/shadcn/utils'
 import { roomPath } from './actions'
@@ -15,12 +16,13 @@ export function Notifications({ items, pushEnabled, t }: Props) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <span className="relative inline-flex">
-          <IconButton icon={BellIcon} label={t('chat.notifications')} />
-          {unread > 0 ? <span aria-hidden="true" className="absolute top-0.5 right-0.5 size-2 rounded-full bg-primary" /> : null}
-        </span>
+        <RowButton className="h-row gap-2 rounded-md px-2 text-base text-muted-foreground">
+          <Icon icon={BellIcon} size={16} />
+          <span className="flex-1">{t('chat.notifications')}</span>
+          {unread > 0 ? <Tag strong>{unread}</Tag> : null}
+        </RowButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0">
+      <PopoverContent side="right" align="start" className="w-80 p-0">
         <h2 className="flex h-row items-center border-b border-border px-3 text-sm font-semibold">{t('chat.notifications')}</h2>
         <ul className="scroll-thin max-h-96 overflow-y-auto">
           {items.length === 0 ? <li className="px-3 py-3 text-sm text-muted-foreground">{t('chat.notifications.empty')}</li> : null}

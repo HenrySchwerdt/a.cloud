@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ChatPerson } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
-import { Checkbox } from '@/ui/Fields'
-import { SearchField } from '@/ui/kit'
+import { RowButton, SearchField } from '@/ui/kit'
+import { CheckIcon } from 'lucide-react'
 import type { ChatTranslator } from './messages'
 import { filterPeople } from './model/rooms'
 
@@ -17,9 +17,13 @@ export function PeoplePicker({ people, selected, exclude, t, onToggle }: Props) 
       <ul className="scroll-thin max-h-60 overflow-y-auto rounded-md border border-border">
         {shown.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">{t('chat.mention.none')}</li> : null}
         {shown.map((person) => (
-          <li key={person.username} className="flex h-row items-center gap-2 border-b border-border px-3 last:border-b-0">
-            <Avatar name={person.name} size={20} />
-            <Checkbox className="flex-1" label={`${person.name} (@${person.username})`} checked={selected.includes(person.username)} onChange={() => onToggle(person.username)} />
+          <li key={person.username} className="border-b border-border last:border-b-0">
+            <RowButton aria-pressed={selected.includes(person.username)} className="h-row gap-2 rounded-none px-3 text-base" onClick={() => onToggle(person.username)}>
+              <Avatar name={person.name} size={20} />
+              <span className="min-w-0 flex-1 truncate">{person.name}</span>
+              <span className="shrink-0 text-xs text-subtle">@{person.username}</span>
+              <span className="flex size-4 shrink-0 items-center justify-center text-primary">{selected.includes(person.username) ? <CheckIcon className="size-4" /> : null}</span>
+            </RowButton>
           </li>
         ))}
       </ul>

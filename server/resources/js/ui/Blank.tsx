@@ -5,7 +5,7 @@ type Props = { icon: LucideIcon; title: string; body?: string; action?: ReactNod
 
 export function Blank({ icon, title, body, action }: Props) {
   return (
-    <div data-slot="blank" className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+    <div data-slot="blank" className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center">
       <span className="text-subtle">
         <Icon icon={icon} size={24} />
       </span>

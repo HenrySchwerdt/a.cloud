@@ -38,7 +38,7 @@ export function Attachment({ media }: { media: ChatMedia }) {
     )
   }
   return (
-    <a href={mediaPath(media.id)} download={media.name} aria-label={`${t('chat.download')}: ${media.name}`} className="flex h-row w-fit max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm hover:bg-sidebar">
+    <a href={mediaPath(media.id)} download={media.name} aria-label={`${t('chat.download')}: ${media.name}`} className="flex h-row w-fit no-underline max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm hover:bg-sidebar">
       <Icon icon={FileIcon} size={16} />
       <span className="min-w-0 truncate font-medium">{media.name}</span>
       <span className="shrink-0 text-xs text-muted-foreground">{sizeText(media.size)}</span>

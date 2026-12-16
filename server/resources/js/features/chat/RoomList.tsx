@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import type { ChatNotificationView, ChatPerson, ChatRoomView } from '@/types/api'
-import { IconButton } from '@/ui/Button'
+import { Button } from '@/ui/Button'
+import { moveFocus } from '@/ui/hooks/useHotkeys'
 import { NavSection, SearchField } from '@/ui/kit'
 import type { ChatTranslator } from './messages'
 import { NewChatDialog } from './NewChatDialog'
@@ -24,12 +25,11 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
       </NavSection>
     ) : null
   return (
-    <nav aria-label={t('chat.title')} className="flex flex-col gap-2">
-      <div className="flex h-control shrink-0 items-center gap-1 pl-2">
-        <h1 className="flex-1 text-base font-semibold">{t('chat.title')}</h1>
-        <Notifications items={notifications} pushEnabled={pushEnabled} t={t} />
-        <IconButton icon={PlusIcon} label={t('chat.new')} onClick={() => setCreating(true)} />
-      </div>
+    <nav aria-label={t('chat.title')} className="flex flex-col gap-2" onKeyDown={(event) => (event.key === 'ArrowDown' || event.key === 'ArrowUp') && moveFocus('[data-room]', event.key === 'ArrowDown' ? 1 : -1, '[data-room][aria-current]') ? event.preventDefault() : undefined}>
+      <Button variant="outlined" block align="start" icon={PlusIcon} onClick={() => setCreating(true)}>
+        {t('chat.new')}
+      </Button>
+      <Notifications items={notifications} pushEnabled={pushEnabled} t={t} />
       <div>
         <SearchField label={t('chat.search')} placeholder={t('chat.search')} value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t('chat.close')} />
       </div>

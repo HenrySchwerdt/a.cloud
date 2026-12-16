@@ -19,6 +19,7 @@ import { activeMention, filterMembers, insertMention, mentionedIds } from './mod
 type Props = {
   roomId: string
   roomName: string
+  placeholder?: string
   members: readonly ChatMember[]
   t: ChatTranslator
   disabled?: boolean
@@ -29,7 +30,7 @@ type Props = {
   onClearEdit: () => void
 }
 
-export function Composer({ roomId, roomName, members, t, disabled = false, threadRoot = null, reply, edit, onClearReply, onClearEdit }: Props) {
+export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, onClearReply, onClearEdit }: Props) {
   const pinged = useRef<number | null>(null)
   const [{ text, caret, active, dismissed, attached, busy }, dispatch] = useReducer(composerReducer, edit?.body ?? '', initialComposer)
   const mention = dismissed ? null : activeMention(text, caret)
@@ -123,7 +124,7 @@ export function Composer({ roomId, roomName, members, t, disabled = false, threa
           value={text}
           disabled={disabled}
           aria-label={t('chat.composer.label')}
-          placeholder={disabled ? t('chat.composer.disabled') : t('chat.composer.placeholder', { room: roomName })}
+          placeholder={disabled ? t('chat.composer.disabled') : placeholder ?? t('chat.composer.placeholder', { room: roomName })}
           onChange={(event) => change(event.target.value, event.target.selectionStart)}
           onSelect={(event) => dispatch({ type: 'caret', caret: event.currentTarget.selectionStart })}
           onKeyDown={onKeyDown}

@@ -83,11 +83,11 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
           <TabsTrigger value="details">{t('chat.details')}</TabsTrigger>
         </TabsList>
         {room.thread ? (
-          <TabsContent value="thread" className="flex min-h-0 flex-1 flex-col">
+          <TabsContent value="thread" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
             <ThreadPanel thread={room.thread} roomName={room.name} context={contextFor(room.thread.root.id)} target={targetIn(target, room.thread.root.id)} onClear={clear} />
           </TabsContent>
         ) : null}
-        <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="details" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <DetailsPanel room={room} people={people} t={t} />
         </TabsContent>
       </Tabs>

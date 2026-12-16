@@ -105,5 +105,6 @@ export const deChat: Record<keyof typeof enChat, string> = {
   'chat.state.invite': 'hat {name} eingeladen',
   'chat.state.name': 'hat den Raumnamen in {name} geändert',
   'chat.state.topic': 'hat das Thema in {name} geändert',
+  'chat.topicLabel': 'Thema',
   'chat.failed': 'Das hat nicht geklappt. Versuche es erneut.',
 }
