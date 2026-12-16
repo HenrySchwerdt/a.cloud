@@ -4,3 +4,4 @@ mod common;
 mod discovery;
 mod rooms;
 mod sign_in;
+mod syncing;

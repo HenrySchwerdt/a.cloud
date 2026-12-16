@@ -261,16 +261,10 @@ async fn concurrent_senders_on_two_replicas_keep_the_room_linear(db: PgPool) {
     for reply in futures_util::future::join_all(jobs).await {
         assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
     }
-    let depths: Vec<i64> = sqlx::query_scalar("SELECT depth FROM chat_events WHERE room_id = $1 ORDER BY stream_pos")
-        .bind(&room)
-        .fetch_all(&h.db)
-        .await
-        .unwrap();
+    let found = h.cloud.chat.room_positions(&room).await.unwrap();
+    let depths: Vec<i64> = found.iter().map(|row| row.1).collect();
     assert!(depths.windows(2).all(|pair| pair[1] == pair[0] + 1), "{depths:?}");
-    let positions: Vec<i64> = sqlx::query_scalar("SELECT DISTINCT stream_pos FROM chat_events WHERE room_id = $1")
-        .bind(&room)
-        .fetch_all(&h.db)
-        .await
-        .unwrap();
+    let mut positions: Vec<i64> = found.iter().map(|row| row.0).collect();
+    positions.dedup();
     assert_eq!(positions.len(), depths.len());
 }

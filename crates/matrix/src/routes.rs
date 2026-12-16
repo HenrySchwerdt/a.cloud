@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 
 use crate::config::MatrixConfig;
-use crate::{create, devices, directory, discovery, login, membership, profile, room_api, send};
+use crate::{create, devices, directory, discovery, ephemeral, login, membership, profile, room_api, send, sync};
 use crate::state::Matrix;
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -56,6 +56,20 @@ fn client() -> Router<Matrix> {
         .route("/rooms/{room}/messages", get(send::messages))
         .route("/rooms/{room}/event/{event}", get(send::event))
         .route("/rooms/{room}/context/{event}", get(send::context))
+        .route("/sync", get(sync::sync))
+        .route("/rooms/{room}/typing/{user}", put(ephemeral::typing))
+        .route("/rooms/{room}/receipt/{kind}/{event}", post(ephemeral::receipt))
+        .route("/rooms/{room}/read_markers", post(ephemeral::read_markers))
+        .route(
+            "/user/{user}/account_data/{kind}",
+            get(ephemeral::get_account_data).put(ephemeral::set_account_data),
+        )
+        .route(
+            "/user/{user}/rooms/{room}/account_data/{kind}",
+            get(ephemeral::get_room_account_data).put(ephemeral::set_room_account_data),
+        )
+        .route("/user/{user}/filter", post(ephemeral::create_filter))
+        .route("/user/{user}/filter/{id}", get(ephemeral::get_filter))
         .route("/devices", get(devices::list))
         .route("/delete_devices", post(devices::remove_many))
         .route(

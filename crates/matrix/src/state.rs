@@ -5,6 +5,7 @@ use acloud_core::Cloud;
 use tokio::sync::OnceCell;
 
 use crate::signer::Signer;
+use crate::sync::{Hub, Typing};
 
 use crate::config::MatrixConfig;
 use crate::error::{ApiError, ApiResult};
@@ -17,6 +18,9 @@ pub struct Matrix {
     pub cloud: Cloud,
     pub config: Arc<MatrixConfig>,
     pub limits: Limits,
+    pub hub: Hub,
+    pub typing: Typing,
+    started: Arc<std::sync::atomic::AtomicBool>,
     name: Arc<Mutex<Option<(Instant, bool, String)>>>,
     signer: Arc<OnceCell<Arc<Signer>>>,
 }
@@ -27,8 +31,17 @@ impl Matrix {
             cloud,
             config: Arc::new(config),
             limits: Limits::new(),
+            hub: Hub::default(),
+            typing: Typing::default(),
+            started: Arc::default(),
             name: Arc::default(),
             signer: Arc::default(),
+        }
+    }
+
+    pub fn start_hub(&self) {
+        if !self.started.swap(true, std::sync::atomic::Ordering::AcqRel) {
+            self.hub.spawn(self.cloud.chat.clone());
         }
     }
 

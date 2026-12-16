@@ -5,6 +5,7 @@ mod devices;
 mod directory;
 mod discovery;
 mod engine;
+mod ephemeral;
 mod error;
 mod extract;
 mod ids;
@@ -19,6 +20,7 @@ mod rules;
 mod send;
 mod signer;
 mod state;
+mod sync;
 mod uia;
 
 pub use config::MatrixConfig;

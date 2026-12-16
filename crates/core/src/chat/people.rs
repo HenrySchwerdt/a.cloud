@@ -128,3 +128,26 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn room_positions(&self, room_id: &str) -> Result<Vec<(i64, i64)>> {
+        Ok(sqlx::query_as(
+            "SELECT stream_pos, depth FROM chat_events WHERE room_id = $1 ORDER BY stream_pos",
+        )
+        .bind(room_id)
+        .fetch_all(&self.db)
+        .await?)
+    }
+}
+
+impl Chat {
+    pub async fn members_among(&self, room_id: &str, candidates: &[i64]) -> Result<Vec<i64>> {
+        Ok(sqlx::query_scalar(
+            "SELECT user_id FROM chat_memberships WHERE room_id = $1 AND user_id = ANY($2)",
+        )
+        .bind(room_id)
+        .bind(candidates)
+        .fetch_all(&self.db)
+        .await?)
+    }
+}

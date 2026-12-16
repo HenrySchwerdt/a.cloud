@@ -140,6 +140,16 @@ impl Harness {
         reply.body["event_id"].as_str().unwrap().to_owned()
     }
 
+    pub async fn sync(&self, token: &str, since: Option<&str>, timeout: u64) -> Value {
+        let mut path = format!("/_matrix/client/v3/sync?timeout={timeout}");
+        if let Some(since) = since {
+            path.push_str(&format!("&since={since}"));
+        }
+        let reply = self.call("GET", &path, Some(token), None).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+        reply.body
+    }
+
     pub async fn call(
         &self,
         method: &str,
