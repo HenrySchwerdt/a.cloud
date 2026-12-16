@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import css from '@eslint/css'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
@@ -15,10 +16,15 @@ const DOM_MESSAGE =
   'Direct browser access belongs in resources/js/ui/hooks or resources/js/http. Wrap it in a hook there and use the hook.'
 const HTTP_MESSAGE = 'Network access belongs in resources/js/http. Use Inertia visits, useHttp, or the helpers exported from http.'
 
-const effectNames = 'useEffect|useLayoutEffect|useInsertionEffect'
-const effectSelectors = [
-  { selector: `CallExpression[callee.name=/^(${effectNames})$/]`, message: EFFECT_MESSAGE },
-  { selector: `CallExpression[callee.property.name=/^(${effectNames})$/]`, message: EFFECT_MESSAGE },
+const nameSelectors = (names, message) => [
+  { selector: `Identifier[name=/^(${names.join('|')})$/]:not(ImportSpecifier > Identifier, ObjectExpression > Property > Identifier.key, TSPropertySignature > Identifier.key)`, message },
+  { selector: `ImportSpecifier[imported.name=/^(${names.join('|')})$/]`, message },
+]
+const effectSelectors = nameSelectors(['useEffect', 'useLayoutEffect', 'useInsertionEffect'], EFFECT_MESSAGE)
+const timerSelectors = nameSelectors(['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'queueMicrotask'], TIMER_MESSAGE)
+const httpCallSelectors = [
+  { selector: "CallExpression[callee.property.name='fetch']", message: HTTP_MESSAGE },
+  { selector: "NewExpression[callee.property.name='XMLHttpRequest']", message: HTTP_MESSAGE },
 ]
 const memoSelectors = ['useMemo', 'useCallback'].map((name) => ({
   selector: `CallExpression[callee.name='${name}']`,
@@ -29,10 +35,6 @@ const domSelectors = ['querySelector', 'querySelectorAll', 'getElementById', 'ge
   message: DOM_MESSAGE,
 }))
 
-const timerGlobals = ['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback', 'queueMicrotask'].map((name) => ({
-  name,
-  message: TIMER_MESSAGE,
-}))
 const domGlobals = ['document', 'window', 'localStorage', 'sessionStorage', 'navigator', 'matchMedia', 'location', 'history', 'getComputedStyle'].map(
   (name) => ({ name, message: DOM_MESSAGE }),
 )
@@ -49,10 +51,16 @@ const rawSelectors = Object.entries(RAW_COMPONENTS).map(([name, use]) => ({
 }))
 const httpGlobals = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({ name, message: HTTP_MESSAGE }))
 
-const ROUTER_BANS = ['@tanstack/react-router', '@tanstack/react-query', '@tanstack/router-core', 'react-router', 'react-router-dom', 'swr'].map((name) => ({
-  name,
-  message: 'No client router or query library. Pages get props from Inertia; changes are Inertia visits.',
-}))
+const ROUTER_MESSAGE = 'No client router or query library. Pages get props from Inertia; changes are Inertia visits.'
+const ROUTERS = ['react-router', 'react-router-dom', '@tanstack/react-router', '@tanstack/router-core', 'wouter', '@remix-run/router', 'next/router', 'next/navigation', '@reach/router', 'navigo']
+const CACHES = ['@tanstack/react-query', 'react-query', 'swr', '@apollo/client', 'urql', '@urql/core', 'react-fetching-library']
+const HTTP_CLIENTS = ['axios', 'ky', 'got', 'superagent', 'ofetch', 'redaxios']
+const ROUTER_BANS = [...ROUTERS, ...CACHES].map((name) => ({ name, message: ROUTER_MESSAGE }))
+const moduleRegex = (names) => `/^(${names.join('|').replaceAll('/', '\\x2F')})(\\x2F|$)/`
+const moduleSelectors = [
+  [ROUTERS.concat(CACHES), ROUTER_MESSAGE],
+  [HTTP_CLIENTS, HTTP_MESSAGE],
+].map(([names, message]) => ({ selector: `ImportExpression[source.value=${moduleRegex(names)}]`, message }))
 
 const MUI_BANNED = ['Button', 'IconButton', 'ButtonBase', 'Menu', 'MenuItem', 'Popover', 'Dialog', 'Tooltip', 'Select', 'TextField', 'InputBase', 'ToggleButton', 'ToggleButtonGroup', 'Chip', 'Switch']
 const UI_MESSAGE = 'Use the component system in @/ui (Button, IconButton, Menu, Dialog, Fields and @/ui/kit). Direct Material UI controls are only allowed in resources/js/ui.'
@@ -63,7 +71,8 @@ const UI_BANS = [
 
 function patterns(extra) {
   return [
-    { group: ['axios', 'axios/*'], message: HTTP_MESSAGE },
+    { group: HTTP_CLIENTS.flatMap((name) => [name, `${name}/**`]), message: HTTP_MESSAGE },
+    { group: [...ROUTERS, ...CACHES].map((name) => `${name}/**`), message: ROUTER_MESSAGE },
     ...extra,
   ]
 }
@@ -102,18 +111,27 @@ const noPages = { group: ['@/pages/*', '@/pages/**', '@/layouts/*'], message: 'F
 const noFeatures = { group: ['@/features/*', '@/features/**'], message: 'ui, i18n and http never import features. Dependencies point downwards.' }
 const noUi = { group: ['@/ui/*', '@/ui/**'], message: 'http and i18n must not import ui components.' }
 
+const appSyntax = [...effectSelectors, ...memoSelectors, ...domSelectors, ...timerSelectors, ...httpCallSelectors, ...moduleSelectors]
+
 const base = {
   rules: {
-    'no-restricted-syntax': ['error', ...effectSelectors, ...memoSelectors, ...domSelectors],
-    'no-restricted-globals': ['error', ...timerGlobals, ...domGlobals, ...httpGlobals],
+    'no-restricted-syntax': ['error', ...appSyntax],
+    'no-restricted-globals': ['error', ...domGlobals, ...httpGlobals],
     'no-restricted-imports': ['error', { paths: ROUTER_BANS, patterns: patterns([deepFeature]) }],
   },
 }
 
 export default tseslint.config(
   { ignores: ['node_modules/**', 'public/**', 'target/**', 'gallery-dist/**', 'resources/js/types/api.ts', 'resources/js/ui/icons.generated.ts', 'eslint/fixtures/**', 'scripts/*.mjs'] },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
+  { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
+  ...[js.configs.recommended, ...tseslint.configs.recommended].map((config) => ({ files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'], ...config })),
+  {
+    files: ['**/*.css'],
+    language: 'css/css',
+    languageOptions: { tolerant: true },
+    plugins: { css, acloud },
+    rules: { 'acloud/no-comments': 'error' },
+  },
   {
     files: ['resources/**/*.{ts,tsx}', 'scripts/**/*.ts', '*.ts', 'eslint/**/*.ts'],
     languageOptions: {
@@ -124,6 +142,7 @@ export default tseslint.config(
     rules: {
       'acloud/no-comments': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-check': true, 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true }],
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
@@ -152,7 +171,7 @@ export default tseslint.config(
   },
   {
     files: ['resources/js/features/**/*.tsx', 'resources/js/pages/**/*.tsx', 'resources/js/layouts/**/*.tsx', 'resources/js/apps/**/*.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...effectSelectors, ...memoSelectors, ...domSelectors, ...rawSelectors] },
+    rules: { 'no-restricted-syntax': ['error', ...appSyntax, ...rawSelectors] },
   },
   {
     files: ['resources/js/features/**', 'resources/js/pages/**', 'resources/js/layouts/**', 'resources/js/apps/**'],
@@ -185,25 +204,36 @@ export default tseslint.config(
   {
     files: [HOOKS_DIR],
     rules: {
-      'no-restricted-syntax': ['error', ...memoSelectors],
-      'no-restricted-globals': ['error', ...timerGlobals, ...httpGlobals],
+      'no-restricted-syntax': ['error', ...memoSelectors, ...timerSelectors, ...httpCallSelectors, ...moduleSelectors],
+      'no-restricted-globals': ['error', ...httpGlobals],
       'acloud/state-discipline': ['error', { allowParamState: true }],
     },
   },
   {
     files: ['resources/js/http/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...effectSelectors, ...memoSelectors],
-      'no-restricted-globals': ['error', ...timerGlobals],
+      'no-restricted-syntax': ['error', ...effectSelectors, ...memoSelectors, ...timerSelectors, ...moduleSelectors],
+      'no-restricted-globals': 'off',
     },
   },
   {
     files: [TIMER_FILE],
-    rules: { 'no-restricted-globals': ['error', ...domGlobals, ...httpGlobals] },
+    rules: {
+      'no-restricted-syntax': ['error', ...effectSelectors, ...memoSelectors, ...domSelectors, ...httpCallSelectors, ...moduleSelectors],
+      'no-restricted-globals': ['error', ...domGlobals, ...httpGlobals],
+    },
   },
   {
     files: ['resources/js/**/*.test.ts', 'resources/js/test-utils.ts', 'eslint/*.test.ts'],
-    rules: { 'no-restricted-globals': 'off', 'no-restricted-syntax': 'off', 'max-lines': 'off' },
+    rules: {
+      'no-restricted-globals': ['error', ...httpGlobals.slice(0, 2)],
+      'no-restricted-syntax': ['error', ...effectSelectors, ...httpCallSelectors, ...moduleSelectors],
+      'max-lines': 'off',
+    },
+  },
+  {
+    files: ['resources/js/test-utils.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...effectSelectors, ...timerSelectors, ...httpCallSelectors, ...moduleSelectors] },
   },
   {
     files: ['resources/mock/**', 'resources/e2e/**', 'scripts/**', '*.ts', 'eslint/**/*.ts'],

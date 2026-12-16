@@ -4,7 +4,6 @@ mod comments;
 pub mod compat;
 mod contract;
 mod contract_types;
-mod css;
 mod escapes;
 mod feature_map;
 mod hygiene;
@@ -15,13 +14,11 @@ mod laravel_inputs;
 mod manifests;
 mod paths;
 mod radius;
-mod react;
 mod routes_toml;
 mod secrets;
 mod server_routes;
 mod size;
 mod tests_ref;
-mod ts;
 
 use crate::error::Result;
 use crate::repo::Repo;
@@ -60,10 +57,6 @@ pub const ALL: &[Check] = &[
     Check {
         name: "inertia",
         run: inertia::run,
-    },
-    Check {
-        name: "react",
-        run: react::run,
     },
     Check {
         name: "radius",

@@ -42,11 +42,11 @@ function readsPageData(init) {
 const noComments = {
   meta: { type: 'problem', schema: [], messages: { comment: 'Comments are banned. Rename things so the code says it, or fix the cause.' } },
   create(context) {
-    return {
-      Program() {
-        for (const comment of context.sourceCode.getAllComments()) context.report({ loc: comment.loc, messageId: 'comment' })
-      },
+    const { sourceCode } = context
+    const report = () => {
+      for (const comment of sourceCode.comments ?? sourceCode.getAllComments()) context.report({ loc: comment.loc, messageId: 'comment' })
     }
+    return { Program: report, StyleSheet: report }
   },
 }
 
