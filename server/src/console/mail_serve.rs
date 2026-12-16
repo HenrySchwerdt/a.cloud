@@ -3,7 +3,7 @@ use std::sync::Arc;
 use acloud_core::Cloud;
 use acloud_mail::imap::{self, ImapContext, TlsMode};
 use acloud_mail::outbound::{DeliveryConfig, Worker};
-use acloud_mail::smtp::{Config, KeyOpener, Role, Server, shutdown_channel};
+use acloud_mail::smtp::{Config, KeyOpener, Role, Server, Shutdown, shutdown_channel};
 use acloud_mail::{Dns, tls};
 use laravel::Application;
 use laravel::console::{Console, clap, command};
@@ -42,35 +42,8 @@ impl MailServe {
         });
         let server = Server::new((*cloud).clone(), Arc::new(config), shutdown.clone());
         let mut tasks = tokio::task::JoinSet::new();
-        for (port, role, implicit) in [
-            (settings.smtp_port, Role::Inbound, false),
-            (settings.submission_port, Role::Submission, false),
-            (settings.submissions_port, Role::Submission, true),
-        ] {
-            if port == 0 {
-                continue;
-            }
-            let listener = TcpListener::bind((settings.listen_host.as_str(), port)).await?;
-            console.info(format!("Mail listening on {}", listener.local_addr()?));
-            let server = server.clone();
-            tasks.spawn(async move { server.serve(listener, role, implicit).await });
-        }
-        for (port, mode) in [
-            (settings.imap_port, TlsMode::StartTls),
-            (settings.imaps_port, TlsMode::Implicit),
-        ] {
-            let Some(tls) = imap_tls(settings, port) else {
-                continue;
-            };
-            let listener = TcpListener::bind((settings.listen_host.as_str(), port)).await?;
-            console.info(format!("IMAP listening on {}", listener.local_addr()?));
-            let context = ImapContext::new((*cloud).clone(), tls?, mode);
-            let mut stop = shutdown.clone();
-            tasks.spawn(async move {
-                imap::serve(listener, context, async move { stop.wait().await }).await;
-                Ok(())
-            });
-        }
+        spawn_smtp(settings, &server, console, &mut tasks).await?;
+        spawn_imap(settings, &cloud, &shutdown, console, &mut tasks).await?;
         let worker = Worker::new((*cloud).clone(), Arc::new(delivery(settings)?), shutdown);
         tasks.spawn(async move {
             worker.run().await;
@@ -83,6 +56,56 @@ impl MailServe {
         }
         Ok(0)
     }
+}
+
+type Tasks = tokio::task::JoinSet<std::io::Result<()>>;
+
+async fn spawn_smtp(
+    settings: &MailConfig,
+    server: &Server,
+    console: &mut Console,
+    tasks: &mut Tasks,
+) -> laravel::Result<()> {
+    for (port, role, implicit) in [
+        (settings.smtp_port, Role::Inbound, false),
+        (settings.submission_port, Role::Submission, false),
+        (settings.submissions_port, Role::Submission, true),
+    ] {
+        if port == 0 {
+            continue;
+        }
+        let listener = TcpListener::bind((settings.listen_host.as_str(), port)).await?;
+        console.info(format!("Mail listening on {}", listener.local_addr()?));
+        let server = server.clone();
+        tasks.spawn(async move { server.serve(listener, role, implicit).await });
+    }
+    Ok(())
+}
+
+async fn spawn_imap(
+    settings: &MailConfig,
+    cloud: &Cloud,
+    shutdown: &Shutdown,
+    console: &mut Console,
+    tasks: &mut Tasks,
+) -> laravel::Result<()> {
+    for (port, mode) in [
+        (settings.imap_port, TlsMode::StartTls),
+        (settings.imaps_port, TlsMode::Implicit),
+    ] {
+        let Some(tls) = imap_tls(settings, port) else {
+            continue;
+        };
+        let listener = TcpListener::bind((settings.listen_host.as_str(), port)).await?;
+        console.info(format!("IMAP listening on {}", listener.local_addr()?));
+        let context = ImapContext::new(cloud.clone(), tls?, mode);
+        let mut stop = shutdown.clone();
+        tasks.spawn(async move {
+            imap::serve(listener, context, async move { stop.wait().await }).await;
+            Ok(())
+        });
+    }
+    Ok(())
 }
 
 fn keys() -> KeyOpener {

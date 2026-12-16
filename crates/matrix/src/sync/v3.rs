@@ -184,6 +184,31 @@ impl Round<'_> {
         Ok(())
     }
 
+    async fn invited(&self, item: &RoomListItem) -> ApiResult<Value> {
+        let user = self.session.user_id;
+        let stripped = self
+            .matrix
+            .cloud
+            .chat
+            .stripped_state(&item.room_id, user)
+            .await?;
+        let events: Vec<Value> = stripped.iter().map(render::stripped).collect();
+        Ok(json!({ "invite_state": { "events": events } }))
+    }
+
+    async fn left(&self, item: &RoomListItem) -> ApiResult<Value> {
+        let slice = pieces::slice(
+            &self.matrix.cloud.chat,
+            &item.room_id,
+            self.session.user_id,
+            self.since.map(|found| found.events),
+            item.membership_pos,
+            self.limit,
+        )
+        .await?;
+        Ok(json!({ "timeline": timeline_json(&slice), "state": { "events": [] } }))
+    }
+
     async fn rooms(&self) -> ApiResult<(Value, bool)> {
         let chat = &self.matrix.cloud.chat;
         let user = self.session.user_id;
@@ -218,27 +243,10 @@ impl Round<'_> {
                     join.insert(item.room_id.clone(), built);
                 }
                 "invite" => {
-                    let stripped = chat.stripped_state(&item.room_id, user).await?;
-                    let events: Vec<Value> = stripped.iter().map(render::stripped).collect();
-                    invite.insert(
-                        item.room_id.clone(),
-                        json!({ "invite_state": { "events": events } }),
-                    );
+                    invite.insert(item.room_id.clone(), self.invited(item).await?);
                 }
                 _ => {
-                    let slice = pieces::slice(
-                        chat,
-                        &item.room_id,
-                        user,
-                        self.since.map(|found| found.events),
-                        item.membership_pos,
-                        self.limit,
-                    )
-                    .await?;
-                    leave.insert(
-                        item.room_id.clone(),
-                        json!({ "timeline": timeline_json(&slice), "state": { "events": [] } }),
-                    );
+                    leave.insert(item.room_id.clone(), self.left(item).await?);
                 }
             }
         }

@@ -1,5 +1,5 @@
 use acloud_core::Error;
-use acloud_core::mail::Mailbox;
+use acloud_core::mail::{Mailbox, MailboxStatus};
 
 use super::command::StatusItem;
 use super::connection::{Connection, Handled};
@@ -111,6 +111,65 @@ impl Connection {
         })
     }
 
+    async fn deleted_count(&self, mailbox: &Mailbox) -> usize {
+        let query = acloud_core::mail::Query {
+            deleted: Some(true),
+            ..Default::default()
+        };
+        self.ctx
+            .cloud
+            .mail
+            .search_uids(self.uid(), mailbox.id, &query)
+            .await
+            .map_or(0, |uids| uids.len())
+    }
+
+    async fn status_item(
+        &mut self,
+        line: &mut Vec<u8>,
+        item: &StatusItem,
+        mailbox: &Mailbox,
+        status: &MailboxStatus,
+    ) {
+        match item {
+            StatusItem::Messages => {
+                line.extend_from_slice(b"MESSAGES ");
+                number(line, status.exists);
+            }
+            StatusItem::Recent => line.extend_from_slice(b"RECENT 0"),
+            StatusItem::UidNext => {
+                line.extend_from_slice(b"UIDNEXT ");
+                number(line, status.uidnext);
+            }
+            StatusItem::UidValidity => {
+                line.extend_from_slice(b"UIDVALIDITY ");
+                number(line, status.uidvalidity);
+            }
+            StatusItem::Unseen => {
+                line.extend_from_slice(b"UNSEEN ");
+                number(line, status.unseen);
+            }
+            StatusItem::Deleted => {
+                let deleted = self.deleted_count(mailbox).await;
+                line.extend_from_slice(b"DELETED ");
+                number(line, deleted);
+            }
+            StatusItem::Size => {
+                line.extend_from_slice(b"SIZE ");
+                number(line, status.size);
+            }
+            StatusItem::HighestModSeq => {
+                line.extend_from_slice(b"HIGHESTMODSEQ ");
+                number(line, status.highestmodseq);
+                self.enabled.condstore = true;
+            }
+            StatusItem::AppendLimit => {
+                line.extend_from_slice(b"APPENDLIMIT ");
+                number(line, self.ctx.limits.message_bytes);
+            }
+        }
+    }
+
     pub async fn status_line(
         &mut self,
         mailbox: &Mailbox,
@@ -130,52 +189,7 @@ impl Connection {
             if position > 0 {
                 line.push(b' ');
             }
-            match item {
-                StatusItem::Messages => {
-                    line.extend_from_slice(b"MESSAGES ");
-                    number(&mut line, status.exists);
-                }
-                StatusItem::Recent => line.extend_from_slice(b"RECENT 0"),
-                StatusItem::UidNext => {
-                    line.extend_from_slice(b"UIDNEXT ");
-                    number(&mut line, status.uidnext);
-                }
-                StatusItem::UidValidity => {
-                    line.extend_from_slice(b"UIDVALIDITY ");
-                    number(&mut line, status.uidvalidity);
-                }
-                StatusItem::Unseen => {
-                    line.extend_from_slice(b"UNSEEN ");
-                    number(&mut line, status.unseen);
-                }
-                StatusItem::Deleted => {
-                    let query = acloud_core::mail::Query {
-                        deleted: Some(true),
-                        ..Default::default()
-                    };
-                    let deleted = self
-                        .ctx
-                        .cloud
-                        .mail
-                        .search_uids(self.uid(), mailbox.id, &query)
-                        .await;
-                    line.extend_from_slice(b"DELETED ");
-                    number(&mut line, deleted.map_or(0, |uids| uids.len()));
-                }
-                StatusItem::Size => {
-                    line.extend_from_slice(b"SIZE ");
-                    number(&mut line, status.size);
-                }
-                StatusItem::HighestModSeq => {
-                    line.extend_from_slice(b"HIGHESTMODSEQ ");
-                    number(&mut line, status.highestmodseq);
-                    self.enabled.condstore = true;
-                }
-                StatusItem::AppendLimit => {
-                    line.extend_from_slice(b"APPENDLIMIT ");
-                    number(&mut line, self.ctx.limits.message_bytes);
-                }
-            }
+            self.status_item(&mut line, item, mailbox, &status).await;
         }
         line.extend_from_slice(b")\r\n");
         Ok(line)

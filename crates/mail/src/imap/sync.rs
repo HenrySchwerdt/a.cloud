@@ -1,9 +1,9 @@
 use acloud_core::Error;
-use acloud_core::mail::MailboxMessage;
+use acloud_core::mail::{Changes, MailboxMessage};
 
 use super::connection::{Connection, Stop};
 use super::response::{number, untagged};
-use super::view::uid_set_text;
+use super::view::{Selected, uid_set_text};
 
 pub fn flag_names(message: &MailboxMessage) -> Vec<String> {
     let mut flags = Vec::new();
@@ -20,6 +20,35 @@ pub fn flag_names(message: &MailboxMessage) -> Vec<String> {
     }
     flags.extend(message.keywords.iter().cloned());
     flags
+}
+
+fn added_uids(changes: &Changes, known_before: &[i64]) -> Vec<i64> {
+    let mut added: Vec<i64> = changes
+        .changed
+        .iter()
+        .map(|m| m.uid)
+        .filter(|uid| known_before.binary_search(uid).is_err())
+        .collect();
+    added.sort_unstable();
+    added.dedup();
+    added
+}
+
+fn flag_updates(
+    selected: &Selected,
+    changes: &Changes,
+    known_before: &[i64],
+) -> Vec<(usize, MailboxMessage)> {
+    changes
+        .changed
+        .iter()
+        .filter(|message| known_before.binary_search(&message.uid).is_ok())
+        .filter_map(|message| {
+            selected
+                .seq_of(message.uid)
+                .map(|seq| (seq, message.clone()))
+        })
+        .collect()
 }
 
 impl Connection {
@@ -59,28 +88,12 @@ impl Connection {
         }
         let known_before = selected.uids.clone();
         let reports = selected.remove(&gone);
-        let mut added: Vec<i64> = changes
-            .changed
-            .iter()
-            .map(|m| m.uid)
-            .filter(|uid| known_before.binary_search(uid).is_err())
-            .collect();
-        added.sort_unstable();
-        added.dedup();
+        let added = added_uids(&changes, &known_before);
         let grew = !added.is_empty();
         selected.uids.extend(added.iter().copied());
         selected.modseq = changes.highestmodseq;
         let total = selected.uids.len();
-        let updates: Vec<(usize, MailboxMessage)> = changes
-            .changed
-            .iter()
-            .filter(|message| known_before.binary_search(&message.uid).is_ok())
-            .filter_map(|message| {
-                selected
-                    .seq_of(message.uid)
-                    .map(|seq| (seq, message.clone()))
-            })
-            .collect();
+        let updates = flag_updates(selected, &changes, &known_before);
         self.announce(&gone, &reports, total, grew);
         for (seq, message) in updates {
             self.unsolicited_flags(seq, &message);
