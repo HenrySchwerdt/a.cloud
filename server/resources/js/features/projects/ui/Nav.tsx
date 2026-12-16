@@ -7,7 +7,7 @@ import { NavSection } from '@/ui/kit'
 import { useProjectsT } from '../messages'
 import { ProjectAvatar } from './ProjectAvatar'
 import { ProjectDialog } from './ProjectDialog'
-import { BellIcon, CircleCheckBigIcon, FolderOpenIcon, FunnelIcon, PlusIcon, SearchIcon } from 'lucide-react'
+import { BellIcon, LayoutDashboardIcon, CircleCheckBigIcon, FolderOpenIcon, FunnelIcon, PlusIcon, SearchIcon } from 'lucide-react'
 
 export function projectHome(project: ProjectView): string {
   return `/projects/${project.key}/${project.kind === 'scrum' ? 'backlog' : 'board'}`
@@ -26,6 +26,7 @@ export function Nav({ projects, filters }: { projects: ProjectView[]; filters: I
     <nav aria-label={t('prj.nav.label')} className="flex flex-col">
       <NavSection>
         <NavItem icon={CircleCheckBigIcon} label={t('prj.nav.work')} href="/projects" active={path === '/projects'} />
+        <NavItem icon={LayoutDashboardIcon} label={t('prj.nav.dashboard')} href="/projects/dashboard" active={path === '/projects/dashboard'} />
         <NavItem icon={BellIcon} label={t('prj.nav.notifications')} href="/projects/notifications" active={path === '/projects/notifications'} />
       </NavSection>
       <NavSection title={t('prj.nav.projects')} action={<IconButton small icon={PlusIcon} label={t('prj.project.create')} onClick={() => setCreating(true)} />}>

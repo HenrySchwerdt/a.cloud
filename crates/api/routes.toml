@@ -26,6 +26,7 @@
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
+"GET /projects/dashboard" = { page = "projects/Dashboard", props = "gadgets: GadgetDataView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/directory" = { page = "projects/Directory", props = "projects: ProjectView[], query: string, archived: boolean, filters: IssueFilterView[]; ?q=&archived=", access = "session" }
 "GET /projects/search" = { page = "projects/Search", props = "result: IssuePage, query: string, projects: ProjectView[], filters: IssueFilterView[], issue: IssueDetailView | null, error: string | null; ?q=&offset=&issue=", access = "session" }
 "GET /projects/notifications" = { page = "projects/Notifications", props = "notices: IssueNoticeView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -205,6 +206,14 @@ me = "Me | null"
 "GET /projects/filter/{id}/shares" = { output = "IssueFilterShareView[]", access = "session" }
 "POST /projects/filter/{id}/shares" = { input = "ShareFilterRequest", output = "IssueFilterShareView[]", access = "session" }
 "DELETE /projects/filter/{id}/shares/{share}" = { output = "IssueFilterShareView[]", access = "session" }
+"GET /projects/export" = { output = "text/csv attachment of the issues a query finds; ?q=", access = "session" }
+"POST /projects/{project}/import" = { input = "IssueImportRequest", output = "IssueImportResult", access = "session" }
+"GET /projects/{project}/rules" = { output = "ProjectRuleView[]", access = "session" }
+"POST /projects/{project}/rules" = { input = "NewProjectRuleRequest", output = "ProjectRuleView; 201", access = "session" }
+"DELETE /projects/rule/{id}" = { output = "204", access = "session" }
+"GET /projects/{project}/candidates" = { output = "MemberCandidates; ?q=", access = "session" }
+"POST /projects/dashboard/gadgets" = { input = "NewGadgetRequest", output = "GadgetView; 201", access = "session" }
+"DELETE /projects/dashboard/gadgets/{id}" = { output = "204", access = "session" }
 "POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }
 "POST /calendar/calendars" = { input = "CreateCalendarRequest", output = "CalendarView", access = "session" }

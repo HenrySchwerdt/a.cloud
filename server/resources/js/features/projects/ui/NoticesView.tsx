@@ -1,8 +1,9 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueNoticeView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
+import { Page } from '@/ui/Page'
+import { RowItem, RowList } from '@/ui/RowList'
+import { cn } from '@/ui/shadcn/utils'
 import { projectsApi } from '../data/projectsApi'
 import { useProjectsT } from '../messages'
 import { act } from '../model/act'
@@ -17,23 +18,21 @@ export function NoticesView({ notices }: { notices: IssueNoticeView[] }) {
     void projectsApi.readNotices(notice.id).then(() => goTo(issueUrl(notice.issueKey.replace(/-\d+$/, ''), notice.issueKey)))
   }
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2, maxWidth: 860 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-        <Typography component="h1" variant="h5" sx={{ flex: 1, fontWeight: 400 }}>{t('prj.nav.notifications')}</Typography>
-        <Button variant="text" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>
-      </Box>
-      {notices.length === 0 ? <EmptyState icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : null}
-      <Box sx={{ border: notices.length ? 1 : 0, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper' }}>
-        {notices.map((notice) => (
-          <Box key={notice.id} component="button" onClick={() => open(notice)} sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1.5, px: 2, minHeight: 56, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, bgcolor: notice.read ? 'transparent' : 'primaryContainer.main', '&:hover': { bgcolor: 'action.hover' } }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: 14, fontWeight: notice.read ? 400 : 500 }}>{t.by(`prj.notice.${notice.kind}`, { actor: notice.actorName ?? t('prj.deletedUser'), key: notice.issueKey })}</Typography>
-              <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{notice.issueKey} · {notice.issueSummary}</Typography>
-            </Box>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{format.modified(notice.createdAt)}</Typography>
-          </Box>
-        ))}
-      </Box>
-    </Box>
+    <Page title={t('prj.nav.notifications')} width="narrow" actions={<Button variant="outlined" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>}>
+      {notices.length === 0 ? <EmptyState icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : (
+        <RowList label={t('prj.nav.notifications')}>
+          {notices.map((notice) => (
+            <RowItem key={notice.id} onClick={() => open(notice)} unread={!notice.read} className="min-h-14 py-2">
+              <span className={cn('size-2 shrink-0 rounded-full', notice.read ? 'bg-transparent' : 'bg-primary')} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{t.by(`prj.notice.${notice.kind}`, { actor: notice.actorName ?? t('prj.deletedUser'), key: notice.issueKey })}</span>
+                <span className="block truncate text-sm font-normal text-muted-foreground">{notice.issueKey} · {notice.issueSummary}</span>
+              </span>
+              <span className="text-xs font-normal text-muted-foreground">{format.modified(notice.createdAt)}</span>
+            </RowItem>
+          ))}
+        </RowList>
+      )}
+    </Page>
   )
 }

@@ -1,7 +1,7 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { IssueFilterView, IssuePage } from '@/types/api'
 import { EmptyState } from '@/ui/EmptyState'
+import { RowItem, RowList } from '@/ui/RowList'
+import { cn } from '@/ui/shadcn/utils'
 import { useProjectsT } from '../messages'
 import { useFormatter } from '../model/format'
 import { goTo, issueUrl } from '../model/nav'
@@ -15,21 +15,23 @@ export function SearchView({ url, result, query, error, filters }: Props) {
   const t = useProjectsT()
   const format = useFormatter()
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
+    <div className="grid max-w-300 gap-4 px-6 py-4">
       <QueryBar url={url} query={query} error={error} total={result.total} filters={filters} />
-      {query === '' ? <Typography sx={{ fontSize: 14, color: 'text.secondary', maxWidth: 640 }}>{t('prj.query.help')}</Typography> : null}
+      {query === '' ? <p className="max-w-160 text-sm text-muted-foreground">{t('prj.query.help')}</p> : null}
       {query !== '' && result.issues.length === 0 && !error ? <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
-      <Box sx={{ border: result.issues.length ? 1 : 0, borderColor: 'divider', borderRadius: 2, overflow: 'hidden', bgcolor: 'background.paper' }}>
-        {result.issues.map((issue) => (
-          <Box key={issue.id} component="button" onClick={() => goTo(issueUrl(issue.projectKey, issue.key))} sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1.5, px: 2, minHeight: 48, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 }, '&:hover': { bgcolor: 'action.hover' } }}>
-            <PriorityIcon value={issue.priority} />
-            <Box sx={{ width: 92, flex: 'none' }}><IssueKey value={issue.key} resolved={issue.resolved} /></Box>
-            <Typography noWrap sx={{ flex: 1, fontSize: 14, textDecoration: issue.resolved ? 'line-through' : 'none' }}>{issue.summary}</Typography>
-            <Person name={issue.assigneeName} id={issue.assigneeId} size={24} />
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', width: 90, textAlign: 'right' }}>{format.date(issue.updatedAt)}</Typography>
-          </Box>
-        ))}
-      </Box>
-    </Box>
+      {result.issues.length > 0 ? (
+        <RowList label={t('prj.nav.search')}>
+          {result.issues.map((issue) => (
+            <RowItem key={issue.id} href={issueUrl(issue.projectKey, issue.key)} onClick={() => goTo(issueUrl(issue.projectKey, issue.key))}>
+              <PriorityIcon value={issue.priority} />
+              <span className="w-24 shrink-0"><IssueKey value={issue.key} resolved={issue.resolved} /></span>
+              <span className={cn('min-w-0 flex-1 truncate', issue.resolved && 'text-muted-foreground line-through')}>{issue.summary}</span>
+              <Person name={issue.assigneeName} id={issue.assigneeId} size={20} />
+              <span className="w-24 text-right text-xs text-muted-foreground">{format.date(issue.updatedAt)}</span>
+            </RowItem>
+          ))}
+        </RowList>
+      ) : null}
+    </div>
   )
 }
