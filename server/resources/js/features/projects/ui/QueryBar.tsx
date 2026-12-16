@@ -9,7 +9,7 @@ import { useProjectsT } from '../messages'
 import { act } from '../model/act'
 import { withParam } from '../model/nav'
 import { FilterDialog } from './FilterDialog'
-import { Trash2Icon } from 'lucide-react'
+import { DownloadIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { url: string; query: string; error: string | null; total: number; filters: IssueFilterView[] }
 
@@ -26,6 +26,7 @@ export function QueryBar({ url, query, error, total, filters }: Props) {
           <SearchField key={query} label={t('prj.query.label')} placeholder={t('prj.query.placeholder')} defaultValue={query} inputRef={field} onSubmit={() => run(field.current?.value ?? '')} inputProps={{ autoFocus: query === '' && url.includes('/search'), spellCheck: false, 'aria-invalid': error ? true : undefined }} />
         </div>
         <span className="text-sm text-muted-foreground">{t.plural('prj.query.results', total)}</span>
+        <Button variant="quiet" compact icon={DownloadIcon} href={`/projects/export?q=${encodeURIComponent(query)}`} download>{t('prj.export.action')}</Button>
         {query && !saved ? <Button variant="outlined" compact onClick={() => setSaving(true)}>{t('prj.filter.save')}</Button> : null}
         {saved?.mine ? <Button variant="quiet" compact icon={Trash2Icon} onClick={() => void act(() => projectsApi.deleteFilter(saved.id).then(() => notify(t('prj.filter.deleted'))))}>{t('prj.filter.delete')}</Button> : null}
       </div>

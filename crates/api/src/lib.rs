@@ -95,7 +95,7 @@ pub use sharing::{
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
 };
 pub use start::{
-    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeView, StartPageRequest, WaitingItem,
+    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
     export_start_types,
 };
 pub use teams::{

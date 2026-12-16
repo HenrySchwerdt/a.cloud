@@ -103,6 +103,17 @@ pub fn home(parts: HomeParts, start_page: String) -> api::HomeView {
         notes: parts
             .notes
             .map(|notes| notes.into_iter().map(note).collect()),
+        issues: Vec::new(),
         start_page,
+    }
+}
+
+pub fn issue(row: acloud_core::projects::IssueRow) -> api::HomeIssue {
+    api::HomeIssue {
+        key: row.key,
+        project_key: row.project_key,
+        summary: row.summary,
+        priority: row.priority,
+        due_date: row.due_date,
     }
 }

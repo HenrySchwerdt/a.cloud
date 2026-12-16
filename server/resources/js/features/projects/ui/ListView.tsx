@@ -13,9 +13,10 @@ import { withParam } from '../model/nav'
 import { useScope } from '../state/context'
 import { BulkBar } from './BulkBar'
 import { IssueTable } from './IssueTable'
+import { ImportDialog } from './ImportDialog'
 import { QueryBar } from './QueryBar'
 import { useCursor } from './useCursor'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon, UploadIcon } from 'lucide-react'
 
 type ViewState = { group: GroupId; sort: { column: ColumnId; desc: boolean }; checked: ReadonlySet<number> }
 
@@ -26,8 +27,9 @@ type Props = { url: string; result: IssuePage; query: string; error: string | nu
 
 export function ListView({ url, result, query, error, filters, selected, offset }: Props) {
   const t = useProjectsT()
-  const { canEdit, config } = useScope()
+  const { canEdit, config, project } = useScope()
   const columns = parseColumns(useStoredValue(STORE, ''))
+  const [importing, setImporting] = useState(false)
   const [view, setView] = useState<ViewState>({ group: 'none', sort: { column: 'key', desc: true }, checked: new Set() })
   const { group, sort, checked } = view
   useCursor(result.issues.map((issue) => issue.key), selected)
@@ -45,8 +47,10 @@ export function ListView({ url, result, query, error, filters, selected, offset 
         {checked.size > 0 && canEdit ? <BulkBar ids={[...checked]} statuses={config.statuses} onDone={() => setView({ ...view, checked: new Set() })} /> : null}
         <div className="flex-1" />
         <Select label={t('prj.board.group')} value={group} pill width={170} options={GROUPS.map((id) => ({ value: id, label: t.by(`prj.group.${id}`) }))} onChange={(value) => setView({ ...view, group: choose(GROUPS, value) ?? 'none' })} />
+        {canEdit ? <Button variant="outlined" compact icon={UploadIcon} onClick={() => setImporting(true)}>{t('prj.import.action')}</Button> : null}
         <Menu trigger={<Button variant="outlined" compact>{t('prj.list.columns')}</Button>} entries={entries} align="end" />
       </div>
+      {importing ? <ImportDialog project={project.id} onClose={() => setImporting(false)} /> : null}
       {result.issues.length === 0 ? (
         <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
       ) : (

@@ -11,10 +11,10 @@ use crate::http::handlers::{
     files_home, folder_children, folder_entries, folders, global_search, group_members, groups,
     home, login_flows, office_copies, office_creations, office_editors, office_media,
     office_models, office_patches, office_saves, profile, project_issues, project_pages,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
-    team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
-    version_restores,
+    project_transfer, project_work, projects_pages, projects_write, public_files, public_shares,
+    recent_files, search_results, security, sessions, setup, share_targets, shared_files, shares,
+    starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
+    users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -224,6 +224,8 @@ fn projects(route: &mut Router) {
     route.get("/projects/search", projects_pages::search);
     route.get("/projects/notifications", projects_pages::notifications);
     route.get("/projects/quick", project_work::quick);
+    route.get("/projects/export", project_transfer::export);
+    route.post("/projects/{project}/import", project_transfer::import);
     route.post("/projects/notices/read", project_work::read_notices);
     route.post("/projects/issue/bulk", project_issues::bulk);
     route.patch("/projects/issue/{id}", project_issues::update);
@@ -263,6 +265,7 @@ fn projects(route: &mut Router) {
     route.post("/projects/{project}/config", projects_write::configure);
     route.get("/projects/{project}/config", projects_write::config);
     route.get("/projects/{project}/people", projects_write::people);
+    route.get("/projects/{project}/candidates", projects_write::candidates);
     route.post("/projects/{project}/issues", project_issues::store);
     route.post("/projects/{project}/sprints", projects_write::create_sprint);
     route.get("/projects/{project}/board", project_pages::board);

@@ -148,3 +148,38 @@ pub struct MentionPerson {
     pub username: String,
     pub display_name: String,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MemberGroup {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MemberCandidates {
+    pub people: Vec<MentionPerson>,
+    pub groups: Vec<MemberGroup>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueImportFailure {
+    #[ts(type = "number")]
+    pub row: usize,
+    pub message: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct IssueImportResult {
+    #[ts(type = "number")]
+    pub created: usize,
+    pub failed: Vec<IssueImportFailure>,
+}

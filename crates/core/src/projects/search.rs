@@ -113,4 +113,36 @@ impl Projects {
         .fetch_all(&self.db)
         .await?)
     }
+
+    pub async fn member_candidates(
+        &self,
+        user: i64,
+        project: i64,
+        text: &str,
+    ) -> Result<(Vec<(i64, String, String)>, Vec<(i64, String)>)> {
+        self.require(user, project, super::Role::Admin).await?;
+        let text: String = text.chars().take(50).collect();
+        let people = sqlx::query_as(
+            "SELECT u.id, u.username, u.display_name FROM users u
+             WHERE NOT u.is_disabled
+               AND NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = $1 AND m.user_id = u.id)
+               AND (position(lower($2) in lower(u.username)) > 0 OR position(lower($2) in lower(u.display_name)) > 0)
+             ORDER BY lower(u.display_name) LIMIT 20",
+        )
+        .bind(project)
+        .bind(&text)
+        .fetch_all(&self.db)
+        .await?;
+        let groups = sqlx::query_as(
+            "SELECT g.id, g.name FROM groups g
+             WHERE NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = $1 AND m.group_id = g.id)
+               AND position(lower($2) in lower(g.name)) > 0
+             ORDER BY lower(g.name) LIMIT 20",
+        )
+        .bind(project)
+        .bind(&text)
+        .fetch_all(&self.db)
+        .await?;
+        Ok((people, groups))
+    }
 }

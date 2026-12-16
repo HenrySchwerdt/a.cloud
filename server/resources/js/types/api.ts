@@ -246,7 +246,9 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
-export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, notes: Array<AdminNote> | null, startPage: string, };
+export type HomeIssue = { key: string, projectKey: string, summary: string, priority: number, dueDate: string | null, };
+
+export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, notes: Array<AdminNote> | null, issues: Array<HomeIssue>, startPage: string, };
 
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
@@ -267,6 +269,12 @@ export type IssueFilterShareView = { id: number, userId: number | null, groupId:
 export type IssueFilterView = { id: number, name: string, query: string, ownerId: number, ownerName: string, mine: boolean, };
 
 export type IssueHitView = { id: number, key: string, summary: string, projectName: string, resolved: boolean, };
+
+export type IssueImportFailure = { row: number, message: string, };
+
+export type IssueImportRequest = { csv: string, };
+
+export type IssueImportResult = { created: number, failed: Array<IssueImportFailure>, };
 
 export type IssueLinkRequest = { issue: string, kind: string, };
 
@@ -329,6 +337,10 @@ export type MediaRef = { part: string, mime: string, size: number, };
 export type MeetAccess = { state: JoinState, name: string, signedIn: boolean, requests: Array<GuestRequestView>, };
 
 export type MeetHome = { rooms: Array<RoomView>, };
+
+export type MemberCandidates = { people: Array<MentionPerson>, groups: Array<MemberGroup>, };
+
+export type MemberGroup = { id: number, name: string, };
 
 export type MentionPerson = { id: number, username: string, displayName: string, };
 
@@ -468,7 +480,7 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, issues: Array<IssueHitView>, late: Array<string>, };
 
 export type SecurityOverview = { hasPassword: boolean, twoFactorPolicy: string, mustEnroll: boolean, totpEnabled: boolean, recoveryRemaining: number, passkeys: Array<PasskeyView>, notices: Array<NoticeView>, identities: Array<IdentityView>, linkable: Array<SsoButton>, };
 
