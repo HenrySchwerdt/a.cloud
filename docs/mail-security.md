@@ -439,9 +439,9 @@ Submission and IMAP are already internet-facing the moment a user connects from 
 
 iMIP verification WH-31; Sieve and rule-engine limits (quadratic `:matches`, CR/LF in generated headers, redirect loops and hop limits, Stalwart 1.3.0, 1.2.0); spam and malware engines; shared mailbox ACL fuzzing; MAPI/EWS/ActiveSync if chosen: the permission checks on moves from shared folders (Stalwart 1.3.0).
 
-## 13. What to ask the owner
+## 13. Decisions of the owner, 2026-12-16
 
-1. Is rejecting bare LF/CR on port 25 acceptable? (We recommend yes; some old devices send bare LF and will bounce. The alternative is to accept and normalise, which hides smuggling bugs.)
-2. Is `l=` DKIM verification strictness (DK-03) acceptable?
-3. The password path: should the account password work for IMAP and SMTP when no second factor is set? (We recommend off by default, app passwords only.)
-4. The deadline for security updates of the parser crates (R-9).
+1. Bare LF and bare CR in message data are rejected on port 25 and on submission, never normalised.
+2. DKIM signatures with `l=` are verified strictly as in DK-03: content after the signed length fails alignment.
+3. The account password never works for IMAP and SMTP, also without a second factor: mail programs use app passwords or OAuth only.
+4. Security updates of the parser crates (`mail-parser`, `mail-auth`, `smtp-proto`, `mail-send`, `imap-codec`, `rustls`) ship within 7 days of the advisory (R-9).
