@@ -20,7 +20,7 @@ const NODES: &str = "WITH RECURSIVE d AS (SELECT id, 0 AS depth FROM nodes WHERE
      SELECT n.* FROM nodes n JOIN d ON d.id = n.id ORDER BY d.depth, n.id";
 
 const BLOBS: &str = "SELECT blob FROM (SELECT blob FROM nodes WHERE blob IS NOT NULL \
-     UNION SELECT blob FROM versions) b ORDER BY blob";
+     UNION SELECT blob FROM versions UNION SELECT blob FROM chat_media) b ORDER BY blob";
 
 fn copy_statement(table: &str) -> String {
     let query = if table == "nodes" {

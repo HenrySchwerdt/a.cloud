@@ -299,7 +299,14 @@ async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     let restored = other.chat.timeline(&room, bob, acloud_core::chat::Direction::Forward, None, None, 50).await.unwrap();
     assert!(bodies(&restored.events).contains(&"persist me".to_owned()));
     assert_eq!(other.chat.max_stream_pos().await.unwrap(), s.cloud.chat.max_stream_pos().await.unwrap());
-    assert_eq!(other.chat.media(&media.media_id).await.unwrap().size, 11);
+    let restored_media = other.chat.media(&media.media_id).await.unwrap();
+    assert_eq!(restored_media.size, 11);
+    let mut stream = other.chat.read_media(&restored_media, 0, 11).await.unwrap();
+    let mut read = Vec::new();
+    while let Some(chunk) = futures_util::StreamExt::next(&mut stream).await {
+        read.extend_from_slice(&chunk.unwrap());
+    }
+    assert_eq!(read, b"media bytes");
     let mut tx = other.chat.lock_room(&room).await.unwrap();
     let next = event(tx.head(), "m.room.message", None, &mxid("ann"), json!({"body": "after restore"}));
     let appended = tx.insert(next).await.unwrap();
