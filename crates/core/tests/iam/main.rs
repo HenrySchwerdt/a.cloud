@@ -6,6 +6,7 @@ mod common;
 mod kit;
 
 mod audit;
+mod comments;
 mod escalation;
 mod explainer;
 mod links;

@@ -1,7 +1,7 @@
 use super::Iam;
 use super::catalogue::{self, RoleDef};
 use super::model::{Kind, Ladder, Resource};
-use crate::Result;
+use crate::{Error, Result};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Held {
@@ -26,6 +26,13 @@ impl Held {
         Self {
             role: catalogue::role_at(Ladder::Projects, level),
             container: None,
+        }
+    }
+
+    pub fn at(ladder: Ladder, level: i32, container: Option<Resource>) -> Self {
+        Self {
+            role: catalogue::role_at(ladder, level),
+            container,
         }
     }
 
@@ -59,6 +66,10 @@ impl Iam {
                     .await?;
                 Ok(Held::project(level))
             }
+            Kind::Room | Kind::Call | Kind::Mailbox => Err(Error::invalid(
+                "resource",
+                "this app supplies its grants itself and checks through require_held",
+            )),
         }
     }
 

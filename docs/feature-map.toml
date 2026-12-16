@@ -1637,7 +1637,7 @@ area = "admin"
 title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
 status = "done"
 endpoints = ["GET /admin/iam/rules", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
-tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+tests = ["crates/core/tests/iam/comments.rs::moderating_other_peoples_comments_is_an_action_a_rule_can_deny", "crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
 [feature.ui]
 route = "/admin"
 control = "IAM rules (dashboard page not built yet; data from /admin/iam/rules)"

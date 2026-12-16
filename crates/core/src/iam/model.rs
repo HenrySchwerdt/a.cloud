@@ -5,16 +5,29 @@ pub enum Ladder {
     Site,
     Wiki,
     Projects,
+    Chat,
+    Calls,
+    Mail,
 }
 
 impl Ladder {
-    pub const ALL: [Self; 3] = [Self::Site, Self::Wiki, Self::Projects];
+    pub const ALL: [Self; 6] = [
+        Self::Site,
+        Self::Wiki,
+        Self::Projects,
+        Self::Chat,
+        Self::Calls,
+        Self::Mail,
+    ];
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Site => "site",
             Self::Wiki => "wiki",
             Self::Projects => "projects",
+            Self::Chat => "chat",
+            Self::Calls => "calls",
+            Self::Mail => "mail",
         }
     }
 
@@ -23,6 +36,9 @@ impl Ladder {
             Self::Site => "Site",
             Self::Wiki => "Wiki",
             Self::Projects => "Projects",
+            Self::Chat => "Chat",
+            Self::Calls => "Calls",
+            Self::Mail => "Mail",
         }
     }
 
@@ -37,10 +53,21 @@ pub enum Kind {
     Space,
     Page,
     Project,
+    Room,
+    Call,
+    Mailbox,
 }
 
 impl Kind {
-    pub const ALL: [Self; 4] = [Self::System, Self::Space, Self::Page, Self::Project];
+    pub const ALL: [Self; 7] = [
+        Self::System,
+        Self::Space,
+        Self::Page,
+        Self::Project,
+        Self::Room,
+        Self::Call,
+        Self::Mailbox,
+    ];
 
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -48,6 +75,9 @@ impl Kind {
             Self::Space => "space",
             Self::Page => "page",
             Self::Project => "project",
+            Self::Room => "room",
+            Self::Call => "call",
+            Self::Mailbox => "mailbox",
         }
     }
 
@@ -56,6 +86,9 @@ impl Kind {
             Self::System => Ladder::Site,
             Self::Space | Self::Page => Ladder::Wiki,
             Self::Project => Ladder::Projects,
+            Self::Room => Ladder::Chat,
+            Self::Call => Ladder::Calls,
+            Self::Mailbox => Ladder::Mail,
         }
     }
 

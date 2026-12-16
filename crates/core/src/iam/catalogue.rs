@@ -25,6 +25,8 @@ pub const WIKI_COMMENT: &str = "wiki.page.comment";
 pub const WIKI_EDIT: &str = "wiki.page.edit";
 pub const WIKI_RESTRICT: &str = "wiki.page.restrict";
 pub const WIKI_MANAGE: &str = "wiki.space.manage";
+pub const WIKI_MODERATE: &str = "wiki.comment.moderate";
+pub const PROJECT_MODERATE: &str = "projects.comment.moderate";
 pub const PROJECT_VIEW: &str = "projects.project.view";
 pub const PROJECT_EDIT: &str = "projects.issue.edit";
 pub const PROJECT_ADMIN: &str = "projects.project.administer";
@@ -87,6 +89,13 @@ pub static ACTIONS: &[ActionDef] = &[
         grantable: true,
     },
     ActionDef {
+        id: WIKI_MODERATE,
+        ladder: Ladder::Wiki,
+        area: "Wiki",
+        summary: "Delete other people's comments",
+        grantable: true,
+    },
+    ActionDef {
         id: PROJECT_VIEW,
         ladder: Ladder::Projects,
         area: "Projects",
@@ -105,6 +114,69 @@ pub static ACTIONS: &[ActionDef] = &[
         ladder: Ladder::Projects,
         area: "Projects",
         summary: "Configure the project and manage its members",
+        grantable: true,
+    },
+    ActionDef {
+        id: PROJECT_MODERATE,
+        ladder: Ladder::Projects,
+        area: "Projects",
+        summary: "Delete other people's comments",
+        grantable: true,
+    },
+    ActionDef {
+        id: "chat.room.read",
+        ladder: Ladder::Chat,
+        area: "Chat",
+        summary: "Read a room and its history",
+        grantable: true,
+    },
+    ActionDef {
+        id: "chat.room.send",
+        ladder: Ladder::Chat,
+        area: "Chat",
+        summary: "Write messages in a room",
+        grantable: true,
+    },
+    ActionDef {
+        id: "chat.room.moderate",
+        ladder: Ladder::Chat,
+        area: "Chat",
+        summary: "Remove messages and manage who is in a room",
+        grantable: true,
+    },
+    ActionDef {
+        id: "calls.room.join",
+        ladder: Ladder::Calls,
+        area: "Calls",
+        summary: "Join a call room",
+        grantable: true,
+    },
+    ActionDef {
+        id: "calls.room.host",
+        ladder: Ladder::Calls,
+        area: "Calls",
+        summary: "Admit guests and end the call for everyone",
+        grantable: true,
+    },
+    ActionDef {
+        id: "mail.mailbox.read",
+        ladder: Ladder::Mail,
+        area: "Mail",
+        summary: "Read a mailbox",
+        grantable: true,
+    },
+    ActionDef {
+        id: "mail.mailbox.send",
+        ladder: Ladder::Mail,
+        area: "Mail",
+        summary: "Send mail from a mailbox",
+        grantable: true,
+    },
+    ActionDef {
+        id: "mail.mailbox.manage",
+        ladder: Ladder::Mail,
+        area: "Mail",
+        summary: "Change a mailbox: folders, rules, delegation",
         grantable: true,
     },
 ];
@@ -163,6 +235,7 @@ pub static ROLES: &[RoleDef] = &[
             WIKI_EDIT,
             WIKI_RESTRICT,
             WIKI_MANAGE,
+            WIKI_MODERATE,
         ],
     },
     RoleDef {
@@ -184,7 +257,60 @@ pub static ROLES: &[RoleDef] = &[
         name: "admin",
         level: 3,
         summary: "Configure the project and its members",
-        actions: &[PROJECT_VIEW, PROJECT_EDIT, PROJECT_ADMIN],
+        actions: &[PROJECT_VIEW, PROJECT_EDIT, PROJECT_ADMIN, PROJECT_MODERATE],
+    },
+    RoleDef {
+        ladder: Ladder::Chat,
+        name: "member",
+        level: 1,
+        summary: "Read and write in a room",
+        actions: &["chat.room.read", "chat.room.send"],
+    },
+    RoleDef {
+        ladder: Ladder::Chat,
+        name: "moderator",
+        level: 2,
+        summary: "Also moderate the room",
+        actions: &["chat.room.read", "chat.room.send", "chat.room.moderate"],
+    },
+    RoleDef {
+        ladder: Ladder::Calls,
+        name: "participant",
+        level: 1,
+        summary: "Join a call",
+        actions: &["calls.room.join"],
+    },
+    RoleDef {
+        ladder: Ladder::Calls,
+        name: "host",
+        level: 2,
+        summary: "Also host the call",
+        actions: &["calls.room.join", "calls.room.host"],
+    },
+    RoleDef {
+        ladder: Ladder::Mail,
+        name: "reader",
+        level: 1,
+        summary: "Read a mailbox",
+        actions: &["mail.mailbox.read"],
+    },
+    RoleDef {
+        ladder: Ladder::Mail,
+        name: "sender",
+        level: 2,
+        summary: "Also send mail",
+        actions: &["mail.mailbox.read", "mail.mailbox.send"],
+    },
+    RoleDef {
+        ladder: Ladder::Mail,
+        name: "owner",
+        level: 3,
+        summary: "Also change the mailbox",
+        actions: &[
+            "mail.mailbox.read",
+            "mail.mailbox.send",
+            "mail.mailbox.manage",
+        ],
     },
 ];
 
