@@ -1,8 +1,6 @@
-import Box from '@mui/material/Box'
 import { forwardRef, type ButtonHTMLAttributes, type ReactElement } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
 import { Icon, glyph, type LucideIcon } from '../Icon'
-import { tokens } from '../theme/tokens'
+import { cn } from '../shadcn/utils'
 import { Tooltip } from './Tooltip'
 import { ChevronDownIcon } from 'lucide-react'
 
@@ -16,39 +14,28 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   width?: number
 }
 
-export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function ToolbarButton({ icon, label, shortcut, pressed, menu, text, width, disabled, ...rest }, ref) {
+export const toolbarButtonClass =
+  "inline-flex h-control min-w-control cursor-pointer items-center justify-center gap-1 rounded-md text-sm whitespace-nowrap text-muted-foreground outline-none select-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-accent aria-pressed:text-foreground data-[state=open]:bg-accent [&_svg]:shrink-0"
+
+export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function ToolbarButton({ icon, label, shortcut, pressed, menu, text, width, disabled, className, style, type = 'button', ...rest }, ref) {
   return (
     <Tooltip label={label} shortcut={shortcut}>
-      <span>
-        <ButtonBase
-          ref={ref}
-          disabled={disabled}
-          aria-label={label}
-          aria-pressed={pressed}
-          aria-haspopup={menu ? 'menu' : undefined}
-          {...rest}
-          sx={{
-            height: tokens.density.control,
-            minWidth: width ?? tokens.density.control,
-            px: text || menu ? 0.75 : 0,
-            gap: 0.25,
-            borderRadius: `${tokens.radius.control}px`,
-            fontSize: 14,
-            fontWeight: 400,
-            letterSpacing: '0.1px',
-            lineHeight: '20px',
-            color: pressed ? 'secondaryContainer.contrastText' : 'text.secondary',
-            bgcolor: pressed ? 'secondaryContainer.main' : 'transparent',
-            '&:hover': { bgcolor: pressed ? 'secondaryContainer.main' : 'action.hover' },
-            '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
-            '&.Mui-disabled': { opacity: 0.38 },
-          }}
-        >
-          {glyph(icon)}
-          {text ? <span>{text}</span> : null}
-          {menu ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary', ml: text ? 0.25 : -0.25 }}><Icon icon={ChevronDownIcon} size={20} /></Box> : null}
-        </ButtonBase>
-      </span>
+      <button
+        ref={ref}
+        type={type}
+        data-slot="toolbar-button"
+        disabled={disabled}
+        aria-label={label}
+        aria-pressed={pressed}
+        aria-haspopup={menu ? 'menu' : undefined}
+        className={cn(toolbarButtonClass, (text || menu) && 'px-2', className)}
+        style={width ? { minWidth: width, ...style } : style}
+        {...rest}
+      >
+        {glyph(icon, 16)}
+        {text ? <span className="truncate">{text}</span> : null}
+        {menu ? <Icon icon={ChevronDownIcon} size={14} className="text-subtle" /> : null}
+      </button>
     </Tooltip>
   )
 })

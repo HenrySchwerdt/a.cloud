@@ -83,6 +83,7 @@ fn export_service_types(config: &Config) -> Result<(), ExportError> {
     acloud_api::export_dav_types(config)?;
     acloud_api::export_calls_types(config)?;
     acloud_api::export_wiki_types(config)?;
+    acloud_api::export_mail_types(config)?;
 
     Ok(())
 }

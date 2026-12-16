@@ -13,6 +13,8 @@ pub struct DeliveryConfig {
     pub allow_local_addresses: bool,
     pub batch: i64,
     pub max_mx_hosts: usize,
+    pub max_concurrent: usize,
+    pub per_domain: usize,
     pub poll_interval: Duration,
 }
 
@@ -28,6 +30,8 @@ impl DeliveryConfig {
             allow_local_addresses: false,
             batch: 50,
             max_mx_hosts: 5,
+            max_concurrent: 20,
+            per_domain: 2,
             poll_interval: Duration::from_secs(5),
         }
     }

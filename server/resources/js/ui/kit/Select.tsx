@@ -1,10 +1,9 @@
-import Box from '@mui/material/Box'
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { Menu, type MenuEntry } from '../Menu'
-import { tokens } from '../theme/tokens'
+import { cn } from '../shadcn/utils'
 import { ToolbarButton } from './ToolbarButton'
 
-export type SelectOption<T extends string> = { value: T; label: ReactNode; text?: string; description?: string }
+export type SelectOption<T extends string> = { value: T; label: ReactNode; text?: string; description?: string; icon?: ReactElement }
 
 type Props<T extends string> = {
   label: string
@@ -15,35 +14,36 @@ type Props<T extends string> = {
   width?: number
   field?: boolean
   pill?: boolean
+  property?: boolean
 }
 
-export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill }: Props<T>) {
+const MODES = {
+  bordered: 'justify-between border border-input bg-background px-2.5 text-foreground hover:bg-sidebar',
+  property: 'w-full justify-start px-2 text-foreground [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus-visible:[&>svg:last-child]:opacity-100',
+}
+
+export function Select<T extends string>({ label, value, options, onChange, onHighlight, width, field, pill, property }: Props<T>) {
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value)
   const entries: MenuEntry[] = options.map((option) => ({
     id: option.value,
     label: option.label,
+    icon: option.icon,
     description: option.description,
     selected: option.value === value,
     onHighlight: (on) => onHighlight?.(on ? option.value : null),
     onSelect: () => onChange(option.value),
   }))
-  const menu = (
-    <Menu
-      open={open}
-      onOpenChange={setOpen}
-      restoreFocus={false}
-      trigger={<ToolbarButton label={label} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width} />}
-      entries={entries}
-    />
-  )
-  if (pill) {
-    return (
-      <Box sx={{ display: 'inline-flex', '& .MuiButtonBase-root': { height: tokens.density.control, borderRadius: 2, border: '1px solid', borderColor: 'outline', px: 1.5, minWidth: width ?? 96, justifyContent: 'space-between', gap: 1, fontSize: 14 } }}>{menu}</Box>
-    )
-  }
-  if (!field) return menu
+  const mode = property ? MODES.property : field || pill ? MODES.bordered : undefined
   return (
-    <Box sx={{ display: 'inline-flex', '& .MuiButtonBase-root': { height: tokens.density.field, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'outline', px: 1.5, minWidth: width ?? 120, justifyContent: 'space-between', gap: 1 } }}>{menu}</Box>
+    <span data-slot="select" className={cn('inline-flex', property && 'w-full [&>[data-slot=menu-trigger]]:w-full')}>
+      <Menu
+        open={open}
+        onOpenChange={setOpen}
+        restoreFocus={false}
+        trigger={<ToolbarButton label={label} icon={property ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={mode} />}
+        entries={entries}
+      />
+    </span>
   )
 }

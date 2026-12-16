@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { BacklogView, IssueRowView, SprintView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { StatusChip } from '@/ui/kit'
 import { useCardDrag, slotIndex } from '@/ui/hooks/cardDrag'
+import { cn } from '@/ui/shadcn/utils'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { useScope } from '../state/context'
@@ -28,22 +27,35 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
     void act(() => projectsApi.move(moving.id, { sprintId: sprint?.id ?? null, afterId: others[index - 1]?.id, beforeId: others[index]?.id }))
   }
   return (
-    <Box
-      onDragOver={(event) => { if (drag.dragged) { event.preventDefault(); setOver(true) } }}
+    <section
+      onDragOver={(event) => {
+        if (!drag.dragged) return
+        event.preventDefault()
+        setOver(true)
+      }}
       onDragLeave={() => setOver(false)}
-      onDrop={(event) => { event.preventDefault(); setOver(false); drop(slotIndex(event, event.currentTarget, '[data-issue]')) }}
-      sx={{ border: 1, borderColor: over ? 'primary.main' : 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden' }}
+      onDrop={(event) => {
+        event.preventDefault()
+        setOver(false)
+        drop(slotIndex(event, event.currentTarget, '[data-issue]'))
+      }}
+      className={cn('overflow-hidden rounded-lg border bg-background', over ? 'border-ring' : 'border-border')}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25, bgcolor: 'action.hover' }}>
-        <Typography component="h2" sx={{ fontWeight: 500, fontSize: 15 }}>{title}</Typography>
-        {sprint ? <StatusChip label={t.by(`prj.sprint.${sprint.state}`)} tone={sprint.state === 'active' ? 'primary' : 'neutral'} /> : null}
-        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{`${t.plural('prj.backlog.issues', issues.length)} · ${t('prj.backlog.points', { points })}`}</Typography>
-        <Box sx={{ flex: 1 }} />
-        {extra}
-      </Box>
-      {issues.length === 0 ? <Typography sx={{ p: 2, fontSize: 14, color: 'text.secondary' }}>{t('prj.backlog.emptySection')}</Typography> : issues.map((issue) => <Row key={issue.id} issue={issue} selected={selected === issue.key} drag={drag} />)}
-      {canEdit ? <Box sx={{ p: 1 }}><Button variant="text" icon={PlusIcon} onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>{t('prj.issue.create')}</Button></Box> : null}
-    </Box>
+      <header className="flex h-11 items-center gap-3 bg-sidebar pr-2 pl-3">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {sprint ? <StatusChip label={t.by(`prj.sprint.${sprint.state}`)} signal={sprint.state === 'active' ? 'amber' : 'gray'} /> : null}
+        <span className="truncate text-sm text-subtle">{`${t.plural('prj.backlog.issues', issues.length)} · ${t('prj.backlog.points', { points })}`}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-2">{extra}</div>
+      </header>
+      {issues.length === 0 ? <p className="border-t border-border px-3 py-3 text-sm text-muted-foreground">{t('prj.backlog.emptySection')}</p> : issues.map((issue) => <Row key={issue.id} issue={issue} selected={selected === issue.key} drag={drag} />)}
+      {canEdit ? (
+        <div className="border-t border-border p-1">
+          <Button variant="quiet" compact icon={PlusIcon} onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>
+            {t('prj.issue.create')}
+          </Button>
+        </div>
+      ) : null}
+    </section>
   )
 }
 
@@ -56,7 +68,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
   const ofSprint = (id: number | null) => backlog.issues.filter((issue) => issue.sprintId === id)
   useCursor(backlog.issues.map((issue) => issue.key), selected)
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2, maxWidth: 1100 }}>
+    <div className="grid max-w-275 gap-4 px-6 py-4">
       {open.map((sprint) => (
         <Section
           key={sprint.id}
@@ -68,9 +80,9 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
           extra={
             canEdit ? (
               sprint.state === 'active' ? (
-                <Button variant="tonal" onClick={() => setDialog({ kind: 'complete', sprint })}>{t('prj.sprint.complete')}</Button>
+                <Button variant="outlined" compact onClick={() => setDialog({ kind: 'complete', sprint })}>{t('prj.sprint.complete')}</Button>
               ) : (
-                <Button variant="tonal" disabled={active} onClick={() => setDialog({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
+                <Button variant="filled" compact disabled={active} onClick={() => setDialog({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
               )
             ) : null
           }
@@ -82,9 +94,9 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
         issues={ofSprint(null)}
         selected={selected}
         drag={drag}
-        extra={canEdit ? <Button variant="tonal" icon={PlusIcon} onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
+        extra={canEdit ? <Button variant="outlined" compact icon={PlusIcon} onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
       />
       {dialog ? <SprintDialog kind={dialog.kind} sprint={dialog.sprint} others={open.filter((sprint) => sprint.id !== dialog.sprint.id)} onClose={() => setDialog(null)} /> : null}
-    </Box>
+    </div>
   )
 }

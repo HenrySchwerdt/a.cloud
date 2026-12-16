@@ -1,27 +1,22 @@
-import BottomNavigation from '@mui/material/BottomNavigation'
-import BottomNavigationAction from '@mui/material/BottomNavigationAction'
-import Paper from '@mui/material/Paper'
+import { Link } from '@inertiajs/react'
 import { Icon, type LucideIcon } from '@/ui/Icon'
 
 export type BottomItem = { href: string; icon: LucideIcon; label: string; active: boolean }
 
 export function BottomNav({ items, label }: { items: readonly BottomItem[]; label: string }) {
-  const index = items.findIndex((item) => item.active)
   return (
-    <Paper component="nav" aria-label={label} elevation={0} sx={{ borderRadius: 0, backgroundColor: 'surfaceContainer', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <BottomNavigation showLabels value={index} sx={{ height: 64, backgroundColor: 'transparent' }}>
-        {items.map((item) => (
-          <BottomNavigationAction
-            key={item.href}
-                        href={item.href}
-           
-            label={item.label}
-            icon={<Icon icon={item.icon} />}
-            aria-current={item.active ? 'page' : undefined}
-            sx={{ minWidth: 0, '&.Mui-selected': { color: 'text.primary' } }}
-          />
-        ))}
-      </BottomNavigation>
-    </Paper>
+    <nav aria-label={label} data-tw className="flex h-16 shrink-0 border-t border-border bg-sidebar pb-safe-bottom">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={item.active ? 'page' : undefined}
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs text-muted-foreground no-underline outline-none aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+        >
+          <Icon icon={item.icon} size={20} />
+          <span className="truncate">{item.label}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }

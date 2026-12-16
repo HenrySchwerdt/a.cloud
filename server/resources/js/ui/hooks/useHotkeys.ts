@@ -20,3 +20,36 @@ export function useHotkeys(handler: (event: HotkeyEvent) => void, enabled = true
     return () => document.removeEventListener('keydown', listener)
   }, [enabled])
 }
+
+export type KeyMap = Partial<Record<string, (event: HotkeyEvent) => void>>
+
+export function useKeyMap(map: KeyMap, enabled = true): void {
+  useHotkeys((event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    const action = map[event.key]
+    if (!action) return
+    event.preventDefault()
+    action(event)
+  }, enabled)
+}
+
+export function focusFirst(selector: string): boolean {
+  const target = document.querySelector<HTMLElement>(selector)
+  if (!target) return false
+  target.focus()
+  return true
+}
+
+export function moveFocus(selector: string, delta: number, fromSelector: string | null = null): HTMLElement | null {
+  const items = [...document.querySelectorAll<HTMLElement>(selector)]
+  if (items.length === 0) return null
+  const active = document.activeElement
+  const from = fromSelector === null ? null : document.querySelector<HTMLElement>(fromSelector)
+  const current = active instanceof HTMLElement && items.includes(active) ? active : from
+  const at = current ? items.indexOf(current) : -1
+  const next = at === -1 ? items[delta < 0 ? items.length - 1 : 0] : items[Math.min(Math.max(at + delta, 0), items.length - 1)]
+  if (!next) return null
+  next.focus({ preventScroll: true })
+  next.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  return next
+}

@@ -161,6 +161,14 @@ me = "Me | null"
 "POST /account/security/confirm/passkey" = { input = "PasskeyAssertion", output = "204", access = "session" }
 "POST /account/security/passkeys/options" = { output = "PasskeyCreationOptions", access = "session" }
 "POST /account/agents" = { input = "CreateAgentTokenRequest", output = "CreatedAgentToken", access = "session" }
+"GET /admin/mail/domains" = { output = "MailDomainView[]", access = "admin", caller = "the mail administration page, which follows" }
+"POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin", caller = "the mail administration page, which follows" }
+"PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin", caller = "the mail administration page, which follows" }
+"DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin", caller = "the mail administration page, which follows" }
+"POST /admin/mail/domains/{id}/dkim" = { output = "MailDomainSetup", access = "admin", caller = "the mail administration page, which follows" }
+"DELETE /admin/mail/domains/{id}/dkim" = { output = "204", access = "admin", caller = "the mail administration page, which follows" }
+"GET /admin/mail/domains/{id}/records" = { output = "MailDomainSetup", access = "admin", caller = "the mail administration page, which follows" }
+"GET /admin/mail/domains/{id}/check" = { output = "MailDnsCheckView[]", access = "admin", caller = "the mail administration page, which follows" }
 "POST /account/apps" = { input = "CreateAppTokenRequest", output = "CreatedAppToken", access = "session" }
 "POST /projects" = { input = "CreateProjectRequest", output = "ProjectView", access = "session" }
 "PUT /projects/{project}" = { input = "UpdateProjectRequest", output = "ProjectView", access = "session" }

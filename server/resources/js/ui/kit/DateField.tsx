@@ -1,14 +1,13 @@
 import { useReducer } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Typography from '@mui/material/Typography'
 import { IconButton } from '../Button'
 import { TextField } from '../Fields'
+import { cn } from '../shadcn/utils'
+import { InlineInput } from './InlineInput'
 import { Surface } from './Surface'
 import { formatDateText, isoOf, parseDateText, ymdOfIso, type DateLocale, type Ymd } from './dateText'
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
-type Props = { compact?: boolean; locale: DateLocale; label: string; value: string | null; onChange: (iso: string | null) => void; openLabel: string; min?: string; error?: string | null }
+type Props = { compact?: boolean; plain?: boolean; placeholder?: string; locale: DateLocale; label: string; value: string | null; onChange: (iso: string | null) => void; openLabel: string; min?: string; error?: string | null }
 
 type State = { text: string | null; anchor: HTMLElement | null; shown: { year: number; month: number } | null }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
@@ -20,11 +19,11 @@ function daysOf(year: number, month: number): Array<Ymd | null> {
   return [...Array.from({ length: offset }, () => null), ...Array.from({ length: count }, (_, index) => ({ year, month, day: index + 1 }))]
 }
 
-export function DateField({ compact, locale, label, value, onChange, openLabel, min, error }: Props) {
+export function DateField({ compact, plain, placeholder, locale, label, value, onChange, openLabel, min, error }: Props) {
   const [state, patch] = useReducer(merge, { text: null, anchor: null, shown: null })
   const current = value ? ymdOfIso(value) : null
   const pretty = current ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(current.year, current.month - 1, current.day)) : ''
-  const text = state.text ?? (current ? (compact ? pretty : formatDateText(current, locale)) : '')
+  const text = state.text ?? (current ? (compact || plain ? pretty : formatDateText(current, locale)) : '')
   const shown = state.shown ?? (current ? { year: current.year, month: current.month } : { year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
   const names = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(Date.UTC(shown.year, shown.month - 1, 1))
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 14 + index)))
@@ -38,55 +37,69 @@ export function DateField({ compact, locale, label, value, onChange, openLabel, 
     if (parsed) onChange(isoOf(parsed))
     else if (raw.trim() === '') onChange(null)
   }
+  const open = (event: { currentTarget: HTMLElement }) => patch({ anchor: event.currentTarget })
   return (
     <>
-      <TextField
-        filled
-        label={label}
-        value={text}
-        error={error}
-        onChange={(event) => patch({ text: event.target.value })}
-        onBlur={(event) => commit(event.target.value)}
-        onKeyDown={(event) => (event.key === 'Enter' ? commit(event.currentTarget.value) : undefined)}
-        onClick={compact ? (event) => patch({ anchor: event.currentTarget }) : undefined}
-        trailing={compact ? undefined : <IconButton small icon={CalendarDaysIcon} label={openLabel} onClick={(event) => patch({ anchor: event.currentTarget })} />}
-      />
-      <Surface open={state.anchor !== null} anchor={state.anchor} onClose={() => patch({ anchor: null })} label={label} padding={12}>
-        <Box sx={{ width: 252 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-            <Typography variant="body1" sx={{ flex: 1, fontWeight: 500 }}>
-              {names}
-            </Typography>
+      {plain ? (
+        <InlineInput
+          variant="plain"
+          width="100%"
+          label={label}
+          placeholder={placeholder}
+          value={text}
+          onChange={(event) => patch({ text: event.target.value })}
+          onBlur={(event) => (event.target instanceof HTMLInputElement ? commit(event.target.value) : undefined)}
+          onKeyDown={(event) => (event.key === 'Enter' && event.target instanceof HTMLInputElement ? commit(event.target.value) : undefined)}
+          onClick={open}
+        />
+      ) : (
+        <TextField
+          filled
+          label={label}
+          value={text}
+          error={error}
+          onChange={(event) => patch({ text: event.target.value })}
+          onBlur={(event) => commit(event.target.value)}
+          onKeyDown={(event) => (event.key === 'Enter' ? commit(event.currentTarget.value) : undefined)}
+          onClick={compact ? open : undefined}
+          trailing={compact ? undefined : <IconButton small icon={CalendarDaysIcon} label={openLabel} onClick={open} />}
+        />
+      )}
+      <Surface open={state.anchor !== null} anchor={state.anchor} onClose={() => patch({ anchor: null })} label={label} padding={12} restoreFocus={false}>
+        <div className="w-63">
+          <div className="mb-2 flex items-center gap-1">
+            <span className="flex-1 text-base font-medium">{names}</span>
             <IconButton small icon={ChevronLeftIcon} label="‹" onClick={() => step(-1)} />
             <IconButton small icon={ChevronRightIcon} label="›" onClick={() => step(1)} />
-          </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: '2px', textAlign: 'center' }}>
+          </div>
+          <div className="grid grid-cols-7 gap-y-0.5 text-center">
             {weekdays.map((name, index) => (
-              <Typography key={index} variant="body2" color="text.secondary">
+              <span key={index} className="text-xs leading-control text-subtle">
                 {name}
-              </Typography>
+              </span>
             ))}
-            {daysOf(shown.year, shown.month).map((day, index) =>
-              day === null ? (
-                <span key={`e${index}`} />
-              ) : (
-                <ButtonBase
+            {daysOf(shown.year, shown.month).map((day, index) => {
+              if (day === null) return <span key={`e${index}`} />
+              const picked = current !== null && isoOf(current) === isoOf(day)
+              return (
+                <button
                   key={day.day}
+                  type="button"
                   disabled={min !== undefined && isoOf(day) < min}
                   onClick={() => {
                     onChange(isoOf(day))
                     patch({ anchor: null, text: null })
                   }}
                   aria-label={formatDateText(day, locale)}
-                  aria-pressed={current !== null && isoOf(current) === isoOf(day)}
-                  sx={{ width: 32, height: 32, mx: 'auto', borderRadius: '50%', fontSize: 14, bgcolor: current && isoOf(current) === isoOf(day) ? 'primary.main' : 'transparent', color: current && isoOf(current) === isoOf(day) ? 'primary.contrastText' : 'text.primary', '&:hover': { bgcolor: current && isoOf(current) === isoOf(day) ? 'primary.main' : 'action.hover' }, '&.Mui-disabled': { opacity: 0.38 } }}
+                  aria-pressed={picked}
+                  className={cn('mx-auto size-control cursor-pointer rounded-md text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40', picked ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent')}
                 >
                   {day.day}
-                </ButtonBase>
-              ),
-            )}
-          </Box>
-        </Box>
+                </button>
+              )
+            })}
+          </div>
+        </div>
       </Surface>
     </>
   )

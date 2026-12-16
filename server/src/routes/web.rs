@@ -3,16 +3,16 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, address_books, admin, admin_audit, admin_second_factors, admin_sso,
-    agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page, calendar_search,
-    calendar_shares, calendars, contact_shares, contact_transfers, contacts, contacts_page,
-    file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
-    file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
-    folder_children, folder_entries, folders, global_search, group_members, groups, home, iam,
-    login_flows, office_copies, office_creations, office_editors, office_media, office_models,
-    office_patches, office_saves, profile, project_issues, project_pages, project_work,
-    projects_pages, projects_write, public_files, public_shares, recent_files, search_results,
-    security, sessions, setup, share_targets, shared_files, shares, starred_files,
+    account_passwords, address_books, admin, admin_audit, admin_mail, admin_second_factors,
+    admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy, calendar_page,
+    calendar_search, calendar_shares, calendars, contact_shares, contact_transfers, contacts,
+    contacts_page, file_content, file_copies, file_relocations, file_restores, file_selections,
+    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
+    files_home, folder_children, folder_entries, folders, global_search, group_members, groups,
+    home, iam, login_flows, office_copies, office_creations, office_editors, office_media,
+    office_models, office_patches, office_saves, profile, project_issues, project_pages,
+    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
+    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
     team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
     version_restores,
 };
@@ -292,6 +292,14 @@ fn administration(route: &mut Router) {
     route.post("/iam/check", iam::check);
     route.post("/iam/who-can", iam::who_can);
     route.get("/iam/users/{id}/access", iam::what_can);
+    route.get("/mail/domains", admin_mail::index);
+    route.post("/mail/domains", admin_mail::store);
+    route.put("/mail/domains/{id}", admin_mail::update);
+    route.delete("/mail/domains/{id}", admin_mail::destroy);
+    route.post("/mail/domains/{id}/dkim", admin_mail::generate_key);
+    route.delete("/mail/domains/{id}/dkim", admin_mail::remove_key);
+    route.get("/mail/domains/{id}/records", admin_mail::records);
+    route.get("/mail/domains/{id}/check", admin_mail::check);
     route.get("/groups", groups::index);
     route.post("/groups", groups::store);
     route.get("/groups/{id}", groups::show);

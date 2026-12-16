@@ -1,10 +1,8 @@
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD;
-
+use calcard::vcard::{VCard, VCardProperty, VCardValue};
 use std::collections::BTreeMap;
 
 use super::model::{Address, ContactFields, ContactSummary, ContactView, LabeledValue};
-use crate::calendar::ics::{Node, Prop, unescape};
+use crate::calendar::ics::{Item, Node, Prop, unescape};
 
 pub const FAVORITES_LABEL: &str = "starred";
 pub const DATE_PROPS: [&str; 2] = ["X-ABDATE", "ANNIVERSARY"];
@@ -239,31 +237,26 @@ pub fn fields(node: &Node) -> ContactFields {
 }
 
 pub fn photo(node: &Node) -> Option<(String, Vec<u8>)> {
-    let prop = props(node, "PHOTO").next()?;
-    if let Some(rest) = prop.value.strip_prefix("data:") {
-        let (head, data) = rest.split_once(',')?;
-        let media = head.split(';').next().unwrap_or("image/jpeg").to_owned();
-        return Some((media, STANDARD.decode(data.trim()).ok()?));
-    }
-    let is_binary = prop
-        .param("ENCODING")
-        .is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "b" | "base64"));
-    if !is_binary {
-        return None;
-    }
-    let media = prop
-        .param("TYPE")
-        .map(|kind| format!("image/{}", kind.to_lowercase().replace("jpg", "jpeg")))
-        .or_else(|| prop.param("MEDIATYPE").map(str::to_owned))
-        .unwrap_or_else(|| "image/jpeg".to_owned());
-    let clean: String = prop.value.chars().filter(|c| !c.is_whitespace()).collect();
-    Some((media, STANDARD.decode(clean).ok()?))
+    let mut alone = Node::new("VCARD");
+    alone
+        .items
+        .extend(node.get("VERSION").cloned().map(Item::Prop));
+    alone.push(props(node, "PHOTO").next()?.clone());
+    let parsed = VCard::parse(alone.render()).ok()?;
+    let entry = parsed.property(&VCardProperty::Photo)?;
+    entry.values.iter().find_map(|value| match value {
+        VCardValue::Binary(data) => Some((
+            data.content_type
+                .clone()
+                .unwrap_or_else(|| "image/jpeg".to_owned()),
+            data.data.clone(),
+        )),
+        _ => None,
+    })
 }
 
 pub fn has_photo(node: &Node) -> bool {
-    props(node, "PHOTO")
-        .next()
-        .is_some_and(|prop| prop.value.starts_with("data:") || prop.param("ENCODING").is_some())
+    photo(node).is_some()
 }
 
 pub fn updated(node: &Node) -> String {

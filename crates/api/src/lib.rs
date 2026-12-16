@@ -13,6 +13,7 @@ mod files;
 mod home;
 mod iam;
 mod identity;
+mod mail;
 mod office;
 mod projects;
 mod projects_issue_requests;
@@ -84,6 +85,10 @@ pub use identity::{
     PasskeyRequestOptions, PasskeyView, ProviderRequest, ProviderView, RecoveryCodes,
     SecurityOverview, SessionView, SsoButton, SsoConfirmView, SsoSettings, TotpSetup,
     export_identity_types,
+};
+pub use mail::{
+    CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
+    MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
 pub use office::*;
 pub use projects::*;
