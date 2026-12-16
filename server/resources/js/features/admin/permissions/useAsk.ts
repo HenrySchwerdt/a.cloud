@@ -1,34 +1,40 @@
-import { useRef, useState } from 'react'
+import { useReducer, useRef } from 'react'
 import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
+
+type State<T> = { result: T | null; error: string | null; busy: boolean }
+type Move<T> = { kind: 'start' } | { kind: 'done'; result: T } | { kind: 'fail'; error: string } | { kind: 'reset' }
+
+function reduce<T>(state: State<T>, move: Move<T>): State<T> {
+  switch (move.kind) {
+    case 'start':
+      return { ...state, error: null, busy: true }
+    case 'done':
+      return { result: move.result, error: null, busy: false }
+    case 'fail':
+      return { result: null, error: move.error, busy: false }
+    case 'reset':
+      return { result: null, error: null, busy: false }
+  }
+}
 
 export function useAsk<T>() {
   const t = useT()
   const latest = useRef(0)
-  const [result, setResult] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [state, dispatch] = useReducer<State<T>, [Move<T>]>(reduce, { result: null, error: null, busy: false })
   async function ask(task: () => Promise<T>): Promise<void> {
     const mine = ++latest.current
-    setBusy(true)
-    setError(null)
+    dispatch({ kind: 'start' })
     try {
-      const found = await task()
-      if (mine === latest.current) setResult(found)
+      const result = await task()
+      if (mine === latest.current) dispatch({ kind: 'done', result })
     } catch (failure) {
-      if (mine === latest.current) {
-        setResult(null)
-        setError(failureText(t, failure))
-      }
-    } finally {
-      if (mine === latest.current) setBusy(false)
+      if (mine === latest.current) dispatch({ kind: 'fail', error: failureText(t, failure) })
     }
   }
   const reset = () => {
     latest.current += 1
-    setResult(null)
-    setError(null)
-    setBusy(false)
+    dispatch({ kind: 'reset' })
   }
-  return { result, error, busy, ask, reset }
+  return { ...state, ask, reset }
 }
