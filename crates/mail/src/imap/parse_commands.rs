@@ -1,6 +1,7 @@
 use super::command::Command;
 use super::lex::Tok;
-use super::parse::{Args, Parsed, append, bad, id, list, select, status_items};
+use super::parse::{Args, Parsed, bad};
+use super::parse_mailbox::{append, id, list, select, status_items};
 
 pub fn names_command(name: &str, args: &mut Args<'_>) -> Parsed<Command> {
     match name {
