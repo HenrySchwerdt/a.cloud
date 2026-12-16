@@ -1,8 +1,8 @@
 import { useT } from '@/i18n'
-import { Menu } from '@/ui/Menu'
 import { Button } from '@/ui/Button'
-import Box from '@mui/material/Box'
-import { Pressable } from '@/ui/kit'
+import { Menu } from '@/ui/Menu'
+import { cn } from '@/ui/shadcn/utils'
+import { PlusIcon } from 'lucide-react'
 
 export const EMOJIS = ['📚', '📖', '📝', '🏠', '🚀', '🎯', '💡', '🛠️', '🧭', '📊', '🗂️', '🔒', '👥', '⚙️', '🌱', '🧪', '📅', '✅', '⭐', '🔥', '❤️', '🎉', '📌', '🧠']
 
@@ -13,8 +13,8 @@ export function EmojiField({ value, onChange, allowNone }: Props) {
   return (
     <Menu
       trigger={
-        <Button variant="neutral" aria-label={t('wiki.emoji.pick')} style={{ minWidth: 56, height: 56, fontSize: 24 }}>
-          {value || '＋'}
+        <Button variant="neutral" aria-label={t('wiki.emoji.pick')} className="w-control px-0 text-md">
+          {value || <PlusIcon className="size-4 text-muted-foreground" />}
         </Button>
       }
       entries={[
@@ -22,13 +22,13 @@ export function EmojiField({ value, onChange, allowNone }: Props) {
           kind: 'node',
           id: 'grid',
           node: (
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 40px)', gap: 0.5, p: 1 }}>
+            <div role="group" aria-label={t('wiki.emoji.pick')} className="grid grid-cols-6 gap-0.5 p-1">
               {EMOJIS.map((emoji) => (
-                <Pressable key={emoji} aria-label={emoji} onClick={() => onChange(emoji)} sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 22, bgcolor: emoji === value ? 'secondaryContainer.main' : 'transparent', '&:hover': { bgcolor: 'action.hover' } }}>
+                <Button key={emoji} variant="quiet" aria-label={emoji} onClick={() => onChange(emoji)} className={cn('size-control p-0 text-md', emoji === value && 'bg-accent')}>
                   {emoji}
-                </Pressable>
+                </Button>
               ))}
-            </Box>
+            </div>
           ),
         },
         ...(allowNone ? [{ id: 'none', label: t('wiki.emoji.none'), onSelect: () => onChange('') }] : []),

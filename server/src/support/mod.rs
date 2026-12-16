@@ -29,6 +29,7 @@ pub mod search_views;
 pub mod share_views;
 pub mod thumbnails;
 pub mod views;
+pub mod wiki_files;
 pub mod wiki_views;
 
 pub use account::Account;

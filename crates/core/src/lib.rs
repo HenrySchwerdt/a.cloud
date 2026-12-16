@@ -145,7 +145,12 @@ impl Cloud {
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
         let iam = Iam::new(db.clone(), identity.audit.clone());
-        let wiki = Wiki::new(db.clone(), identity.notices.clone(), iam.clone());
+        let wiki = Wiki::new(
+            db.clone(),
+            identity.notices.clone(),
+            iam.clone(),
+            Arc::clone(&blobs),
+        );
         let search = search::Search::new(
             db.clone(),
             files.clone(),
@@ -167,6 +172,7 @@ impl Cloud {
                 files.clone(),
                 Calendars::new(Collections::new(db.clone())),
                 identity.notices.clone(),
+                wiki.clone(),
             ),
             iam: iam.clone(),
             identity,

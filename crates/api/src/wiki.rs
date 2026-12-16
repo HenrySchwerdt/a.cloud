@@ -262,6 +262,21 @@ pub struct WikiLabelCount {
     pub count: i64,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct WikiAttachment {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub page_id: i64,
+    pub name: String,
+    pub mime: String,
+    #[ts(type = "number")]
+    pub size: i64,
+    pub url: String,
+}
+
 pub fn export_wiki_types(config: &Config) -> Result<(), ExportError> {
     WikiRole::export_all(config)?;
     WikiSpaceView::export_all(config)?;
@@ -279,5 +294,6 @@ pub fn export_wiki_types(config: &Config) -> Result<(), ExportError> {
     WikiTrashEntry::export_all(config)?;
     WikiHome::export_all(config)?;
     WikiLabelCount::export_all(config)?;
+    WikiAttachment::export_all(config)?;
     crate::wiki_requests::export_wiki_request_types(config)
 }

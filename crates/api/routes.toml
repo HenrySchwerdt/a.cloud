@@ -3,7 +3,7 @@
 "GET /login" = { page = "auth/Login", props = "login: LoginOptions", access = "guest" }
 "GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
 "GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
-"GET /home" = { page = "home/Home", props = "home: HomeView; ?tz=", access = "session" }
+"GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see); ?tz=", access = "session" }
 "GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
 "GET /files/folders/{id}" = { page = "files/Folder", props = "view: FolderView", access = "session" }
@@ -273,9 +273,15 @@ me = "Me | null"
 "POST /wiki/pages/{id}/publish" = { input = "WikiPublishRequest", output = "WikiPublished; 412 when expectedVersion is stale", access = "session" }
 "GET /wiki/pages/{id}/versions/{number}" = { output = "WikiVersionContent", access = "session" }
 "GET /wiki/pages/{id}/restrictions" = { output = "WikiRestriction[]; editors only", access = "session" }
+"GET /wiki/pages/{id}/attachments" = { output = "WikiAttachment[]; readers of the page", access = "session" }
+"DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
 
 [streams]
+"POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
+"GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
+"GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }
+"GET /wiki/pages/{id}/export.pdf" = { output = "a portable document as a download with text, headings, lists and tables; readers of the page", access = "session" }
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }
 "GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session" }

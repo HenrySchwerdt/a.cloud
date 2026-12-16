@@ -9,6 +9,8 @@ mod error;
 mod limits;
 mod model;
 mod package;
+mod pdf;
+mod plain;
 mod pptx;
 mod rels;
 mod xlsx;
@@ -28,6 +30,8 @@ pub use error::{OfficeError, Result};
 pub use limits::Limits;
 pub use model::*;
 pub use package::Package;
+pub use pdf::document_pdf;
+pub use plain::plain_document;
 pub use xlsx::apply_patch;
 pub use xml::{canonical, parse_xml};
 

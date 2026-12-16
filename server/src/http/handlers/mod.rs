@@ -92,6 +92,8 @@ pub mod users;
 pub mod version_restores;
 pub mod wiki_browse;
 pub mod wiki_comments;
+pub mod wiki_exports;
+pub mod wiki_files;
 pub mod wiki_input;
 pub mod wiki_json;
 pub mod wiki_page_actions;
