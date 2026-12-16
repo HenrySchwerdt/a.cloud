@@ -65,8 +65,14 @@ export function mergeStyle(base: CellStyle | undefined, patch: StylePatch): Cell
   }
 }
 
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, inner]) => [key, canonical(inner)]))
+  return value
+}
+
 export function styleKey(style: CellStyle): string {
-  return JSON.stringify(style, Object.keys(style).sort())
+  return JSON.stringify(canonical(style))
 }
 
 export function isBlank(style: CellStyle): boolean {
