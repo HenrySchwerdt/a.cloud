@@ -183,7 +183,7 @@ async fn a_backup_and_restore_carries_every_chat_table(db: PgPool) {
     .fetch_all(&s.db)
     .await
     .unwrap();
-    assert_eq!(tables.len(), 26);
+    assert_eq!(tables.len(), 27);
     for table in &tables {
         assert!(
             manifest.tables.iter().any(|entry| &entry.name == table),

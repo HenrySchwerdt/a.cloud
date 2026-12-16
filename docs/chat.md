@@ -101,7 +101,7 @@ Spike result, 2026-12-16 (read from branch heads, no commit SHAs: element-x-andr
 - Not verified: whether sign-in fails or only sync fails without the flag; which `/keys/*` endpoints Element X calls after login (it enables backups and cross-signing automatically); iOS.
 - Accounts with a second factor cannot use the password on `/login` (refused with the reason). They sign in on the web and exchange a one-time login token (`m.login.token`, `Chat::issue_login_token`, ten minutes at most, single use).
 
-Done and tested: discovery (`versions`, `.well-known/matrix/client` with the RTC focus from `MATRIX_RTC_FOCUS_URL`, `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
+Done and tested: discovery (`versions`, `.well-known/matrix/client` with the RTC focus when calls are configured (section 11), `capabilities`), `login` (password, token), `logout`, `logout/all`, `whoami`, devices (list, get, rename, delete and bulk delete with user-interactive auth by password), rate limits and audit for login and device changes.
 
 Done and tested since (branch `claude/matrix-api`, crate `crates/matrix`, mounted by `server` next to `dav` and `mcp`):
 
@@ -128,3 +128,15 @@ Source: Tuwunel commit `a5cef0cbd84a516c4cc4275891abbadfd352ee6b`, Apache-2.0 (`
 | Sliding sync quirks | `src/api/client/sync/v5.rs`, `v5/rooms.rs` | A request without `pos` ignores its timeout; a retried request with the same `pos` is answered again with the same response; `is_dm` is answered from the user's `m.direct` account data for list filters and room payloads | Replay keeps the last response per connection in memory (`sliding/conn.rs`); connection state is per replica as before |
 
 Not taken from v5: its position reservation, caught-up connections and knock summaries (no knocks here). Not ported and not planned: Tuwunel's service layer, database and federation code. Not ported and not planned: Tuwunel's service layer, database and federation code.
+
+## 11. Calls in chat: a.cloud is the MatrixRTC focus
+
+Owner decision, 2026-12-16: chat and calls are one app, with one call system. There is no separate JWT service and no `MATRIX_RTC_FOCUS_URL`.
+
+- When `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are set (see `deploy/calls.md`), `/.well-known/matrix/client` announces `org.matrix.msc4143.rtc_foci` with `{ "type": "livekit", "livekit_service_url": "<APP_URL>/livekit" }`. Without calls the key is absent.
+- `POST /livekit/sfu/get` (the lk-jwt-service protocol that Element Call uses; `server/src/http/handlers/rtc_focus.rs`) takes `{ room, device_id, openid_token: { access_token } }` and answers `{ url, jwt }`. The OpenID token comes from `POST /_matrix/client/v3/user/{userId}/openid/request_token` (a.cloud issues it, one hour, `chat_openid_tokens`, at most 50 per account) and is checked in our own database, not over federation.
+- Only a joined member of the room gets a token; an invitee, an outsider, a wrong or expired OpenID token and a disabled account get 403.
+- The LiveKit room is `matrix-` plus the base64url SHA-256 of the Matrix room id, so every member of the room meets in the same LiveKit room. The identity is `@user:server:DEVICE`.
+- The token is minted by `support::call_tokens::mint`, the same code, secret and ten-minute lifetime as the Meet page. Each token is written to the audit trail as `chat.call.token`.
+- The route is rate limited (120 a minute) by the framework, answers cross-origin requests through the framework's CORS section (`server/src/config/cors.rs`, only `livekit/*`), and is a 404 while calls are off.
+- Not done: the newer `/get_token` shape of MSC4195 with `slot_id`, and `delayed_events` for call membership.

@@ -1,7 +1,7 @@
 #[derive(Clone, Debug)]
 pub struct MatrixConfig {
     pub public_url: String,
-    pub livekit_url: Option<String>,
+    pub rtc_focus_url: Option<String>,
 }
 
 impl MatrixConfig {

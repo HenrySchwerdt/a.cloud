@@ -24,7 +24,7 @@ pub async fn versions() -> Json<Value> {
 
 pub async fn well_known(State(matrix): State<Matrix>) -> Json<Value> {
     let mut document = json!({ "m.homeserver": { "base_url": matrix.config.base_url() } });
-    if let (Some(url), Some(object)) = (&matrix.config.livekit_url, document.as_object_mut()) {
+    if let (Some(url), Some(object)) = (&matrix.config.rtc_focus_url, document.as_object_mut()) {
         object.insert(
             "org.matrix.msc4143.rtc_foci".to_owned(),
             json!([{ "type": "livekit", "livekit_service_url": url }]),

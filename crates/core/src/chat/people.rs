@@ -197,3 +197,50 @@ impl Chat {
             .collect()
     }
 }
+
+const OPENID_LIFETIME: i64 = 3600;
+const MAX_OPENID_PER_USER: i64 = 50;
+
+impl Chat {
+    pub async fn issue_openid_token(&self, user_id: i64) -> Result<(String, i64)> {
+        let token = format!("aco_{}", random_token(LOGIN_TOKEN_LENGTH));
+        let now = unix_now();
+        sqlx::query("DELETE FROM chat_openid_tokens WHERE expires_at < $1")
+            .bind(now)
+            .execute(&self.db)
+            .await?;
+        let held: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM chat_openid_tokens WHERE user_id = $1")
+                .bind(user_id)
+                .fetch_one(&self.db)
+                .await?;
+        if held >= MAX_OPENID_PER_USER {
+            return Err(Error::Throttled);
+        }
+        let inserted = sqlx::query(
+            "INSERT INTO chat_openid_tokens (token_hash, user_id, expires_at) \
+             SELECT $1, id, $3 FROM users WHERE id = $2 AND NOT is_disabled AND NOT is_team",
+        )
+        .bind(digest(&token).as_slice())
+        .bind(user_id)
+        .bind(now + OPENID_LIFETIME)
+        .execute(&self.db)
+        .await?;
+        if inserted.rows_affected() == 0 {
+            return Err(Error::Unauthorized);
+        }
+        Ok((token, OPENID_LIFETIME))
+    }
+
+    pub async fn openid_user(&self, token: &str) -> Result<i64> {
+        let found: Option<i64> = sqlx::query_scalar(
+            "SELECT t.user_id FROM chat_openid_tokens t JOIN users u ON u.id = t.user_id \
+             WHERE t.token_hash = $1 AND t.expires_at >= $2 AND NOT u.is_disabled",
+        )
+        .bind(digest(token).as_slice())
+        .bind(unix_now())
+        .fetch_optional(&self.db)
+        .await?;
+        found.ok_or(Error::Unauthorized)
+    }
+}

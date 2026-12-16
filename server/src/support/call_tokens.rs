@@ -68,3 +68,14 @@ pub fn mint(
     )?;
     Ok(Minted { token, expires_at })
 }
+
+pub fn matrix_room_name(room_id: &str) -> String {
+    use base64::Engine;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use sha2::{Digest, Sha256};
+
+    format!(
+        "matrix-{}",
+        URL_SAFE_NO_PAD.encode(Sha256::digest(room_id.as_bytes()))
+    )
+}

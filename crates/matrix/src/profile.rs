@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::error::{ApiError, ApiResult};
 use crate::extract::{JsonBody, Session};
 use crate::ids;
+use crate::limits::Bucket;
 use crate::state::Matrix;
 
 #[derive(Deserialize)]
@@ -102,4 +103,30 @@ pub async fn set_presence(
         ));
     }
     Ok(Json(json!({})))
+}
+
+pub async fn openid_token(
+    State(matrix): State<Matrix>,
+    session: Session,
+    Path(user_id): Path<String>,
+) -> ApiResult {
+    if user_id != session.mxid {
+        return Err(ApiError::forbidden(
+            "You can only ask for your own OpenID token",
+        ));
+    }
+    matrix
+        .limits
+        .hit(Bucket::KeyUpload, &format!("openid:{}", session.user_id))?;
+    let (token, lifetime) = matrix
+        .cloud
+        .chat
+        .issue_openid_token(session.user_id)
+        .await?;
+    Ok(Json(json!({
+        "access_token": token,
+        "token_type": "Bearer",
+        "matrix_server_name": matrix.server_name().await?,
+        "expires_in": lifetime,
+    })))
 }

@@ -248,6 +248,7 @@ me = "Me | null"
 
 "POST /auth/sso/{slug}/backchannel-logout" = { input = "form logout_token", output = "{}; 400 {error}", access = "public", caller = "identity provider" }
 "POST /meet/rooms" = { input = "CreateMeetingRequest", output = "RoomView", access = "session" }
+"POST /livekit/sfu/get" = { input = "{room, device_id, openid_token: {access_token}}", output = "{url, jwt}; 403 unless the OpenID token is valid and its owner joined the Matrix room, 404 when calls are off", access = "public", caller = "Matrix client (MatrixRTC focus)" }
 "POST /meet/{code}/token" = { output = "CallToken; 403 until a guest is admitted, 404 when calls are off or the code is unknown", access = "public" }
 
 "GET /wiki/spaces/{id}/tree" = { output = "WikiNode[]; ?parent= the children of one page, none for the top level, only pages the person may see", access = "session" }

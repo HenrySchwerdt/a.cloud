@@ -24,6 +24,10 @@ fn routes_1() -> Router<Matrix> {
         .route("/account/whoami", get(login::whoami))
         .route("/profile/{user_id}", get(profile::show))
         .route(
+            "/user/{user_id}/openid/request_token",
+            post(profile::openid_token),
+        )
+        .route(
             "/profile/{user_id}/displayname",
             get(profile::displayname).put(profile::set_displayname),
         )

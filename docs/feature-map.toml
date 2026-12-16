@@ -1531,3 +1531,14 @@ tests = ["crates/matrix/tests/matrix_it/push.rs::the_server_default_rules_are_se
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+
+[[feature]]
+id = "chat.matrix-calls"
+area = "chat"
+title = "Call from a chat room: a.cloud issues the LiveKit token for room members"
+status = "done"
+endpoints = ["POST /livekit/sfu/get"]
+tests = ["server/tests/matrix_rtc.rs::a_room_member_gets_a_token_for_the_rooms_livekit_room", "server/tests/matrix_rtc.rs::invitees_outsiders_and_bad_tokens_get_no_token_and_joining_changes_that", "server/tests/matrix_rtc.rs::without_calls_there_is_no_focus_and_no_token", "server/tests/matrix_rtc.rs::the_well_known_names_our_own_focus_when_calls_are_on", "server/tests/matrix_rtc.rs::openid_tokens_are_only_for_oneself_and_the_focus_answers_cross_origin_requests"]
+[feature.ui]
+route = "/account"
+control = "Chat in Element"

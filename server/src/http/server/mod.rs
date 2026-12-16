@@ -22,14 +22,18 @@ use tower::Service;
 pub use address::{TrustedProxies, client_address};
 pub use listener::ServeOptions;
 
-use crate::config::{CloudConfig, MatrixSettings};
+use crate::config::{CallsConfig, CloudConfig};
 
 pub fn router(app: &Application, cloud: &Cloud) -> Router {
     let proxies = TrustedProxies(app.config().section::<CloudConfig>().trusted_networks());
     let app_url = app.config().app.url.clone();
     let matrix = acloud_matrix::MatrixConfig {
         public_url: app_url.clone(),
-        livekit_url: app.config().section::<MatrixSettings>().livekit_url.clone(),
+        rtc_focus_url: app
+            .config()
+            .section::<CallsConfig>()
+            .enabled()
+            .then(|| format!("{}/livekit", app_url.trim_end_matches('/'))),
     };
     acloud_dav::router(cloud.clone())
         .merge(acloud_mcp::router(cloud.clone(), &app_url))
