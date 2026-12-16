@@ -161,6 +161,12 @@ impl Session {
     }
 
     async fn handle(&mut self, line: &[u8]) -> (Option<Reply>, Flow) {
+        let has_arguments = line.len() > 8
+            && line[..8].eq_ignore_ascii_case(b"STARTTLS")
+            && line[8..].iter().any(|byte| !byte.is_ascii_whitespace());
+        if has_arguments {
+            return (Some(reply::syntax()), Flow::Continue);
+        }
         let request = match Request::parse(&mut line.iter()) {
             Ok(request) => request.into_owned(),
             Err(error) => return (Some(Self::parse_error(&error)), Flow::Continue),

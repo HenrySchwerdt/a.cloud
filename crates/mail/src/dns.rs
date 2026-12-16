@@ -69,11 +69,11 @@ impl<K: Hash + Eq, V: Clone> ResolverCache<K, V> for MapCache<K, V> {
 }
 
 pub struct Records {
-    txt: MapCache<Box<str>, TxtRecord>,
-    mx: MapCache<Box<str>, Answer<Mx>>,
-    ipv4: MapCache<Box<str>, Answer<Ipv4Addr>>,
-    ipv6: MapCache<Box<str>, Answer<Ipv6Addr>>,
-    ptr: MapCache<IpAddr, Answer<Box<str>>>,
+    pub txt: MapCache<Box<str>, TxtRecord>,
+    pub mx: MapCache<Box<str>, Answer<Mx>>,
+    pub ipv4: MapCache<Box<str>, Answer<Ipv4Addr>>,
+    pub ipv6: MapCache<Box<str>, Answer<Ipv6Addr>>,
+    pub ptr: MapCache<IpAddr, Answer<Box<str>>>,
 }
 
 impl DnsCache for Records {

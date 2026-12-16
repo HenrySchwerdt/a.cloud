@@ -10,7 +10,7 @@ use super::Role;
 const SUPPORTED_MAIL_FLAGS: u64 = MAIL_BODY_7BIT | MAIL_BODY_8BITMIME;
 
 impl Session {
-    pub(super) fn gate(&self) -> Option<Reply> {
+    pub(super) async fn gate(&mut self) -> Option<Reply> {
         if self.role == Role::Submission && !self.conn.is_tls() {
             return Some(Reply::new(
                 530,
@@ -21,8 +21,14 @@ impl Session {
         if self.helo.is_none() {
             return Some(reply::bad_sequence());
         }
-        if self.role == Role::Submission && self.account.is_none() {
-            return Some(Reply::new(530, "5.7.0", "Authentication required"));
+        if self.role == Role::Submission {
+            let Some(account) = self.account.clone() else {
+                return Some(Reply::new(530, "5.7.0", "Authentication required"));
+            };
+            if !self.authenticator.is_current(&account).await {
+                self.closing = true;
+                return Some(Reply::new(421, "4.7.0", "The credentials are no longer valid"));
+            }
         }
         None
     }
@@ -45,7 +51,7 @@ impl Session {
     }
 
     pub(super) async fn mail(&mut self, from: MailFrom<String>) -> Reply {
-        if let Some(refusal) = self.gate() {
+        if let Some(refusal) = self.gate().await {
             return refusal;
         }
         if self.tx.is_some() {
@@ -103,6 +109,9 @@ impl Session {
     }
 
     pub(super) async fn rcpt(&mut self, to: RcptTo<String>) -> Reply {
+        if self.role == Role::Submission && !self.conn.is_tls() {
+            return Reply::new(530, "5.7.0", "Must issue a STARTTLS command first");
+        }
         let Some(tx) = self.tx.as_ref() else {
             return reply::bad_sequence();
         };

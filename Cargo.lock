@@ -133,7 +133,6 @@ dependencies = [
  "rustls",
  "rustls-pemfile",
  "smtp-proto",
- "sqlx",
  "subtle",
  "tempfile",
  "thiserror 2.0.21",

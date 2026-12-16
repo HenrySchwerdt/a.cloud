@@ -11,7 +11,7 @@ enum Collected {
 
 impl Session {
     pub(super) async fn data_command(&mut self) -> (Option<Reply>, Flow) {
-        if let Some(refusal) = self.gate() {
+        if let Some(refusal) = self.gate().await {
             return (Some(refusal), Flow::Continue);
         }
         let Some(tx) = self.tx.as_ref() else {
@@ -94,7 +94,7 @@ impl Session {
         size: usize,
         is_last: bool,
     ) -> (Option<Reply>, Flow) {
-        if let Some(refusal) = self.gate() {
+        if let Some(refusal) = self.gate().await {
             return (Some(refusal), Flow::Continue);
         }
         let has_recipients = self.tx.as_ref().is_some_and(|tx| !tx.recipients.is_empty());

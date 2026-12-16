@@ -46,6 +46,18 @@ pub async fn world() -> World {
     let cloud = open_cloud(&url, dir.path()).await;
     let domain = cloud.mail.add_domain("here.example").await.unwrap();
     let mut ids = Vec::new();
+    cloud
+        .users
+        .create(NewUser {
+            username: "root".to_owned(),
+            display_name: "root".to_owned(),
+            email: None,
+            password: "correct horse battery".to_owned(),
+            is_admin: true,
+            quota_bytes: None,
+        })
+        .await
+        .unwrap();
     for name in ["alice", "bob"] {
         let user = cloud
             .users
@@ -87,6 +99,7 @@ pub fn fast_limits(mut limits: Limits) -> Limits {
     limits
 }
 
+#[derive(Clone)]
 pub struct Certificate {
     pub der: CertificateDer<'static>,
     pub cert_path: std::path::PathBuf,
@@ -170,7 +183,7 @@ pub enum Wire {
 }
 
 pub struct Client {
-    pub wire: Wire,
+    pub wire: Option<Wire>,
     pub buffer: Vec<u8>,
 }
 
@@ -190,7 +203,7 @@ impl Client {
     pub async fn connect(address: SocketAddr) -> Self {
         let stream = TcpStream::connect(address).await.unwrap();
         Self {
-            wire: Wire::Plain(stream),
+            wire: Some(Wire::Plain(stream)),
             buffer: Vec::new(),
         }
     }
@@ -200,29 +213,33 @@ impl Client {
         let name = ServerName::try_from("localhost").unwrap();
         let tls = connector(certificate).connect(name, stream).await.unwrap();
         Self {
-            wire: Wire::Tls(Box::new(tls)),
+            wire: Some(Wire::Tls(Box::new(tls))),
             buffer: Vec::new(),
         }
     }
 
     pub async fn upgrade(&mut self, certificate: &Certificate) {
-        let Wire::Plain(stream) = std::mem::replace(
-            &mut self.wire,
-            Wire::Plain(TcpStream::connect(("127.0.0.1", 9)).await.unwrap_or_else(|_| unreachable!())),
-        ) else {
+        let Some(Wire::Plain(stream)) = self.wire.take() else {
             return;
         };
         let name = ServerName::try_from("localhost").unwrap();
         let tls = connector(certificate).connect(name, stream).await.unwrap();
-        self.wire = Wire::Tls(Box::new(tls));
+        self.wire = Some(Wire::Tls(Box::new(tls)));
         self.buffer.clear();
     }
 
     pub async fn send(&mut self, data: impl AsRef<[u8]>) {
-        match &mut self.wire {
+        match self.wire.as_mut().unwrap() {
             Wire::Plain(stream) => stream.write_all(data.as_ref()).await.unwrap(),
             Wire::Tls(stream) => stream.write_all(data.as_ref()).await.unwrap(),
         }
+    }
+
+    pub async fn send_ignoring_errors(&mut self, data: impl AsRef<[u8]>) {
+        let _ = match self.wire.as_mut().unwrap() {
+            Wire::Plain(stream) => stream.write_all(data.as_ref()).await,
+            Wire::Tls(stream) => stream.write_all(data.as_ref()).await,
+        };
     }
 
     pub async fn send_chunked(&mut self, data: &[u8], size: usize) {
@@ -234,12 +251,17 @@ impl Client {
 
     async fn read_some(&mut self) -> usize {
         let mut chunk = [0_u8; 4096];
-        let read = match &mut self.wire {
-            Wire::Plain(stream) => stream.read(&mut chunk).await,
-            Wire::Tls(stream) => stream.read(&mut chunk).await,
+        let wire = self.wire.as_mut().unwrap();
+        let read = async {
+            match wire {
+                Wire::Plain(stream) => stream.read(&mut chunk).await,
+                Wire::Tls(stream) => stream.read(&mut chunk).await,
+            }
         };
-        let count = tokio::time::timeout(Duration::from_secs(10), async { read }).await;
-        let count = count.unwrap().unwrap_or(0);
+        let count = tokio::time::timeout(Duration::from_secs(10), read)
+            .await
+            .unwrap()
+            .unwrap_or(0);
         self.buffer.extend_from_slice(&chunk[..count]);
         count
     }
@@ -356,3 +378,39 @@ pub async fn open_transaction(running: &Running, from: &str, to: &str) -> Client
     client
 }
 
+
+pub enum Door {
+    Inbound,
+    Starttls,
+    Implicit,
+}
+
+pub async fn submission(running: &Running, world: &World, who: &str) -> Client {
+    let mut client = Client::connect(running.submission).await;
+    assert_eq!(client.reply().await.0, 220);
+    client.ehlo().await;
+    client.expect("STARTTLS", 220).await;
+    client.upgrade(&running.certificate).await;
+    client.ehlo().await;
+    let secret = if who == "bob" { &world.bob_token } else { &world.alice_token };
+    let (code, text) = token_login(&mut client, who, secret).await;
+    assert_eq!(code, 235, "{text}");
+    client
+}
+
+pub async fn submission_implicit(running: &Running, world: &World, who: &str) -> Client {
+    let mut client = Client::connect_tls(running.implicit, &running.certificate).await;
+    assert_eq!(client.reply().await.0, 220);
+    client.ehlo().await;
+    let secret = if who == "bob" { &world.bob_token } else { &world.alice_token };
+    assert_eq!(token_login(&mut client, who, secret).await.0, 235);
+    client
+}
+
+pub async fn audit_count(world: &World, action: &str) -> usize {
+    let filter = acloud_core::identity::AuditFilter {
+        action: Some(action.to_owned()),
+        ..Default::default()
+    };
+    world.cloud.identity.audit.search(&filter, 1000).await.unwrap().len()
+}
