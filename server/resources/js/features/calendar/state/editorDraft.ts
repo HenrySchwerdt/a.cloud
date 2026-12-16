@@ -1,3 +1,4 @@
+import { isMe } from '../engine/identity'
 import type { EventKind, FreeBusyStatus, Participant, Privacy, RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { formatLocalDate, MS_MINUTE, parseLocal } from '../engine/time'
@@ -118,11 +119,11 @@ export function rulesFor(choice: RepeatChoice): RecurrenceRule[] {
   }
 }
 
-export function participantsFor(guests: readonly Guest[], previous: Record<string, Participant>, myEmail: string, myName: string): Record<string, Participant> {
+export function participantsFor(guests: readonly Guest[], previous: Record<string, Participant>, myAddresses: readonly string[], myEmail: string, myName: string): Record<string, Participant> {
   if (guests.length === 0 && Object.keys(previous).length <= 1) return {}
   const found = (email: string) => Object.entries(previous).find(([, participant]) => participant.email.toLowerCase() === email.toLowerCase())
   const result: Record<string, Participant> = {}
-  const mine = found(myEmail)
+  const mine = Object.entries(previous).find(([, participant]) => isMe(myAddresses, participant.email))
   result[mine?.[0] ?? 'me'] = mine?.[1] ?? { name: myName, email: myEmail, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' }
   for (const guest of guests) {
     const existing = found(guest.email)

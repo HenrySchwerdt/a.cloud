@@ -1,4 +1,5 @@
 import { IconButton } from '@/ui/Button'
+import { isMe } from '../engine/identity'
 import { ChoiceGroup, StatusChip, Surface } from '@/ui/kit'
 import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
@@ -33,12 +34,12 @@ function Row({ icon, children }: { icon: CalendarIconName; children: ReactNode }
 }
 
 export function EventPopover({ occurrence, anchor, calendarName, calendarColor, canEdit, onClose, onEdit, onDelete, onRsvp }: Props) {
-  const { t, fmt, slots, myEmail } = useEnv()
+  const { t, fmt, slots, myAddresses } = useEnv()
   if (!occurrence || !anchor) return null
   const event = occurrence.source
   const swatch = swatchFor(occurrence.color ?? calendarColor)
   const guests = Object.entries(event.participants)
-  const me = guests.find(([, participant]) => participant.email === myEmail)
+  const me = guests.find(([, participant]) => isMe(myAddresses, participant.email))
   const links = Object.entries(event.links)
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
   return (

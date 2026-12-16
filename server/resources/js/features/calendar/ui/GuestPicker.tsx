@@ -1,4 +1,5 @@
 import { Suspense, useState } from 'react'
+import { isMe } from '../engine/identity'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useResource } from '@/http/resource'
@@ -12,10 +13,10 @@ import type { Guest } from '../state/editorDraft'
 type Props = { chosen: readonly Guest[]; onChange: (guests: Guest[]) => void }
 
 function Matches({ query, chosen, onPick }: { query: string; chosen: readonly Guest[]; onPick: (person: Guest) => void }) {
-  const { myEmail } = useEnv()
+  const { myAddresses } = useEnv()
   const targets = useResource(targetsCache, query, loaders.targets(query))
   const known = new Set(chosen.map((person) => person.email.toLowerCase()))
-  const matches = targets.people.filter((person) => person.username.toLowerCase() !== myEmail.toLowerCase() && !known.has(person.username.toLowerCase()))
+  const matches = targets.people.filter((person) => !isMe(myAddresses, person.username) && !known.has(person.username.toLowerCase()))
   return (
     <>
       {matches.map((person) => (

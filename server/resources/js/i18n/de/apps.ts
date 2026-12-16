@@ -284,4 +284,5 @@ export const deApps: Record<keyof typeof enApps, string> = {
   'audit.sentence.admin.group.delete': '{actor} hat die Gruppe „{object}“ gelöscht',
   'audit.sentence.generic': '{actor}: {action} – {object}',
   'audit.sentence.plain': '{actor}: {action}',
+  'share.pickDate': 'Datum wählen',
 }

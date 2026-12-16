@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import { isMe } from '../engine/identity'
 import Typography from '@mui/material/Typography'
 import { Button, IconButton } from '@/ui/Button'
 import { MultiSelectField, Pressable, Select, StatusChip } from '@/ui/kit'
@@ -31,7 +32,7 @@ export function laneColor(person: Person): string {
 }
 
 export function FindTimePanel(props: Props) {
-  const { t, fmt, displayZone, now, myEmail } = useEnv()
+  const { t, fmt, displayZone, now, myAddresses } = useEnv()
   const byId = new Map(props.directory.map((person) => [person.id, person]))
   const organizerDay = (ms: number) => dayNumberOf(zoneTable(displayZone).instantToLocal(ms))
   const chosen = ['me', ...props.selected].map((id) => byId.get(id)).filter((person): person is Person => person !== undefined)
@@ -42,7 +43,7 @@ export function FindTimePanel(props: Props) {
         <IconButton icon="close" label={t('cal.close')} onClick={props.onClose} />
       </Box>
       <Box sx={{ px: 2.5, pb: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <MultiSelectField label={t('cal.ft.people')} options={props.directory.filter((person) => person.email !== myEmail).map((person) => ({ id: person.id, label: person.name }))} value={props.selected} onChange={props.onPeople} />
+        <MultiSelectField label={t('cal.ft.people')} options={props.directory.filter((person) => !isMe(myAddresses, person.email)).map((person) => ({ id: person.id, label: person.name }))} value={props.selected} onChange={props.onPeople} />
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
           <Select label={t('cal.ft.duration')} value={String(props.duration)} width={140}
             options={DURATIONS.map((minutes) => ({ value: String(minutes), label: minutes >= 60 && minutes % 60 === 0 ? t('cal.ft.hours', { n: minutes / 60 }) : t('cal.ft.min', { n: minutes }) }))}

@@ -29,13 +29,14 @@ type Props = {
   people: readonly Person[]
   displayZone: string
   myEmail: string
+  myAddresses: readonly string[]
   parsedQuick: QuickParse | null
   quickInterval: Interval | null
   editing: Occurrence | undefined
   popover: Occurrence | null
 }
 
-export function PageDialogs({ view, dispatch, model, actions, people, displayZone, myEmail, parsedQuick, quickInterval, editing, popover }: Props) {
+export function PageDialogs({ view, dispatch, model, actions, people, displayZone, myEmail, myAddresses, parsedQuick, quickInterval, editing, popover }: Props) {
   const { store, t } = useEnv()
   const calendar = model.state.calendars.find((candidate) => candidate.id === popover?.calendarId)
   const action = model.state.lastAction
@@ -60,7 +61,7 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
     const draft = view.editor
     if (!draft) return
     const interval = intervalFromDraft(draft)
-    const participants = participantsFor(draft.guests, editing?.source.participants ?? {}, myEmail, myName)
+    const participants = participantsFor(draft.guests, editing?.source.participants ?? {}, myAddresses, myEmail, myName)
     const rules = draft.recurrenceRule ? [draft.recurrenceRule] : rulesFor(draft.repeat)
     const common = { title: draft.title, location: draft.location, description: draft.description, freeBusyStatus: draft.busy, kind: draft.kind, participants, alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })), color: draft.color, privacy: draft.privacy }
     if (editing) {

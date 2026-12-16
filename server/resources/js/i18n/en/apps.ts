@@ -282,4 +282,5 @@ export const enApps = {
   'audit.sentence.admin.group.delete': '{actor} deleted the group “{object}”',
   'audit.sentence.generic': '{actor}: {action} – {object}',
   'audit.sentence.plain': '{actor}: {action}',
+  'share.pickDate': 'Pick a date',
 } as const
