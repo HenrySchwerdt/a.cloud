@@ -2,7 +2,7 @@ use acloud_core::identity::AuditFilter;
 use acloud_mail::imap::TlsMode;
 use sqlx::PgPool;
 
-use crate::support::{Client, PASSWORD, disable, fast_limits, start, start_with, token, user, world};
+use crate::support::{Client, administrator, PASSWORD, disable, fast_limits, start, start_with, token, user, world};
 
 #[sqlx::test(migrations = "../core/migrations")]
 async fn im_21_login_is_refused_before_tls_and_login_is_disabled(db: PgPool) {
@@ -217,7 +217,7 @@ async fn au_03_revocation_ends_a_session_that_sits_in_idle(db: PgPool) {
 #[sqlx::test(migrations = "../core/migrations")]
 async fn au_03_disabling_the_user_ends_the_session(db: PgPool) {
     let w = world(db);
-    user(&w, "root").await;
+    administrator(&w).await;
     let ann = user(&w, "ann").await;
     let (_, secret) = token(&w, ann).await;
     let server = start_with(&w, TlsMode::Implicit, fast_limits()).await;

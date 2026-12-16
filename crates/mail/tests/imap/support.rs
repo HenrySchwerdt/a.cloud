@@ -54,6 +54,22 @@ pub async fn user(world: &World, username: &str) -> i64 {
         .id
 }
 
+pub async fn administrator(world: &World) {
+    world
+        .cloud
+        .users
+        .create_first_admin(NewUser {
+            username: "root".to_owned(),
+            display_name: "root".to_owned(),
+            email: None,
+            password: PASSWORD.to_owned(),
+            is_admin: true,
+            quota_bytes: None,
+        })
+        .await
+        .unwrap();
+}
+
 pub async fn disable(world: &World, id: i64) {
     let found = world.cloud.users.find(id).await.unwrap();
     let update = UserUpdate {
@@ -227,6 +243,15 @@ impl Client {
         self.reader = BufReader::new(Wire::Tls(Box::new(tls)));
     }
 
+    pub async fn connect_with(addr: SocketAddr, der: CertificateDer<'static>) -> Self {
+        let tcp = TcpStream::connect(addr).await.unwrap();
+        let mut client = Self { reader: BufReader::new(Wire::Plain(tcp)), tag: 0, der };
+        client.upgrade().await;
+        let greeting = client.line().await;
+        assert!(greeting.starts_with("* OK"), "{greeting}");
+        client
+    }
+
     pub async fn connect(server: &Server) -> Self {
         let mut client = Self::tls(server).await;
         let greeting = client.line().await;
@@ -251,6 +276,11 @@ impl Client {
     pub async fn write(&mut self, bytes: &[u8]) {
         self.reader.get_mut().write_all(bytes).await.unwrap();
         self.reader.get_mut().flush().await.unwrap();
+    }
+
+    pub async fn try_write(&mut self, bytes: &[u8]) -> bool {
+        let wire = self.reader.get_mut();
+        wire.write_all(bytes).await.is_ok() && wire.flush().await.is_ok()
     }
 
     pub async fn line(&mut self) -> String {
@@ -342,5 +372,32 @@ impl Reply {
 
     pub fn has(&self, needle: &str) -> bool {
         self.text.contains(needle) || self.tagged.contains(needle)
+    }
+}
+
+pub async fn session(world: &World, server: &Server, name: &str) -> (i64, Client) {
+    let id = user(world, name).await;
+    let (_, secret) = token(world, id).await;
+    let client = Client::login(server, name, &secret).await;
+    (id, client)
+}
+
+impl Client {
+    pub async fn append_raw(&mut self, mailbox: &str, flags: &str, body: &str) -> Reply {
+        let tag = self.next_tag();
+        let size = body.len();
+        self.write(format!("{tag} APPEND {mailbox} {flags} {{{size}}}\r\n").as_bytes()).await;
+        let cont = self.line().await;
+        assert!(cont.starts_with('+'), "{cont}");
+        self.write(format!("{body}\r\n").as_bytes()).await;
+        self.until(&tag).await
+    }
+
+    pub async fn put(&mut self, mailbox: &str, subject: &str) -> Reply {
+        let text = format!(
+            "From: Ann <ann@sender.example>\r\nTo: bob@here.example\r\nSubject: {subject}\r\nMessage-ID: <{}@test.example>\r\nDate: Mon, 14 Dec 2026 10:00:00 +0000\r\n\r\nhello there",
+            acloud_core::secret::random_token(10).to_lowercase()
+        );
+        self.append_raw(mailbox, "", &text).await
     }
 }
