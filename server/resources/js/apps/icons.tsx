@@ -1,8 +1,8 @@
 import { Icon, type LucideIcon } from '@/ui/Icon'
 import { cn } from '@/ui/shadcn/utils'
-import { CalendarDaysIcon, FileTextIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, SearchIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
+import { CalendarDaysIcon, FileTextIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, MailIcon, SearchIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
 
-export const APP_GLYPHS = { home: HouseIcon, files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, admin: ShieldIcon, account: UserCogIcon, search: SearchIcon } as const satisfies Record<string, LucideIcon>
+export const APP_GLYPHS = { home: HouseIcon, files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, mail: MailIcon, admin: ShieldIcon, account: UserCogIcon, search: SearchIcon } as const satisfies Record<string, LucideIcon>
 
 export type AppId = keyof typeof APP_GLYPHS
 

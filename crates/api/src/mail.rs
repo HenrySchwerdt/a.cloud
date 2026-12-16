@@ -73,5 +73,6 @@ pub fn export_mail_types(config: &Config) -> Result<(), ExportError> {
     MailDomainSetup::export_all(config)?;
     MailRecordState::export_all(config)?;
     MailDnsCheckView::export_all(config)?;
+    crate::mail_web::export_mail_web_types(config)?;
     Ok(())
 }

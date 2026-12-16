@@ -18,7 +18,7 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::{identity, meet, wiki};
+use crate::routes::{identity, mail, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -41,6 +41,7 @@ pub fn routes(route: &mut Router) {
             calendar(route);
             contacts(route);
             wiki::routes(route);
+            mail::routes(route);
             projects(route);
             project_extras(route);
         });

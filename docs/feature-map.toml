@@ -1763,3 +1763,113 @@ tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_
 [feature.ui]
 route = "/files"
 control = "New button in the header lists folder and upload entries first"
+
+[[feature]]
+id = "mail.web.folders"
+area = "mail"
+title = "Read mail in three panes: mailboxes with unread counts, conversations in a mailbox and the open conversation"
+status = "done"
+endpoints = ["GET /mail", "GET /mail/folders/{id}"]
+tests = ["server/tests/mail_web/reading.rs::the_page_lists_mailboxes_threads_and_the_open_conversation", "crates/core/tests/mail/mail_web.rs::threads_collapse_to_one_row_with_counts_of_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Mailbox list, conversation list and reading pane"
+
+[[feature]]
+id = "mail.web.search"
+area = "mail"
+title = "Search all mail by subject, sender, recipient and preview"
+status = "done"
+endpoints = ["GET /mail/search"]
+tests = ["server/tests/mail_web/reading.rs::search_finds_messages_in_every_mailbox_by_subject_sender_and_preview"]
+[feature.ui]
+route = "/mail/search"
+control = "Search field above the conversation list"
+
+[[feature]]
+id = "mail.web.flags"
+area = "mail"
+title = "Mark read or unread and star conversations and messages"
+status = "done"
+endpoints = ["POST /mail/messages/flags"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Star, read and unread controls"
+
+[[feature]]
+id = "mail.web.move"
+area = "mail"
+title = "Archive, move to inbox or junk, trash and delete for good"
+status = "done"
+endpoints = ["POST /mail/messages/move"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Archive, trash and junk buttons"
+
+[[feature]]
+id = "mail.web.html"
+area = "mail"
+title = "Show HTML mail in a sandboxed frame with a content security policy and remote images blocked until the reader allows them"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/body"]
+tests = ["crates/mail/tests/web/main.rs::remote_content_is_found_in_images_and_styles", "server/tests/mail_web/reading.rs::html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader"]
+[feature.ui]
+route = "/mail"
+control = "Show images bar above an HTML message"
+
+[[feature]]
+id = "mail.web.attachments"
+area = "mail"
+title = "Download attachments with the declared content type and preview pictures"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/attachments/{index}"]
+tests = ["server/tests/mail_web/reading.rs::attachments_are_downloads_with_the_declared_content_type"]
+[feature.ui]
+route = "/mail"
+control = "Attachment buttons below a message"
+
+[[feature]]
+id = "mail.web.compose"
+area = "mail"
+title = "Write, reply, reply to all and forward with attachments and send through our own delivery"
+status = "done"
+endpoints = ["POST /mail/send"]
+tests = ["crates/mail/tests/web/main.rs::a_built_message_reads_back_and_keeps_bcc_out_of_the_delivered_copy", "crates/mail/tests/web/main.rs::recipients_must_be_plain_addresses", "server/tests/mail_web/writing.rs::sending_delivers_locally_queues_remote_mail_and_keeps_a_copy_with_bcc", "server/tests/mail_web/writing.rs::a_person_cannot_send_as_another_address", "server/resources/js/features/mail/model/compose.test.ts::a reply goes to the sender only and keeps the thread reference", "server/resources/js/features/mail/model/compose.test.ts::reply all drops the own address and keeps the others", "server/resources/js/features/mail/model/compose.test.ts::a forward carries the attachments of the original"]
+[feature.ui]
+route = "/mail"
+control = "Compose window at the lower right"
+
+[[feature]]
+id = "mail.web.drafts"
+area = "mail"
+title = "Save drafts, reopen them and replace them when saved again or sent"
+status = "done"
+endpoints = ["POST /mail/drafts"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving"]
+[feature.ui]
+route = "/mail"
+control = "Drafts mailbox and the save on close of the compose window"
+
+[[feature]]
+id = "mail.web.isolation"
+area = "mail"
+title = "A person never reads, changes, searches or answers the mail of another person"
+status = "done"
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/body", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
+[feature.ui]
+route = "/mail"
+control = "Every mailbox, message and attachment of the signed-in person only"
+
+[[feature]]
+id = "mail.web.keys"
+area = "mail"
+title = "Move, archive, reply, compose and search with j, k, e, r, c and /"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step through the rows and stop at the ends", "server/resources/e2e/mail.spec.ts::the keyboard moves through the list, archives, replies, composes and searches"]
+[feature.ui]
+route = "/mail"
+control = "Keyboard shortcuts in the mail app"
