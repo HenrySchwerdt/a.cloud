@@ -1,5 +1,6 @@
 import type { LucideIcon } from '@/ui/Icon'
 import type { IssueTypeView, ProjectConfigView, WorkflowStatusView } from '@/types/api'
+import { LABEL_SIGNALS, signalOf, type Signal } from '@/ui/theme/signal'
 import type { ProjectsKey } from '../messages'
 import { ChevronDownIcon, ChevronUpIcon, ChevronsDownIcon, ChevronsUpIcon, MinusIcon } from 'lucide-react'
 
@@ -47,3 +48,24 @@ export function mayAdminister(role: number): boolean {
 }
 
 export const LINK_KINDS = ['blocks', 'relates', 'duplicates', 'causes'] as const
+
+const TYPE_SIGNALS: Record<string, Signal> = { bookmark: 'green', task_alt: 'blue', checklist: 'blue', bug_report: 'red', bolt: 'violet', subdirectory_arrow_right: 'blue', flag: 'orange', rocket_launch: 'teal' }
+
+export function typeSignal(type: IssueTypeView | undefined): Signal {
+  return TYPE_SIGNALS[type?.icon ?? ''] ?? 'gray'
+}
+
+export function prioritySignal(value: number): Signal {
+  return value >= 5 ? 'red' : value === 4 ? 'orange' : value === 3 ? 'amber' : 'gray'
+}
+
+export function statusSignal(status: WorkflowStatusView | undefined, all: readonly WorkflowStatusView[]): Signal {
+  if (!status || status.category === 'todo') return 'gray'
+  if (status.category === 'done') return 'green'
+  const first = all.filter((entry) => entry.category === 'progress').sort((a, b) => a.position - b.position)[0]
+  return first === undefined || first.id === status.id ? 'amber' : 'indigo'
+}
+
+export function labelSignal(name: string): Signal {
+  return signalOf(name, LABEL_SIGNALS)
+}

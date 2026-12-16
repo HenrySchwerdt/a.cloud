@@ -1,10 +1,7 @@
 import { usePage } from '@inertiajs/react'
-import Box from '@mui/material/Box'
 import type { IssueRowView } from '@/types/api'
-import { SearchInput, ToggleChip } from '@/ui/kit'
+import { SearchField, ToggleChip } from '@/ui/kit'
 import { useProjectsT } from '../messages'
-import { Icon } from '@/ui/Icon'
-import { SearchIcon } from 'lucide-react'
 
 export type Quick = { mine: boolean; recent: boolean; text: string }
 
@@ -27,13 +24,17 @@ export function useMe(): number {
 export function QuickFilters({ value, onChange }: { value: Quick; onChange: (next: Quick) => void }) {
   const t = useProjectsT()
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, height: 36, borderRadius: 2, bgcolor: 'action.hover', width: 220 }}>
-        <Icon icon={SearchIcon} size={18} />
-        <SearchInput value={value.text} placeholder={t('prj.filter.text')} onChange={(event) => onChange({ ...value, text: event.target.value })} inputProps={{ 'aria-label': t('prj.filter.text') }} />
-      </Box>
+    <div className="flex min-w-0 shrink-0 items-center gap-2">
+      <SearchField
+        label={t('prj.filter.text')}
+        placeholder={t('prj.filter.text')}
+        value={value.text}
+        maxWidth={224}
+        onChange={(text) => onChange({ ...value, text })}
+        onKeyDown={(event) => (event.key === 'Escape' ? event.currentTarget.blur() : undefined)}
+      />
       <ToggleChip label={t('prj.filter.mine')} pressed={value.mine} onChange={(mine) => onChange({ ...value, mine })} />
       <ToggleChip label={t('prj.filter.recent')} pressed={value.recent} onChange={(recent) => onChange({ ...value, recent })} />
-    </Box>
+    </div>
   )
 }

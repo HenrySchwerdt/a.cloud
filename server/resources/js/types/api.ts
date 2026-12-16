@@ -138,6 +138,8 @@ export type CreateGroupRequest = { name: string, };
 
 export type CreateIssueRequest = { typeId: number, summary: string, description?: DocNode, priority?: number, assigneeId?: number, parentId?: number, sprintId?: number, statusId?: number, labels: Array<string>, dueDate?: string, points?: number, componentIds: number[], versionIds: number[], };
 
+export type CreateMailDomainRequest = { name: string, };
+
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
 export type CreateOfficeRequest = { parentId: number, kind: OfficeKind, name: string | null, };
@@ -307,6 +309,16 @@ export type LoginFlowView = { clientName: string, };
 export type LoginOptions = { sso: Array<SsoButton>, ssoOnly: boolean, error: string | null, };
 
 export type LoginRequest = { login: string, password: string, remember: boolean, };
+
+export type MailDnsCheckView = { record: MailDnsRecordView, state: MailRecordState, };
+
+export type MailDnsRecordView = { purpose: string, name: string, kind: string, value: string, priority: number | null, };
+
+export type MailDomainSetup = { domain: MailDomainView, records: Array<MailDnsRecordView>, };
+
+export type MailDomainView = { id: number, name: string, isEnabled: boolean, dkimSelector: string | null, createdAt: number, };
+
+export type MailRecordState = "found" | "missing" | "unknown";
 
 export type Margins = { top: number, right: number, bottom: number, left: number, };
 
@@ -567,6 +579,8 @@ export type UpdateCollectionShare = { role: ShareRole, };
 export type UpdateContactRequest = { patch: ContactPatch, expectedEtag: string, };
 
 export type UpdateEventRequest = { scope: Scope, recurrenceId?: string, patch: EventPatch, recurrenceRules?: Array<RecurrenceRule>, moveToCalendar?: string, expectedSequence: number, };
+
+export type UpdateMailDomainRequest = { isEnabled: boolean, };
 
 export type UpdateProjectRequest = { name?: string, description?: string, color?: string, leadId?: number, archived?: boolean, };
 

@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { BoardColumnView, BoardView, IssueRowView } from '@/types/api'
 import { Select } from '@/ui/kit'
 import { useCardDrag } from '@/ui/hooks/cardDrag'
@@ -8,7 +6,7 @@ import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { choose } from '../model/choose'
 import { useScope } from '../state/context'
-import { BoardColumn } from './BoardColumn'
+import { BoardColumn, ColumnHead } from './BoardColumn'
 import { Person } from './Glyphs'
 import { useCursor } from './useCursor'
 import { QuickFilters, applyQuick, useMe, type Quick } from './QuickFilters'
@@ -43,28 +41,40 @@ export function Board({ board, selected }: { board: BoardView; selected: string 
   }
   const lanes = lanesOf(visible, group, t('prj.unassigned'))
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-toolbar shrink-0 items-center gap-2 overflow-hidden px-6">
         <QuickFilters value={quick} onChange={setQuick} />
-        <Box sx={{ flex: 1 }} />
-        {board.sprint ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{board.sprint.name}</Typography> : null}
-        <Select label={t('prj.board.group')} value={group} width={170} pill options={[
+        <span className="ml-auto truncate text-sm text-muted-foreground">{board.sprint?.name}</span>
+        <Select label={t('prj.board.group')} value={group} width={140} pill options={[
           { value: 'none', label: t('prj.group.none') },
           { value: 'assignee', label: t('prj.group.assignee') },
           { value: 'priority', label: t('prj.group.priority') },
           { value: 'epic', label: t('prj.group.epic') },
         ]} onChange={(value) => setGroup(choose(GROUPS, value) ?? 'none')} />
-      </Box>
-      {lanes.map((lane) => (
-        <Box key={lane.id} sx={{ display: 'grid', gap: 1 }}>
-          {lane.title ? <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{group === 'assignee' && lane.issues[0]?.assigneeName ? <Person name={lane.issues[0].assigneeName} id={lane.issues[0].assigneeId} size={20} /> : null}<Typography sx={{ fontWeight: 500, fontSize: 14 }}>{lane.title}</Typography><Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{lane.issues.length}</Typography></Box> : null}
-          <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 1, alignItems: 'stretch' }}>
-            {config.columns.map((column) => (
-              <BoardColumn key={column.id} column={column} issues={lane.issues.filter((issue) => column.statusIds.includes(issue.statusId))} total={columnOf(column).length} selected={selected} dragged={drag.dragged} start={drag.start} end={drag.end} drop={drop(lane.issues)} />
-            ))}
-          </Box>
-        </Box>
-      ))}
-    </Box>
+      </div>
+      <div className="scroll-thin min-h-0 flex-1 overflow-auto px-6 pb-6">
+        <div className="sticky top-0 z-10 flex w-max min-w-full gap-3 bg-background">
+          {config.columns.map((column) => <ColumnHead key={column.id} column={column} total={columnOf(column).length} />)}
+        </div>
+        <div className="grid w-max min-w-full gap-4">
+          {lanes.map((lane) => (
+            <section key={lane.id} className="grid gap-2">
+              {lane.title ? (
+                <div className="sticky left-0 flex h-control w-max items-center gap-2">
+                  {group === 'assignee' && lane.issues[0]?.assigneeName ? <Person name={lane.issues[0].assigneeName} id={lane.issues[0].assigneeId} size={20} /> : null}
+                  <h3 className="text-sm font-semibold">{lane.title}</h3>
+                  <span className="text-sm text-subtle">{lane.issues.length}</span>
+                </div>
+              ) : null}
+              <div className="flex w-max min-w-full items-stretch gap-3">
+                {config.columns.map((column) => (
+                  <BoardColumn key={column.id} column={column} issues={lane.issues.filter((issue) => column.statusIds.includes(issue.statusId))} selected={selected} dragged={drag.dragged} start={drag.start} end={drag.end} drop={drop(lane.issues)} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }

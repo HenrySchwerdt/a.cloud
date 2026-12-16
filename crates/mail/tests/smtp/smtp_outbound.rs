@@ -217,3 +217,48 @@ async fn a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued()
     assert_eq!(item.recipients[0].status, "deferred");
     assert_eq!(item.attempts, 1);
 }
+
+#[tokio::test]
+async fn no_more_connections_than_allowed_are_open_to_one_domain_at_a_time() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let pair = pair().await;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let open = Arc::new(AtomicUsize::new(0));
+    let peak = Arc::new(AtomicUsize::new(0));
+    let (seen_open, seen_peak) = (Arc::clone(&open), Arc::clone(&peak));
+    tokio::spawn(async move {
+        loop {
+            let Ok((stream, _)) = listener.accept().await else {
+                return;
+            };
+            let (open, peak) = (Arc::clone(&seen_open), Arc::clone(&seen_peak));
+            tokio::spawn(async move {
+                let now = open.fetch_add(1, Ordering::SeqCst) + 1;
+                peak.fetch_max(now, Ordering::SeqCst);
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                drop(stream);
+                open.fetch_sub(1, Ordering::SeqCst);
+            });
+        }
+    });
+    for index in 0..6 {
+        queue(
+            &pair.local,
+            &["carol@remote.example"],
+            mail(&format!("lane{index}")),
+            "alice@here.example",
+        )
+        .await;
+    }
+    let mut limited = worker(&pair.local, port, true);
+    let mut config = (*limited.config()).clone();
+    config.per_domain = 2;
+    limited = Worker::new(
+        pair.local.cloud.clone(),
+        Arc::new(config),
+        shutdown_channel().1,
+    );
+    assert_eq!(limited.run_once().await, 6);
+    assert_eq!(peak.load(Ordering::SeqCst), 2);
+}

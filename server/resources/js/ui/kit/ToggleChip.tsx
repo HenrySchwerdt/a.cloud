@@ -1,7 +1,17 @@
-import Chip from '@mui/material/Chip'
+import { cn } from '../shadcn/utils'
 
 type Props = { label: string; pressed: boolean; onChange: (pressed: boolean) => void }
 
 export function ToggleChip({ label, pressed, onChange }: Props) {
-  return <Chip clickable aria-pressed={pressed} color={pressed ? 'primary' : 'default'} variant={pressed ? 'filled' : 'outlined'} label={label} onClick={() => onChange(!pressed)} />
+  return (
+    <button
+      type="button"
+      data-slot="toggle-chip"
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+      className={cn('inline-flex h-dense shrink-0 cursor-pointer items-center rounded-md border px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40', pressed ? 'border-primary/40 bg-selected text-selected-foreground' : 'border-border bg-background text-foreground hover:bg-sidebar')}
+    >
+      {label}
+    </button>
+  )
 }

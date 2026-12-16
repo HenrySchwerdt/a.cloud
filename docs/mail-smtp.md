@@ -28,7 +28,8 @@ Read `docs/mail.md` and `docs/mail-security.md` first. This file records what `c
 ## Planned
 
 - **MTA-STS and DANE on outbound** (`mail.outbound.mta-sts-dane`): fetch `https://mta-sts.<domain>/.well-known/mta-sts.txt` once per `id` change with no redirects, 64 KiB and 30 s limits, cache for `max_age` (cap one year) in a table of core; TLSA lookups only through a validating resolver. With an enforcing policy or usable TLSA records the worker uses `mail_send::smtp::tls::build_tls_connector(false)` (name validation) and treats failure as temporary. Today STARTTLS is opportunistic and certificates are not validated.
-- **Setup of domains, DKIM key generation and DNS records** (`mail.setup.dkim-dns`): `DkimKeyPair::generate_rsa(2048)` sealed with the vault (`identity::vault::seal`), the record texts for SPF, DKIM, DMARC, MX, MTA-STS and TLS-RPT with a live check through `Dns`. The mail crate already opens sealed keys through the `KeyOpener` handed to `smtp::Config`.
+- **Interface for domain setup**: the JSON routes under `/admin/mail/domains` exist (`crates/api/routes.toml`, `server/src/http/handlers/admin_mail.rs`, records and live check in `crates/mail/src/setup.rs`). Missing: the web page, MTA-STS and TLS-RPT records, addresses and aliases per domain, key rotation with an overlap period.
+- **Per-domain concurrency** is built (`DeliveryConfig::per_domain` and `max_concurrent`); a per-destination backoff after repeated failures is not.
 - **Persistent sending limits** (SB-14, SB-15): the per-account and per-recipient hourly limits live in memory (`core::throttle`). They need a table in core so a restart does not reset them. No per-day total yet.
 - **Abuse ban** (limits table 1.1): bans per /64 are in memory in `smtp/guard.rs`; the failed-login counters are in core already.
 - **Notice on a failed notice** (QU-04): `claim_dsn_due` marks the notice as sent before it is stored. Core needs a way to release a claim when storing the notice fails.

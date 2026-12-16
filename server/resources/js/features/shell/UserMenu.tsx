@@ -1,45 +1,43 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import Divider from '@mui/material/Divider'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import type { Me } from '@/types/api'
 import { useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
-import { Avatar } from '@/ui/Avatar'
-import { Icon } from '@/ui/Icon'
+import { Avatar, AvatarButton } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
-import { Pressable, Surface } from '@/ui/kit'
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
+import { Separator } from '@/ui/shadcn/separator'
 import { GlobeIcon, LogOutIcon, UserCogIcon } from 'lucide-react'
 
 export function UserMenu({ me }: { me: Me }) {
   const t = useT()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const label = t('user.menu', { name: me.displayName })
   return (
-    <>
-      <Pressable onClick={(event) => setAnchor(event.currentTarget)} aria-label={t('user.menu', { name: me.displayName })} sx={{ borderRadius: '50%', p: '4px', ml: 0.5 }}>
-        <Avatar name={me.displayName} id={me.id} size={32} />
-      </Pressable>
-      <Surface open={anchor !== null} anchor={anchor} onClose={() => setAnchor(null)} placement="bottom-end" width={320} padding={16} rounded label={t('user.menu', { name: me.displayName })}>
-        <Stack spacing={0.5} sx={{ alignItems: "center", pt: 1, pb: 2 }}>
-          <Avatar name={me.displayName} id={me.id} size={64} />
-          <Typography variant="subtitle1">{me.displayName}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {me.email ?? me.username}
-          </Typography>
-        </Stack>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <AvatarButton name={me.displayName} id={me.id} label={label} className="ml-1" />
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label={label} className="flex w-72 flex-col gap-1 p-2">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <Avatar name={me.displayName} id={me.id} size={36} />
+          <div className="min-w-0">
+            <p className="truncate text-base font-medium">{me.displayName}</p>
+            <p className="truncate text-sm text-muted-foreground">{me.email ?? me.username}</p>
+          </div>
+        </div>
         <Button href="/account" variant="outlined" block icon={UserCogIcon}>
           {t('user.manage')}
         </Button>
-        <Divider sx={{ my: 1 }} />
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center", px: 1, py: 0.5 }}>
-          <Icon icon={GlobeIcon} size={20} />
+        <Separator className="my-1" />
+        <div className="flex items-center gap-2 px-2 text-muted-foreground">
+          <GlobeIcon className="size-4" />
           <LocaleSelect />
-        </Stack>
+        </div>
         <Button block align="start" icon={LogOutIcon} onClick={() => router.post('/logout')}>
           {t('user.signOut')}
         </Button>
-      </Surface>
-    </>
+      </PopoverContent>
+    </Popover>
   )
 }
