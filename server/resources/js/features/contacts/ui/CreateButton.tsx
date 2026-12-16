@@ -1,19 +1,15 @@
 import { router, usePage } from '@inertiajs/react'
 import type { AddressBookView } from '@/types/api'
-import { Button } from '@/ui/Button'
-import { useContactsT } from '../messages'
-import { hrefOf, viewOf } from '../model/route'
-import { PlusIcon } from 'lucide-react'
+import { useT } from '@/i18n'
+import { useContributeNewEntries } from '@/ui/hooks/newEntries'
+import { hrefOf } from '../model/route'
+import { UserPlusIcon } from 'lucide-react'
 
-export function CreateButton({ variant }: { variant: 'raised' | 'fab' }) {
-  const t = useContactsT()
-  const { props, url } = usePage<{ books?: AddressBookView[] }>()
+export function CreateButton() {
+  const t = useT()
+  const { props } = usePage<{ books?: AddressBookView[] }>()
   const writable = props.books?.filter((entry) => entry.rights.mayWrite) ?? []
   const book = (writable.find((entry) => entry.isDefault) ?? writable[0])?.id ?? null
-  if (writable.length === 0 || (variant === 'fab' && viewOf(url).kind !== 'list')) return null
-  return (
-    <Button variant={variant} icon={PlusIcon} onClick={() => router.visit(hrefOf({ kind: 'new', book }), { preserveState: true })}>
-      {t('con.create')}
-    </Button>
-  )
+  useContributeNewEntries('contacts', writable.length === 0 ? [] : [{ id: 'contact', label: t('shell.new.contact'), icon: UserPlusIcon, onSelect: () => router.visit(hrefOf({ kind: 'new', book }), { preserveState: true }) }])
+  return null
 }

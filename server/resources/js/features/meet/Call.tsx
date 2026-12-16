@@ -15,7 +15,8 @@ import { DeviceDialog } from './DeviceDialog'
 import { PeoplePanel } from './PeoplePanel'
 import { Stage } from './Stage'
 import { useMeetT } from './messages'
-import styles from './call.module.css'
+
+const NOTICE = 'absolute inset-0 z-10 grid place-content-center place-items-center gap-3 bg-background text-center'
 
 type Props = { room: RoomView; access: MeetAccess; choice: MediaChoice; onChoice: (next: MediaChoice) => void; onLeft: () => void }
 
@@ -47,8 +48,8 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
     onLeft()
   }
   return (
-    <div className={styles.call} data-theme="dark">
-      <div className={styles.stage}>
+    <div className="fixed inset-0 flex flex-col bg-background text-foreground" data-theme="dark">
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
         <Stage tiles={live.tiles} t={t} />
         {overlay === 'chat' ? (
           <ChatPanel messages={live.chat} canSend={room.chat || room.host} host={room.host} chatOn={room.chat} onToggle={(chat) => router.put(`/meet/${room.code}/chat`, { chat }, { only: ['room'], preserveScroll: true, preserveState: true })} onSend={(text) => void live.controls?.sendChat(text)} onClose={toggleChat} />
@@ -58,12 +59,12 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
       {room.host ? <AdmissionCards code={room.code} requests={access.requests} /> : null}
       {live.status === 'connecting' || live.status === 'reconnecting' ? (
-        <p className={styles.notice} role="status">
+        <p className={NOTICE} role="status">
           {live.status === 'connecting' ? t('meet.status.connecting') : t('meet.status.reconnecting')}
         </p>
       ) : null}
       {live.status === 'failed' || live.status === 'ended' ? (
-        <div className={styles.notice} role="alert">
+        <div className={NOTICE} role="alert">
           <p>{live.status === 'failed' ? t('meet.status.failed') : t('meet.ended.title')}</p>
           <Button variant="filled" onClick={onRetry}>
             {live.status === 'failed' ? t('meet.status.retry') : t('meet.ended.rejoin')}

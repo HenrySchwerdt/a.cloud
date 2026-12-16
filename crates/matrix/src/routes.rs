@@ -9,11 +9,15 @@ use axum::routing::{any, get, post, put};
 use crate::config::MatrixConfig;
 use crate::state::Matrix;
 use crate::{
-    backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login,
-    membership, misc, profile, push_rules, relations, room_api, send, sync, to_device,
+    backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login, media,
+    membership, misc, profile, push_rules, pushers, relations, room_api, send, sync, to_device,
 };
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
+
+fn media_body_limit() -> usize {
+    usize::try_from(media::UPLOAD_LIMIT).unwrap_or(BODY_LIMIT)
+}
 
 fn routes_1() -> Router<Matrix> {
     Router::new()
@@ -101,7 +105,9 @@ fn routes_2() -> Router<Matrix> {
 
 fn routes_3() -> Router<Matrix> {
     Router::new()
-        .route("/pushers", get(misc::pushers))
+        .route("/pushers", get(pushers::list))
+        .route("/pushers/set", post(pushers::set))
+        .route("/notifications", get(pushers::notifications))
         .route("/thirdparty/protocols", get(misc::third_party_protocols))
         .route("/account/3pid", get(misc::threepids))
         .route(
@@ -196,6 +202,28 @@ pub fn router(cloud: Cloud, config: MatrixConfig) -> Router {
         .route(
             "/_matrix/client/unstable/org.matrix.msc4186/sync",
             post(sync::sliding_sync),
+        )
+        .route(
+            "/_matrix/media/v3/upload",
+            post(media::upload).layer(DefaultBodyLimit::max(media_body_limit())),
+        )
+        .route(
+            "/_matrix/client/v1/media/upload",
+            post(media::upload).layer(DefaultBodyLimit::max(media_body_limit())),
+        )
+        .route("/_matrix/media/v3/config", get(media::config))
+        .route("/_matrix/client/v1/media/config", get(media::config))
+        .route(
+            "/_matrix/client/v1/media/download/{server}/{id}",
+            get(media::download),
+        )
+        .route(
+            "/_matrix/client/v1/media/download/{server}/{id}/{name}",
+            get(media::download_named),
+        )
+        .route(
+            "/_matrix/client/v1/media/thumbnail/{server}/{id}",
+            get(media::thumbnail),
         )
         .nest("/_matrix/client/v3", client())
         .nest("/_matrix/client/r0", client())

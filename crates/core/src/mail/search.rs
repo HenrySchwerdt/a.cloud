@@ -236,3 +236,57 @@ impl Mail {
             .collect())
     }
 }
+
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ThreadSummary {
+    #[sqlx(flatten)]
+    pub latest: MailboxMessage,
+    pub thread_count: i64,
+    pub thread_unseen: i64,
+    pub thread_flagged: bool,
+}
+
+impl Mail {
+    pub async fn message(&self, user_id: i64, mailbox_id: i64, uid: i64) -> Result<MailboxMessage> {
+        let query = Query {
+            uids: Some(vec![UidRange::one(uid)]),
+            limit: Some(1),
+            ..Query::default()
+        };
+        self.search(user_id, Some(mailbox_id), &query)
+            .await?
+            .into_iter()
+            .next()
+            .ok_or(Error::NotFound)
+    }
+
+    pub async fn thread_summaries(
+        &self,
+        user_id: i64,
+        mailbox_id: i64,
+        query: &Query,
+    ) -> Result<Vec<ThreadSummary>> {
+        self.require_mailbox(user_id, mailbox_id).await?;
+        let mut builder = QueryBuilder::new(format!(
+            "SELECT * FROM (SELECT DISTINCT ON (m.thread_id) {COLUMNS}, count(*) OVER w AS thread_count, \
+             (count(*) FILTER (WHERE NOT x.is_seen) OVER w) AS thread_unseen, \
+             bool_or(x.is_flagged) OVER w AS thread_flagged {FROM} \
+             JOIN mail_mailboxes b ON b.id = x.mailbox_id WHERE b.user_id = "
+        ));
+        builder.push_bind(user_id);
+        builder
+            .push(" AND x.mailbox_id = ")
+            .push_bind(mailbox_id)
+            .push(" AND NOT x.is_deleted");
+        query.build(&mut builder)?;
+        builder.push(
+            " WINDOW w AS (PARTITION BY m.thread_id) ORDER BY m.thread_id, m.sent_at DESC, x.uid DESC) latest \
+             ORDER BY sent_at DESC, uid DESC LIMIT ",
+        );
+        builder
+            .push_bind(query.limit.unwrap_or(DEFAULT_PAGE).clamp(1, MAX_PAGE))
+            .push(" OFFSET ")
+            .push_bind(query.offset.unwrap_or(0).max(0));
+        Ok(builder.build_query_as().fetch_all(&self.db).await?)
+    }
+}

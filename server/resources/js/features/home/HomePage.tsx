@@ -46,6 +46,11 @@ export function HomePage({ home }: { home: HomeView }) {
               <WikiToday pages={wiki} />
             </div>
           ) : null}
+          {home.issues.length > 0 ? (
+            <div className="mb-8">
+              <HomeIssues issues={home.issues} />
+            </div>
+          ) : null}
           {recent.length > 0 ? (
             <div className="mb-8">
               <Continue entries={recent} />

@@ -37,6 +37,20 @@ async fn project_with_issue(
 }
 
 #[laravel::test(app = support::app)]
+async fn global_search_finds_issues_only_in_projects_the_user_can_see(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    project_with_issue(&app, &alice, "SRCH", "Reindex the zebrafinch catalogue").await;
+
+    let mine = app.get("/search?q=zebrafinch").acting_as(&alice).await;
+    mine.assert_ok();
+    assert_eq!(mine.json()["issues"][0]["key"], "SRCH-1");
+    let theirs = app.get("/search?q=zebrafinch").acting_as(&bob).await;
+    theirs.assert_ok();
+    assert_eq!(theirs.json()["issues"], json!([]));
+}
+
+#[laravel::test(app = support::app)]
 async fn today_lists_the_open_issues_assigned_to_the_user(app: Application) {
     let alice = support::member(&app, "alice", false).await;
     let issue = project_with_issue(&app, &alice, "TODAY", "Water the plants").await;

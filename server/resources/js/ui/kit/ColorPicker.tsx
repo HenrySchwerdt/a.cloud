@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Typography from '@mui/material/Typography'
 import { Button, IconButton } from '../Button'
 import { TextField } from '../Fields'
 import { Tooltip } from './Tooltip'
+import { cn } from '../shadcn/utils'
 import { PALETTE } from './palette'
 import { CircleXIcon, PlusIcon } from 'lucide-react'
 
@@ -24,16 +22,18 @@ const HEX = /^#?([0-9a-f]{6})$/i
 function Swatch({ color, selected, onPick, onHighlight }: { color: string; selected: boolean; onPick: (color: string) => void; onHighlight?: (color: string | null) => void }) {
   return (
     <Tooltip label={color} placement="top">
-    <ButtonBase
-      aria-label={color}
-      aria-pressed={selected}
-      onClick={() => onPick(color)}
-      onMouseEnter={() => onHighlight?.(color)}
-      onMouseLeave={() => onHighlight?.(null)}
-      onFocus={() => onHighlight?.(color)}
-      onBlur={() => onHighlight?.(null)}
-      sx={{ width: 20, height: 20, borderRadius: '50%', bgcolor: color, border: '1px solid', borderColor: 'outlineVariant', outline: selected ? '2px solid' : 'none', outlineColor: 'primary.main', outlineOffset: 1, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 1 } }}
-    />
+      <button
+        type="button"
+        aria-label={color}
+        aria-pressed={selected}
+        onClick={() => onPick(color)}
+        onMouseEnter={() => onHighlight?.(color)}
+        onMouseLeave={() => onHighlight?.(null)}
+        onFocus={() => onHighlight?.(color)}
+        onBlur={() => onHighlight?.(null)}
+        className={cn('size-5 shrink-0 cursor-pointer rounded-full border border-border outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary', selected && 'outline-2 outline-offset-1 outline-primary')}
+        style={{ backgroundColor: color }}
+      />
     </Tooltip>
   )
 }
@@ -42,36 +42,34 @@ export function ColorPicker({ value, documentColors = [], resetLabel, documentLa
   const [hex, setHex] = useState('')
   const parsed = HEX.exec(hex.trim())
   return (
-    <Box sx={{ display: 'grid', gap: 1, width: 'max-content' }}>
+    <div className="grid w-max gap-2">
       <Button variant="text" compact icon={CircleXIcon} onClick={() => onPick(null)}>
         {resetLabel}
       </Button>
-      <Box role="grid" sx={{ display: 'grid', gap: '4px' }}>
+      <div role="grid" className="grid gap-1">
         {PALETTE.map((row) => (
-          <Box key={row[0]} role="row" sx={{ display: 'flex', gap: '4px' }}>
+          <div key={row[0]} role="row" className="flex gap-1">
             {row.map((color) => (
               <Swatch key={color} color={color} selected={value === color} onPick={onPick} onHighlight={onHighlight} />
             ))}
-          </Box>
+          </div>
         ))}
-      </Box>
+      </div>
       {documentColors.length > 0 ? (
-        <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-            {documentLabel}
-          </Typography>
-          <Box sx={{ display: 'flex', gap: '4px', flexWrap: 'wrap', maxWidth: 236 }}>
+        <div>
+          <p className="mb-1 text-sm text-muted-foreground">{documentLabel}</p>
+          <div className="flex max-w-60 flex-wrap gap-1">
             {documentColors.map((color) => (
               <Swatch key={color} color={color} selected={value === color} onPick={onPick} onHighlight={onHighlight} />
             ))}
-          </Box>
-        </Box>
+          </div>
+        </div>
       ) : null}
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-        <Box aria-hidden sx={{ width: 28, height: 28, flex: 'none', borderRadius: '50%', border: '1px solid', borderColor: 'outlineVariant', bgcolor: parsed?.[1] ? `#${parsed[1]}` : 'transparent' }} />
+      <div className="flex items-end gap-2">
+        <span aria-hidden className={cn('mb-0.5 size-7 shrink-0 rounded-full border border-border', !parsed?.[1] && 'bg-transparent')} style={parsed?.[1] ? { backgroundColor: `#${parsed[1]}` } : undefined} />
         <TextField label={customLabel} value={hex} onChange={(event) => setHex(event.target.value)} />
         <IconButton icon={PlusIcon} label={addLabel} disabled={!parsed} onClick={() => parsed?.[1] && onPick(`#${parsed[1].toLowerCase()}`)} />
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }
