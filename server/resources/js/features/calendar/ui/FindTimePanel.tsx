@@ -4,6 +4,7 @@ import { Properties, Property, RowButton, Select, StatusChip } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { cn } from '@/ui/shadcn/utils'
 import type { Signal } from '@/ui/theme/signal'
+import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
 import type { Suggestion } from '../engine/availability'
 import type { Person } from '../engine/model'
@@ -33,7 +34,7 @@ export function laneSignal(person: Person): Signal {
 }
 
 export function FindTimePanel(props: Props) {
-  const { t, fmt, displayZone, now, myEmail } = useEnv()
+  const { t, fmt, displayZone, now, myAddresses } = useEnv()
   const byId = new Map(props.directory.map((person) => [person.id, person]))
   const organizerDay = (ms: number) => dayNumberOf(zoneTable(displayZone).instantToLocal(ms))
   const chosen = ['me', ...props.selected].map((id) => byId.get(id)).filter((person): person is Person => person !== undefined)
@@ -49,7 +50,7 @@ export function FindTimePanel(props: Props) {
           <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('cal.ft.people')}</h3>
           <div className="scroll-thin max-h-40 overflow-y-auto">
             {props.directory
-              .filter((person) => person.email !== myEmail)
+              .filter((person) => !isMe(myAddresses, person.email))
               .map((person) => (
                 <Checkbox key={person.id} className="w-full" label={person.name} checked={props.selected.includes(person.id)} onChange={(event) => toggle(person.id, event.target.checked)} />
               ))}

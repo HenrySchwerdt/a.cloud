@@ -15,6 +15,7 @@ export type CalendarEnv = {
   store: CalendarStore
   displayZone: string
   myEmail: string
+  myAddresses: readonly string[]
   people: readonly Person[]
   busy: ReadonlyMap<string, readonly BusyInterval[]>
   slots: ContextSlots

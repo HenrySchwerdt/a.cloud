@@ -6,6 +6,7 @@ pub mod address_books;
 pub mod admin;
 pub mod admin_audit;
 pub mod admin_mail;
+pub mod admin_search;
 pub mod admin_second_factors;
 pub mod admin_sso;
 pub mod agent_tokens;

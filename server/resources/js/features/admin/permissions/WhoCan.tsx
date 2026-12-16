@@ -37,7 +37,7 @@ export function WhoCan({ data, onRule }: { data: Data; onRule: (id: number) => v
       {error ? <Callout tone="warning">{error}</Callout> : null}
       {result ? (
         <div className="grid gap-1 border-t border-border pt-3" aria-live="polite">
-          <p className="text-sm text-muted-foreground">{result.length === 0 ? t('admin.permissions.who.none') : `${t('admin.permissions.who.count', { n: result.length })} · ${t('admin.permissions.who.capped')}`}</p>
+          <p className="text-sm text-muted-foreground">{result.length === 0 ? t('admin.permissions.who.none') : `${t.plural('admin.permissions.who.count', result.length)} · ${t('admin.permissions.who.capped')}`}</p>
           <ul className="m-0 grid list-none divide-y divide-border p-0">
             {result.map((entry) => (
               <li key={entry.user.id} className="grid gap-2 py-1">

@@ -33,6 +33,7 @@ export type CalendarPageProps = {
   store: CalendarStore
   displayZone: string
   myEmail: string
+  myAddresses: readonly string[]
   people: readonly Person[]
   busy: ReadonlyMap<string, readonly BusyInterval[]>
   slots: ContextSlots
@@ -51,7 +52,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const now = useMinuteClock()
   const t = calendarTranslator(locale)
   const fmt = makeFormatter(locale, props.displayZone)
-  const env: CalendarEnv = { store: props.store, displayZone: props.displayZone, myEmail: props.myEmail, people: props.people, busy: props.busy, slots: props.slots, weekStart: props.weekStart, locale, t, fmt, now, isSample: props.isSample }
+  const env: CalendarEnv = { store: props.store, displayZone: props.displayZone, myEmail: props.myEmail, myAddresses: props.myAddresses, people: props.people, busy: props.busy, slots: props.slots, weekStart: props.weekStart, locale, t, fmt, now, isSample: props.isSample }
   const todayNow = Math.floor(zoneTable(props.displayZone).instantToLocal(now) / MS_DAY)
   const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(props.initialDay ?? todayNow, props.initialView ?? (phone ? 'day' : 'week')))
   const model = useCalendarModel(env, view)
@@ -237,6 +238,7 @@ export function CalendarPage(props: CalendarPageProps) {
           people={props.people}
           displayZone={props.displayZone}
           myEmail={props.myEmail}
+          myAddresses={props.myAddresses}
           parsedQuick={parsedQuick}
           quickInterval={quickInterval}
           editing={editing}

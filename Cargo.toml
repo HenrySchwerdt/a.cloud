@@ -13,6 +13,7 @@ publish = false
 acloud-api = { path = "crates/api" }
 acloud-core = { path = "crates/core" }
 acloud-dav = { path = "crates/dav" }
+acloud-embed = { path = "crates/embed" }
 acloud-extract = { path = "crates/extract" }
 acloud-mail = { path = "crates/mail" }
 acloud-matrix = { path = "crates/matrix" }

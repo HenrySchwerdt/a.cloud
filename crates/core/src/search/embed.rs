@@ -18,6 +18,8 @@ const BATCH: usize = 16;
 const KEY_ENABLED: &str = "search.embeddings.enabled";
 const KEY_REMOTE: &str = "search.embeddings.remote";
 const KEY_ENDPOINT: &str = "search.embeddings.endpoint";
+pub const DEFAULT_MODEL: &str = "granite-embedding-97m-multilingual-r2";
+const KEY_MODEL: &str = "search.embeddings.model";
 const KEY_KINDS: &str = "search.embeddings.kinds";
 const KEY_CONFIRMED: &str = "search.embeddings.confirmed";
 const PRIVATE_KINDS: [Kind; 2] = [Kind::Mail, Kind::Chat];
@@ -31,8 +33,7 @@ pub enum EmbedKind {
 pub type Embedding<'a> = Pin<Box<dyn Future<Output = Result<Vec<Vec<f32>>>> + Send + 'a>>;
 
 pub trait Embedder: Send + Sync {
-    fn model(&self) -> &str;
-    fn embed<'a>(&'a self, kind: EmbedKind, texts: &'a [String]) -> Embedding<'a>;
+    fn embed<'a>(&'a self, model: &'a str, kind: EmbedKind, texts: &'a [String]) -> Embedding<'a>;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +41,7 @@ pub struct EmbeddingSettings {
     pub enabled: bool,
     pub remote: bool,
     pub endpoint: String,
+    pub model: String,
     pub confirmed_by: Option<i64>,
     pub kinds: Vec<Kind>,
 }
@@ -49,6 +51,7 @@ pub struct EmbeddingChange {
     pub enabled: bool,
     pub remote: bool,
     pub endpoint: String,
+    pub model: String,
     pub confirm_remote: bool,
     pub kinds: Option<Vec<Kind>>,
 }
@@ -116,6 +119,10 @@ impl Search {
             enabled: get(KEY_ENABLED).await?.as_deref() == Some("1"),
             remote: get(KEY_REMOTE).await?.as_deref() == Some("1"),
             endpoint: get(KEY_ENDPOINT).await?.unwrap_or_default(),
+            model: get(KEY_MODEL)
+                .await?
+                .filter(|model| !model.is_empty())
+                .unwrap_or_else(|| DEFAULT_MODEL.to_owned()),
             confirmed_by: confirmed.split(':').next().and_then(|id| id.parse().ok()),
             kinds,
         })
@@ -144,6 +151,7 @@ impl Search {
             (KEY_ENABLED, flag(change.enabled).to_owned()),
             (KEY_REMOTE, flag(change.remote).to_owned()),
             (KEY_ENDPOINT, change.endpoint.trim().to_owned()),
+            (KEY_MODEL, change.model.trim().to_owned()),
             (KEY_KINDS, names.join(",")),
         ];
         for (key, value) in writes {
@@ -179,6 +187,7 @@ impl Search {
         details.insert("enabled".to_owned(), change.enabled.to_string());
         details.insert("remote".to_owned(), change.remote.to_string());
         details.insert("endpoint".to_owned(), change.endpoint.trim().to_owned());
+        details.insert("model".to_owned(), change.model.trim().to_owned());
         details.insert("kinds".to_owned(), kinds.join(","));
         self.audit
             .record(NewAuditEvent {
@@ -197,6 +206,15 @@ impl Search {
         Ok(())
     }
 
+    pub async fn vectors_ready(&self) -> Result<bool> {
+        let mut connection = self.db.acquire().await?;
+        vectors_present(&mut connection).await
+    }
+
+    pub fn has_embedder(&self) -> bool {
+        self.embedder.get().is_some()
+    }
+
     pub async fn embed_query(&self, text: &str) -> Option<Vec<f32>> {
         let embedder = self.embedder.get()?;
         let settings = self.embedding_settings().await.ok()?;
@@ -204,10 +222,13 @@ impl Search {
             return None;
         }
         let texts = [text.to_owned()];
-        let answer = tokio::time::timeout(QUERY_BUDGET, embedder.embed(EmbedKind::Query, &texts))
-            .await
-            .ok()?
-            .ok()?;
+        let answer = tokio::time::timeout(
+            QUERY_BUDGET,
+            embedder.embed(&settings.model, EmbedKind::Query, &texts),
+        )
+        .await
+        .ok()?
+        .ok()?;
         answer.into_iter().next().filter(|v| v.len() == DIMENSIONS)
     }
 
@@ -234,39 +255,45 @@ impl Search {
         )
         .bind(&kinds)
         .bind(limit)
-        .bind(embedder.model())
+        .bind(&settings.model)
         .fetch_all(&self.db)
         .await?;
         let mut done = 0;
         for batch in rows.chunks(BATCH) {
-            done += self.embed_batch(embedder.as_ref(), batch).await?;
+            done += self
+                .embed_batch(embedder.as_ref(), &settings.model, batch)
+                .await?;
         }
         Ok(done)
     }
 
-    async fn embed_batch(&self, embedder: &dyn Embedder, batch: &[Pending]) -> Result<usize> {
+    async fn embed_batch(
+        &self,
+        embedder: &dyn Embedder,
+        model: &str,
+        batch: &[Pending],
+    ) -> Result<usize> {
         let texts: Vec<String> = batch
             .iter()
             .map(|row| format!("Titel: {} / Pfad: {}\n{}", row.title, row.path, row.body))
             .collect();
         let hashes: Vec<String> = texts.iter().map(|text| digest(text)).collect();
-        let mut vectors = self.cached_vectors(embedder.model(), &hashes).await?;
+        let mut vectors = self.cached_vectors(model, &hashes).await?;
         let missing: Vec<usize> = (0..batch.len())
             .filter(|index| vectors[*index].is_none())
             .collect();
         if !missing.is_empty() {
             let inputs: Vec<String> = missing.iter().map(|index| texts[*index].clone()).collect();
-            let fresh = embedder.embed(EmbedKind::Passage, &inputs).await?;
+            let fresh = embedder.embed(model, EmbedKind::Passage, &inputs).await?;
             for (index, vector) in missing.into_iter().zip(fresh) {
-                self.cache_vector(embedder.model(), &hashes[index], &vector)
-                    .await?;
+                self.cache_vector(model, &hashes[index], &vector).await?;
                 vectors[index] = Some(vector);
             }
         }
         let mut stored = 0;
         for (row, vector) in batch.iter().zip(vectors) {
             if let Some(vector) = vector.filter(|v| v.len() == DIMENSIONS) {
-                self.store_vector(row, embedder.model(), &vector).await?;
+                self.store_vector(row, model, &vector).await?;
                 stored += 1;
             }
         }

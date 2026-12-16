@@ -11,7 +11,7 @@ import { CalendarStore } from './store'
 const calendars: CalendarInfo[] = [
   { id: 'work', name: 'Arbeit', color: '#1a73e8', kind: 'personal', rights: FULL_RIGHTS, isVisible: true, owner: null, timeZone: null },
 ]
-const ctx = { displayZone: 'Europe/Berlin', myEmail: '' }
+const ctx = { displayZone: 'Europe/Berlin', myAddresses: [''] }
 
 function weekly(): CalendarEvent {
   return makeEvent('w', {

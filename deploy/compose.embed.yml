@@ -1,0 +1,33 @@
+services:
+  acloud:
+    environment:
+      EMBED_URL: http://embed:8081/v1
+      EMBED_API_KEY: ${EMBED_API_KEY:-}
+
+  embed:
+    profiles: [embed]
+    image: ${ACLOUD_EMBED_IMAGE:-acloud-embed:local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.embed
+      args:
+        PROFILE: ${ACLOUD_PROFILE:-release}
+        JOBS: ${ACLOUD_BUILD_JOBS:-2}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      EMBED_API_KEY: ${EMBED_API_KEY:-}
+      EMBED_MODEL_NAME: ${EMBED_MODEL_NAME:-granite-embedding-97m-multilingual-r2}
+      EMBED_POOLING: ${EMBED_POOLING:-cls}
+      EMBED_ONNX_FILE: ${EMBED_ONNX_FILE:-model.onnx}
+    volumes:
+      - ${EMBED_MODEL_DIR:-./models/embed}:/models/model:ro
+    deploy:
+      resources:
+        limits:
+          cpus: ${EMBED_CPUS:-2}
+          memory: ${EMBED_MEMORY:-1g}
+          pids: 256

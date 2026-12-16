@@ -42,7 +42,7 @@ export function Waiting({ items }: { items: WaitingItem[] }) {
         {items.map((item) => {
           const line = lineOf(item, t, locale, format.bytes)
           return (
-            <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <li key={item.id} className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-1 -mx-2 px-2 py-2 hover:bg-sidebar">
               <Icon icon={line.icon} size={16} className="text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm wrap-anywhere">{line.title}</p>

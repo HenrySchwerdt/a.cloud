@@ -60,3 +60,15 @@ async fn the_notification_feed_is_deferred_and_loads_for_the_signed_in_user() {
     assert_eq!(feed["unread"], 0);
     assert_eq!(feed["items"], json!([]));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_full_search_page_carries_the_answer_as_props() {
+    let mut server = signed_in().await;
+    let (status, html) = server.send(Request::get("/search/results?q=budget")).await;
+    assert_eq!(status, 200);
+    let loaded = page(&html);
+    assert_eq!(loaded["component"], "search/Results");
+    assert_eq!(loaded["props"]["query"], "budget");
+    assert!(loaded["props"]["answer"]["groups"].is_array());
+    assert!(loaded["props"]["answer"]["facets"]["kinds"].is_array());
+}

@@ -15,6 +15,8 @@ pub enum Kind {
 
 pub const WIKI_SPACE_JOB: i16 = 20;
 pub const PROJECT_JOB: i16 = 21;
+pub const MAILBOX_JOB: i16 = 22;
+pub const ROOM_JOB: i16 = 23;
 
 impl Kind {
     pub const ALL: [Self; 8] = [

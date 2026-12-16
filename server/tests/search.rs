@@ -190,3 +190,45 @@ async fn instant_search_is_titles_only_and_strangers_and_guests_get_nothing(app:
         .await
         .assert_status(401);
 }
+
+#[laravel::test(app = support::app)]
+async fn only_administrators_read_and_change_the_embedding_settings_and_remote_needs_confirmation(
+    app: Application,
+) {
+    support::member(&app, "root", true).await;
+    support::member(&app, "alice", false).await;
+    let admin = sign_in(&app, "root").await;
+    let member = sign_in(&app, "alice").await;
+    app.get("/admin/search/settings")
+        .with_cookies_from(&member)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+    let shown = app
+        .get("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .await
+        .json();
+    assert_eq!(shown["embeddings"]["enabled"], false);
+    assert_eq!(shown["backlog"]["dead"], 0);
+    let remote = |confirmed: bool| {
+        json!({"enabled": true, "remote": true, "endpoint": "https://api.example.org/v1",
+               "model": "text-embedding-3-small", "confirmRemote": confirmed})
+    };
+    app.put("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .json(remote(false))
+        .await
+        .assert_status(422);
+    let changed = app
+        .put("/admin/search/settings")
+        .with_cookies_from(&admin)
+        .json(remote(true))
+        .await;
+    changed.assert_ok();
+    let changed = changed.json();
+    assert_eq!(changed["embeddings"]["remote"], true);
+    assert_eq!(changed["embeddings"]["model"], "text-embedding-3-small");
+    assert!(!changed["embeddings"]["kinds"].to_string().contains("mail"));
+    assert!(!changed["embeddings"]["kinds"].to_string().contains("chat"));
+}

@@ -46,7 +46,7 @@ function lowerBound(singles: readonly Single[], value: number): number {
 function chunked(event: CalendarEvent, chunk: number, ctx: ExpandContext): Occurrence[] {
   const perEvent = chunkCache.get(event) ?? new Map<string, Occurrence[]>()
   chunkCache.set(event, perEvent)
-  const key = `${ctx.displayZone}|${ctx.myEmail}|${chunk}`
+  const key = `${ctx.displayZone}|${ctx.myAddresses.join(',')}|${chunk}`
   const known = perEvent.get(key)
   if (known) return known
   const from = chunk * CHUNK_DAYS * MS_DAY - MS_DAY

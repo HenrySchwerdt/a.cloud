@@ -1,4 +1,5 @@
 import { useStoreState, type CalendarEnv } from '../state/env'
+import { isMe } from '../engine/identity'
 import { suggestSlots, type Suggestion } from '../engine/availability'
 import { indexFor, occurrencesBetween } from '../engine/index'
 import type { BusyInterval, Person } from '../engine/model'
@@ -39,13 +40,13 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   const state = useStoreState(env.store)
   const zone = env.displayZone
   const table = zoneTable(zone)
-  const ctx = { displayZone: zone, myEmail: env.myEmail }
+  const ctx = { displayZone: zone, myAddresses: env.myAddresses }
   const index = indexFor(state.events)
   const range = visibleRange(view.view, view.anchorDay, env.weekStart)
   const visible = new Set(state.calendars.filter((calendar) => calendar.isVisible).map((calendar) => calendar.id))
   const occurrences = occurrencesBetween(index, table.localToInstant(range.fromDay * MS_DAY), table.localToInstant(range.toDay * MS_DAY), ctx).filter((o) => visible.has(o.calendarId))
 
-  const me = env.people.find((person) => person.email === env.myEmail)
+  const me = env.people.find((person) => isMe(env.myAddresses, person.email))
   const find = view.findTime
   let suggestions: Suggestion[] = []
   let lanes: Lane[] = []

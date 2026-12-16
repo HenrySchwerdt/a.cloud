@@ -4,6 +4,7 @@ import { Properties, Property, StatusChip, Surface } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { cn } from '@/ui/shadcn/utils'
+import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
@@ -26,12 +27,12 @@ const LINK_ICONS: Record<Link['kind'], LucideIcon> = { file: PaperclipIcon, mail
 const RSVP: readonly ParticipationStatus[] = ['accepted', 'tentative', 'declined']
 
 export function EventPopover({ occurrence, anchor, calendarName, calendarColor, canEdit, onClose, onEdit, onDelete, onRsvp }: Props) {
-  const { t, fmt, slots, myEmail } = useEnv()
+  const { t, fmt, slots, myAddresses } = useEnv()
   if (!occurrence || !anchor) return null
   const event = occurrence.source
   const signal = signalFor(occurrence.color ?? calendarColor)
   const guests = Object.entries(event.participants)
-  const me = guests.find(([, participant]) => participant.email === myEmail)
+  const me = guests.find(([, participant]) => isMe(myAddresses, participant.email))
   const links = Object.entries(event.links)
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
   const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))

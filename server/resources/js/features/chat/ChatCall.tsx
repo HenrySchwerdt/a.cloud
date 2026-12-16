@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChatCallJoin } from '@/types/api'
-import { Stage, callStyles, useMeetT } from '@/features/meet/light'
+import { Stage, useMeetT } from '@/features/meet/light'
 import { Button } from '@/ui/Button'
 import { AudioTrack } from '@/ui/MediaTrack'
 import { useLiveRoom } from '@/ui/hooks/useLiveRoom'
@@ -27,8 +27,8 @@ function Session({ join, video, t, onLeft, onRetry }: Props & { onRetry: () => v
   const status = live.status === 'connecting' ? t('chat.call.connecting') : live.status === 'reconnecting' ? t('chat.call.reconnecting') : null
   const over = live.status === 'failed' || live.status === 'ended'
   return (
-    <div className={callStyles.embedded} data-theme="dark" aria-label={t('chat.call.video')}>
-      <div className={callStyles.stage}>
+    <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-theme="dark" aria-label={t('chat.call.video')}>
+      <div className="flex min-h-0 flex-1 p-3">
         <Stage tiles={live.tiles} t={meet} />
       </div>
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
