@@ -767,7 +767,7 @@ id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
 status = "done"
-endpoints = ["GET /files/folders/{id}/entries", "POST /files/select"]
+endpoints = ["GET /files/folders/{id}", "POST /files/select"]
 tests = ["server/tests/paging.rs::a_folder_page_carries_totals_and_a_cursor_for_the_rest", "crates/core/tests/it/paging.rs::the_first_page_of_a_folder_with_eight_thousand_entries_beats_loading_everything", "crates/core/tests/it/paging.rs::walking_the_cursor_visits_every_entry_once_even_while_files_arrive"]
 [feature.ui]
 route = "/files"

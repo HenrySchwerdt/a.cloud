@@ -8,13 +8,12 @@ use crate::http::handlers::{
     calendar_search, calendar_shares, calendars, contact_shares, contact_transfers, contacts,
     contacts_page, file_content, file_copies, file_relocations, file_restores, file_selections,
     file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
-    files_home, folder_children, folder_entries, folders, global_search, group_members, groups,
-    home, login_flows, office_copies, office_creations, office_editors, office_media,
-    office_models, office_patches, office_saves, profile, project_issues, project_pages,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
-    team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
-    version_restores,
+    files_home, folder_children, folders, global_search, group_members, groups, home, login_flows,
+    office_copies, office_creations, office_editors, office_media, office_models, office_patches,
+    office_saves, profile, project_issues, project_pages, project_work, projects_pages,
+    projects_write, public_files, public_shares, recent_files, search_results, security, sessions,
+    setup, share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
+    trashed_files, user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -82,7 +81,6 @@ fn browsing(route: &mut Router) {
     route.get("/files/home", files_home::show);
     route.get("/files/folders/{id}", folders::show);
     route.get("/files/folders/{id}/children", folder_children::show);
-    route.get("/files/folders/{id}/entries", folder_entries::show);
     route.get("/files/recent", recent_files::index);
     route.get("/files/starred", starred_files::index);
     route.get("/files/shared", shared_files::index);

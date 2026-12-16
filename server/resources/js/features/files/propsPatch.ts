@@ -1,6 +1,7 @@
-import type { FileEntry, FolderView } from '@/types/api'
+import type { Crumb, EntryPage, FileEntry } from '@/types/api'
 
-export type FilesProps = { view?: FolderView; entries?: FileEntry[] }
+export type EntryRows = FileEntry[] | EntryPage
+export type FilesProps = { folder?: FileEntry; crumbs?: Crumb[]; entries?: EntryRows }
 export type EntryUpdate = (entry: FileEntry) => FileEntry | null
 
 function isEntry(value: unknown): value is FileEntry {
@@ -11,16 +12,16 @@ function entryList(value: unknown): FileEntry[] | undefined {
   return Array.isArray(value) && value.every(isEntry) ? value : undefined
 }
 
-function folderView(value: unknown): FolderView | undefined {
-  if (typeof value !== 'object' || value === null || !('folder' in value) || !('entries' in value) || !('crumbs' in value) || !('total' in value) || !('folders' in value) || !('next' in value)) return undefined
-  const { folder, entries, crumbs, total, folders, next } = value
-  const list = entryList(entries)
-  if (!isEntry(folder) || !list || !Array.isArray(crumbs) || typeof total !== 'number' || typeof folders !== 'number' || (typeof next !== 'string' && next !== null)) return undefined
-  return { folder, entries: list, crumbs, total, folders, next }
+export function rowsOf(value: unknown): FileEntry[] | undefined {
+  if (typeof value === 'object' && value !== null && 'data' in value) return entryList(value.data)
+  return entryList(value)
+}
+
+function crumbList(value: unknown): Crumb[] | undefined {
+  return Array.isArray(value) ? value : undefined
 }
 
 export function patchEntries(source: Record<string, unknown>, ids: ReadonlySet<number>, update: EntryUpdate): FilesProps {
-  const props: FilesProps = { entries: entryList(source.entries), view: folderView(source.view) }
   const apply = (entries: FileEntry[]): FileEntry[] =>
     entries.flatMap((entry) => {
       if (!ids.has(entry.id)) return [entry]
@@ -28,11 +29,14 @@ export function patchEntries(source: Record<string, unknown>, ids: ReadonlySet<n
       return next ? [next] : []
     })
   const patch: FilesProps = {}
-  if (props.entries) patch.entries = apply(props.entries)
-  if (props.view) {
-    const folder = ids.has(props.view.folder.id) ? (update(props.view.folder) ?? props.view.folder) : props.view.folder
-    const crumbs = props.view.crumbs.map((crumb) => (crumb.id === folder.id ? { ...crumb, name: folder.name } : crumb))
-    patch.view = { ...props.view, folder, crumbs, entries: apply(props.view.entries) }
+  const rows = rowsOf(source.entries)
+  if (rows) patch.entries = Array.isArray(source.entries) ? apply(rows) : { data: apply(rows) }
+  const folder = isEntry(source.folder) ? source.folder : undefined
+  const crumbs = crumbList(source.crumbs)
+  if (folder && ids.has(folder.id)) {
+    const renamed = update(folder) ?? folder
+    patch.folder = renamed
+    if (crumbs) patch.crumbs = crumbs.map((crumb) => (crumb.id === renamed.id ? { ...crumb, name: renamed.name } : crumb))
   }
   return patch
 }

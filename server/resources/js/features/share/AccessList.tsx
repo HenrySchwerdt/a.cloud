@@ -1,23 +1,15 @@
-import Box from '@mui/material/Box'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemAvatar from '@mui/material/ListItemAvatar'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import type { FileEntry, Role, ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
-import { useResource } from '@/http/resource'
-import { loaders, sharesCache } from '@/http/resources'
 import { useT } from '@/i18n'
+import { failureText } from '@/i18n/serverErrors'
 import { Avatar } from '@/ui/Avatar'
 import { Select } from '@/ui/kit'
-import { Icon } from '@/ui/Icon'
 import { notifyError } from '@/ui/hooks/snackbar'
-import { removeShare, replaceShare } from './shareCache'
-import { failureText } from '@/i18n/serverErrors'
-import { UsersRoundIcon } from 'lucide-react'
+import { GroupBadge } from './GroupBadge'
+import { roleOptions } from './roles'
+import type { ShareList } from './useShareList'
 
-function Row({ nodeId, share }: { nodeId: number; share: ShareView }) {
+function Row({ share, list }: { share: ShareView; list: ShareList }) {
   const t = useT()
   const { grantee } = share
   if (grantee.kind === 'link') return null
@@ -25,58 +17,49 @@ function Row({ nodeId, share }: { nodeId: number; share: ShareView }) {
   const fail = (failure: unknown) => notifyError(failureText(t, failure))
   const change = (value: string) => {
     if (value === 'remove') {
-      httpApi.deleteShare(share.id).then(() => removeShare(nodeId, share.id), fail)
+      httpApi.deleteShare(share.id).then(() => list.remove(share.id), fail)
       return
     }
     const role: Role = value === 'editor' ? 'editor' : 'viewer'
-    httpApi.updateShare(share.id, { role, expiresAt: share.expiresAt, password: { kind: 'keep' } }).then((saved) => replaceShare(nodeId, saved), fail)
+    httpApi.updateShare(share.id, { role, expiresAt: share.expiresAt, password: { kind: 'keep' } }).then(list.replace, fail)
   }
   return (
-    <ListItem sx={{ px: 0, minHeight: 56 }} secondaryAction={
+    <li className="flex h-12 items-center gap-3">
+      {grantee.kind === 'user' ? <Avatar name={name} id={grantee.person.id} size={32} /> : <GroupBadge />}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm">{name}</p>
+        <p className="truncate text-xs text-muted-foreground">{grantee.kind === 'user' ? grantee.person.username : t('share.group')}</p>
+      </div>
       <Select
         label={t('share.roleFor', { name })}
         value={share.role}
         onChange={change}
-        options={[
-          { value: 'viewer', label: t('share.role.viewer'), text: t('share.role.viewer'), description: t('share.role.viewerHint') },
-          { value: 'editor', label: t('share.role.editor'), text: t('share.role.editor'), description: t('share.role.editorHint') },
-          { value: 'remove', label: t('share.remove'), text: t('share.remove') },
-        ]}
+        options={[...roleOptions(t), { value: 'remove', label: t('share.remove'), text: t('share.remove') }]}
       />
-    }>
-      <ListItemAvatar>
-        {grantee.kind === 'user' ? (
-          <Avatar name={name} id={grantee.person.id} size={36} />
-        ) : (
-          <Box sx={{ width: 36, height: 36, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
-            <Icon icon={UsersRoundIcon} size={20} />
-          </Box>
-        )}
-      </ListItemAvatar>
-      <ListItemText primary={name} secondary={grantee.kind === 'user' ? grantee.person.username : t('share.group')} />
-    </ListItem>
+    </li>
   )
 }
 
-export function AccessList({ entry }: { entry: FileEntry }) {
+export function AccessList({ entry, list }: { entry: FileEntry; list: ShareList }) {
   const t = useT()
-  const shares = useResource(sharesCache, String(entry.id), loaders.shares(entry.id))
   return (
     <section aria-labelledby="share-access-title">
-      <Typography id="share-access-title" variant="subtitle2" sx={{ mt: 2 }}>
+      <h3 id="share-access-title" className="mb-1 text-sm font-semibold">
         {t('share.peopleWithAccess')}
-      </Typography>
-      <List disablePadding>
-        <ListItem sx={{ px: 0, minHeight: 56 }} secondaryAction={<Typography variant="body1" color="text.secondary">{t('share.owner')}</Typography>}>
-          <ListItemAvatar>
-            <Avatar name={entry.owner.displayName} id={entry.owner.id} size={36} />
-          </ListItemAvatar>
-          <ListItemText primary={entry.owner.displayName} secondary={entry.owner.username} />
-        </ListItem>
-        {shares.map((share) => (
-          <Row key={share.id} nodeId={entry.id} share={share} />
+      </h3>
+      <ul>
+        <li className="flex h-12 items-center gap-3">
+          <Avatar name={entry.owner.displayName} id={entry.owner.id} size={32} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm">{entry.owner.displayName}</p>
+            <p className="truncate text-xs text-muted-foreground">{entry.owner.username}</p>
+          </div>
+          <span className="text-sm text-muted-foreground">{t('share.owner')}</span>
+        </li>
+        {list.shares.map((share) => (
+          <Row key={share.id} share={share} list={list} />
         ))}
-      </List>
+      </ul>
     </section>
   )
 }

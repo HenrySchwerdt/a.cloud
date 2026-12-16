@@ -1,12 +1,7 @@
 import { useState } from 'react'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import { Dialog } from '@/ui/Dialog'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { ListAction, SearchInput } from '@/ui/kit'
+import { SearchField, RowButton } from '@/ui/kit'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 
@@ -25,18 +20,20 @@ export function FileNodePicker({ title, placeholder, emptyText, search, onPick, 
   const shown = query === '' ? [] : entries
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())} title={title} width={480}>
-      <SearchInput autoFocus value={text} placeholder={placeholder} onChange={(event) => setText(event.target.value)} inputProps={{ 'aria-label': placeholder }} sx={{ mb: 1 }} />
-      <List disablePadding sx={{ minHeight: 200, maxHeight: 320, overflowY: 'auto' }}>
+      <div className="mb-2">
+        <SearchField label={placeholder} placeholder={placeholder} value={text} onChange={setText} inputProps={{ autoFocus: true }} />
+      </div>
+      <ul className="scroll-thin flex max-h-80 min-h-50 flex-col overflow-y-auto">
         {shown.map((entry) => (
-          <ListItem key={entry.id} disablePadding>
-            <ListAction variant="compact" onClick={() => onPick(entry)}>
-              <ListItemIcon><FileTypeIcon mime={entry.mime} name={entry.name} isDir={false} /></ListItemIcon>
-              <ListItemText primary={entry.name} />
-            </ListAction>
-          </ListItem>
+          <li key={entry.id}>
+            <RowButton className="h-9 px-2" onClick={() => onPick(entry)}>
+              <FileTypeIcon mime={entry.mime} name={entry.name} isDir={false} size={20} />
+              <span className="truncate">{entry.name}</span>
+            </RowButton>
+          </li>
         ))}
-        {query !== '' && shown.length === 0 ? <Typography sx={{ p: 2, color: 'text.secondary' }}>{emptyText}</Typography> : null}
-      </List>
+        {query !== '' && shown.length === 0 ? <li className="p-4 text-sm text-muted-foreground">{emptyText}</li> : null}
+      </ul>
     </Dialog>
   )
 }

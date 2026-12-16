@@ -1,7 +1,6 @@
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import styles from './shortcuts.module.css'
 
 const SHORTCUTS = [
   ['↑ ↓ ← →', 'shortcuts.move'],
@@ -21,19 +20,13 @@ const SHORTCUTS = [
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => (open ? undefined : onClose())}
-      title={t('shortcuts.title')}
-      width={480}
-      actions={<Button onClick={onClose}>{t('common.close')}</Button>}
-    >
-      <dl className={styles.list}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('shortcuts.title')} width={480} actions={<Button onClick={onClose}>{t('common.close')}</Button>}>
+      <dl className="m-0 flex flex-col">
         {SHORTCUTS.map(([keys, label]) => (
-          <div key={label} className={styles.row}>
-            <dt>{t(label)}</dt>
-            <dd>
-              <kbd>{keys}</kbd>
+          <div key={label} className="flex h-9 items-center justify-between border-b border-border text-sm last:border-b-0">
+            <dt className="text-muted-foreground">{t(label)}</dt>
+            <dd className="m-0">
+              <kbd className="rounded-sm border border-border bg-muted px-2 py-0.5 font-mono text-xs">{keys}</kbd>
             </dd>
           </div>
         ))}

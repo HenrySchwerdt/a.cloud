@@ -192,6 +192,8 @@ export type DuplicateGroup = { ids: Array<string>, reason: string, suggestion: C
 
 export type EnrolledUser = { id: number, username: string, };
 
+export type EntryPage = { data: Array<FileEntry>, };
+
 export type EventChange = { id: string, after: CalendarEventView | null, };
 
 export type EventChanges = { changeId: string, changes: Array<EventChange>, notNotified: Array<string>, };

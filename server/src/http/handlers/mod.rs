@@ -36,7 +36,6 @@ pub mod file_versions;
 pub mod files;
 pub mod files_home;
 pub mod folder_children;
-pub mod folder_entries;
 pub mod folders;
 pub mod global_search;
 pub mod group_members;
