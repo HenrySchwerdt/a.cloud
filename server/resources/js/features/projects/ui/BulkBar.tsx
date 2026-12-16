@@ -8,6 +8,7 @@ import { projectsApi } from '../data/projectsApi'
 import { useProjectsT } from '../messages'
 import { act } from '../model/act'
 import { PRIORITIES } from '../model/meta'
+import { Trash2Icon } from 'lucide-react'
 
 type Props = { ids: number[]; statuses: WorkflowStatusView[]; onDone: () => void }
 
@@ -27,7 +28,7 @@ export function BulkBar({ ids, statuses, onDone }: Props) {
       <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{t('prj.bulk.selected', { n: ids.length })}</Typography>
       <Menu trigger={<Button variant="tonal">{t('prj.field.status')}</Button>} entries={status} />
       <Menu trigger={<Button variant="tonal">{t('prj.field.priority')}</Button>} entries={priority} />
-      <Button variant="text" icon="delete" onClick={() => void run({ delete: true })}>{t('prj.delete')}</Button>
+      <Button variant="text" icon={Trash2Icon} onClick={() => void run({ delete: true })}>{t('prj.delete')}</Button>
     </Box>
   )
 }

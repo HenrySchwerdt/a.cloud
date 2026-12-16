@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Icon } from '@/ui/Icon'
 import { TeamFolderDialog } from './TeamFolderDialog'
+import { FolderSymlinkIcon, PencilIcon } from 'lucide-react'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 
@@ -37,7 +38,7 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
             </Button>
           </Box>
         ) : (
-          <Button variant="text" icon="edit" onClick={() => setDialog('edit')}>
+          <Button variant="text" icon={PencilIcon} onClick={() => setDialog('edit')}>
             {t('admin.teams.edit')}
           </Button>
         )
@@ -45,7 +46,7 @@ export function TeamFolderCard({ folder, groups }: { folder: TeamFolderView; gro
     >
       <ListAction variant="card" trailingSpace={isDeleted} onClick={isDeleted ? undefined : () => setDialog('edit')}>
         <ListItemIcon sx={{ mt: 0.5 }}>
-          <Icon name="folder_shared" size={24} />
+          <Icon icon={FolderSymlinkIcon} size={24} />
         </ListItemIcon>
         <ListItemText
           primary={folder.name}

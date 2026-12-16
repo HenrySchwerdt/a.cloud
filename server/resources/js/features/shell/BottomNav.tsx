@@ -1,9 +1,9 @@
 import BottomNavigation from '@mui/material/BottomNavigation'
 import BottomNavigationAction from '@mui/material/BottomNavigationAction'
 import Paper from '@mui/material/Paper'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
 
-export type BottomItem = { href: string; icon: IconName; label: string; active: boolean }
+export type BottomItem = { href: string; icon: LucideIcon; label: string; active: boolean }
 
 export function BottomNav({ items, label }: { items: readonly BottomItem[]; label: string }) {
   const index = items.findIndex((item) => item.active)
@@ -16,7 +16,7 @@ export function BottomNav({ items, label }: { items: readonly BottomItem[]; labe
                         href={item.href}
            
             label={item.label}
-            icon={<Icon name={item.icon} filled={item.active} />}
+            icon={<Icon icon={item.icon} />}
             aria-current={item.active ? 'page' : undefined}
             sx={{ minWidth: 0, '&.Mui-selected': { color: 'text.primary' } }}
           />

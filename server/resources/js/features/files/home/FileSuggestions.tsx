@@ -16,6 +16,7 @@ import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
 import { entryHref, openEntry } from '../openEntry'
 import { reasonText } from './reason'
 import type { Suggestion } from './types'
+import { UsersIcon } from 'lucide-react'
 
 const headSx = { fontWeight: 450, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', height: 36, py: 0 } as const
 const cellSx = { height: 40, py: 0, borderColor: 'divider' } as const
@@ -61,7 +62,7 @@ export function FileSuggestions({ files, grid = false }: { files: readonly Sugge
                   <Typography variant="body1" noWrap sx={{ fontWeight: 450 }}>
                     {entry.name}
                   </Typography>
-                  {entry.isShared ? <Icon name="group" size={16} sx={{ color: 'text.secondary' }} /> : null}
+                  {entry.isShared ? <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={UsersIcon} size={16} /></Box> : null}
                 </Link>
               </TableCell>
               <TableCell sx={{ ...cellSx, display: { xs: 'none', md: 'table-cell' } }}>

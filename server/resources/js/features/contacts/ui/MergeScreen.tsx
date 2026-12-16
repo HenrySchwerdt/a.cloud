@@ -10,6 +10,7 @@ import { useContactActions } from '../state/actions'
 import { useContacts, useSessionState } from '../state/context'
 import { ContactAvatar } from './ContactAvatar'
 import type { ContactView, ContactFields } from '@/types/api'
+import { ArrowLeftIcon, CheckIcon, UsersIcon } from 'lucide-react'
 
 const MAX_ABSORB = 20
 
@@ -53,7 +54,7 @@ function GroupCard({ entry, revision, onSkip }: { entry: BookGroup; revision: nu
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>
         <Button variant="text" onClick={onSkip}>{t('con.merge.skip')}</Button>
-        <Button variant="filled" icon="check" onClick={() => void merge()}>{t('con.merge.do')}</Button>
+        <Button variant="filled" icon={CheckIcon} onClick={() => void merge()}>{t('con.merge.do')}</Button>
       </Box>
     </Box>
   )
@@ -64,7 +65,7 @@ function Groups({ books, revision }: { books: readonly string[]; revision: numbe
   const groups = use(loadDuplicates(books, revision))
   const [skipped, skip] = useReducer((set: ReadonlySet<string>, key: string) => new Set([...set, key]), new Set<string>())
   const shown = groups.filter((entry) => !skipped.has(entry.group.ids.join('|')))
-  if (shown.length === 0) return <EmptyState icon="group" title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
+  if (shown.length === 0) return <EmptyState icon={UsersIcon} title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Typography sx={{ color: 'text.secondary', fontSize: 14 }} aria-live="polite">{t.plural('con.merge.count', shown.length)}</Typography>
@@ -84,7 +85,7 @@ export function MergeScreen({ book }: { book: string | null }) {
   return (
     <Box sx={{ maxWidth: 960, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 6 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
-        <IconButton icon="arrow_back" label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
+        <IconButton icon={ArrowLeftIcon} label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
         <Typography component="h1" variant="h4">{t('con.nav.merge')}</Typography>
       </Box>
       <Suspense fallback={<Skeleton height={200} radius={16} />}>

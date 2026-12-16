@@ -31,6 +31,7 @@ import { usePagedList } from './usePagedList'
 import { sortEntries } from './sorting'
 import { nextSorting, parseParams, sortingFrom, withParams, type ViewKind, type ViewParams } from './viewState'
 import styles from './browser-page.module.css'
+import { SearchIcon } from 'lucide-react'
 
 export type BrowserSource = {
   view: ViewKind
@@ -168,7 +169,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
           canDropFiles={canUpload}
           canDropEntries={parentId !== null && view !== 'trash'}
           label={title}
-          empty={busy ? null : isFiltering(filters) ? <EmptyState icon="search" title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
+          empty={busy ? null : isFiltering(filters) ? <EmptyState icon={SearchIcon} title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
           menu={menuFor(selected.length > 0 ? selected : [])}
           onSort={(key) => {
             const changed = nextSorting(sorting, key)

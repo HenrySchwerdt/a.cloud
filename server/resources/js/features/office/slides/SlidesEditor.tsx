@@ -16,6 +16,7 @@ import { Filmstrip } from './Filmstrip'
 import { SLIDES_MENUS } from './menus'
 import { SlideCanvas } from './SlideCanvas'
 import { slidesToolbar } from './toolbar'
+import { PresentationIcon } from 'lucide-react'
 
 
 
@@ -38,7 +39,7 @@ export default function SlidesEditor({ session }: { session: OfficeSession<Slide
     <EditorShell
       file={session.file}
       user={session.user}
-      mark="slideshow"
+      mark={PresentationIcon}
       markLabel={t('office.header.back')}
       homeHref="/files"
       menus={SLIDES_MENUS}

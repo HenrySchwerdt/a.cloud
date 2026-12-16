@@ -1,13 +1,15 @@
-import { Icon, type IconName } from '@/ui/Icon'
+import Box from '@mui/material/Box'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { CalendarDaysIcon, FileTextIcon, FolderIcon, HouseIcon, LayoutDashboardIcon, ShieldIcon, UserCogIcon, UsersIcon, VideoIcon } from 'lucide-react'
 
-const icons = { files: 'folder', calendar: 'calendar_month', contacts: 'group', meet: 'videocam', wiki: 'article', projects: 'dashboard', admin: 'shield', account: 'manage_accounts' } as const satisfies Record<string, IconName>
+const appIcons = { files: FolderIcon, calendar: CalendarDaysIcon, contacts: UsersIcon, meet: VideoIcon, wiki: FileTextIcon, projects: LayoutDashboardIcon, admin: ShieldIcon, account: UserCogIcon } as const satisfies Record<string, LucideIcon>
 
-export type AppId = keyof typeof icons | 'home'
+export type AppId = keyof typeof appIcons | 'home'
 
 export function markUrl(): string {
   return '/favicon.svg?v=3'
 }
 
 export function AppIcon({ app, size = 24 }: { app: AppId; size?: number }) {
-  return <Icon name={app === 'home' ? 'home' : icons[app]} size={size} sx={{ color: 'primary.main' }} />
+  return <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'primary.main' }}><Icon icon={app === 'home' ? HouseIcon : appIcons[app]} size={size} /></Box>
 }

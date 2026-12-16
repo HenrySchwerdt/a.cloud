@@ -7,6 +7,7 @@ import { loaders, sharesCache } from '@/http/resources'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
 import { accessSummary } from './accessSummary'
+import { GlobeIcon, LockIcon, UsersIcon } from 'lucide-react'
 
 export function AccessSentence({ entry }: { entry: FileEntry }) {
   const t = useT()
@@ -16,7 +17,7 @@ export function AccessSentence({ entry }: { entry: FileEntry }) {
   const open = shares.some((share) => share.grantee.kind === 'link')
   return (
     <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2, mb: 1, px: 2, py: 1.5, borderRadius: 2, border: '1px solid', borderColor: open ? 'primary.main' : 'divider', backgroundColor: 'background.paper', color: 'text.primary' }}>
-      <Icon name={open ? 'public' : shares.length > 0 ? 'group' : 'lock'} size={20} />
+      <Icon icon={open ? GlobeIcon : shares.length > 0 ? UsersIcon : LockIcon} size={20} />
       <Box>
         <Typography variant="subtitle2">{t('share.summary.title')}</Typography>
         <Typography variant="body1">{accessSummary(entry.owner, entry.owner.id === me?.id, shares, t, format)}</Typography>

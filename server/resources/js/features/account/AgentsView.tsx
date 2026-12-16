@@ -13,6 +13,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { AccountPage, Card } from './AccountPage'
 import { AgentLists } from './AgentLists'
+import { CopyIcon } from 'lucide-react'
 
 type Props = { tokens: AgentTokenView[]; calls: AgentCallView[]; folders: AgentFolderOption[]; endpoint: string }
 
@@ -89,7 +90,7 @@ export function AgentsView({ tokens, calls, folders, endpoint }: Props) {
           description={t('account.agents.secretBody', { date: format.date(created.token.expiresAt) })}
           actions={
             <>
-              <Button variant="tonal" icon="content_copy" onClick={() => void copyText(created.secret)}>
+              <Button variant="tonal" icon={CopyIcon} onClick={() => void copyText(created.secret)}>
                 {t('account.apps.secret.copy')}
               </Button>
               <Button variant="filled" onClick={() => patch({ created: null })}>

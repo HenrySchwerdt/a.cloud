@@ -15,6 +15,7 @@ import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { UserMenu } from './UserMenu'
 import styles from './shell.module.css'
+import { MenuIcon, SettingsIcon } from 'lucide-react'
 
 type Props = {
   app: SwitcherApp
@@ -50,13 +51,13 @@ export function Shell({ app, apps, nav, action, search, bottomItems, fab, childr
       </a>
       <AppBar position="relative" className={styles.topbar}>
         <Toolbar disableGutters className={styles.toolbar}>
-          <IconButton icon="menu" label={t('app.menu')} onClick={() => (wide ? setCollapsed(!collapsed) : setOpenAt(drawerOpen ? null : url))} aria-expanded={wide ? !collapsed : drawerOpen} tipAlign="start" />
+          <IconButton icon={MenuIcon} label={t('app.menu')} onClick={() => (wide ? setCollapsed(!collapsed) : setOpenAt(drawerOpen ? null : url))} aria-expanded={wide ? !collapsed : drawerOpen} tipAlign="start" />
           {phone ? null : <Brand icon={app.icon} name={app.label} href={app.href} />}
           <div className={styles.search}>{search}</div>
           <div ref={slotTarget(BAR_SLOT)} className={styles.bar} />
           <div className={styles.end}>
             {me && !phone && app.id !== 'calendar' ? (
-              <IconButton icon="settings" label={t('app.settings')} onClick={() => router.visit('/account')} />
+              <IconButton icon={SettingsIcon} label={t('app.settings')} onClick={() => router.visit('/account')} />
             ) : null}
             {me ? <AppSwitcher apps={apps} current={app.id} /> : null}
             {me ? <UserMenu me={me} /> : null}

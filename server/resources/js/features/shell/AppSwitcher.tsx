@@ -4,6 +4,7 @@ import { Pressable, Surface } from '@/ui/kit'
 import Typography from '@mui/material/Typography'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
+import { LayoutGridIcon } from 'lucide-react'
 
 export type SwitcherApp = { id: string; href: string; label: string; icon: ReactNode }
 
@@ -14,7 +15,7 @@ export function AppSwitcher({ apps, current }: Props) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
-      <IconButton icon="apps" label={t('app.switcher')} tipAlign="end" onClick={(event) => setAnchor(event.currentTarget)} />
+      <IconButton icon={LayoutGridIcon} label={t('app.switcher')} tipAlign="end" onClick={(event) => setAnchor(event.currentTarget)} />
       <Surface open={anchor !== null} anchor={anchor} onClose={() => setAnchor(null)} placement="bottom-end" label={t('app.switcher')} width={328} padding={12} rounded>
         <ul aria-label={t('app.switcher')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, listStyle: 'none', margin: 0, padding: 0 }}>
           {apps.map((app) => (

@@ -5,6 +5,7 @@ import { useLocale } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { FileNodePicker } from '@/ui/FileNodePicker'
 import { Combobox, DateField, Stepper, TimeField, ColorPicker, DisclosureSection, FilterChip, Gallery as PicturePicker, GridPicker, InlineInput, SearchField, Select, SegmentedIcons, Surface, TileButton, ToolbarButton, SplitButton, SuggestList, TagChip, ToggleChip } from '@/ui/kit'
+import { CodeIcon, CopyIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderIcon, LayoutGridIcon, ListIcon, MenuIcon, PencilIcon, SheetIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 function Cell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -21,17 +22,17 @@ const noop = () => undefined
 
 const MENU: MenuEntry[] = [
   { id: 'plain', label: 'Plain entry', onSelect: noop },
-  { id: 'icon', label: 'With icon', icon: 'edit', onSelect: noop },
+  { id: 'icon', label: 'With icon', icon: PencilIcon, onSelect: noop },
   { id: 'check', label: 'Checked entry', checked: true, onSelect: noop },
   { id: 'unchecked', label: 'Unchecked entry', checked: false, onSelect: noop },
-  { id: 'shortcut', label: 'With shortcut', icon: 'content_copy', shortcut: 'Ctrl+C', onSelect: noop },
-  { id: 'selected', label: 'Selected entry', description: 'Shown with a light tint and readable text', icon: 'edit', selected: true, onSelect: noop },
-  { id: 'other', label: 'Describe it', description: 'A second line explains the entry', icon: 'visibility', onSelect: noop },
+  { id: 'shortcut', label: 'With shortcut', icon: CopyIcon, shortcut: 'Ctrl+C', onSelect: noop },
+  { id: 'selected', label: 'Selected entry', description: 'Shown with a light tint and readable text', icon: PencilIcon, selected: true, onSelect: noop },
+  { id: 'other', label: 'Describe it', description: 'A second line explains the entry', icon: EyeIcon, onSelect: noop },
   { id: 'preview', label: <span style={{ fontFamily: 'Georgia, serif', fontSize: 18 }}>Serif preview</span>, onSelect: noop },
-  { id: 'sub', label: 'Submenu', icon: 'folder', submenu: [{ id: 's1', label: 'First', onSelect: noop }, { id: 's2', label: 'Second', onSelect: noop }] },
+  { id: 'sub', label: 'Submenu', icon: FolderIcon, submenu: [{ id: 's1', label: 'First', onSelect: noop }, { id: 's2', label: 'Second', onSelect: noop }] },
   { kind: 'separator', id: 'sep' },
   { id: 'disabled', label: 'Disabled entry', disabled: true, onSelect: noop },
-  { id: 'danger', label: 'Delete', icon: 'delete', danger: true, onSelect: noop },
+  { id: 'danger', label: 'Delete', icon: Trash2Icon, danger: true, onSelect: noop },
 ]
 
 const FONTS = [
@@ -99,29 +100,29 @@ export function Showcase({ touch }: { touch: boolean }) {
           label="Alignment"
           onPick={setAlign}
           items={[
-            { id: 'left', icon: 'view_list', label: 'Left', selected: align === 'left' },
-            { id: 'center', icon: 'apps', label: 'Center', selected: align === 'center' },
-            { id: 'right', icon: 'menu', label: 'Right', selected: align === 'right' },
-            { id: 'justify', icon: 'grid_view', label: 'Justify', selected: align === 'justify', disabled: true },
+            { id: 'left', icon: ListIcon, label: 'Left', selected: align === 'left' },
+            { id: 'center', icon: LayoutGridIcon, label: 'Center', selected: align === 'center' },
+            { id: 'right', icon: MenuIcon, label: 'Right', selected: align === 'right' },
+            { id: 'justify', icon: LayoutGridIcon, label: 'Justify', selected: align === 'justify', disabled: true },
           ]}
         />
       </Cell>
       <Cell title="Toolbar buttons">
         <Box sx={{ display: 'flex', gap: 0.5 }}>
-          <ToolbarButton icon="edit" label="Normal" shortcut="Ctrl+E" onClick={noop} />
-          <ToolbarButton icon="star" label="Pressed" pressed={pressed} onClick={() => setPressed(!pressed)} />
-          <ToolbarButton icon="delete" label="Disabled" disabled />
-          <SplitButton icon="download" label="Split main" menuLabel="Split menu" entries={MENU.slice(0, 3)} onPress={noop} />
+          <ToolbarButton icon={PencilIcon} label="Normal" shortcut="Ctrl+E" onClick={noop} />
+          <ToolbarButton icon={StarIcon} label="Pressed" pressed={pressed} onClick={() => setPressed(!pressed)} />
+          <ToolbarButton icon={Trash2Icon} label="Disabled" disabled />
+          <SplitButton icon={DownloadIcon} label="Split main" menuLabel="Split menu" entries={MENU.slice(0, 3)} onPress={noop} />
         </Box>
       </Cell>
       <Cell title="Color picker">
-        <ToolbarButton icon="edit" label="Colours" menu onClick={(event) => setColorAnchor(event.currentTarget)} />
+        <ToolbarButton icon={PencilIcon} label="Colours" menu onClick={(event) => setColorAnchor(event.currentTarget)} />
         <Surface open={colorAnchor !== null} anchor={colorAnchor} onClose={() => setColorAnchor(null)} label="Colours" padding={12}>
           <ColorPicker value={color} documentColors={['#1a73e8', '#d93025']} resetLabel={de ? 'Zurücksetzen' : 'Reset'} documentLabel={de ? 'Im Dokument' : 'Document'} customLabel={de ? 'Eigene Farbe' : 'Custom'} addLabel={de ? 'Hinzufügen' : 'Add'} onPick={(next) => { setColor(next); setColorAnchor(null) }} />
         </Surface>
       </Cell>
       <Cell title="Grid picker">
-        <ToolbarButton icon="table_chart" label="Table size" menu onClick={(event) => setGridAnchor(event.currentTarget)} />
+        <ToolbarButton icon={SheetIcon} label="Table size" menu onClick={(event) => setGridAnchor(event.currentTarget)} />
         <Surface open={gridAnchor !== null} anchor={gridAnchor} onClose={() => setGridAnchor(null)} label="Table size" padding={12}>
           <GridPicker caption={(rows, columns) => `${rows} × ${columns}`} onPick={() => setGridAnchor(null)} />
         </Surface>
@@ -140,9 +141,9 @@ export function Showcase({ touch }: { touch: boolean }) {
         <Box sx={{ height: 220, position: 'relative' }}>
           <SuggestList open rect={{ left: 24, top: 24, width: 0, height: 0 }} label="Suggestions" active={1} emptyText="Nothing found" onPick={noop}
             items={[
-              { id: 'h1', label: de ? 'Überschrift 1' : 'Heading 1', description: de ? 'Große Überschrift' : 'Large heading', icon: 'description', group: de ? 'Text' : 'Text' },
-              { id: 'tb', label: de ? 'Tabelle' : 'Table', description: de ? 'Zeilen und Spalten' : 'Rows and columns', icon: 'table_chart', group: de ? 'Text' : 'Text' },
-              { id: 'cd', label: 'Code', icon: 'code', group: de ? 'Blöcke' : 'Blocks' },
+              { id: 'h1', label: de ? 'Überschrift 1' : 'Heading 1', description: de ? 'Große Überschrift' : 'Large heading', icon: FileTextIcon, group: de ? 'Text' : 'Text' },
+              { id: 'tb', label: de ? 'Tabelle' : 'Table', description: de ? 'Zeilen und Spalten' : 'Rows and columns', icon: SheetIcon, group: de ? 'Text' : 'Text' },
+              { id: 'cd', label: 'Code', icon: CodeIcon, group: de ? 'Blöcke' : 'Blocks' },
             ]} />
         </Box>
       </Cell>

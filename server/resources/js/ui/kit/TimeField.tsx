@@ -3,6 +3,7 @@ import { Menu } from '../Menu'
 import { TextField } from '../Fields'
 import { IconButton } from '../Button'
 import { formatTimeText, parseTimeText } from './dateText'
+import { ClockIcon } from 'lucide-react'
 
 type Props = { compact?: boolean; label: string; value: number | null; onChange: (minutes: number) => void; openLabel: string; step?: number; error?: string | null }
 
@@ -34,7 +35,7 @@ export function TimeField({ compact, label, value, onChange, openLabel, step = 3
       onChange={(event) => patch({ text: event.target.value })}
       onBlur={(event) => commit(event.target.value)}
       onKeyDown={(event) => (event.key === 'Enter' ? commit(event.currentTarget.value) : undefined)}
-      trailing={compact ? undefined : <Menu restoreFocus={false} trigger={<IconButton small icon="schedule" label={openLabel} />} entries={entries} />}
+      trailing={compact ? undefined : <Menu restoreFocus={false} trigger={<IconButton small icon={ClockIcon} label={openLabel} />} entries={entries} />}
     />
   )
   if (!compact) return field

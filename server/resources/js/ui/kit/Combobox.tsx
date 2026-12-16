@@ -6,6 +6,7 @@ import Popper from '@mui/material/Popper'
 import { Icon } from '../Icon'
 import { tokens } from '../theme/tokens'
 import { InlineInput } from './InlineInput'
+import { ChevronDownIcon } from 'lucide-react'
 
 export type ComboOption = { value: string; label: ReactNode; text: string }
 
@@ -58,7 +59,7 @@ export function Combobox({ label, value, options, onChange, onHighlight, width =
           }
           if (event.key === 'Escape') close()
         }}
-        endAdornment={<Icon name="arrow_drop_down" size={20} sx={{ color: 'text.secondary' }} />}
+        endAdornment={<Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronDownIcon} size={20} /></Box>}
         inputProps={{ role: 'combobox', 'aria-expanded': state.open, 'aria-autocomplete': 'list' }}
       />
       <Popper open={state.open && shown.length > 0} anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal' }}>

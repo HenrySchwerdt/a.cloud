@@ -11,6 +11,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import MuiCheckbox from '@mui/material/Checkbox'
 import MuiSwitch from '@mui/material/Switch'
 import MuiTextField from '@mui/material/TextField'
+import { ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
 
 type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
 
@@ -30,7 +31,7 @@ export function TextField({ label, error, helper, trailing, filled, className, i
   const [shown, setShown] = useState(false)
   const reveal = use(FieldLabels)
   const type = wanted === 'password' && shown ? 'text' : wanted
-  const eye = wanted === 'password' ? <IconButton small icon={shown ? 'visibility_off' : 'visibility'} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
+  const eye = wanted === 'password' ? <IconButton small icon={shown ? EyeOffIcon : EyeIcon} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
   return (
     <MuiTextField
       id={id ?? generated}
@@ -48,7 +49,8 @@ export function TextField({ label, error, helper, trailing, filled, className, i
       error={Boolean(error)}
       helperText={error ?? helper}
       fullWidth
-      variant="outlined"
+      variant={filled ? 'filled' : 'outlined'}
+      sx={filled ? { '& .MuiFilledInput-root': { borderRadius: 2, bgcolor: 'surfaceContainer', '&:hover, &.Mui-focused': { bgcolor: 'surfaceContainer' }, '&:before, &:after': { display: 'none' } }, '& .MuiFilledInput-input': { py: '9px', px: 1.5 } } : undefined}
       slotProps={{
         htmlInput: { readOnly, required, ...(filled ? { 'aria-label': label } : {}), ...rest },
         formHelperText: { role: error ? 'alert' : undefined },
@@ -97,11 +99,11 @@ export function SelectField({ label, children, value, defaultValue, name, disabl
             disabled={disabled}
             aria-label={label}
             aria-haspopup="listbox"
-            sx={{ position: 'relative', width: '100%', height: tokens.density.field, px: 1.5, borderRadius: `${tokens.radius.field}px`, bgcolor: 'background.paper', border: '1px solid', borderColor: 'outline', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 14, color: 'text.primary', '&.Mui-focusVisible': { borderColor: 'primary.main', boxShadow: (theme) => `0 0 0 3px color-mix(in srgb, ${theme.vars?.palette.primary.main ?? theme.palette.primary.main} 28%, transparent)` } }}
+            sx={{ position: 'relative', width: '100%', height: tokens.density.field, px: 1.5, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'outline', justifyContent: 'space-between', textAlign: 'left', gap: 1, fontSize: 14, color: 'text.primary', '&:hover': { borderColor: 'text.primary' }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -1 } }}
           >
             <Typography component="span" variant="caption" color="text.secondary" sx={{ position: 'absolute', top: -8, left: 8, px: 0.5, bgcolor: 'background.paper', lineHeight: '16px' }}>{label}</Typography>
             <Typography component="span" variant="body1" noWrap sx={{ minWidth: 0 }}>{shown?.label ?? '\u00a0'}</Typography>
-            <Icon name="keyboard_arrow_down" size={tokens.icon.small} sx={{ color: 'text.secondary', flex: 'none' }} />
+            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronDownIcon} size={20} /></Box>
           </ButtonBase>
         }
         entries={choices.map((choice) => ({

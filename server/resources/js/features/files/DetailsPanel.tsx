@@ -22,6 +22,7 @@ import { Icon } from '@/ui/Icon'
 import { Skeleton } from '@/ui/Skeleton'
 import { notify } from '@/ui/hooks/snackbar'
 import { isPanel, type Panel } from './viewState'
+import { ClockIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
 
 type Props = {
   entry: FileEntry
@@ -103,7 +104,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
           }
         >
           <ListItemAvatar sx={{ minWidth: 40 }}>
-            <Icon name="schedule" size={20} sx={{ color: 'text.secondary' }} />
+            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ClockIcon} size={20} /></Box>
           </ListItemAvatar>
           <ListItemText primary={format.dateTime(version.modifiedAt)} secondary={index === 0 ? t('details.versions.current') : format.bytes(version.size)} />
         </ListItem>
@@ -131,7 +132,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
                 <Avatar name={share.grantee.person.displayName} id={share.grantee.person.id} size={32} />
               ) : (
                 <Box sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
-                  <Icon name={share.grantee.kind === 'group' ? 'groups' : 'link'} size={20} />
+                  <Icon icon={share.grantee.kind === 'group' ? UsersRoundIcon : LinkIcon} size={20} />
                 </Box>
               )}
             </ListItemAvatar>
@@ -144,7 +145,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
       </List>
       {entry.canShare ? (
         <Box sx={{ mt: 2 }}>
-          <Button variant="outlined" icon="person_add" onClick={() => onShare(entry)}>
+          <Button variant="outlined" icon={UserPlusIcon} onClick={() => onShare(entry)}>
             {t('details.manageAccess')}
           </Button>
         </Box>
@@ -164,7 +165,7 @@ export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
         <Typography variant="subtitle1" noWrap title={entry.name} sx={{ flex: 1, minWidth: 0 }}>
           {entry.name}
         </Typography>
-        <IconButton icon="close" label={t('common.close')} onClick={onClose} />
+        <IconButton icon={XIcon} label={t('common.close')} onClick={onClose} />
       </Box>
       <Tabs value={active} onChange={(_event, next: string) => (isPanel(next) ? onTab(next) : undefined)} variant="fullWidth" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
         {tabs.map((id) => (

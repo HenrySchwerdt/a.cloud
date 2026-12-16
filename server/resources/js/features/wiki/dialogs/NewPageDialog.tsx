@@ -10,6 +10,7 @@ import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiSpaceView, WikiTemplate } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
 import { useDraft } from '../model/draft'
+import { FileTextIcon } from 'lucide-react'
 
 type Props = { space: WikiSpaceView; parent: number | null; onClose: () => void }
 
@@ -60,7 +61,7 @@ export function NewPageDialog({ space, parent, onClose }: Props) {
 function Choice({ id, selected, emoji, title, body, onPick }: { id: string; selected: boolean; emoji: string; title: string; body: string; onPick: (id: string) => void }) {
   return (
     <ListItemButton role="radio" aria-checked={selected} selected={selected} onClick={() => onPick(id)} sx={{ borderRadius: 2, border: 1, borderColor: selected ? 'primary.main' : 'divider', gap: 1.5, alignItems: 'flex-start' }}>
-      <Box sx={{ fontSize: 22, width: 28, textAlign: 'center' }}>{emoji || <Icon name="description" />}</Box>
+      <Box sx={{ fontSize: 22, width: 28, textAlign: 'center' }}>{emoji || <Icon icon={FileTextIcon} />}</Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="subtitle2">{title}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { Button, IconLink } from './Button'
 import { isRouterHref } from './linkTarget'
 import { theme } from './theme'
+import { DownloadIcon } from 'lucide-react'
 
 const render = (node: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(ThemeProvider, { theme }, node))
 
@@ -44,7 +45,7 @@ describe('plain links', () => {
   })
 
   test('an icon link for a download keeps the download attribute', () => {
-    const html = render(createElement(IconLink, { href: '/files/1/download', icon: 'download', label: 'Download', download: true }))
+    const html = render(createElement(IconLink, { href: '/files/1/download', icon: DownloadIcon, label: 'Download', download: true }))
     expect(html).toContain('download=""')
     expect(html).toContain('aria-label="Download"')
   })

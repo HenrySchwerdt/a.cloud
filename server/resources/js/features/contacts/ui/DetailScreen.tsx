@@ -18,6 +18,7 @@ import { ContactAvatar } from './ContactAvatar'
 import { DetailCard, DetailRow } from './DetailRows'
 import { QuickActions } from './QuickActions'
 import { Icon } from '@/ui/Icon'
+import { ArrowLeftIcon, CakeIcon, CalendarIcon, CircleAlertIcon, DownloadIcon, EllipsisVerticalIcon, GlobeIcon, IdCardIcon, MailIcon, MapPinIcon, NotebookTextIcon, PencilIcon, PhoneIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { book: string; uid: string }
 
@@ -45,7 +46,7 @@ function Loaded({ book, uid, revision }: Props & { revision: number }) {
   const { t, go } = useContacts()
   if (!view) {
     return (
-      <EmptyState icon="error" title={t('con.notFound')} body={t('con.notFound.body')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
+      <EmptyState icon={CircleAlertIcon} title={t('con.notFound')} body={t('con.notFound.body')} action={<Button variant="filled" onClick={() => go({ kind: 'list', label: null, book: null })}>{t('con.back')}</Button>} role="alert" />
     )
   }
   return <Detail view={view} />
@@ -68,16 +69,16 @@ function Detail({ view }: { view: ContactView }) {
   return (
     <Box sx={{ maxWidth: 800, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 6 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
-        <IconButton icon="arrow_back" label={t('con.back')} onClick={back} />
+        <IconButton icon={ArrowLeftIcon} label={t('con.back')} onClick={back} />
         <Box sx={{ flex: 1 }} />
-        {writable ? <IconButton icon="star" filled={view.isFavorite} aria-pressed={view.isFavorite} label={view.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} onClick={() => void actions.setFavorite(view, !view.isFavorite)} /> : null}
+        {writable ? <IconButton icon={StarIcon} filled={view.isFavorite} aria-pressed={view.isFavorite} label={view.isFavorite ? t('con.favorite.remove') : t('con.favorite.add')} onClick={() => void actions.setFavorite(view, !view.isFavorite)} /> : null}
         {writable ? <Button variant="tonal" onClick={edit}>{t('con.edit')}</Button> : null}
         <Menu
           align="end"
-          trigger={<IconButton icon="more_vert" label={t('con.moreFor', { name })} />}
+          trigger={<IconButton icon={EllipsisVerticalIcon} label={t('con.moreFor', { name })} />}
           entries={[
-            { id: 'export', label: t('con.export.one'), icon: <Icon name="download" size={20} />, onSelect: () => actions.exportSelection([view]) },
-            ...(writable ? [{ kind: 'separator', id: 'sep' } satisfies MenuEntry, { id: 'delete', label: t('con.delete'), icon: <Icon name="delete" size={20} />, danger: true, onSelect: () => void actions.remove([view]).then(back) } satisfies MenuEntry] : []),
+            { id: 'export', label: t('con.export.one'), icon: <Icon icon={DownloadIcon} size={20} />, onSelect: () => actions.exportSelection([view]) },
+            ...(writable ? [{ kind: 'separator', id: 'sep' } satisfies MenuEntry, { id: 'delete', label: t('con.delete'), icon: <Icon icon={Trash2Icon} size={20} />, danger: true, onSelect: () => void actions.remove([view]).then(back) } satisfies MenuEntry] : []),
           ]}
         />
       </Box>
@@ -99,26 +100,26 @@ function Detail({ view }: { view: ContactView }) {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {hasData ? (
           <DetailCard title={t('con.detail.info')}>
-            {view.emails.map((entry, at) => <DetailRow key={`e${at}`} icon={at === 0 ? 'mail' : null} primary={entry.value} secondary={labelText(entry.label, t)} href={`mailto:${entry.value}`} copy={entry.value} />)}
-            {view.phones.map((entry, at) => <DetailRow key={`p${at}`} icon={at === 0 ? 'call' : null} primary={entry.value} secondary={labelText(entry.label, t)} href={telHref(entry.value)} copy={entry.value} />)}
+            {view.emails.map((entry, at) => <DetailRow key={`e${at}`} icon={at === 0 ? MailIcon : null} primary={entry.value} secondary={labelText(entry.label, t)} href={`mailto:${entry.value}`} copy={entry.value} />)}
+            {view.phones.map((entry, at) => <DetailRow key={`p${at}`} icon={at === 0 ? PhoneIcon : null} primary={entry.value} secondary={labelText(entry.label, t)} href={telHref(entry.value)} copy={entry.value} />)}
             {view.addresses.map((entry, at) => {
               const lines = addressLines(entry)
-              return <DetailRow key={`a${at}`} icon={at === 0 ? 'location_on' : null} primary={lines.join('\n')} secondary={labelText(entry.label, t)} href={mapsHref(lines)} copy={lines.join(', ')} multiline />
+              return <DetailRow key={`a${at}`} icon={at === 0 ? MapPinIcon : null} primary={lines.join('\n')} secondary={labelText(entry.label, t)} href={mapsHref(lines)} copy={lines.join(', ')} multiline />
             })}
-            {view.urls.map((entry, at) => <DetailRow key={`u${at}`} icon={at === 0 ? 'language' : null} primary={entry.value} secondary={labelText(entry.label, t)} href={websiteHref(entry.value)} copy={entry.value} />)}
-            {view.dates.map((entry, at) => <DetailRow key={`d${at}`} icon="event" primary={birthdayText(entry.value, t.locale)} secondary={labelText(entry.label, t)} />)}
-            {view.custom.map((entry, at) => <DetailRow key={`c${at}`} icon="badge" primary={entry.value} secondary={entry.label} copy={entry.value} />)}
-            {view.birthday ? <DetailRow icon="cake" primary={birthdayText(view.birthday, t.locale)} secondary={t('con.birthday')} /> : null}
+            {view.urls.map((entry, at) => <DetailRow key={`u${at}`} icon={at === 0 ? GlobeIcon : null} primary={entry.value} secondary={labelText(entry.label, t)} href={websiteHref(entry.value)} copy={entry.value} />)}
+            {view.dates.map((entry, at) => <DetailRow key={`d${at}`} icon={CalendarIcon} primary={birthdayText(entry.value, t.locale)} secondary={labelText(entry.label, t)} />)}
+            {view.custom.map((entry, at) => <DetailRow key={`c${at}`} icon={IdCardIcon} primary={entry.value} secondary={entry.label} copy={entry.value} />)}
+            {view.birthday ? <DetailRow icon={CakeIcon} primary={birthdayText(view.birthday, t.locale)} secondary={t('con.birthday')} /> : null}
           </DetailCard>
         ) : (
           <DetailCard title={t('con.detail.info')}>
             <Typography sx={{ color: 'text.secondary', fontSize: 14, mb: 1 }}>{t('con.detail.empty')}</Typography>
-            <Button variant="text" icon="edit" onClick={edit}>{t('con.detail.add')}</Button>
+            <Button variant="text" icon={PencilIcon} onClick={edit}>{t('con.detail.add')}</Button>
           </DetailCard>
         )}
         {view.notes ? (
           <DetailCard title={t('con.notes')}>
-            <DetailRow icon="notes" primary={view.notes} multiline />
+            <DetailRow icon={NotebookTextIcon} primary={view.notes} multiline />
           </DetailCard>
         ) : null}
       </Box>

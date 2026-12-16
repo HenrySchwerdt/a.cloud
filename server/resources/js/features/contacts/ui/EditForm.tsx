@@ -14,14 +14,15 @@ import { CustomRows, DateRows } from './ExtraRows'
 import { LabelDialog } from './LabelDialog'
 import { PhotoField } from './PhotoField'
 import { ValueRows } from './ValueRows'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { Building2Icon, CakeIcon, GlobeIcon, MailIcon, NotebookTextIcon, PhoneIcon } from 'lucide-react'
 
 type Props = { state: EditorState; dispatch: (action: EditorAction) => void; view: ContactView | null }
 
-function Line({ icon, children }: { icon: IconName | null; children: ReactNode }) {
+function Line({ icon, children }: { icon: LucideIcon | null; children: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-      <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.75 }}>{icon ? <Icon name={icon} size={24} /> : null}</Box>
+      <Box sx={{ width: 40, display: 'flex', color: 'text.secondary', flex: 'none', pt: 1.75 }}>{icon ? <Icon icon={icon} size={24} /> : null}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
     </Box>
   )
@@ -57,24 +58,24 @@ export function EditForm({ state, dispatch, view }: Props) {
           </Box>
         </DisclosureSection>
       </Line>
-      <Line icon="apartment">
+      <Line icon={Building2Icon}>
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
           {text('organization', 'con.field.company', 'organization')}
           {text('jobTitle', 'con.field.jobTitle', 'organization-title')}
         </Box>
       </Line>
-      <ValueRows list="emails" icon="mail" rows={fields.emails} dispatch={dispatch} fieldKey="con.field.email" addKey="con.email.add" type="email" autoComplete="email" />
-      <ValueRows list="phones" icon="call" rows={fields.phones} dispatch={dispatch} fieldKey="con.field.phone" addKey="con.phone.add" type="tel" autoComplete="tel" />
+      <ValueRows list="emails" icon={MailIcon} rows={fields.emails} dispatch={dispatch} fieldKey="con.field.email" addKey="con.email.add" type="email" autoComplete="email" />
+      <ValueRows list="phones" icon={PhoneIcon} rows={fields.phones} dispatch={dispatch} fieldKey="con.field.phone" addKey="con.phone.add" type="tel" autoComplete="tel" />
       <AddressRows rows={fields.addresses} dispatch={dispatch} />
-      <ValueRows list="urls" icon="language" rows={fields.urls} dispatch={dispatch} fieldKey="con.field.website" addKey="con.website.add" type="url" autoComplete="url" />
-      <Line icon="cake">
+      <ValueRows list="urls" icon={GlobeIcon} rows={fields.urls} dispatch={dispatch} fieldKey="con.field.website" addKey="con.website.add" type="url" autoComplete="url" />
+      <Line icon={CakeIcon}>
         <Box sx={{ maxWidth: 260 }}>
           <DateField locale={t.locale === 'de' ? 'de' : 'en'} label={t('con.birthday')} value={fields.birthday} onChange={(iso) => dispatch({ type: 'field', key: 'birthday', value: iso })} openLabel={t('con.birthday.open')} />
         </Box>
       </Line>
       <DateRows rows={fields.dates} dispatch={dispatch} />
       <CustomRows rows={fields.custom} dispatch={dispatch} />
-      <Line icon="notes">
+      <Line icon={NotebookTextIcon}>
         <InlineInput multiline label={t('con.notes')} placeholder={t('con.notes')} value={fields.notes} onChange={(event) => dispatch({ type: 'field', key: 'notes', value: event.target.value })} height={96} />
       </Line>
       <ContactLabelsField value={fields.labels} known={known} onChange={(labels) => dispatch({ type: 'labels', labels })} onNew={() => setCreating(true)} />

@@ -9,6 +9,7 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { CopyField } from './CopyField'
+import { PencilIcon } from 'lucide-react'
 
 export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onEdit: () => void }) {
   const t = useT()
@@ -29,7 +30,7 @@ export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onE
         <CopyField label={t('admin.sso.backchannelLabel')} value={provider.backchannelLogoutUrl} />
       </Box>
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button variant="tonal" icon="edit" onClick={onEdit}>
+        <Button variant="tonal" icon={PencilIcon} onClick={onEdit}>
           {t('admin.sso.edit')}
         </Button>
         <Button onClick={() => setRemoving(true)}>{t('admin.sso.delete')}</Button>

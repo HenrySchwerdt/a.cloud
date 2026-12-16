@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button'
 import { copyText } from '@/ui/hooks/clipboard'
 import { printPage, saveText } from '@/ui/hooks/saveText'
 import { notify } from '@/ui/hooks/snackbar'
+import { CopyIcon, DownloadIcon } from 'lucide-react'
 
 export function RecoveryCodes({ codes }: { codes: string[] }) {
   const t = useT()
@@ -22,10 +23,10 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
         ))}
       </Box>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <Button variant="tonal" icon="content_copy" onClick={() => void copyText(codes.join('\n')).then(() => notify(t('admin.sso.copied')))}>
+        <Button variant="tonal" icon={CopyIcon} onClick={() => void copyText(codes.join('\n')).then(() => notify(t('admin.sso.copied')))}>
           {t('admin.sso.copy')}
         </Button>
-        <Button variant="outlined" icon="download" onClick={() => saveText('recovery-codes.txt', codes.join('\n'))}>
+        <Button variant="outlined" icon={DownloadIcon} onClick={() => saveText('recovery-codes.txt', codes.join('\n'))}>
           {t('twofactor.recovery.download')}
         </Button>
         <Button variant="outlined" onClick={printPage}>

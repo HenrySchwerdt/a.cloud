@@ -10,6 +10,7 @@ import { EmptyState } from '@/ui/EmptyState'
 import type { WikiComment } from '@/types/api'
 import { send } from '../data/api'
 import { readAnchor, type Anchor } from '../model/anchors'
+import { FolderSymlinkIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = { pageId: number; comments: readonly WikiComment[]; canComment: boolean; admin: boolean; draft: Anchor | null; active: number | null; onActive: (id: number | null) => void; onDraftDone: () => void; onClose: () => void }
 
@@ -25,11 +26,11 @@ export function CommentsPanel({ pageId, comments, canComment, admin, draft, acti
         <Typography variant="subtitle1" sx={{ flex: 1 }}>
           {t('wiki.comments')}
         </Typography>
-        <IconButton small icon="close" label={t('wiki.close')} onClick={onClose} />
+        <IconButton small icon={XIcon} label={t('wiki.close')} onClick={onClose} />
       </Box>
       <Box sx={{ overflowY: 'auto', px: 2, pb: 2, display: 'grid', gap: 2, alignContent: 'start' }}>
         {canComment ? <Composer key={draft ? draft.quote : 'page'} pageId={pageId} parentId={null} anchor={draft} placeholder={draft ? t('wiki.comments.inline') : t('wiki.comments.add')} onDone={onDraftDone} /> : null}
-        {open.length === 0 && !draft ? <EmptyState icon="folder_shared" title={t('wiki.comments.empty')} body={t('wiki.comments.empty.body')} /> : null}
+        {open.length === 0 && !draft ? <EmptyState icon={FolderSymlinkIcon} title={t('wiki.comments.empty')} body={t('wiki.comments.empty.body')} /> : null}
         {open.map((root) => (
           <Thread key={root.id} root={root} replies={comments.filter((comment) => comment.parentId === root.id)} canComment={canComment} admin={admin} selected={active === root.id} onSelect={() => onActive(root.id)} />
         ))}
@@ -90,7 +91,7 @@ function Entry({ comment, admin }: { comment: WikiComment; admin: boolean }) {
           {comment.body}
         </Typography>
       </Box>
-      {mine || admin ? <IconButton small icon="delete" label={t('wiki.comments.delete')} onClick={() => send('delete', `/wiki/comments/${comment.id}`)} /> : null}
+      {mine || admin ? <IconButton small icon={Trash2Icon} label={t('wiki.comments.delete')} onClick={() => send('delete', `/wiki/comments/${comment.id}`)} /> : null}
     </Box>
   )
 }

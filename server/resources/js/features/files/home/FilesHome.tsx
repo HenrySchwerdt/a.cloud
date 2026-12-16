@@ -12,6 +12,7 @@ import { filterSuggestions } from './filterSuggestions'
 import { FileSuggestions } from './FileSuggestions'
 import { FolderSuggestions } from './FolderSuggestions'
 import type { FilesHome as Home } from './types'
+import { FolderIcon, LayoutGridIcon, ListIcon } from 'lucide-react'
 
 export function FilesHome({ home }: { home: Home }) {
   const t = useT()
@@ -31,10 +32,10 @@ export function FilesHome({ home }: { home: Home }) {
             </Box>
           ) : null}
         </Box>
-        {entries.length === 0 ? <EmptyState icon="folder" title={t('files.home.empty')} /> : (
+        {entries.length === 0 ? <EmptyState icon={FolderIcon} title={t('files.home.empty')} /> : (
           <>
             {isFiltering(filters) && folders.length === 0 && files.length === 0 ? (
-              <EmptyState icon="folder" title={t('files.home.noMatches')} />
+              <EmptyState icon={FolderIcon} title={t('files.home.noMatches')} />
             ) : null}
             {folders.length > 0 ? (
               <DisclosureSection title={t('files.home.folders')}>
@@ -46,8 +47,8 @@ export function FilesHome({ home }: { home: Home }) {
                 <SegmentedIcons
                   label={t('files.home.view')}
                   items={[
-                    { id: 'list', icon: 'view_list', label: t('files.home.list'), selected: !grid },
-                    { id: 'grid', icon: 'grid_view', label: t('files.home.grid'), selected: grid },
+                    { id: 'list', icon: ListIcon, label: t('files.home.list'), selected: !grid },
+                    { id: 'grid', icon: LayoutGridIcon, label: t('files.home.grid'), selected: grid },
                   ]}
                   onPick={(id) => setGrid(id === 'grid')}
                 />

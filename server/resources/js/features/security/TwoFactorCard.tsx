@@ -18,6 +18,7 @@ import { Card } from '@/features/account'
 import { PasskeysCard } from './PasskeysCard'
 import { RecoveryCodes } from './RecoveryCodes'
 import { TotpSetup } from './TotpSetup'
+import { InfoIcon, LockIcon, ShieldIcon } from 'lucide-react'
 
 type Ask = 'recovery' | 'remove' | null
 type State = { setup: Setup | null; password: string; codes: string[]; failed: boolean; asking: Ask }
@@ -63,7 +64,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
       <Card title={t('twofactor.title')}>
         <Box sx={{ display: 'grid', gap: 2 }}>
           {security.mustEnroll ? (
-            <StatusChip tone="warning" icon={<Icon name="info" size={18} />} label={t('twofactor.required')} />
+            <StatusChip tone="warning" icon={<Icon icon={InfoIcon} size={18} />} label={t('twofactor.required')} />
           ) : null}
           <Typography variant="body2" color="text.secondary">
             {t('twofactor.policy', { policy: security.twoFactorPolicy })}
@@ -84,7 +85,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
               }
             >
               <ListItemIcon>
-                <Icon name="shield" size={24} />
+                <Icon icon={ShieldIcon} size={24} />
               </ListItemIcon>
               <ListItemText primary={t('twofactor.totp.name')} secondary={security.totpEnabled ? t('twofactor.totp.on') : t('twofactor.totp.off')} />
             </ListItem>
@@ -98,7 +99,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
                 }
               >
                 <ListItemIcon>
-                  <Icon name="lock" size={24} />
+                  <Icon icon={LockIcon} size={24} />
                 </ListItemIcon>
                 <ListItemText primary={t('twofactor.recovery.name')} secondary={t('twofactor.recovery.left', { n: security.recoveryRemaining })} />
               </ListItem>

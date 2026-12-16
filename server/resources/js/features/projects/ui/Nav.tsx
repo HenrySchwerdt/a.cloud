@@ -9,12 +9,13 @@ import { useProjectsT } from '../messages'
 import { NavRow } from './NavRow'
 import { ProjectAvatar } from './ProjectAvatar'
 import { ProjectDialog } from './ProjectDialog'
-import { Icon, type IconName } from '@/ui/Icon'
+import { Icon, type LucideIcon } from '@/ui/Icon'
+import { BellIcon, CircleCheckBigIcon, FolderOpenIcon, FunnelIcon, PlusIcon, SearchIcon } from 'lucide-react'
 
 function Heading({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', pl: 1, pr: 0.5, mt: 2, mb: 0.5, minHeight: 28 }}>
-      <Typography component="h2" sx={{ flex: 1, fontSize: 12, fontWeight: 500, color: 'text.secondary' }}>{title}</Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', px: 2, mt: 2, mb: 0.5, minHeight: 28 }}>
+      <Typography component="h2" sx={{ flex: 1, fontSize: 12, fontWeight: 500, letterSpacing: '0.3px', color: 'text.secondary', textTransform: 'uppercase' }}>{title}</Typography>
       {action}
     </Box>
   )
@@ -29,27 +30,27 @@ export function Nav({ projects, filters }: { projects: ProjectView[]; filters: I
   const { url } = usePage()
   const [creating, setCreating] = useState(false)
   const path = new URL(url, 'http://local').pathname
-  const icon = (name: IconName, active = false) => <Icon name={name} filled={active} size={16} />
+  const icon = (name: LucideIcon) => <Icon icon={name} size={20} />
   const starred = projects.filter((project) => project.starred)
   const row = (project: ProjectView) => (
-    <NavRow key={project.id} icon={<ProjectAvatar name={project.name} color={project.color} size={16} />} label={project.name} href={projectHome(project)} active={path.startsWith(`/projects/${project.key}/`)} />
+    <NavRow key={project.id} icon={<ProjectAvatar name={project.name} color={project.color} size={20} />} label={project.name} href={projectHome(project)} active={path.startsWith(`/projects/${project.key}/`)} />
   )
   return (
-    <Box component="nav" aria-label={t('prj.nav.label')} sx={{ overflowY: 'auto', '& .MuiList-root': { display: 'grid', gap: '2px' } }}>
+    <Box component="nav" aria-label={t('prj.nav.label')} sx={{ py: 1, overflowY: 'auto' }}>
       <List disablePadding>
-        <NavRow icon={icon('task_alt', path === '/projects')} label={t('prj.nav.work')} href="/projects" active={path === '/projects'} />
-        <NavRow icon={icon('notifications', path === '/projects/notifications')} label={t('prj.nav.notifications')} href="/projects/notifications" active={path === '/projects/notifications'} />
+        <NavRow icon={icon(CircleCheckBigIcon)} label={t('prj.nav.work')} href="/projects" active={path === '/projects'} />
+        <NavRow icon={icon(BellIcon)} label={t('prj.nav.notifications')} href="/projects/notifications" active={path === '/projects/notifications'} />
       </List>
-      <Heading title={t('prj.nav.projects')} action={<IconButton small icon="add" label={t('prj.project.create')} onClick={() => setCreating(true)} />} />
+      <Heading title={t('prj.nav.projects')} action={<IconButton small icon={PlusIcon} label={t('prj.project.create')} onClick={() => setCreating(true)} />} />
       <List disablePadding>
         {starred.length > 0 ? starred.map(row) : projects.slice(0, 6).map(row)}
-        <NavRow icon={icon('folder_open')} label={t('prj.nav.allProjects')} href="/projects/directory" active={path === '/projects/directory'} />
+        <NavRow icon={icon(FolderOpenIcon)} label={t('prj.nav.allProjects')} href="/projects/directory" active={path === '/projects/directory'} />
       </List>
       <Heading title={t('prj.nav.filters')} />
       <List disablePadding>
-        <NavRow icon={icon('search')} label={t('prj.nav.search')} href="/projects/search" active={path === '/projects/search' && !url.includes('q=')} />
+        <NavRow icon={icon(SearchIcon)} label={t('prj.nav.search')} href="/projects/search" active={path === '/projects/search' && !url.includes('q=')} />
         {filters.map((filter) => (
-          <NavRow key={filter.id} icon={icon('filter_alt')} label={filter.name} href={`/projects/search?q=${encodeURIComponent(filter.query)}`} active={url.includes(`q=${encodeURIComponent(filter.query)}`)} />
+          <NavRow key={filter.id} icon={icon(FunnelIcon)} label={filter.name} href={`/projects/search?q=${encodeURIComponent(filter.query)}`} active={url.includes(`q=${encodeURIComponent(filter.query)}`)} />
         ))}
       </List>
       {creating ? <ProjectDialog onClose={() => setCreating(false)} /> : null}

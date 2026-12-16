@@ -24,6 +24,7 @@ import { LabelDialog } from './LabelDialog'
 import { SelectionBar } from './SelectionBar'
 import { columnsFor, RowFrame } from './Rows'
 import { useListMerge } from './useListMerge'
+import { FileUpIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 
 const ROW = 48
 type ListView = Extract<ContactsView, { kind: 'list' }>
@@ -87,13 +88,13 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
   if (snap.total === 0 && !query.q && !query.label) {
     return (
       <EmptyState
-        icon="group"
+        icon={UsersIcon}
         title={t('con.empty.title')}
         body={t('con.empty.body')}
         action={
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-            <Button variant="filled" icon="add" onClick={() => go({ kind: 'new', book: query.book ?? defaultBook })}>{t('con.create')}</Button>
-            <Button variant="neutral" icon="upload_file" onClick={() => go({ kind: 'import', book: query.book })}>{t('con.import')}</Button>
+            <Button variant="filled" icon={PlusIcon} onClick={() => go({ kind: 'new', book: query.book ?? defaultBook })}>{t('con.create')}</Button>
+            <Button variant="neutral" icon={FileUpIcon} onClick={() => go({ kind: 'import', book: query.book })}>{t('con.import')}</Button>
           </Box>
         }
       />
@@ -140,7 +141,7 @@ function ListBody({ query, revision }: { query: { book: string | null; q: string
         </Box>
       )}
       {snap.total === 0 ? (
-        <EmptyState icon="search" title={t('con.noResults')} body={query.q ? t('con.noResults.body', { q: query.q }) : undefined} role="status" />
+        <EmptyState icon={SearchIcon} title={t('con.noResults')} body={query.q ? t('con.noResults.body', { q: query.q }) : undefined} role="status" />
       ) : (
         <Box ref={scrollRef} role="list" aria-label={t('con.list.label')} aria-busy={snap.total === null} onKeyDown={move} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative' }}>
           <Box sx={{ height: virtualizer.getTotalSize(), position: 'relative' }}>

@@ -7,6 +7,7 @@ import { Icon } from '@/ui/Icon'
 import { notify } from '@/ui/hooks/snackbar'
 import { CONFIRMATION_REQUIRED, askConfirmation } from '@/http/confirmation'
 import { AuthLayout, authStyles } from './AuthLayout'
+import { MonitorSmartphoneIcon } from 'lucide-react'
 
 export function ConnectClient({ flow }: { flow: LoginFlowView }) {
   const t = useT()
@@ -37,7 +38,7 @@ export function ConnectClient({ flow }: { flow: LoginFlowView }) {
   }
   const chip = (
     <span className={authStyles.chip}>
-      <Icon name="devices" size={20} />
+      <Icon icon={MonitorSmartphoneIcon} size={20} />
       {flow.clientName}
     </span>
   )

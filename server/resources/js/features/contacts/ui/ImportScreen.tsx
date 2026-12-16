@@ -10,6 +10,7 @@ import { splitCards } from '../model/vcf'
 import { useContactActions } from '../state/actions'
 import { useContacts } from '../state/context'
 import { Icon } from '@/ui/Icon'
+import { ArrowLeftIcon, CheckIcon, FileUpIcon } from 'lucide-react'
 
 const PER_CALL = 1000
 
@@ -53,7 +54,7 @@ export function ImportScreen({ book }: { book: string | null }) {
   return (
     <Box sx={{ maxWidth: 640, mx: 'auto', px: { xs: 2, sm: 3 }, pb: 6 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.5 }}>
-        <IconButton icon="arrow_back" label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
+        <IconButton icon={ArrowLeftIcon} label={t('con.back')} onClick={() => go({ kind: 'list', label: null, book: null })} />
         <Typography component="h1" variant="h4">{t('con.nav.import')}</Typography>
       </Box>
       <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -65,7 +66,7 @@ export function ImportScreen({ book }: { book: string | null }) {
           </Box>
         ) : null}
         <Box>
-          <Button variant="filled" icon="upload_file" disabled={state.phase === 'running'} onClick={() => input.current?.click()}>{t('con.import.choose')}</Button>
+          <Button variant="filled" icon={FileUpIcon} disabled={state.phase === 'running'} onClick={() => input.current?.click()}>{t('con.import.choose')}</Button>
           <FilePicker ref={input} onFiles={(files) => void run(files)} />
         </Box>
         {state.phase === 'running' ? <LinearProgress variant="determinate" value={(state.done / state.total) * 100} aria-label={t('con.import.running')} /> : null}
@@ -74,7 +75,7 @@ export function ImportScreen({ book }: { book: string | null }) {
           {state.phase === 'done' ? (
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
-                <Icon name="check" size={22} />
+                <Icon icon={CheckIcon} size={22} />
                 <Typography sx={{ fontWeight: 500 }}>{t('con.import.done', { name: state.name })}</Typography>
               </Box>
               <Typography sx={{ fontSize: 14, mt: 1 }}>{t.plural('con.import.created', state.result.created)}</Typography>

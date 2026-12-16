@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Card } from '@/features/account'
 import { deviceLabel } from '@/i18n/device'
+import { CircleAlertIcon, InfoIcon } from 'lucide-react'
 
 export function NoticesCard({ notices }: { notices: NoticeView[] }) {
   const t = useT()
@@ -24,7 +25,7 @@ export function NoticesCard({ notices }: { notices: NoticeView[] }) {
           return (
           <ListItem key={notice.id} disableGutters alignItems="flex-start">
             <ListItemIcon sx={{ mt: 0.5 }}>
-              <Icon name={notice.isRead ? 'info' : 'error'} size={24} filled={!notice.isRead} sx={{ color: notice.isRead ? 'text.secondary' : 'primary.main' }} />
+              <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: notice.isRead ? 'text.secondary' : 'primary.main' }}><Icon icon={notice.isRead ? InfoIcon : CircleAlertIcon} size={24} /></Box>
             </ListItemIcon>
             <ListItemText primary={text} secondary={format.dateTime(notice.createdAt)} slotProps={{ primary: { sx: { fontWeight: notice.isRead ? 400 : 500, wordBreak: 'break-word' } } }} />
           </ListItem>

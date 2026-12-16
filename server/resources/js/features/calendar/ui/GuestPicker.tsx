@@ -8,6 +8,7 @@ import { IconButton } from '@/ui/Button'
 import { InlineInput } from '@/ui/kit'
 import { useEnv } from '../state/env'
 import type { Guest } from '../state/editorDraft'
+import { XIcon } from 'lucide-react'
 
 type Props = { chosen: readonly Guest[]; onChange: (guests: Guest[]) => void }
 
@@ -49,7 +50,7 @@ export function GuestPicker({ chosen, onChange }: Props) {
           <Box key={person.email} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.5 }}>
             <Avatar name={person.name} id={0} size={32} />
             <Typography variant="body1" sx={{ flex: 1 }}>{person.name}</Typography>
-            <IconButton small icon="close" label={t('cal.guests.remove', { name: person.name })} onClick={() => onChange(chosen.filter((guest) => guest.email !== person.email))} />
+            <IconButton small icon={XIcon} label={t('cal.guests.remove', { name: person.name })} onClick={() => onChange(chosen.filter((guest) => guest.email !== person.email))} />
           </Box>
         ))}
       </Box>

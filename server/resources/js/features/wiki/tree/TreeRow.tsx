@@ -9,6 +9,7 @@ import { Icon } from '@/ui/Icon'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import type { WikiNode } from '@/types/api'
 import type { Groups } from '../model/tree'
+import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 
 export type Zone = 'before' | 'inside' | 'after'
 
@@ -80,7 +81,7 @@ export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; c
             }}
             sx={{ width: 24, height: 24, borderRadius: '50%', flex: 'none', color: 'inherit', visibility: node.hasChildren ? 'visible' : 'hidden' }}
           >
-            <Icon name="chevron_right" size={18} sx={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }} />
+            <Box component="span" sx={{ display: 'inline-flex', flex: 'none', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }}><Icon icon={ChevronRightIcon} size={18} /></Box>
           </Pressable>
           <Typography component="span" sx={{ width: 20, textAlign: 'center', flex: 'none', fontSize: 15 }}>
             {node.emoji || ''}
@@ -91,7 +92,7 @@ export function TreeRow({ node, depth, ctx }: { node: WikiNode; depth: number; c
         </ListItemButton>
         {ctx.writable ? (
           <Box className="tree-add" sx={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', opacity: { xs: 1, md: 0 } }}>
-            <IconButton small icon="add" label={t('wiki.tree.addChild')} onClick={() => ctx.add(node)} />
+            <IconButton small icon={PlusIcon} label={t('wiki.tree.addChild')} onClick={() => ctx.add(node)} />
           </Box>
         ) : null}
       </Box>

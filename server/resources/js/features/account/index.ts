@@ -1,4 +1,3 @@
-import './icons.generated'
 export { AccountNav } from './AccountNav'
 export { ProfileView } from './ProfileView'
 export { SecurityView } from './SecurityView'

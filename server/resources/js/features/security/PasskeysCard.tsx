@@ -14,6 +14,7 @@ import { Icon } from '@/ui/Icon'
 import { TextField } from '@/ui/Fields'
 import { Card } from '@/features/account'
 import { createPasskey } from '@/ui/hooks/passkey'
+import { KeyRoundIcon, Trash2Icon } from 'lucide-react'
 
 export function PasskeysCard({ security }: { security: SecurityOverview }) {
   const t = useT()
@@ -40,10 +41,10 @@ export function PasskeysCard({ security }: { security: SecurityOverview }) {
               <ListItem
                 key={passkey.id}
                 disableGutters
-                secondaryAction={<IconButton icon="delete" label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
+                secondaryAction={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
               >
                 <ListItemIcon>
-                  <Icon name="key" size={24} />
+                  <Icon icon={KeyRoundIcon} size={24} />
                 </ListItemIcon>
                 <ListItemText primary={passkey.name} />
               </ListItem>

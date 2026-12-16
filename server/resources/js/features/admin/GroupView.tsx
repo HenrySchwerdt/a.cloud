@@ -18,6 +18,7 @@ import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { AdminPage } from './AdminPage'
+import { ArrowLeftIcon, UserPlusIcon, XIcon } from 'lucide-react'
 
 function save(group: Group, ids: number[]): void {
   router.put(`/admin/groups/${group.id}/members`, { userIds: ids }, { preserveScroll: true, preserveState: true, only: ['group', 'members'] })
@@ -52,13 +53,13 @@ export function GroupDetail({ group, members }: { group: Group; members: Person[
       title={group.name}
       lead={t.plural('share.members', members.length)}
       actions={
-        <Button variant="outlined" icon="arrow_back" href="/admin/groups">
+        <Button variant="outlined" icon={ArrowLeftIcon} href="/admin/groups">
           {t('admin.groups.back')}
         </Button>
       }
     >
       <Paper component="section" aria-label={t('admin.groups.members')} variant="outlined" sx={{ p: 3, borderRadius: 2, maxWidth: 720, borderColor: 'divider' }}>
-        <TextField label={t('admin.groups.addMember')} value={q} autoComplete="off" onChange={(event) => setQ(event.target.value)} trailing={<Icon name="person_add" size={20} />} />
+        <TextField label={t('admin.groups.addMember')} value={q} autoComplete="off" onChange={(event) => setQ(event.target.value)} trailing={<Icon icon={UserPlusIcon} size={20} />} />
         <Box sx={{ mt: 2 }}>
           {debounced ? (
             <Suspense fallback={<Typography color="text.secondary">{t('common.loading')}</Typography>}>
@@ -73,7 +74,7 @@ export function GroupDetail({ group, members }: { group: Group; members: Person[
                 <ListItem
                   key={member.id}
                   disableGutters
-                  secondaryAction={<IconButton icon="close" label={t('admin.groups.removeMember', { name: member.displayName })} onClick={() => save(group, members.filter((other) => other.id !== member.id).map((other) => other.id))} />}
+                  secondaryAction={<IconButton icon={XIcon} label={t('admin.groups.removeMember', { name: member.displayName })} onClick={() => save(group, members.filter((other) => other.id !== member.id).map((other) => other.id))} />}
                 >
                   <ListItemAvatar>
                     <Avatar name={member.displayName} id={member.id} size={36} />

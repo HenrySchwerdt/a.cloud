@@ -10,6 +10,7 @@ import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { getPasskey } from '@/ui/hooks/passkey'
 import { AuthLayout, authStyles } from './AuthLayout'
+import { CircleAlertIcon } from 'lucide-react'
 
 type Method = 'code' | 'recovery' | 'passkey'
 
@@ -38,7 +39,7 @@ export function ChallengeForm({ challenge }: { challenge: ChallengeView }) {
         <div className={authStyles.form}>
           {failed ? (
             <div className={authStyles.error} role="alert">
-              <Icon name="error" size={20} />
+              <Icon icon={CircleAlertIcon} size={20} />
               {t('passkeys.failed')}
             </div>
           ) : null}

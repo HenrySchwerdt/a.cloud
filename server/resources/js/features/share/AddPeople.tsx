@@ -19,6 +19,7 @@ import { notifyError } from '@/ui/hooks/snackbar'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { addShare } from './shareCache'
 import { failureText } from '@/i18n/serverErrors'
+import { UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
 type Props = { entry: FileEntry }
 
@@ -63,7 +64,7 @@ function Suggestions({ entry, q, role, onDone }: { entry: FileEntry; q: string; 
           <ListAction onClick={() => create({ kind: 'group', id: group.id })} variant="rounded">
             <ListItemAvatar>
               <Box sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
-                <Icon name="groups" size={20} />
+                <Icon icon={UsersRoundIcon} size={20} />
               </Box>
             </ListItemAvatar>
             <ListItemText primary={group.name} secondary={t.plural('share.members', group.memberCount)} />
@@ -89,7 +90,7 @@ export function AddPeople({ entry }: Props) {
           role="combobox"
           aria-expanded={debounced.length > 0}
           onChange={(event) => setQ(event.target.value)}
-          trailing={<Icon name="person_add" size={20} />}
+          trailing={<Icon icon={UserPlusIcon} size={20} />}
         />
         {q.trim().length > 0 ? <Box sx={{ pt: 1.5 }}>
           <Select

@@ -14,6 +14,7 @@ import { MoveDialog } from '../dialogs/MoveDialog'
 import { RestrictionsDialog } from '../dialogs/RestrictionsDialog'
 import { TemplateDialog } from '../dialogs/TemplateDialog'
 import { canComment, canEdit } from '../model/context'
+import { ArchiveIcon, BellIcon, CopyIcon, EllipsisVerticalIcon, FileIcon, FolderInputIcon, HistoryIcon, HouseIcon, LockIcon, MessageSquareTextIcon, PencilIcon, PrinterIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; crumbs: readonly WikiNode[]; commentCount: number; panel: boolean; onPanel: () => void }
 
@@ -27,20 +28,20 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   const watch = () => send('put', `/wiki/pages/${page.id}/watch`, { on: !page.watching, emoji: null })
   const state = (value: string) => navigate('put', `/wiki/pages/${page.id}/state`, { state: value })
   const entries: MenuEntry[] = [
-    { id: 'history', label: t('wiki.page.history'), icon: 'history', onSelect: () => visit(`/wiki/pages/${page.id}/history`) },
-    { id: 'print', label: t('wiki.page.print'), icon: 'print', onSelect: printPage },
+    { id: 'history', label: t('wiki.page.history'), icon: HistoryIcon, onSelect: () => visit(`/wiki/pages/${page.id}/history`) },
+    { id: 'print', label: t('wiki.page.print'), icon: PrinterIcon, onSelect: printPage },
     ...(editor
       ? ([
           { kind: 'separator', id: 's1' },
-          { id: 'look', label: t('wiki.page.look'), icon: 'edit', onSelect: () => setDialog('look') },
-          { id: 'copy', label: t('wiki.page.copy'), icon: 'content_copy', onSelect: () => setDialog('copy') },
-          { id: 'move', label: t('wiki.page.move'), icon: 'drive_file_move', onSelect: () => setDialog('move') },
-          { id: 'restrict', label: t('wiki.page.restrict'), icon: 'lock', onSelect: () => setDialog('restrict') },
-          { id: 'template', label: t('wiki.page.template'), icon: 'draft', onSelect: () => setDialog('template') },
-          ...(space.role === 'admin' ? [{ id: 'home', label: t('wiki.page.home'), icon: 'home' as const, onSelect: () => send('put', `/wiki/spaces/${space.id}/home`, { pageId: page.id }) }] : []),
+          { id: 'look', label: t('wiki.page.look'), icon: PencilIcon, onSelect: () => setDialog('look') },
+          { id: 'copy', label: t('wiki.page.copy'), icon: CopyIcon, onSelect: () => setDialog('copy') },
+          { id: 'move', label: t('wiki.page.move'), icon: FolderInputIcon, onSelect: () => setDialog('move') },
+          { id: 'restrict', label: t('wiki.page.restrict'), icon: LockIcon, onSelect: () => setDialog('restrict') },
+          { id: 'template', label: t('wiki.page.template'), icon: FileIcon, onSelect: () => setDialog('template') },
+          ...(space.role === 'admin' ? [{ id: 'home', label: t('wiki.page.home'), icon: HouseIcon, onSelect: () => send('put', `/wiki/spaces/${space.id}/home`, { pageId: page.id }) }] : []),
           { kind: 'separator', id: 's2' },
-          { id: 'archive', label: t('wiki.page.archive'), icon: 'inventory_2', onSelect: () => state('archived') },
-          { id: 'trash', label: t('wiki.page.trash'), icon: 'delete', danger: true, onSelect: () => state('trashed') },
+          { id: 'archive', label: t('wiki.page.archive'), icon: ArchiveIcon, onSelect: () => state('archived') },
+          { id: 'trash', label: t('wiki.page.trash'), icon: Trash2Icon, danger: true, onSelect: () => state('trashed') },
         ] satisfies MenuEntry[])
       : []),
   ]
@@ -59,19 +60,19 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
           {page.title}
         </Typography>
       </Breadcrumbs>
-      <IconButton icon="star" filled={page.starred} label={page.starred ? t('wiki.page.unstar') : t('wiki.page.star')} onClick={star} />
-      <IconButton icon="notifications" filled={page.watching} label={page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch')} onClick={watch} />
+      <IconButton icon={StarIcon} filled={page.starred} label={page.starred ? t('wiki.page.unstar') : t('wiki.page.star')} onClick={star} />
+      <IconButton icon={BellIcon} filled={page.watching} label={page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch')} onClick={watch} />
       {canComment(page.role) || commentCount > 0 ? (
-        <Button variant={panel ? 'tonal' : 'text'} icon="comment" onClick={onPanel}>
+        <Button variant={panel ? 'tonal' : 'text'} icon={MessageSquareTextIcon} onClick={onPanel}>
           {commentCount > 0 ? t('wiki.comments.count', { n: commentCount }) : t('wiki.comments')}
         </Button>
       ) : null}
       {editor ? (
-        <Button variant="filled" icon="edit" href={`/wiki/pages/${page.id}/edit`}>
+        <Button variant="filled" icon={PencilIcon} href={`/wiki/pages/${page.id}/edit`}>
           {t('wiki.page.edit')}
         </Button>
       ) : null}
-      <Menu align="end" trigger={<IconButton icon="more_vert" label={t('wiki.page.more')} />} entries={entries} />
+      <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('wiki.page.more')} />} entries={entries} />
       {dialog === 'move' || dialog === 'copy' ? <MoveDialog mode={dialog} page={page} space={space} onClose={() => setDialog(null)} /> : null}
       {dialog === 'restrict' ? <RestrictionsDialog pageId={page.id} onClose={() => setDialog(null)} /> : null}
       {dialog === 'look' ? <LookDialog pageId={page.id} emoji={page.emoji} cover={page.cover} onClose={() => setDialog(null)} /> : null}

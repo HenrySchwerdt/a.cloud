@@ -9,6 +9,7 @@ import { Pressable } from '@/ui/kit'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { notify } from '@/ui/hooks/snackbar'
 import { useMeetT } from './messages'
+import { CopyIcon, ExternalLinkIcon, VideoIcon } from 'lucide-react'
 
 export function RoomList({ rooms }: { rooms: RoomView[] }) {
   const t = useMeetT()
@@ -28,7 +29,7 @@ export function RoomList({ rooms }: { rooms: RoomView[] }) {
           {rooms.map((room) => (
             <Box component="li" key={room.code} sx={{ display: 'flex', alignItems: 'center', gap: 1, borderBottom: 1, borderColor: 'divider' }}>
               <Pressable href={room.link} sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 2, py: 1.5, px: 1, borderRadius: 2 }}>
-                <Icon name="video_call" />
+                <Icon icon={VideoIcon} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography noWrap>{room.title || t('meet.untitled')}</Typography>
                   <Typography variant="body2" color="text.secondary" noWrap>
@@ -36,8 +37,8 @@ export function RoomList({ rooms }: { rooms: RoomView[] }) {
                   </Typography>
                 </Box>
               </Pressable>
-              <IconButton icon="content_copy" label={t('meet.copyLink')} onClick={() => void copy(room)} />
-              <IconButton icon="open_in_new" label={t('meet.open')} onClick={() => router.visit(room.link)} />
+              <IconButton icon={CopyIcon} label={t('meet.copyLink')} onClick={() => void copy(room)} />
+              <IconButton icon={ExternalLinkIcon} label={t('meet.open')} onClick={() => router.visit(room.link)} />
             </Box>
           ))}
         </Box>

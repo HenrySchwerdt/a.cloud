@@ -9,6 +9,7 @@ import type { WikiHome } from '@/types/api'
 import { navigate } from '../data/api'
 import { NewSpaceDialog } from '../dialogs/NewSpaceDialog'
 import { RecentRow, Section, SpaceCard } from './Cards'
+import { FolderIcon, PlusIcon } from 'lucide-react'
 
 export function HomeScreen({ home }: { home: WikiHome }) {
   const t = useT()
@@ -24,12 +25,12 @@ export function HomeScreen({ home }: { home: WikiHome }) {
       </Typography>
       {empty ? (
         <EmptyState
-          icon="folder"
+          icon={FolderIcon}
           title={t('wiki.home.empty')}
           body={t('wiki.home.empty.body')}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button variant="filled" icon="add" onClick={() => setCreating(true)}>
+              <Button variant="filled" icon={PlusIcon} onClick={() => setCreating(true)}>
                 {t('wiki.space.new')}
               </Button>
               <Button variant="tonal" onClick={() => navigate('post', '/wiki/personal', { locale })}>
@@ -63,7 +64,7 @@ export function HomeScreen({ home }: { home: WikiHome }) {
                     {t('wiki.space.personal.create')}
                   </Button>
                 )}
-                <Button variant="tonal" icon="add" onClick={() => setCreating(true)}>
+                <Button variant="tonal" icon={PlusIcon} onClick={() => setCreating(true)}>
                   {t('wiki.space.new')}
                 </Button>
               </Box>

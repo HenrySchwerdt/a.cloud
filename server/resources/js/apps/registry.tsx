@@ -6,6 +6,7 @@ import { UploadCard } from '@/features/upload'
 import { WikiCreate, WikiSearch } from '@/features/wiki/light'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
+import { CalendarDaysIcon, ClockIcon, HardDriveIcon, HouseIcon, StarIcon, UsersIcon } from 'lucide-react'
 
 export type SuiteApp = {
   id: AppId
@@ -89,18 +90,18 @@ function FilesFab() {
 function filesBottom(path: string, t: Translator): BottomItem[] {
   const mine = path === '/files' || path.startsWith('/files/folders')
   return [
-    { href: '/files', icon: 'hard_drive', label: t('nav.myFiles.short'), active: mine },
-    { href: '/files/recent', icon: 'schedule', label: t('nav.recent.short'), active: path === '/files/recent' },
-    { href: '/files/starred', icon: 'star', label: t('nav.starred'), active: path === '/files/starred' },
-    { href: '/files/shared', icon: 'group', label: t('nav.shared.short'), active: path === '/files/shared' },
+    { href: '/files', icon: HardDriveIcon, label: t('nav.myFiles.short'), active: mine },
+    { href: '/files/recent', icon: ClockIcon, label: t('nav.recent.short'), active: path === '/files/recent' },
+    { href: '/files/starred', icon: StarIcon, label: t('nav.starred'), active: path === '/files/starred' },
+    { href: '/files/shared', icon: UsersIcon, label: t('nav.shared.short'), active: path === '/files/shared' },
   ]
 }
 
 export function suiteBottom(path: string, t: Translator): BottomItem[] {
   return [
-    { href: '/home', icon: 'home', label: t('home.title'), active: path === '/home' },
-    { href: '/files', icon: 'hard_drive', label: t('app.files'), active: path.startsWith('/files') },
-    { href: '/calendar', icon: 'calendar_month', label: t('app.calendar'), active: path.startsWith('/calendar') },
+    { href: '/home', icon: HouseIcon, label: t('home.title'), active: path === '/home' },
+    { href: '/files', icon: HardDriveIcon, label: t('app.files'), active: path.startsWith('/files') },
+    { href: '/calendar', icon: CalendarDaysIcon, label: t('app.calendar'), active: path.startsWith('/calendar') },
   ]
 }
 

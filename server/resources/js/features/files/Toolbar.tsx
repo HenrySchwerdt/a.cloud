@@ -5,6 +5,7 @@ import { SegmentedIcons } from '@/ui/kit'
 import { useT } from '@/i18n'
 import { Menu } from '@/ui/Menu'
 import type { SortKey, Sorting } from './viewState'
+import { ArrowDownIcon, ArrowUpIcon, InfoIcon, LayoutGridIcon, ListIcon } from 'lucide-react'
 
 type Props = {
   lead: ReactNode
@@ -29,7 +30,7 @@ export function Toolbar({ lead, layout, onLayout, sorting, onSort, panelOpen, on
             align="end"
             trigger={
               <Box sx={{ display: layout === 'grid' ? 'inline-flex' : { xs: 'inline-flex', sm: 'none' } }}>
-                <Button variant="outlined" compact endIcon={sorting.dir === 'asc' ? 'arrow_upward' : 'arrow_downward'}>{sortLabels[sorting.key]}</Button>
+                <Button variant="outlined" compact endIcon={sorting.dir === 'asc' ? ArrowUpIcon : ArrowDownIcon}>{sortLabels[sorting.key]}</Button>
               </Box>
             }
             entries={(['name', 'modified', 'size'] as const).map((key) => ({ id: key, label: sortLabels[key], checked: sorting.key === key, onSelect: () => onSort(key) }))}
@@ -37,13 +38,13 @@ export function Toolbar({ lead, layout, onLayout, sorting, onSort, panelOpen, on
         <SegmentedIcons
           label={t('files.layout')}
           items={[
-            { id: 'list', icon: 'view_list', label: t('files.layout.list'), selected: layout === 'list' },
-            { id: 'grid', icon: 'grid_view', label: t('files.layout.grid'), selected: layout === 'grid' },
+            { id: 'list', icon: ListIcon, label: t('files.layout.list'), selected: layout === 'list' },
+            { id: 'grid', icon: LayoutGridIcon, label: t('files.layout.grid'), selected: layout === 'grid' },
           ]}
           onPick={(next) => { if (next === 'list' || next === 'grid') onLayout(next) }}
         />
         <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-          <IconButton icon="info" filled={panelOpen} aria-pressed={panelOpen} label={t('files.action.details')} tipAlign="end" onClick={onTogglePanel} />
+          <IconButton icon={InfoIcon} aria-pressed={panelOpen} label={t('files.action.details')} tipAlign="end" onClick={onTogglePanel} />
         </Box>
       </Box>
     </Box>

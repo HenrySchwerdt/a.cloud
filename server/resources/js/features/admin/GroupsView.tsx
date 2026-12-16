@@ -13,6 +13,7 @@ import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { AdminPage } from './AdminPage'
 import { serverError } from '@/i18n/serverErrors'
+import { FolderSymlinkIcon, Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
 export function GroupsView({ groups }: { groups: GroupView[] }) {
   const t = useT()
@@ -23,20 +24,20 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
       title={t('admin.groups.title')}
       lead={t('admin.groups.lead')}
       actions={
-        <Button variant="filled" icon="group_add" onClick={() => setCreating(true)}>
+        <Button variant="filled" icon={UserPlusIcon} onClick={() => setCreating(true)}>
           {t('admin.groups.add')}
         </Button>
       }
     >
       {groups.length === 0 ? (
-        <EmptyState icon="folder_shared" title={t('admin.groups.empty.title')} body={t('admin.groups.empty.body')} />
+        <EmptyState icon={FolderSymlinkIcon} title={t('admin.groups.empty.title')} body={t('admin.groups.empty.body')} />
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
           {groups.map((group) => (
             <Card key={group.id} sx={{ display: 'flex', alignItems: 'center' }}>
               <CardActionArea href={`/admin/groups/${group.id}`} sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, p: 2 }}>
                 <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
-                  <Icon name="groups" size={24} />
+                  <Icon icon={UsersRoundIcon} size={24} />
                 </Box>
                 <Box>
                   <Typography variant="subtitle1">{group.name}</Typography>
@@ -46,7 +47,7 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
                 </Box>
               </CardActionArea>
               <Box sx={{ pr: 1 }}>
-                <IconButton icon="delete" label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
+                <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
               </Box>
             </Card>
           ))}

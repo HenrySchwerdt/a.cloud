@@ -13,6 +13,7 @@ import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/t
 import { navigate, wikiApi } from '../data/api'
 import { canEdit } from '../model/context'
 import { diffLines, linesOf, type Line } from '../model/diff'
+import { ArrowLeftIcon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; versions: WikiVersionView[]; tree: WikiNode[]; crumbs: WikiNode[] }
 
@@ -36,7 +37,7 @@ export function HistoryScreen({ page, versions }: Props) {
     <Box sx={{ display: 'flex', minHeight: '100%' }}>
       <Head title={`${page.title} – ${t('wiki.page.history')}`} />
       <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 6 }, py: 4, maxWidth: 960 }}>
-        <Button variant="text" icon="arrow_back" href={`/wiki/pages/${page.id}`}>
+        <Button variant="text" icon={ArrowLeftIcon} href={`/wiki/pages/${page.id}`}>
           {t('wiki.history.back')}
         </Button>
         <Typography component="h1" variant="h5" sx={{ my: 2 }}>

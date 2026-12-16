@@ -5,6 +5,7 @@ import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import MuiDialog from '@mui/material/Dialog'
 import { IconButton } from './Button'
+import { XIcon } from 'lucide-react'
 
 type Props = {
   open: boolean
@@ -22,7 +23,7 @@ export function Dialog({ open, onOpenChange, title, description, closeLabel, chi
     <MuiDialog open={open} onClose={() => onOpenChange(false)} maxWidth={false} slotProps={{ paper: { sx: { width: width ? `min(calc(100vw - 32px), ${width}px)` : 'min(calc(100vw - 32px), 560px)' } } }}>
       <DialogTitle>{title}</DialogTitle>
       {closeLabel ? (
-        <IconButton icon="close" label={closeLabel} onClick={() => onOpenChange(false)} style={{ position: 'absolute', right: 12, top: 14 }} />
+        <IconButton icon={XIcon} label={closeLabel} onClick={() => onOpenChange(false)} style={{ position: 'absolute', right: 12, top: 14 }} />
       ) : null}
       {description || children ? (
         <DialogContent>

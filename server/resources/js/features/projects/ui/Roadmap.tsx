@@ -10,6 +10,7 @@ import { act } from '../model/act'
 import { useScope } from '../state/context'
 import { openCreate } from '../state/create'
 import { IssueKey } from './Glyphs'
+import { ClockIcon, PlusIcon } from 'lucide-react'
 
 const DAY_MS = 86_400_000
 const DAY_PX = 6
@@ -74,7 +75,7 @@ export function Roadmap({ epics }: { epics: IssueRowView[] }) {
     if (next.end < next.start) return
     void act(() => projectsApi.patch(epic.id, { startDate: iso(next.start), dueDate: iso(next.end) }), 'epics')
   }
-  if (epics.length === 0) return <Box sx={{ p: 3 }}><EmptyState icon="schedule" title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon="add" onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></Box>
+  if (epics.length === 0) return <Box sx={{ p: 3 }}><EmptyState icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></Box>
   return (
     <Box sx={{ p: 3 }}>
       <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto', bgcolor: 'background.paper' }}>

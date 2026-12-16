@@ -17,6 +17,7 @@ import { useResource } from '@/http/resource'
 import { childrenCache, loaders } from '@/http/resources'
 import type { TransferMode } from './dialogState'
 import { copyEntries, moveEntries } from './fileVisits'
+import { ArrowLeftIcon } from 'lucide-react'
 
 type Props = { entries: readonly FileEntry[]; mode: TransferMode; startId: number; onClose: () => void }
 
@@ -37,7 +38,7 @@ function Browser({ folderId, moving, disableAt, onOpen, onChoose }: BrowserProps
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-        {parent ? <IconButton icon="arrow_back" label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
+        {parent ? <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
         <Typography variant="subtitle1">{view.crumbs.length === 1 ? t('nav.myFiles') : view.folder.name}</Typography>
       </Box>
       <List className="scroll-thin" disablePadding sx={{ height: 240, overflowY: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>

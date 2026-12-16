@@ -3,6 +3,7 @@ import { TextField } from '@/ui/Fields'
 import { IconButton } from '@/ui/Button'
 import { copyText } from '@/ui/hooks/clipboard'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { CopyIcon } from 'lucide-react'
 
 export function CopyField({ label, value }: { label: string; value: string }) {
   const t = useT()
@@ -12,7 +13,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
       value={value}
       readOnly
       onChange={() => undefined}
-      trailing={<IconButton icon="content_copy" label={t('admin.sso.copy')} onClick={() => copyText(value).then((ok) => (ok ? notify(t('admin.sso.copied')) : notifyError(t('error.generic'))))} />}
+      trailing={<IconButton icon={CopyIcon} label={t('admin.sso.copy')} onClick={() => copyText(value).then((ok) => (ok ? notify(t('admin.sso.copied')) : notifyError(t('error.generic'))))} />}
     />
   )
 }

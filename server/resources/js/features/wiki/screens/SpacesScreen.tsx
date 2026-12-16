@@ -9,6 +9,7 @@ import { SearchInput } from '@/ui/kit'
 import type { WikiSpaceView } from '@/types/api'
 import { NewSpaceDialog } from '../dialogs/NewSpaceDialog'
 import { Section, SpaceCard } from './Cards'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 
 type Props = { spaces: WikiSpaceView[]; archived: WikiSpaceView[]; query: string }
 
@@ -26,14 +27,14 @@ export function SpacesScreen({ spaces, archived, query }: Props) {
         <Typography component="h1" variant="h4" sx={{ fontWeight: 400, flex: 1 }}>
           {t('wiki.nav.spaces')}
         </Typography>
-        <Button variant="filled" icon="add" onClick={() => setCreating(true)}>
+        <Button variant="filled" icon={PlusIcon} onClick={() => setCreating(true)}>
           {t('wiki.space.new')}
         </Button>
       </Box>
       <Box component="form" role="search" onSubmit={(event) => { event.preventDefault(); router.get('/wiki/spaces', { q: text }, { preserveState: true }) }} sx={{ mb: 3, px: 2, height: 44, borderRadius: 2, bgcolor: 'surfaceContainerHigh', display: 'flex', alignItems: 'center' }}>
         <SearchInput value={text} placeholder={t('wiki.spaces.filter')} onChange={(event) => setText(event.target.value)} slotProps={{ input: { 'aria-label': t('wiki.spaces.filter') } }} />
       </Box>
-      {spaces.length === 0 ? <EmptyState icon="search" title={t('wiki.spaces.empty')} body={t('wiki.spaces.empty.body')} /> : null}
+      {spaces.length === 0 ? <EmptyState icon={SearchIcon} title={t('wiki.spaces.empty')} body={t('wiki.spaces.empty.body')} /> : null}
       {starred.length > 0 ? (
         <Section title={t('wiki.home.starred')}>
           <Grid spaces={starred} />

@@ -14,6 +14,7 @@ import type { WikiDraftView, WikiNode, WikiPageView, WikiSpaceView } from '@/typ
 import { navigate, wikiApi } from '../data/api'
 import { useRichPage } from '../page/useRichPage'
 import { PublishDialog } from './PublishDialog'
+import { CloudCheckIcon, EllipsisVerticalIcon, Trash2Icon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; draft: WikiDraftView; tree: WikiNode[]; crumbs: WikiNode[] }
 
@@ -64,10 +65,10 @@ function Editing({ page, space, draft, tree }: Props) {
         </Typography>
         <Menu
           align="end"
-          trigger={<IconButton icon="more_vert" label={t('wiki.page.more')} />}
+          trigger={<IconButton icon={EllipsisVerticalIcon} label={t('wiki.page.more')} />}
           entries={[
-            { id: 'save', label: t('wiki.edit.saveDraft'), icon: 'cloud_done', onSelect: () => void flush().then(() => notify(t('wiki.edit.draftSaved'))) },
-            { id: 'discard', label: page.published ? t('wiki.edit.discard') : t('wiki.edit.cancelNew'), icon: 'delete', danger: true, onSelect: () => navigate('delete', `/wiki/pages/${page.id}/draft`, {}, { onError: () => notifyError(t('wiki.edit.failed')) }) },
+            { id: 'save', label: t('wiki.edit.saveDraft'), icon: CloudCheckIcon, onSelect: () => void flush().then(() => notify(t('wiki.edit.draftSaved'))) },
+            { id: 'discard', label: page.published ? t('wiki.edit.discard') : t('wiki.edit.cancelNew'), icon: Trash2Icon, danger: true, onSelect: () => navigate('delete', `/wiki/pages/${page.id}/draft`, {}, { onError: () => notifyError(t('wiki.edit.failed')) }) },
           ]}
         />
         <Button variant="text" href={page.published ? `/wiki/pages/${page.id}` : '/wiki'}>

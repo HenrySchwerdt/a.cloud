@@ -27,6 +27,7 @@ import { TimeGrid } from './TimeGrid'
 import { useCalendarModel } from './useCalendarModel'
 import { usePageKeys } from './usePageKeys'
 import styles from './page.module.css'
+import { PlusIcon } from 'lucide-react'
 
 export type CalendarPageProps = {
   store: CalendarStore
@@ -229,7 +230,7 @@ export function CalendarPage(props: CalendarPageProps) {
         </div>
         {phone ? (
           <Box sx={{ position: 'fixed', right: 16, bottom: 20, zIndex: 1100 }}>
-            <Button variant="fab" icon="add" aria-label={t('cal.create')} onClick={openCreate} style={{ minWidth: 56, width: 56, height: 56, padding: 0 }} />
+            <Button variant="fab" icon={PlusIcon} aria-label={t('cal.create')} onClick={openCreate} style={{ minWidth: 56, width: 56, height: 56, padding: 0 }} />
           </Box>
         ) : null}
         </Box>

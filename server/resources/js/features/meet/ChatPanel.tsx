@@ -10,6 +10,7 @@ import { useMeetT } from './messages'
 import { Switch } from '@/ui/Fields'
 import styles from './call.module.css'
 import chat from './chat.module.css'
+import { SendIcon, XIcon } from 'lucide-react'
 
 type Props = { messages: ChatMessage[]; canSend: boolean; host: boolean; chatOn: boolean; onToggle: (on: boolean) => void; onSend: (text: string) => void; onClose: () => void }
 
@@ -48,7 +49,7 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
     <aside className={styles.panel} aria-label={t('meet.chat')}>
       <div className={styles.panelHead}>
         <span>{t('meet.chat.title')}</span>
-        <IconButton icon="close" label={t('meet.participants.close')} onClick={onClose} />
+        <IconButton icon={XIcon} label={t('meet.participants.close')} onClick={onClose} />
       </div>
       <Typography variant="caption" color="text.secondary" sx={{ px: 2, pb: 1 }}>
         {t('meet.chat.ephemeral')}
@@ -75,7 +76,7 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
         {canSend ? (
           <>
             <InlineInput multiline variant="filled" label={t('meet.chat.write')} placeholder={t('meet.chat.write')} value={draft} onChange={(event) => setDraft(event.target.value.slice(0, CHAT_MAX_CHARS))} onKeyDown={keys} />
-            <IconButton icon="send" label={t('meet.chat.send')} onClick={send} />
+            <IconButton icon={SendIcon} label={t('meet.chat.send')} onClick={send} />
           </>
         ) : (
           <Typography variant="body2" color="text.secondary">

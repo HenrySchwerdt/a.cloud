@@ -14,6 +14,7 @@ import { AccountPage, Card } from './AccountPage'
 import { appsReducer, initialApps } from './appsState'
 import styles from './account.module.css'
 import { failureText } from '@/i18n/serverErrors'
+import { KeyRoundIcon, LockIcon, Trash2Icon } from 'lucide-react'
 
 export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
   const t = useT()
@@ -55,13 +56,13 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
       </Card>
       <Card title={t('account.apps.connected')}>
         {tokens.length === 0 ? (
-          <EmptyState icon="lock" title={t('account.apps.empty.title')} body={t('account.apps.empty.body')} />
+          <EmptyState icon={LockIcon} title={t('account.apps.empty.title')} body={t('account.apps.empty.body')} />
         ) : (
           <ul className={styles.rows}>
             {tokens.map((token) => (
               <li key={token.id} className={styles.rowItem}>
                 <span className={styles.rowIcon}>
-                  <Icon name="key" size={20} />
+                  <Icon icon={KeyRoundIcon} size={20} />
                 </span>
                 <div className={styles.grow}>
                   <strong>{token.name}</strong>
@@ -71,7 +72,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
                   </p>
                 </div>
                 <IconButton
-                  icon="delete"
+                  icon={Trash2Icon}
                   label={t('account.apps.revoke', { name: token.name })}
                   onClick={() =>
                     router.delete(`/account/apps/${token.id}`, {

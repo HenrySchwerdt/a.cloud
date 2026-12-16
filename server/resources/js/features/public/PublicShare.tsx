@@ -19,6 +19,7 @@ import { LogoMark } from '@/ui/Logo'
 import { withParams, parseOpen } from './publicUrl'
 import styles from './public.module.css'
 import { serverError } from '@/i18n/serverErrors'
+import { ChevronRightIcon, DownloadIcon, FolderIcon, LockIcon } from 'lucide-react'
 
 type Props = { share: PublicShareData; view: FolderView | null }
 
@@ -47,7 +48,7 @@ export function PublicShare({ share, view }: Props) {
       <div className={styles.page}>
         <Header title={t('public.protected')} />
         <main className={styles.center}>
-          <EmptyState icon="lock" title={t('public.protected')} body={t('public.protectedBody')} />
+          <EmptyState icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
           <Form action={`/s/${token}/unlock`} method="post" className={styles.unlock} resetOnError>
             {({ errors, processing }) => (
               <>
@@ -69,7 +70,7 @@ export function PublicShare({ share, view }: Props) {
       <Header title={entry.name}>
         {!entry.isDir ? (
           <a href={urls.publicContent(token, entry.id, true)} download className={styles.download}>
-            <Button variant="filled" icon="download">
+            <Button variant="filled" icon={DownloadIcon}>
               {t('files.action.download')}
             </Button>
           </a>
@@ -80,7 +81,7 @@ export function PublicShare({ share, view }: Props) {
           <nav aria-label={t('files.breadcrumbs')} className={styles.crumbs}>
             {view.crumbs.map((crumb, index) => (
               <span key={crumb.id} className={styles.crumb}>
-                {index > 0 ? <Icon name="chevron_right" size={20} /> : null}
+                {index > 0 ? <Icon icon={ChevronRightIcon} size={20} /> : null}
                 {index === view.crumbs.length - 1 ? (
                   <strong aria-current="page">{crumb.name}</strong>
                 ) : (
@@ -93,7 +94,7 @@ export function PublicShare({ share, view }: Props) {
           </nav>
         ) : null}
         {rows.length === 0 ? (
-          <EmptyState icon="folder" title={t('empty.folder.title')} />
+          <EmptyState icon={FolderIcon} title={t('empty.folder.title')} />
         ) : (
           <List disablePadding sx={{ width: 'min(100%, 880px)', mx: 'auto' }}>
             {rows.map((row) => (
@@ -103,7 +104,7 @@ export function PublicShare({ share, view }: Props) {
                 divider
                 secondaryAction={
                   row.isDir ? undefined : (
-                    <IconLink href={urls.publicContent(token, row.id, true)} icon="download" label={t('files.action.download')} download />
+                    <IconLink href={urls.publicContent(token, row.id, true)} icon={DownloadIcon} label={t('files.action.download')} download />
                   )
                 }
               >

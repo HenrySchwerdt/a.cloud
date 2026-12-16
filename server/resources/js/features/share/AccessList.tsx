@@ -15,6 +15,7 @@ import { Icon } from '@/ui/Icon'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { removeShare, replaceShare } from './shareCache'
 import { failureText } from '@/i18n/serverErrors'
+import { UsersRoundIcon } from 'lucide-react'
 
 function Row({ nodeId, share }: { nodeId: number; share: ShareView }) {
   const t = useT()
@@ -48,7 +49,7 @@ function Row({ nodeId, share }: { nodeId: number; share: ShareView }) {
           <Avatar name={name} id={grantee.person.id} size={36} />
         ) : (
           <Box sx={{ width: 36, height: 36, borderRadius: '50%', display: 'grid', placeItems: 'center', backgroundColor: 'surfaceContainerHigh' }}>
-            <Icon name="groups" size={20} />
+            <Icon icon={UsersRoundIcon} size={20} />
           </Box>
         )}
       </ListItemAvatar>

@@ -23,6 +23,7 @@ import { AdminPage } from './AdminPage'
 import { noUserDialog, reduceUserDialog } from './adminDialogState'
 import { DeletedAccounts } from './DeletedAccounts'
 import { UserDialogs } from './UserDialogs'
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon, UsersIcon } from 'lucide-react'
 
 const PAGE_SIZE = 100
 const headSx = { fontWeight: 450, color: 'text.secondary', height: 40, py: 0 } as const
@@ -67,12 +68,12 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
       <TableCell sx={cellSx} align="right">
         <Menu
           align="end"
-          trigger={<IconButton icon="more_vert" label={t('admin.users.actions', { name: user.displayName })} />}
+          trigger={<IconButton icon={EllipsisVerticalIcon} label={t('admin.users.actions', { name: user.displayName })} />}
           entries={[
-            { id: 'edit', label: t('admin.users.edit'), icon: 'edit', onSelect: () => onOpen('edit') },
-            { id: 'reset', label: t('admin.users.resetPassword'), icon: 'lock_reset', onSelect: () => onOpen('reset') },
+            { id: 'edit', label: t('admin.users.edit'), icon: PencilIcon, onSelect: () => onOpen('edit') },
+            { id: 'reset', label: t('admin.users.resetPassword'), icon: RotateCcwKeyIcon, onSelect: () => onOpen('reset') },
             { kind: 'separator', id: 'sep' },
-            { id: 'delete', label: t('admin.users.delete'), icon: 'delete', danger: true, onSelect: () => onOpen('delete') },
+            { id: 'delete', label: t('admin.users.delete'), icon: Trash2Icon, danger: true, onSelect: () => onOpen('delete') },
           ]}
         />
       </TableCell>
@@ -92,7 +93,7 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
       title={t('admin.users.title')}
       lead={t('admin.users.lead')}
       actions={
-        <Button variant="filled" icon="person_add" onClick={() => dispatch({ type: 'open', dialog: { kind: 'create' } })}>
+        <Button variant="filled" icon={UserPlusIcon} onClick={() => dispatch({ type: 'open', dialog: { kind: 'create' } })}>
           {t('admin.users.add')}
         </Button>
       }
@@ -101,7 +102,7 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
         <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
       </Box>
       {users.length === 0 ? (
-        <EmptyState icon="group" title={t('admin.users.empty.title')} body={query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')} />
+        <EmptyState icon={UsersIcon} title={t('admin.users.empty.title')} body={query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')} />
       ) : (
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'divider' }}>
           <TableContainer>
@@ -128,8 +129,8 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
             <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
               {t('admin.users.range', { from: format.number(offset + 1), to: format.number(offset + users.length) })}
             </Typography>
-            <IconButton icon="chevron_left" label={t('common.previous')} disabled={offset === 0} onClick={() => go(query, Math.max(0, offset - PAGE_SIZE))} />
-            <IconButton icon="chevron_right" label={t('common.next')} disabled={!hasMore} onClick={() => go(query, offset + PAGE_SIZE)} />
+            <IconButton icon={ChevronLeftIcon} label={t('common.previous')} disabled={offset === 0} onClick={() => go(query, Math.max(0, offset - PAGE_SIZE))} />
+            <IconButton icon={ChevronRightIcon} label={t('common.next')} disabled={!hasMore} onClick={() => go(query, offset + PAGE_SIZE)} />
           </Box>
         </Paper>
       )}

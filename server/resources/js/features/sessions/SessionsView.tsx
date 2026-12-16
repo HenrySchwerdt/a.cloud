@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { AccountPage, Card } from '@/features/account'
 import { deviceLabel, isMobileDevice } from '@/i18n/device'
+import { MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react'
 
 export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps: ConnectedAppView[] }) {
   const t = useT()
@@ -36,7 +37,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
               }
             >
               <ListItemIcon>
-                <Icon name={isMobileDevice(session.device) ? 'mobile_3' : 'computer'} size={24} />
+                <Icon icon={isMobileDevice(session.device) ? SmartphoneIcon : MonitorIcon} size={24} />
               </ListItemIcon>
               <ListItemText
                 primary={deviceLabel(t, session.device) ?? t('sessions.unknownDevice')}
@@ -69,7 +70,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
                 }
               >
                 <ListItemIcon>
-                  <Icon name="devices" size={24} />
+                  <Icon icon={MonitorSmartphoneIcon} size={24} />
                 </ListItemIcon>
                 <ListItemText
                   primary={app.name}

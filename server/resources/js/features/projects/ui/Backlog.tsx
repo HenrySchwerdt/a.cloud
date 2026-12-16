@@ -11,8 +11,8 @@ import { useScope } from '../state/context'
 import { openCreate } from '../state/create'
 import { Row } from './BacklogRow'
 import { SprintDialog } from './SprintDialog'
-import { QuickFilters, applyQuick, useMe, type Quick } from './QuickFilters'
 import { useCursor } from './useCursor'
+import { PlusIcon } from 'lucide-react'
 
 type Dialog = { kind: 'start' | 'complete'; sprint: SprintView } | null
 
@@ -34,15 +34,15 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
       onDrop={(event) => { event.preventDefault(); setOver(false); drop(slotIndex(event, event.currentTarget, '[data-issue]')) }}
       sx={{ border: 1, borderColor: over ? 'primary.main' : 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden' }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 1.5, pr: 1, height: 44 }}>
-        <Typography component="h2" noWrap sx={{ fontWeight: 600, fontSize: 13, flex: 'none' }}>{title}</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.25, bgcolor: 'action.hover' }}>
+        <Typography component="h2" sx={{ fontWeight: 500, fontSize: 15 }}>{title}</Typography>
         {sprint ? <StatusChip label={t.by(`prj.sprint.${sprint.state}`)} tone={sprint.state === 'active' ? 'primary' : 'neutral'} /> : null}
-        <Typography noWrap sx={{ fontSize: 12, color: 'text.secondary', minWidth: 0 }}>{`${t.plural('prj.backlog.issues', issues.length)} · ${t('prj.backlog.points', { points })}`}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{`${t.plural('prj.backlog.issues', issues.length)} · ${t('prj.backlog.points', { points })}`}</Typography>
         <Box sx={{ flex: 1 }} />
         {extra}
       </Box>
-      {issues.length === 0 ? <Typography sx={{ px: 1.5, py: 1, fontSize: 13, color: 'text.secondary', borderTop: 1, borderColor: 'divider' }}>{t('prj.backlog.emptySection')}</Typography> : issues.map((issue) => <Row key={issue.id} issue={issue} selected={selected === issue.key} drag={drag} />)}
-      {canEdit ? <Box sx={{ px: 0.5, py: 0.5, borderTop: 1, borderColor: 'divider' }}><Button compact variant="quiet" icon="add" onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>{t('prj.issue.create')}</Button></Box> : null}
+      {issues.length === 0 ? <Typography sx={{ p: 2, fontSize: 14, color: 'text.secondary' }}>{t('prj.backlog.emptySection')}</Typography> : issues.map((issue) => <Row key={issue.id} issue={issue} selected={selected === issue.key} drag={drag} />)}
+      {canEdit ? <Box sx={{ p: 1 }}><Button variant="text" icon={PlusIcon} onClick={() => openCreate({ project: project.id, sprint: sprint?.id ?? null })}>{t('prj.issue.create')}</Button></Box> : null}
     </Box>
   )
 }
@@ -53,15 +53,10 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
   const [dialog, setDialog] = useState<Dialog>(null)
   const open = backlog.sprints.filter((sprint) => sprint.state !== 'closed')
   const active = open.some((sprint) => sprint.state === 'active')
-  const [quick, setQuick] = useState<Quick>({ mine: false, recent: false, text: '' })
-  const visible = applyQuick(backlog.issues, quick, useMe())
-  const ofSprint = (id: number | null) => visible.filter((issue) => issue.sprintId === id)
-  useCursor(visible.map((issue) => issue.key), selected)
+  const ofSprint = (id: number | null) => backlog.issues.filter((issue) => issue.sprintId === id)
+  useCursor(backlog.issues.map((issue) => issue.key), selected)
   return (
-    <Box sx={{ px: 3, pb: 3, display: 'grid', gap: 2, alignContent: 'start' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 52, minWidth: 0, overflow: 'hidden' }}>
-        <QuickFilters value={quick} onChange={setQuick} />
-      </Box>
+    <Box sx={{ p: 3, display: 'grid', gap: 2, maxWidth: 1100 }}>
       {open.map((sprint) => (
         <Section
           key={sprint.id}
@@ -73,9 +68,9 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
           extra={
             canEdit ? (
               sprint.state === 'active' ? (
-                <Button compact variant="outlined" onClick={() => setDialog({ kind: 'complete', sprint })}>{t('prj.sprint.complete')}</Button>
+                <Button variant="tonal" onClick={() => setDialog({ kind: 'complete', sprint })}>{t('prj.sprint.complete')}</Button>
               ) : (
-                <Button compact variant="filled" disabled={active} onClick={() => setDialog({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
+                <Button variant="tonal" disabled={active} onClick={() => setDialog({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
               )
             ) : null
           }
@@ -87,7 +82,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
         issues={ofSprint(null)}
         selected={selected}
         drag={drag}
-        extra={canEdit ? <Button compact variant="outlined" icon="add" onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
+        extra={canEdit ? <Button variant="tonal" icon={PlusIcon} onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
       />
       {dialog ? <SprintDialog kind={dialog.kind} sprint={dialog.sprint} others={open.filter((sprint) => sprint.id !== dialog.sprint.id)} onClose={() => setDialog(null)} /> : null}
     </Box>

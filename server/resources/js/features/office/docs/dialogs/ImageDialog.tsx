@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FilePicker } from '@/ui/FilePicker'
 import { MAX_IMAGE_BYTES, pickImage, type PickedImage } from './imageFile'
+import { FileUpIcon } from 'lucide-react'
 
 type Props = { maxWidthPt: number; maxBytes?: number; onPick: (image: PickedImage) => void; onClose: () => void }
 
@@ -23,7 +24,7 @@ export function ImageDialog({ maxWidthPt, maxBytes = MAX_IMAGE_BYTES, onPick, on
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('office.image.title')} width={420}>
       <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
-        <Button variant="tonal" icon="upload_file" onClick={() => input.current?.click()}>
+        <Button variant="tonal" icon={FileUpIcon} onClick={() => input.current?.click()}>
           {t('office.image.upload')}
         </Button>
         <FilePicker ref={input} onFiles={(files) => void choose(files)} />
