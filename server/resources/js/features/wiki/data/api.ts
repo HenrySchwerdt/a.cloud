@@ -27,6 +27,6 @@ export function visit(url: string): void {
   router.visit(url)
 }
 
-export function navigate(verb: Verb, url: string, data: Payload, handlers: { onError?: (errors: Record<string, string>) => void; onFinish?: () => void } = {}): void {
-  router.visit(url, { method: verb, data, onError: handlers.onError, onFinish: handlers.onFinish })
+export function navigate(verb: Verb, url: string, data: Payload, handlers: { onError?: (errors: Record<string, string>) => void; onSuccess?: () => void; onFinish?: () => void } = {}): void {
+  router.visit(url, { method: verb, data, onError: handlers.onError, onSuccess: handlers.onSuccess, onFinish: handlers.onFinish })
 }

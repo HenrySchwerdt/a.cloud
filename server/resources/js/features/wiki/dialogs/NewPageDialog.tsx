@@ -23,7 +23,7 @@ export function NewPageDialog({ space, parent, onClose }: Props) {
   const templates = useAsyncResult(`${space.id}:${locale}`, () => wikiApi.templates(space.id, locale), NONE, 0)
   const submit = () => {
     edit({ busy: true })
-    navigate('post', `/wiki/spaces/${space.id}/pages`, { parentId: parent, title: title.trim(), template: template === BLANK ? null : template, locale }, { onFinish: () => edit({ busy: false }) })
+    navigate('post', `/wiki/spaces/${space.id}/pages`, { parentId: parent, title: title.trim(), template: template === BLANK ? null : template, locale }, { onSuccess: onClose, onFinish: () => edit({ busy: false }) })
   }
   return (
     <Dialog

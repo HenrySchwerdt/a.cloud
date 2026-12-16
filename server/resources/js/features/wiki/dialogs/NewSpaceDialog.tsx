@@ -27,7 +27,7 @@ export function NewSpaceDialog({ onClose }: { onClose: () => void }) {
   const shownKey = key ?? keyOf(name)
   const submit = () => {
     edit({ busy: true })
-    navigate('post', '/wiki/spaces', { key: shownKey, name: name.trim(), description, emoji, color: '', defaultRole: null, starter, locale }, { onError: (failed) => edit({ errors: failed }), onFinish: () => edit({ busy: false }) })
+    navigate('post', '/wiki/spaces', { key: shownKey, name: name.trim(), description, emoji, color: '', defaultRole: null, starter, locale }, { onError: (failed) => edit({ errors: failed }), onSuccess: onClose, onFinish: () => edit({ busy: false }) })
   }
   return (
     <Dialog

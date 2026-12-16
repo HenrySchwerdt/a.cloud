@@ -18,25 +18,25 @@ pub struct Builtin {
     pub build: fn(bool) -> Vec<Value>,
 }
 
-fn text(value: &str) -> Value {
-    json!({"type": "text", "text": value})
-}
-
-fn p(value: &str) -> Value {
+fn inline(value: &str) -> Vec<Value> {
     if value.is_empty() {
-        json!({"type": "paragraph"})
+        Vec::new()
     } else {
-        json!({"type": "paragraph", "content": [text(value)]})
+        vec![json!({"type": "text", "text": value})]
     }
 }
 
+fn p(value: &str) -> Value {
+    json!({"type": "paragraph", "content": inline(value)})
+}
+
 fn h(level: u8, value: &str) -> Value {
-    json!({"type": "heading", "attrs": {"level": level, "styleId": format!("Heading{level}")}, "content": [text(value)]})
+    json!({"type": "heading", "attrs": {"level": level, "styleId": format!("Heading{level}")}, "content": inline(value)})
 }
 
 fn item(mark: &str, kind: &str, value: &str) -> Value {
     let format = if kind == "ordered" { "decimal" } else { "bullet" };
-    json!({"type": "paragraph", "attrs": {"list": {"numId": null, "level": 0, "kind": kind, "format": format, "text": mark}}, "content": [text(value)]})
+    json!({"type": "paragraph", "attrs": {"list": {"numId": null, "level": 0, "kind": kind, "format": format, "text": mark}}, "content": inline(value)})
 }
 
 fn bullets(values: &[&str]) -> Vec<Value> {
