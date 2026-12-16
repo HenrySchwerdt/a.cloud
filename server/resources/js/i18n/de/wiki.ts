@@ -8,6 +8,8 @@ export const deWiki: Record<keyof typeof enWiki, string> = {
   'wiki.save': 'Speichern',
   'wiki.untitled': 'Ohne Titel',
   'wiki.nav.label': 'Wiki',
+  'wiki.nav.space': 'Bereich',
+  'wiki.nav.pages': 'Seiten',
   'wiki.nav.overview': 'Übersicht',
   'wiki.nav.spaces': 'Bereiche',
   'wiki.nav.search': 'Suche',

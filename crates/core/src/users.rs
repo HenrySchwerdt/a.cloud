@@ -26,6 +26,7 @@ pub struct User {
     pub is_disabled: bool,
     pub quota_bytes: Option<i64>,
     pub created_at: i64,
+    pub start_page: String,
 }
 
 #[derive(Clone, Debug)]

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useReducer, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
 import { httpApi } from '@/http/client'
 import { useT } from '@/i18n'
@@ -10,25 +10,30 @@ import { SelectField, Switch, TextField } from '@/ui/Fields'
 import { Segmented } from '@/ui/Segmented'
 import { notify } from '@/ui/hooks/snackbar'
 import type { IamRuleView } from '@/types/api'
-import { draftOf, keyOf, newDraft, requestOf, resourcesFor, rolesOf, type Data, type Draft } from './model'
+import { draftOf, newDraft, requestOf, rolesOf, type Data, type Draft } from './model'
 import { RuleActions } from './RuleActions'
+import { WhereFields, WhoFields } from './RuleFields'
 import { appLabel, sentence } from './ruleText'
 
-type Props = { data: Data; rule: IamRuleView | null; onClose: () => void }
+type State = { draft: Draft; error: string | null; busy: boolean }
+type Move = { kind: 'patch'; patch: Partial<Draft> } | { kind: 'busy' } | { kind: 'fail'; error: string }
 
-export function RuleDialog({ data, rule, onClose }: Props) {
+function reduce(state: State, move: Move): State {
+  if (move.kind === 'patch') return { ...state, draft: { ...state.draft, ...move.patch } }
+  if (move.kind === 'busy') return { ...state, busy: true, error: null }
+  return { ...state, busy: false, error: move.error }
+}
+
+export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleView | null; onClose: () => void }) {
   const t = useT()
-  const [draft, setDraft] = useState<Draft>(() => (rule ? draftOf(rule, data) : newDraft(data.catalogue.apps[0]?.app ?? 'site')))
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [{ draft, error, busy }, dispatch] = useReducer(reduce, rule, (start): State => ({ draft: start ? draftOf(start, data) : newDraft(data.catalogue.apps[0]?.app ?? 'site'), error: null, busy: false }))
   const locked = rule?.builtIn === true
-  const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }))
-  const roles = rolesOf(data.catalogue, draft.app)
+  const set = (patch: Partial<Draft>) => dispatch({ kind: 'patch', patch })
   const actions = data.catalogue.actions.filter((action) => action.app === draft.app && (draft.effect === 'deny' || action.grantable))
-  const who = draft.who.split(':')[0] ?? 'everyone'
+  const incomplete = draft.name.trim() === '' || (!locked && (draft.actions.length === 0 || draft.who.endsWith(':')))
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault()
-    setBusy(true)
+    dispatch({ kind: 'busy' })
     try {
       const body = requestOf(draft)
       await (rule ? httpApi.updateIamRule(rule.id, body) : httpApi.createIamRule(body))
@@ -36,9 +41,7 @@ export function RuleDialog({ data, rule, onClose }: Props) {
       notify(t('admin.permissions.rules.saved'))
       onClose()
     } catch (failure) {
-      setError(failureText(t, failure))
-    } finally {
-      setBusy(false)
+      dispatch({ kind: 'fail', error: failureText(t, failure) })
     }
   }
   return (
@@ -51,15 +54,7 @@ export function RuleDialog({ data, rule, onClose }: Props) {
             <div className="flex flex-wrap items-end gap-3">
               <div className="grid gap-1">
                 <span className="text-xs text-muted-foreground">{t('admin.permissions.editor.effect')}</span>
-                <Segmented
-                  label={t('admin.permissions.editor.effect')}
-                  value={draft.effect}
-                  options={[
-                    { id: 'deny', label: t('admin.permissions.deny') },
-                    { id: 'allow', label: t('admin.permissions.allow') },
-                  ]}
-                  onChange={(effect) => set({ effect, actions: [], condition: 'always' })}
-                />
+                <Segmented label={t('admin.permissions.editor.effect')} value={draft.effect} options={[{ id: 'deny', label: t('admin.permissions.deny') }, { id: 'allow', label: t('admin.permissions.allow') }]} onChange={(effect) => set({ effect, actions: [], condition: 'always', role: '' })} />
               </div>
               <div className="min-w-40 flex-1">
                 <SelectField label={t('admin.permissions.editor.app')} value={draft.app} onChange={(event) => set({ app: event.target.value, actions: [], scope: 'all', role: '', condition: 'always' })}>
@@ -71,58 +66,10 @@ export function RuleDialog({ data, rule, onClose }: Props) {
                 </SelectField>
               </div>
             </div>
-            <RuleActions actions={actions} value={draft.actions} onChange={(next) => set({ actions: next })} disabled={false} />
+            <RuleActions actions={actions} value={draft.actions} onChange={(next) => set({ actions: next })} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <SelectField label={t('admin.permissions.editor.who')} value={who} onChange={(event) => set({ who: event.target.value === 'everyone' ? 'everyone' : `${event.target.value}:` })}>
-                <option value="everyone">{t('admin.permissions.everyone')}</option>
-                <option value="user">{t('admin.permissions.editor.whoPerson')}</option>
-                <option value="group">{t('admin.permissions.editor.whoGroup')}</option>
-              </SelectField>
-              {who === 'everyone' ? null : (
-                <SelectField label={t(who === 'user' ? 'admin.permissions.editor.whoPerson' : 'admin.permissions.editor.whoGroup')} value={draft.who} onChange={(event) => set({ who: event.target.value })}>
-                  <option value={`${who}:`}>{t('admin.permissions.editor.choose')}</option>
-                  {who === 'user'
-                    ? data.people.map((person) => (
-                        <option key={person.id} value={`user:${person.id}`}>
-                          {person.displayName}
-                        </option>
-                      ))
-                    : data.groups.map((group) => (
-                        <option key={group.id} value={`group:${group.id}`}>
-                          {group.name}
-                        </option>
-                      ))}
-                </SelectField>
-              )}
-              <SelectField label={t('admin.permissions.editor.scope')} value={draft.scope} onChange={(event) => set({ scope: event.target.value })}>
-                <option value="all">{t('admin.permissions.everywhere', { app: appLabel(t, draft.app) })}</option>
-                {resourcesFor(data, draft.app)
-                  .filter((resource) => resource.kind !== 'system')
-                  .map((resource) => (
-                    <option key={keyOf(resource)} value={keyOf(resource)}>
-                      {resource.label}
-                    </option>
-                  ))}
-              </SelectField>
-              {draft.effect === 'deny' && roles.length > 0 ? (
-                <div className="grid gap-1">
-                  <SelectField label={t('admin.permissions.editor.condition')} value={draft.condition} onChange={(event) => set({ condition: event.target.value === 'role_below' ? 'role_below' : 'always', role: event.target.value === 'role_below' ? (roles[roles.length - 1] ?? '') : '' })}>
-                    <option value="always">{t('admin.permissions.editor.always')}</option>
-                    <option value="role_below">{t('admin.permissions.editor.roleBelow')}</option>
-                  </SelectField>
-                </div>
-              ) : (
-                <p className="self-end pb-2 text-sm text-muted-foreground">{t('admin.permissions.editor.denyOnly')}</p>
-              )}
-              {draft.condition === 'role_below' && draft.effect === 'deny' ? (
-                <SelectField label={t('admin.permissions.editor.role')} value={draft.role} onChange={(event) => set({ role: event.target.value })}>
-                  {roles.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
-                </SelectField>
-              ) : null}
+              <WhoFields data={data} draft={draft} set={set} />
+              <WhereFields data={data} draft={draft} roles={rolesOf(data.catalogue, draft.app)} set={set} />
             </div>
             <div className="rounded-md bg-sidebar px-3 py-2 text-sm">
               <span className="mr-2 text-xs font-medium text-muted-foreground">{t('admin.permissions.editor.preview')}</span>
@@ -137,7 +84,7 @@ export function RuleDialog({ data, rule, onClose }: Props) {
         {error ? <Callout tone="warning">{error}</Callout> : null}
         <DialogActions>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={busy || draft.actions.length === 0 && !locked || draft.name.trim() === ''}>
+          <Button type="submit" variant="filled" disabled={busy || incomplete}>
             {t('admin.permissions.editor.save')}
           </Button>
         </DialogActions>

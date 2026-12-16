@@ -28,7 +28,7 @@ export function WikiNav() {
         <NavItem href="/wiki/search" icon={SearchIcon} label={t('wiki.nav.search')} active={path === '/wiki/search'} />
       </NavSection>
       {space ? (
-        <NavSection>
+        <NavSection title={t('wiki.nav.space')}>
           <NavItem
             href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces'}
             icon={<span aria-hidden className="w-4 shrink-0 text-center text-base leading-none">{space.emoji || '📚'}</span>}
@@ -47,6 +47,10 @@ export function WikiNav() {
               />
             }
           />
+        </NavSection>
+      ) : null}
+      {space ? (
+        <NavSection title={t('wiki.nav.pages')} action={writable ? <IconButton small icon={PlusIcon} label={t('wiki.page.new')} onClick={() => add(null)} /> : undefined}>
           <SpaceTree key={space.id} space={space} initial={tree} crumbs={crumbs} currentId={page?.id ?? null} writable={writable} onAdd={add} />
         </NavSection>
       ) : null}

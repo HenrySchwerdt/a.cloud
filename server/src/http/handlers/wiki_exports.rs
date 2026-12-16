@@ -1,6 +1,8 @@
 use acloud_core::Cloud;
-use acloud_office::{OfficeKind, document_pdf, plain_document};
+use acloud_core::wiki::is_inline_image;
+use acloud_office::{OfficeKind, document_pdf, pdf_image_ids, plain_document};
 use axum::response::Response;
+use futures_util::StreamExt;
 use laravel::prelude::*;
 
 use crate::http::Result;
@@ -9,6 +11,7 @@ use crate::support::Account;
 use crate::support::office as shared;
 use crate::support::wiki_files as files;
 
+const MAX_IMAGE_BYTES: i64 = 8 * 1024 * 1024;
 const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 pub async fn docx(
@@ -35,7 +38,34 @@ pub async fn docx(
     let _ = tokio::fs::remove_file(&source).await;
     let bytes = produced.map_err(|error| shared::failure(&error))?;
 
-    files::download(&files::file_name(&page.title, "docx"), DOCX, bytes)
+    files::download(&files::file_name(&page.title, "docx"), DOCX, bytes.file)
+}
+
+async fn page_images(
+    cloud: &Cloud,
+    user: i64,
+    page: i64,
+    wanted: &[i64],
+) -> Result<Vec<(i64, Vec<u8>)>> {
+    let mut images = Vec::new();
+    if wanted.is_empty() {
+        return Ok(images);
+    }
+    for found in cloud.wiki.attachments(user, page).await? {
+        if !wanted.contains(&found.id)
+            || !is_inline_image(&found.mime)
+            || found.size > MAX_IMAGE_BYTES
+        {
+            continue;
+        }
+        let mut stream = cloud.wiki.read_attachment(&found).await?;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            bytes.extend_from_slice(&chunk.map_err(laravel::Error::from)?);
+        }
+        images.push((found.id, bytes));
+    }
+    Ok(images)
 }
 
 pub async fn pdf(
@@ -44,8 +74,10 @@ pub async fn pdf(
     cloud: Inject<Cloud>,
 ) -> Result<Response> {
     let page = cloud.wiki.page(account.user.id, id).await?;
+    let wanted = pdf_image_ids(&page.doc);
+    let images = page_images(&cloud, account.user.id, page.id, &wanted).await?;
     let title = page.title.clone();
-    let bytes = tokio::task::spawn_blocking(move || document_pdf(&page.doc, &page.title))
+    let bytes = tokio::task::spawn_blocking(move || document_pdf(&page.doc, &page.title, &images))
         .await
         .map_err(laravel::Error::from)?;
 
