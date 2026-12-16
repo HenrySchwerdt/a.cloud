@@ -9,6 +9,7 @@ mod search;
 mod social;
 mod spaces;
 mod spaces_read;
+mod starter_pages;
 mod templates;
 mod templates_data;
 mod text;
