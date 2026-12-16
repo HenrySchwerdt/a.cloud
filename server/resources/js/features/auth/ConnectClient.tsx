@@ -3,10 +3,11 @@ import { router, usePage } from '@inertiajs/react'
 import type { LoginFlowView } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
+import { Callout } from '@/ui/Callout'
+import { Tag } from '@/ui/kit'
 import { notify } from '@/ui/hooks/snackbar'
 import { CONFIRMATION_REQUIRED, askConfirmation } from '@/http/confirmation'
-import { AuthLayout, authStyles } from './AuthLayout'
+import { AuthLayout } from './AuthLayout'
 import { MonitorSmartphoneIcon } from 'lucide-react'
 
 export function ConnectClient({ flow }: { flow: LoginFlowView }) {
@@ -36,26 +37,15 @@ export function ConnectClient({ flow }: { flow: LoginFlowView }) {
       },
     )
   }
-  const chip = (
-    <span className={authStyles.chip}>
-      <Icon icon={MonitorSmartphoneIcon} size={20} />
-      {flow.clientName}
-    </span>
-  )
+  const chip = <Tag icon={<MonitorSmartphoneIcon />}>{flow.clientName}</Tag>
   return (
     <AuthLayout title={t('auth.flow.title')} subtitle={t('auth.flow.body', { client: flow.clientName, name: props.me?.displayName ?? '' })} hero={chip}>
-      {state === 'failed' ? (
-        <div className={authStyles.error} role="alert">
-          {t('error.generic')}
-        </div>
-      ) : null}
-      <div className={authStyles.actions}>
-        <Button onClick={() => router.visit('/files')}>{t('common.cancel')}</Button>
-        <Button
-          variant="filled"
-          disabled={state === 'sending'}
-          onClick={allow}
-        >
+      {state === 'failed' ? <Callout tone="warning">{t('error.generic')}</Callout> : null}
+      <div className="flex justify-end gap-2">
+        <Button variant="outlined" onClick={() => router.visit('/files')}>
+          {t('common.cancel')}
+        </Button>
+        <Button variant="filled" disabled={state === 'sending'} onClick={allow}>
           {t('auth.flow.allow')}
         </Button>
       </div>

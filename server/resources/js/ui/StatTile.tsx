@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react'
 import type { LucideIcon } from 'lucide-react'
 import { Icon } from './Icon'
 
@@ -16,9 +17,9 @@ export function StatTile({ icon, label, value, hint, href }: Props) {
   )
   const classes = 'grid gap-1 rounded-md border border-border bg-background p-3'
   return href ? (
-    <a data-slot="stat-tile" href={href} className={`${classes} hover:bg-sidebar`}>
+    <Link data-slot="stat-tile" href={href} className={`${classes} hover:bg-sidebar`}>
       {body}
-    </a>
+    </Link>
   ) : (
     <div data-slot="stat-tile" className={classes}>
       {body}

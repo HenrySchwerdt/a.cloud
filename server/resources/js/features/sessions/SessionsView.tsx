@@ -1,17 +1,12 @@
 import { router } from '@inertiajs/react'
-import Box from '@mui/material/Box'
-import { StatusChip } from '@/ui/kit'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
 import type { ConnectedAppView, SessionView } from '@/types/api'
+import { AccountPage } from '@/features/account'
 import { useFormat, useT } from '@/i18n'
-import { Button } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
-import { AccountPage, Card } from '@/features/account'
 import { deviceLabel, isMobileDevice } from '@/i18n/device'
+import { Button } from '@/ui/Button'
+import { Card } from '@/ui/Card'
+import { ListRow, RowList } from '@/ui/ListRow'
+import { StatusChip } from '@/ui/kit'
 import { MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react'
 
 export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps: ConnectedAppView[] }) {
@@ -20,71 +15,63 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
   const others = sessions.filter((session) => !session.isCurrent).length
   return (
     <AccountPage title={t('sessions.title')} lead={t('sessions.lead')}>
-      <Card title={t('sessions.browsers')}>
-        <List disablePadding>
+      <Card
+        title={t('sessions.browsers')}
+        description={t('sessions.browsersBody')}
+        actions={
+          <Button variant="outlined" compact disabled={others === 0} onClick={() => router.delete('/account/sessions', { preserveScroll: true })}>
+            {t('sessions.endOthers')}
+          </Button>
+        }
+      >
+        <RowList label={t('sessions.browsers')}>
           {sessions.map((session) => (
-            <ListItem
+            <ListRow
               key={session.id}
-              disableGutters
-              secondaryAction={
+              icon={isMobileDevice(session.device) ? SmartphoneIcon : MonitorIcon}
+              title={deviceLabel(t, session.device) ?? t('sessions.unknownDevice')}
+              description={`${session.ip} · ${t('sessions.lastUse', { date: format.dateTime(session.lastSeenAt) })}`}
+              trailing={
                 session.isCurrent ? (
                   <StatusChip label={t('sessions.current')} tone="primary" />
                 ) : (
-                  <Button variant="text" onClick={() => router.delete(`/account/sessions/${session.id}`, { preserveScroll: true })}>
+                  <Button variant="text" compact onClick={() => router.delete(`/account/sessions/${session.id}`, { preserveScroll: true })}>
                     {t('sessions.end')}
                   </Button>
                 )
               }
-            >
-              <ListItemIcon>
-                <Icon icon={isMobileDevice(session.device) ? SmartphoneIcon : MonitorIcon} size={24} />
-              </ListItemIcon>
-              <ListItemText
-                primary={deviceLabel(t, session.device) ?? t('sessions.unknownDevice')}
-                secondary={`${session.ip} · ${t('sessions.lastUse', { date: format.dateTime(session.lastSeenAt) })}`}
-              />
-            </ListItem>
+            />
           ))}
-        </List>
-        <Box sx={{ mt: 2 }}>
-          <Button variant="danger" disabled={others === 0} onClick={() => router.delete('/account/sessions', { preserveScroll: true })}>
-            {t('sessions.endOthers')}
-          </Button>
-        </Box>
+        </RowList>
       </Card>
-      <Card title={t('sessions.apps')}>
+      <Card
+        title={t('sessions.apps')}
+        description={t('sessions.appsBody')}
+        actions={
+          <Button variant="outlined" compact disabled={apps.length === 0} onClick={() => router.delete('/account/apps', { preserveScroll: true })}>
+            {t('sessions.endAllApps')}
+          </Button>
+        }
+      >
         {apps.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('sessions.noApps')}
-          </Typography>
+          <p className="text-sm text-muted-foreground">{t('sessions.noApps')}</p>
         ) : (
-          <List disablePadding>
+          <RowList label={t('sessions.apps')}>
             {apps.map((app) => (
-              <ListItem
+              <ListRow
                 key={app.id}
-                disableGutters
-                secondaryAction={
-                  <Button variant="text" onClick={() => router.delete(`/account/apps/${app.id}`, { preserveScroll: true })}>
+                icon={MonitorSmartphoneIcon}
+                title={app.name}
+                description={app.lastUsedAt ? t('sessions.appUsed', { date: format.dateTime(app.lastUsedAt), ip: app.lastIp ?? '' }) : t('sessions.appNever')}
+                trailing={
+                  <Button variant="text" compact onClick={() => router.delete(`/account/apps/${app.id}`, { preserveScroll: true })}>
                     {t('sessions.end')}
                   </Button>
                 }
-              >
-                <ListItemIcon>
-                  <Icon icon={MonitorSmartphoneIcon} size={24} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={app.name}
-                  secondary={app.lastUsedAt ? t('sessions.appUsed', { date: format.dateTime(app.lastUsedAt), ip: app.lastIp ?? '' }) : t('sessions.appNever')}
-                />
-              </ListItem>
+              />
             ))}
-          </List>
+          </RowList>
         )}
-        <Box sx={{ mt: 2 }}>
-          <Button variant="danger" disabled={apps.length === 0} onClick={() => router.delete('/account/apps', { preserveScroll: true })}>
-            {t('sessions.endAllApps')}
-          </Button>
-        </Box>
       </Card>
     </AccountPage>
   )

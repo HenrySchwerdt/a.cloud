@@ -1,45 +1,19 @@
-import Box from '@mui/material/Box'
-import Card from '@mui/material/Card'
-import CardActionArea from '@mui/material/CardActionArea'
-import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
+import { Link } from '@inertiajs/react'
 import type { SystemStats } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
-import { Icon, type LucideIcon } from '@/ui/Icon'
-import { AdminPage } from './AdminPage'
-import { ChevronRightIcon, DatabaseIcon, FileTextIcon, RefreshCwIcon, UserCogIcon, UserIcon, UsersRoundIcon } from 'lucide-react'
+import { Icon } from '@/ui/Icon'
+import { Page } from '@/ui/Page'
+import { StatTile } from '@/ui/StatTile'
+import { adminPages } from './adminPages'
+import { ActivityIcon, DatabaseIcon, FileTextIcon, FolderSymlinkIcon, MailIcon, MonitorIcon, ShieldAlertIcon, ShieldIcon, UserCogIcon, UserIcon, UsersRoundIcon, ChevronRightIcon, TagIcon } from 'lucide-react'
 
-function Stat({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
-      <Box sx={{ width: 40, height: 40, borderRadius: 2, display: 'grid', placeItems: 'center', border: '1px solid', borderColor: 'divider', color: 'primary.main' }}>
-        <Icon icon={icon} size={24} />
-      </Box>
-      <Box>
-        <Typography variant="h5" component="p">
-          {value}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {label}
-        </Typography>
-      </Box>
-    </Card>
-  )
-}
-
-function Shortcut({ href, icon, title, body }: { href: string; icon: LucideIcon; title: string; body: string }) {
-  return (
-    <Card>
-      <CardActionArea href={href} sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'primary.main' }}><Icon icon={icon} size={28} /></Box>
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="subtitle1">{title}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {body}
-          </Typography>
-        </Box>
-        <Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronRightIcon} size={24} /></Box>
-      </CardActionArea>
-    </Card>
+    <section aria-label={title} className="mb-6">
+      <h2 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h2>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">{children}</div>
+    </section>
   )
 }
 
@@ -47,20 +21,42 @@ export function HomeView({ stats }: { stats: SystemStats }) {
   const t = useT()
   const format = useFormat()
   return (
-    <AdminPage title={t('admin.home.title')} lead={t('admin.home.lead')}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 2, mb: 4 }}>
-        <Stat icon={UserIcon} label={t('admin.stats.users')} value={format.number(stats.users)} />
-        <Stat icon={FileTextIcon} label={t('admin.stats.files')} value={format.number(stats.files)} />
-        <Stat icon={DatabaseIcon} label={t('admin.stats.storage')} value={format.bytes(stats.storedBytes)} />
-        <Stat icon={RefreshCwIcon} label={t('admin.stats.version')} value={stats.version} />
-      </Box>
-      <Typography variant="subtitle1" component="h2" sx={{ mb: 1.5 }}>
-        {t('admin.home.manage')}
-      </Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 2 }}>
-        <Shortcut href="/admin/users" icon={UserCogIcon} title={t('admin.nav.users')} body={t('admin.home.usersBody')} />
-        <Shortcut href="/admin/groups" icon={UsersRoundIcon} title={t('admin.nav.groups')} body={t('admin.home.groupsBody')} />
-      </Box>
-    </AdminPage>
+    <Page title={t('admin.home.title')} lead={t('admin.home.lead')}>
+      <Group title={t('admin.home.people')}>
+        <StatTile icon={UserIcon} label={t('admin.stats.users')} value={format.number(stats.users)} href="/admin/users" />
+        <StatTile icon={UserCogIcon} label={t('admin.stats.admins')} value={format.number(stats.admins)} />
+        <StatTile icon={UsersRoundIcon} label={t('admin.stats.groups')} value={format.number(stats.groups)} href="/admin/groups" />
+        <StatTile icon={MonitorIcon} label={t('admin.stats.sessions')} value={format.number(stats.sessions)} hint={t('admin.stats.sessionsHint')} />
+      </Group>
+      <Group title={t('admin.home.storage')}>
+        <StatTile icon={FileTextIcon} label={t('admin.stats.files')} value={format.number(stats.files)} />
+        <StatTile icon={DatabaseIcon} label={t('admin.stats.storage')} value={format.bytes(stats.storedBytes)} />
+        <StatTile icon={FolderSymlinkIcon} label={t('admin.stats.teamFolders')} value={format.number(stats.teamFolders)} href="/admin/team-folders" />
+      </Group>
+      <Group title={t('admin.home.connections')}>
+        <StatTile icon={MailIcon} label={t('admin.stats.mailDomains')} value={format.number(stats.mailDomains)} href="/admin/mail" />
+        <StatTile icon={ShieldIcon} label={t('admin.stats.providers')} value={format.number(stats.providers)} href="/admin/sso" />
+      </Group>
+      <Group title={t('admin.home.activity')}>
+        <StatTile icon={ActivityIcon} label={t('admin.stats.events')} value={format.number(stats.eventsToday)} href="/admin/audit" />
+        <StatTile icon={ShieldAlertIcon} label={t('admin.stats.failures')} value={format.number(stats.failuresToday)} hint={t('admin.stats.failuresHint')} />
+        <StatTile icon={TagIcon} label={t('admin.stats.version')} value={stats.version} />
+      </Group>
+      <section aria-label={t('admin.home.manage')}>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{t('admin.home.manage')}</h2>
+        <ul className="overflow-hidden rounded-md border border-border">
+          {adminPages.slice(1).map((entry) => (
+            <li key={entry.href} className="border-b border-border last:border-0">
+              <Link href={entry.href} className="flex min-h-row items-center gap-3 px-3 py-2 hover:bg-sidebar">
+                <Icon icon={entry.icon} size={16} className="text-muted-foreground" />
+                <span className="w-32 shrink-0 text-base font-medium">{t(entry.label)}</span>
+                <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t(entry.body)}</span>
+                <Icon icon={ChevronRightIcon} size={16} className="text-subtle" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Page>
   )
 }

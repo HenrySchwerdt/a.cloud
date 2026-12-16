@@ -3,18 +3,17 @@ import { router } from '@inertiajs/react'
 import type { AppTokenView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { useFormat, useT } from '@/i18n'
+import { failureText } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
+import { Card } from '@/ui/Card'
+import { CopyField } from '@/ui/CopyField'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { Icon } from '@/ui/Icon'
-import { EmptyState } from '@/ui/EmptyState'
-import { copyText } from '@/ui/hooks/clipboard'
+import { ListRow, RowList } from '@/ui/ListRow'
 import { notify } from '@/ui/hooks/snackbar'
-import { AccountPage, Card } from './AccountPage'
+import { AccountPage } from './AccountPage'
 import { appsReducer, initialApps } from './appsState'
-import styles from './account.module.css'
-import { failureText } from '@/i18n/serverErrors'
-import { KeyRoundIcon, LockIcon, Trash2Icon } from 'lucide-react'
+import { KeyRoundIcon, Trash2Icon } from 'lucide-react'
 
 export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
   const t = useT()
@@ -33,58 +32,41 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
   }
   return (
     <AccountPage title={t('account.apps.title')} lead={t('account.apps.lead')}>
-      <Card title={t('account.apps.new')}>
+      <Card title={t('account.apps.new')} description={t('account.apps.newBody')}>
         <form
-          className={styles.inline}
+          className="flex max-w-md items-start gap-2"
           onSubmit={(event) => {
             event.preventDefault()
             create()
           }}
         >
-          <TextField
-            className={styles.grow}
-            label={t('account.apps.name')}
-            value={state.name}
-            onChange={(event) => dispatch({ type: 'name', value: event.target.value })}
-            error={state.error}
-            helper={t('account.apps.nameHint')}
-          />
-          <Button type="submit" variant="filled" disabled={state.creating || state.name.trim() === ''}>
+          <TextField label={t('account.apps.name')} value={state.name} onChange={(event) => dispatch({ type: 'name', value: event.target.value })} error={state.error} helper={t('account.apps.nameHint')} />
+          <Button type="submit" variant="filled" className="mt-5" disabled={state.creating || state.name.trim() === ''}>
             {t('account.apps.create')}
           </Button>
         </form>
       </Card>
-      <Card title={t('account.apps.connected')}>
+      <Card title={t('account.apps.connected')} description={t('account.apps.connectedBody')}>
         {tokens.length === 0 ? (
-          <EmptyState icon={LockIcon} title={t('account.apps.empty.title')} body={t('account.apps.empty.body')} />
+          <p className="text-sm text-muted-foreground">{t('account.apps.empty.body')}</p>
         ) : (
-          <ul className={styles.rows}>
+          <RowList label={t('account.apps.connected')}>
             {tokens.map((token) => (
-              <li key={token.id} className={styles.rowItem}>
-                <span className={styles.rowIcon}>
-                  <Icon icon={KeyRoundIcon} size={20} />
-                </span>
-                <div className={styles.grow}>
-                  <strong>{token.name}</strong>
-                  <p className={styles.muted}>
-                    {t('account.apps.created', { date: format.date(token.createdAt) })} ·{' '}
-                    {token.lastUsedAt ? t('account.apps.lastUsed', { date: format.dateTime(token.lastUsedAt) }) : t('account.apps.neverUsed')}
-                  </p>
-                </div>
-                <IconButton
-                  icon={Trash2Icon}
-                  label={t('account.apps.revoke', { name: token.name })}
-                  onClick={() =>
-                    router.delete(`/account/apps/${token.id}`, {
-                      preserveScroll: true,
-                      only: ['tokens'],
-                      onSuccess: () => notify(t('account.apps.revoked')),
-                    })
-                  }
-                />
-              </li>
+              <ListRow
+                key={token.id}
+                icon={KeyRoundIcon}
+                title={token.name}
+                description={`${t('account.apps.created', { date: format.date(token.createdAt) })} · ${token.lastUsedAt ? t('account.apps.lastUsed', { date: format.dateTime(token.lastUsedAt) }) : t('account.apps.neverUsed')}`}
+                trailing={
+                  <IconButton
+                    icon={Trash2Icon}
+                    label={t('account.apps.revoke', { name: token.name })}
+                    onClick={() => router.delete(`/account/apps/${token.id}`, { preserveScroll: true, only: ['tokens'], onSuccess: () => notify(t('account.apps.revoked')) })}
+                  />
+                }
+              />
             ))}
-          </ul>
+          </RowList>
         )}
       </Card>
       {state.created ? (
@@ -94,21 +76,12 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
           title={t('account.apps.secret.title')}
           description={t('account.apps.secret.body')}
           actions={
-            <>
-              <Button
-                onClick={() => {
-                  if (state.created) void copyText(state.created.secret).then(() => notify(t('account.apps.secret.copied')))
-                }}
-              >
-                {t('account.apps.secret.copy')}
-              </Button>
-              <Button variant="filled" onClick={() => dispatch({ type: 'dismiss' })}>
-                {t('share.done')}
-              </Button>
-            </>
+            <Button variant="filled" onClick={() => dispatch({ type: 'dismiss' })}>
+              {t('share.done')}
+            </Button>
           }
         >
-          <code className={styles.secret}>{state.created.secret}</code>
+          <CopyField label={t('account.apps.secret.title')} value={state.created.secret} copyLabel={t('common.copy')} copiedLabel={t('account.apps.secret.copied')} failedLabel={t('error.generic')} />
         </Dialog>
       ) : null}
     </AccountPage>

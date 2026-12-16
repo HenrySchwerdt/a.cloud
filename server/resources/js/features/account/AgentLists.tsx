@@ -1,19 +1,11 @@
 import { router } from '@inertiajs/react'
-import { StatusChip } from '@/ui/kit'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableRow from '@mui/material/TableRow'
-import Typography from '@mui/material/Typography'
 import type { AgentCallView, AgentTokenView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
-import { Card } from './AccountPage'
+import { Card } from '@/ui/Card'
+import { ListRow, RowList } from '@/ui/ListRow'
+import { StatusChip } from '@/ui/kit'
+import { Table, TableBody, TableCell, TableRow } from '@/ui/shadcn/table'
 import { KeyRoundIcon } from 'lucide-react'
 
 export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls: AgentCallView[] }) {
@@ -21,52 +13,42 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
   const format = useFormat()
   return (
     <>
-      <Card title={t('account.agents.tokens')}>
+      <Card title={t('account.agents.tokens')} description={t('account.agents.tokensBody')}>
         {tokens.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('account.agents.none')}
-          </Typography>
+          <p className="text-sm text-muted-foreground">{t('account.agents.none')}</p>
         ) : (
-          <List disablePadding>
+          <RowList label={t('account.agents.tokens')}>
             {tokens.map((token) => (
-              <ListItem
+              <ListRow
                 key={token.id}
-                disableGutters
-                secondaryAction={
+                icon={KeyRoundIcon}
+                title={token.name}
+                description={`${token.scopes.join(', ')} · ${token.folders.map((folder) => folder.name).join(', ')} · ${t('account.agents.expires')} ${format.date(token.expiresAt)}`}
+                trailing={
                   token.revokedAt === null ? (
-                    <Button variant="text" onClick={() => router.delete(`/account/agents/${token.id}`, { preserveScroll: true })}>
+                    <Button variant="text" compact onClick={() => router.delete(`/account/agents/${token.id}`, { preserveScroll: true })}>
                       {t('account.agents.revoke', { name: token.name })}
                     </Button>
                   ) : (
                     <StatusChip label={t('account.agents.revoked')} />
                   )
                 }
-              >
-                <ListItemIcon>
-                  <Icon icon={KeyRoundIcon} size={24} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={token.name}
-                  secondary={`${token.scopes.join(', ')} · ${token.folders.map((folder) => folder.name).join(', ')} · ${t('account.agents.expires')} ${format.date(token.expiresAt)}`}
-                />
-              </ListItem>
+              />
             ))}
-          </List>
+          </RowList>
         )}
       </Card>
-      <Card title={t('account.agents.calls')}>
+      <Card title={t('account.agents.calls')} description={t('account.agents.callsBody')}>
         {calls.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('account.agents.noCalls')}
-          </Typography>
+          <p className="text-sm text-muted-foreground">{t('account.agents.noCalls')}</p>
         ) : (
           <Table aria-label={t('account.agents.calls')}>
             <TableBody>
               {calls.map((call) => (
                 <TableRow key={call.id}>
-                  <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{format.dateTime(call.createdAt)}</TableCell>
+                  <TableCell className="text-muted-foreground">{format.dateTime(call.createdAt)}</TableCell>
                   <TableCell>{call.agentName}</TableCell>
-                  <TableCell>{call.summary || call.tool}</TableCell>
+                  <TableCell className="whitespace-normal">{call.summary || call.tool}</TableCell>
                   <TableCell>
                     <StatusChip label={call.outcome} />
                   </TableCell>
