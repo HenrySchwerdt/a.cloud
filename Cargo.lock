@@ -9,6 +9,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
+name = "abnf-core"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "512117e495e0f6e9b5f0511b344d8e98b0bb77347a2f25ee65e59eacf5f83a9d"
+dependencies = [
+ "nom",
+]
+
+[[package]]
 name = "acloud"
 version = "0.1.0"
 dependencies = [
@@ -123,8 +132,11 @@ version = "0.1.0"
 dependencies = [
  "acloud-core",
  "base64 0.22.1",
+ "bcrypt",
  "bytes",
+ "chrono",
  "futures-util",
+ "imap-codec",
  "mail-auth",
  "mail-builder 2.0.1",
  "mail-parser 1.0.6",
@@ -134,6 +146,7 @@ dependencies = [
  "rustls",
  "rustls-pemfile",
  "smtp-proto",
+ "sqlx",
  "subtle",
  "tempfile",
  "thiserror 2.0.21",
@@ -2898,6 +2911,32 @@ checksum = "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f"
 dependencies = [
  "byteorder-lite",
  "quick-error",
+]
+
+[[package]]
+name = "imap-codec"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6222d4417bbb3448ed620046448c3ca2b947aa349a3c1ba0ca90ebf2af56831"
+dependencies = [
+ "abnf-core",
+ "base64 0.21.7",
+ "chrono",
+ "imap-types",
+ "log",
+ "nom",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "imap-types"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a799ec6e315b75b5e5d72b0b1403f8c05c625b98b860bbdf19a5a4e189ae061"
+dependencies = [
+ "base64 0.21.7",
+ "chrono",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
