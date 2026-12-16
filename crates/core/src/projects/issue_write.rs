@@ -44,6 +44,44 @@ pub struct MoveTo {
     pub after_id: Option<i64>,
 }
 
+async fn enter_status(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    project: i64,
+    id: i64,
+    current: i64,
+    status: i64,
+    now: i64,
+) -> Result<()> {
+    let allowed: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM transitions WHERE project_id = $1 AND to_status_id = $3
+                        AND (from_status_id IS NULL OR from_status_id = $2))",
+    )
+    .bind(project)
+    .bind(current)
+    .bind(status)
+    .fetch_one(&mut **tx)
+    .await?;
+    if !allowed {
+        return Err(Error::invalid("status", "this transition is not allowed"));
+    }
+    let moved = sqlx::query(
+        "UPDATE issues i SET status_id = s.id, updated_at = $3,
+            resolved_at = CASE WHEN s.category = 'done' THEN COALESCE(i.resolved_at, $3) END,
+            resolution = CASE WHEN s.category = 'done' THEN COALESCE(i.resolution, 'Done') END
+         FROM statuses s WHERE i.id = $1 AND s.id = $2 AND s.project_id = i.project_id",
+    )
+    .bind(id)
+    .bind(status)
+    .bind(now)
+    .execute(&mut **tx)
+    .await?;
+    if moved.rows_affected() == 0 {
+        return Err(Error::invalid("status", "unknown status"));
+    }
+    activity::status_entered(tx, id, status).await?;
+    Ok(())
+}
+
 impl Projects {
     pub async fn transition(&self, user: i64, id: i64, to_status: i64) -> Result<IssueDetail> {
         self.move_issue(user, id, &MoveTo { status_id: Some(to_status), ..MoveTo::default() }).await
@@ -67,59 +105,47 @@ impl Projects {
                 .fetch_one(&mut *tx)
                 .await?;
         let now = unix_now();
+        self.place(&mut tx, project, id, target, (current, &current_rank), now).await?;
+        diff_and_log(&mut tx, id, user, &before).await?;
+        let watchers = activity::watcher_ids(&mut tx, id).await?;
+        activity::notify(&mut tx, id, user, "changed", &watchers).await?;
+        tx.commit().await?;
+        self.issue(user, id).await
+    }
+
+    async fn place(
+        &self,
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        project: i64,
+        id: i64,
+        target: &MoveTo,
+        (current, current_rank): (i64, &str),
+        now: i64,
+    ) -> Result<()> {
         if let Some(status) = target.status_id.filter(|status| *status != current) {
-            let allowed: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM transitions WHERE project_id = $1 AND to_status_id = $3
-                                AND (from_status_id IS NULL OR from_status_id = $2))",
-            )
-            .bind(project)
-            .bind(current)
-            .bind(status)
-            .fetch_one(&mut *tx)
-            .await?;
-            if !allowed {
-                return Err(Error::invalid("status", "this transition is not allowed"));
-            }
-            let moved = sqlx::query(
-                "UPDATE issues i SET status_id = s.id, updated_at = $3,
-                    resolved_at = CASE WHEN s.category = 'done' THEN COALESCE(i.resolved_at, $3) END,
-                    resolution = CASE WHEN s.category = 'done' THEN COALESCE(i.resolution, 'Done') END
-                 FROM statuses s WHERE i.id = $1 AND s.id = $2 AND s.project_id = i.project_id",
-            )
-            .bind(id)
-            .bind(status)
-            .bind(now)
-            .execute(&mut *tx)
-            .await?;
-            if moved.rows_affected() == 0 {
-                return Err(Error::invalid("status", "unknown status"));
-            }
-            activity::status_entered(&mut tx, id, status).await?;
+            enter_status(tx, project, id, current, status, now).await?;
         }
         if let Some(sprint) = target.sprint_id {
             sqlx::query("UPDATE issues SET sprint_id = $2, updated_at = $3 WHERE id = $1")
                 .bind(id)
                 .bind(sprint)
                 .bind(now)
-                .execute(&mut *tx)
+                .execute(&mut **tx)
                 .await?;
         }
-        if target.before_id.is_some() || target.after_id.is_some() {
-            let new_rank = self.rank_between(&mut tx, project, id, target).await?;
-            if new_rank != current_rank {
-                sqlx::query("UPDATE issues SET rank = $2, updated_at = $3 WHERE id = $1")
-                    .bind(id)
-                    .bind(new_rank)
-                    .bind(now)
-                    .execute(&mut *tx)
-                    .await?;
-            }
+        if target.before_id.is_none() && target.after_id.is_none() {
+            return Ok(());
         }
-        diff_and_log(&mut tx, id, user, &before).await?;
-        let watchers = activity::watcher_ids(&mut tx, id).await?;
-        activity::notify(&mut tx, id, user, "changed", &watchers).await?;
-        tx.commit().await?;
-        self.issue(user, id).await
+        let new_rank = self.rank_between(tx, project, id, target).await?;
+        if new_rank != current_rank {
+            sqlx::query("UPDATE issues SET rank = $2, updated_at = $3 WHERE id = $1")
+                .bind(id)
+                .bind(new_rank)
+                .bind(now)
+                .execute(&mut **tx)
+                .await?;
+        }
+        Ok(())
     }
 
     async fn rank_between(

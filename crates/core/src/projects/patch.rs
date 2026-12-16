@@ -61,6 +61,40 @@ fn check_estimate(value: Option<Option<i32>>, field: &'static str) -> Result<()>
     Ok(())
 }
 
+fn description_of(patch: &IssuePatch) -> Result<Option<(Option<String>, String)>> {
+    Ok(match &patch.description {
+        Some(Some(doc)) => Some((Some(doc.to_string()), rich::plain_text(doc)?)),
+        Some(None) => Some((None, String::new())),
+        None => None,
+    })
+}
+
+async fn notify_patch(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    id: i64,
+    user: i64,
+    patch: &IssuePatch,
+    old_assignee: Option<i64>,
+) -> Result<()> {
+    let new_assignee = patch.assignee_id.flatten();
+    match new_assignee {
+        Some(assignee) if patch.assignee_id.is_some() && new_assignee != old_assignee => {
+            sqlx::query("INSERT INTO issue_watchers (issue_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+                .bind(id)
+                .bind(assignee)
+                .execute(&mut **tx)
+                .await?;
+            activity::notify(tx, id, user, "assigned", &[assignee]).await?;
+        }
+        _ if patch.assignee_id.is_some() && new_assignee != old_assignee => {}
+        _ => {
+            let watchers = activity::watcher_ids(tx, id).await?;
+            activity::notify(tx, id, user, "changed", &watchers).await?;
+        }
+    }
+    Ok(())
+}
+
 impl Projects {
     pub async fn update_issue(&self, user: i64, id: i64, patch: &IssuePatch) -> Result<IssueDetail> {
         let (project, _) = self.issue_access(user, id, Role::Member).await?;
@@ -72,11 +106,7 @@ impl Projects {
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
-        let description = match &patch.description {
-            Some(Some(doc)) => Some((Some(doc.to_string()), rich::plain_text(doc)?)),
-            Some(None) => Some((None, String::new())),
-            None => None,
-        };
+        let description = description_of(patch)?;
         sqlx::query(
             "UPDATE issues SET
                 summary = COALESCE($2, summary), type_id = COALESCE($3, type_id), priority = COALESCE($4, priority),
@@ -121,20 +151,7 @@ impl Projects {
         self.replace_sets(&mut tx, id, patch).await?;
         self.apply_values(&mut tx, id, project, patch).await?;
         diff_and_log(&mut tx, id, user, &before).await?;
-        let new_assignee = patch.assignee_id.flatten();
-        if patch.assignee_id.is_some() && new_assignee != old_assignee {
-            if let Some(assignee) = new_assignee {
-                sqlx::query("INSERT INTO issue_watchers (issue_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
-                    .bind(id)
-                    .bind(assignee)
-                    .execute(&mut *tx)
-                    .await?;
-                activity::notify(&mut tx, id, user, "assigned", &[assignee]).await?;
-            }
-        } else {
-            let watchers = activity::watcher_ids(&mut tx, id).await?;
-            activity::notify(&mut tx, id, user, "changed", &watchers).await?;
-        }
+        notify_patch(&mut tx, id, user, patch, old_assignee).await?;
         tx.commit().await?;
         self.issue(user, id).await
     }

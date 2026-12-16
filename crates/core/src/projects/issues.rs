@@ -15,46 +15,68 @@ pub(super) fn clean_summary(text: &str) -> Result<String> {
     Ok(text.replace('\n', " "))
 }
 
-impl Projects {
-    pub async fn create_issue(&self, user: i64, project: i64, input: &NewIssue) -> Result<IssueDetail> {
-        self.require(user, project, Role::Member).await?;
-        let summary = clean_summary(&input.summary)?;
-        let priority = input.priority.unwrap_or(3);
-        if !(1..=5).contains(&priority) {
-            return Err(Error::invalid("priority", "use 1 to 5"));
-        }
-        if input.due_date.as_deref().is_some_and(|d| !valid_date(d)) {
-            return Err(Error::invalid("dueDate", "use YYYY-MM-DD"));
-        }
-        if input.points.is_some_and(|p| !(0.0..=10_000.0).contains(&p)) {
-            return Err(Error::invalid("points", "use a number from 0"));
-        }
-        let (description, text) = match &input.description {
-            Some(doc) => (Some(doc.clone()), rich::plain_text(doc)?),
-            None => (None, String::new()),
-        };
-        let labels = clean_labels(&input.labels)?;
-        self.check_references(project, input).await?;
-        let mut tx = self.db.begin().await?;
-        let number: i64 = sqlx::query_scalar(
-            "UPDATE projects SET issue_counter = issue_counter + 1 WHERE id = $1 RETURNING issue_counter",
-        )
-        .bind(project)
-        .fetch_one(&mut *tx)
-        .await?;
-        let last: Option<String> = sqlx::query_scalar("SELECT max(rank) FROM issues WHERE project_id = $1")
+struct Clean {
+    summary: String,
+    priority: i32,
+    description: Option<serde_json::Value>,
+    text: String,
+    labels: Vec<String>,
+}
+
+fn clean_new(input: &NewIssue) -> Result<Clean> {
+    let summary = clean_summary(&input.summary)?;
+    let priority = input.priority.unwrap_or(3);
+    if !(1..=5).contains(&priority) {
+        return Err(Error::invalid("priority", "use 1 to 5"));
+    }
+    if input.due_date.as_deref().is_some_and(|d| !valid_date(d)) {
+        return Err(Error::invalid("dueDate", "use YYYY-MM-DD"));
+    }
+    if input.points.is_some_and(|p| !(0.0..=10_000.0).contains(&p)) {
+        return Err(Error::invalid("points", "use a number from 0"));
+    }
+    let (description, text) = match &input.description {
+        Some(doc) => (Some(doc.clone()), rich::plain_text(doc)?),
+        None => (None, String::new()),
+    };
+    Ok(Clean { summary, priority, description, text, labels: clean_labels(&input.labels)? })
+}
+
+async fn reserve(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    project: i64,
+    wanted: Option<i64>,
+) -> Result<(i64, i64, String)> {
+    let number: i64 =
+        sqlx::query_scalar("UPDATE projects SET issue_counter = issue_counter + 1 WHERE id = $1 RETURNING issue_counter")
             .bind(project)
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut **tx)
             .await?;
-        let status: i64 = match input.status_id {
-            Some(status) => status,
-            None => sqlx::query_scalar(
+    let last: Option<String> = sqlx::query_scalar("SELECT max(rank) FROM issues WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(&mut **tx)
+        .await?;
+    let status: i64 = match wanted {
+        Some(status) => status,
+        None => {
+            sqlx::query_scalar(
                 "SELECT id FROM statuses WHERE project_id = $1 ORDER BY (category = 'todo') DESC, position LIMIT 1",
             )
             .bind(project)
-            .fetch_one(&mut *tx)
-            .await?,
-        };
+            .fetch_one(&mut **tx)
+            .await?
+        }
+    };
+    Ok((number, status, rank::between(last.as_deref(), None)))
+}
+
+impl Projects {
+    pub async fn create_issue(&self, user: i64, project: i64, input: &NewIssue) -> Result<IssueDetail> {
+        self.require(user, project, Role::Member).await?;
+        let clean = clean_new(input)?;
+        self.check_references(project, input).await?;
+        let mut tx = self.db.begin().await?;
+        let (number, status, rank) = reserve(&mut tx, project, input.status_id).await?;
         let now = unix_now();
         let id: i64 = sqlx::query_scalar(
             "INSERT INTO issues (project_id, number, type_id, summary, description, description_text, status_id, priority,
@@ -66,19 +88,19 @@ impl Projects {
         .bind(project)
         .bind(number)
         .bind(input.type_id)
-        .bind(&summary)
-        .bind(description.as_ref().map(ToString::to_string))
-        .bind(text)
+        .bind(&clean.summary)
+        .bind(clean.description.as_ref().map(ToString::to_string))
+        .bind(clean.text)
         .bind(status)
-        .bind(priority)
+        .bind(clean.priority)
         .bind(input.assignee_id)
         .bind(user)
         .bind(&input.due_date)
         .bind(input.points)
         .bind(input.parent_id)
         .bind(input.sprint_id)
-        .bind(rank::between(last.as_deref(), None))
-        .bind(&labels)
+        .bind(rank)
+        .bind(&clean.labels)
         .bind(now)
         .fetch_one(&mut *tx)
         .await?;

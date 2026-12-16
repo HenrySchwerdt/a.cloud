@@ -16,7 +16,7 @@ pub struct ColumnInput {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(tag = "action", rename_all = "camelCase")]
+#[serde(tag = "action", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ConfigChange {
     AddStatus { name: String, category: String },
     RenameStatus { id: i64, name: String, category: String },
@@ -49,6 +49,8 @@ fn category_of(text: &str) -> Result<&str> {
         _ => Err(Error::invalid("category", "use todo, progress or done")),
     }
 }
+
+type ColumnRow = (i64, String, i32, Option<i32>, Vec<i64>);
 
 impl Projects {
     pub async fn config(&self, user: i64, project: i64) -> Result<Config> {
@@ -107,7 +109,7 @@ impl Projects {
     }
 
     pub(crate) async fn columns(&self, project: i64) -> Result<Vec<Column>> {
-        let rows: Vec<(i64, String, i32, Option<i32>, Vec<i64>)> = sqlx::query_as(
+        let rows: Vec<ColumnRow> = sqlx::query_as(
             "SELECT c.id, c.name, c.position, c.wip_limit,
                     COALESCE(array_agg(cs.status_id ORDER BY s.position) FILTER (WHERE cs.status_id IS NOT NULL), '{}')
              FROM board_columns c LEFT JOIN board_column_statuses cs ON cs.column_id = c.id

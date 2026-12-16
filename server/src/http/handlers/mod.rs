@@ -75,3 +75,8 @@ pub mod user_deletions;
 pub mod user_passwords;
 pub mod users;
 pub mod version_restores;
+pub mod project_issues;
+pub mod project_pages;
+pub mod project_work;
+pub mod projects_pages;
+pub mod projects_write;
