@@ -12,4 +12,5 @@ mod mail_queue;
 mod mail_raw;
 mod mail_search;
 mod mail_threads;
+mod mail_web;
 mod support;

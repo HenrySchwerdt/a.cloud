@@ -310,6 +310,12 @@ export type LoginOptions = { sso: Array<SsoButton>, ssoOnly: boolean, error: str
 
 export type LoginRequest = { login: string, password: string, remember: boolean, };
 
+export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
+
+export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], draft: MailRef | null, };
+
+export type MailDestination = "inbox" | "archive" | "junk" | "trash" | "delete";
+
 export type MailDnsCheckView = { record: MailDnsRecordView, state: MailRecordState, };
 
 export type MailDnsRecordView = { purpose: string, name: string, kind: string, value: string, priority: number | null, };
@@ -318,7 +324,31 @@ export type MailDomainSetup = { domain: MailDomainView, records: Array<MailDnsRe
 
 export type MailDomainView = { id: number, name: string, isEnabled: boolean, dkimSelector: string | null, createdAt: number, };
 
+export type MailDraftSaved = { draft: MailRef, };
+
+export type MailFlag = "seen" | "flagged";
+
+export type MailFlagRequest = { mailboxId: number, uids: number[], threadId: number | null, flag: MailFlag, value: boolean, };
+
+export type MailListView = { folder: number | null, query: string, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
+
+export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
+
+export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, };
+
+export type MailPerson = { name: string, address: string, };
+
 export type MailRecordState = "found" | "missing" | "unknown";
+
+export type MailRef = { mailboxId: number, uid: number, };
+
+export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
+
+export type MailSenderView = { name: string, address: string, };
+
+export type MailThreadView = { threadId: number, subject: string, messages: Array<MailMessageView>, };
+
+export type MailboxView = { id: number, name: string, role: string | null, total: number, unseen: number, };
 
 export type Margins = { top: number, right: number, bottom: number, left: number, };
 

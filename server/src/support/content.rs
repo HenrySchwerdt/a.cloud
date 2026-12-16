@@ -188,7 +188,7 @@ fn presentation(mime: &str, wants_download: bool) -> (HeaderValue, bool) {
     (value, true)
 }
 
-fn disposition(name: &str, is_inline: bool) -> HeaderValue {
+pub fn disposition(name: &str, is_inline: bool) -> HeaderValue {
     let kind = if is_inline { "inline" } else { "attachment" };
     let fallback: String = name
         .chars()

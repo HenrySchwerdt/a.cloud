@@ -13,6 +13,7 @@ mod files;
 mod home;
 mod identity;
 mod mail;
+mod mail_web;
 mod office;
 mod projects;
 mod projects_issue_requests;
@@ -84,6 +85,7 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_web::*;
 pub use office::*;
 pub use projects::*;
 pub use projects_issue_requests::*;

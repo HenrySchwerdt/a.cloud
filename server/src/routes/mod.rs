@@ -1,4 +1,5 @@
 pub mod identity;
+pub mod mail;
 pub mod meet;
 pub mod nextcloud;
 pub mod rtc;

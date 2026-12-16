@@ -8,6 +8,7 @@ pub mod dates;
 pub mod folder_view;
 pub mod home_views;
 pub mod listing;
+pub mod mail_views;
 pub mod meet;
 pub mod meet_policy;
 pub mod names;
