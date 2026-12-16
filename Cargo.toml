@@ -1,0 +1,79 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "server", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+acloud-api = { path = "crates/api" }
+acloud-core = { path = "crates/core" }
+acloud-dav = { path = "crates/dav" }
+acloud-mcp = { path = "crates/mcp" }
+acloud-render = { path = "crates/render" }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio", "query", "json"] }
+bcrypt = "0.19"
+blake3 = "1.8"
+bytes = "1"
+futures-util = "0.3"
+http-body-util = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+mime_guess = "2"
+percent-encoding = "2"
+quick-xml = "0.42"
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+ts-rs = "12"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.quick]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.bcrypt]
+opt-level = 3
+
+[profile.dev.package.blowfish]
+opt-level = 3

@@ -1,0 +1,199 @@
+use acloud_core::Cloud;
+use acloud_core::identity::{AuditEvent, AuditFilter};
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+use crate::support;
+
+fn fresh() -> serde_json::Value {
+    serde_json::json!({ "identity": { "confirmed": acloud_core::secret::unix_now() } })
+}
+
+pub async fn events(app: &Application, action: &str) -> Vec<AuditEvent> {
+    let cloud = app.resolve::<Cloud>().await;
+    let filter = AuditFilter {
+        action: Some(action.to_owned()),
+        ..AuditFilter::default()
+    };
+
+    cloud
+        .identity
+        .audit
+        .search(&filter, 50)
+        .await
+        .expect("search")
+}
+
+#[laravel::test(app = support::app)]
+async fn sign_ins_and_failures_are_recorded_with_address_time_and_actor(app: Application) {
+    let account = support::member(&app, "alice", false).await;
+    app.post("/login")
+        .with_ip([203, 0, 113, 9])
+        .header("user-agent", "Firefox")
+        .form([("login", "alice"), ("password", "not the password")])
+        .await
+        .assert_guest();
+    app.post("/login")
+        .with_ip([203, 0, 113, 9])
+        .header("user-agent", "Firefox")
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await
+        .assert_authenticated();
+
+    let found = events(&app, "auth.login").await;
+
+    assert_eq!(found.len(), 2);
+    let (failure, success) = (&found[1], &found[0]);
+    assert_eq!(
+        (failure.outcome.as_str(), success.outcome.as_str()),
+        ("fail", "ok")
+    );
+    assert_eq!(success.actor_id, Some(account.user.id));
+    assert_eq!(success.actor_name, "alice");
+    assert_eq!(success.ip, "203.0.113.9");
+    assert_eq!(success.user_agent, "Firefox");
+    assert!(success.at > 0);
+    assert_eq!(
+        success.details.0.get("method").map(String::as_str),
+        Some("password")
+    );
+}
+
+#[laravel::test(app = support::app)]
+async fn an_unknown_login_is_recorded_without_storing_what_was_typed(app: Application) {
+    app.post("/login")
+        .form([
+            ("login", "hunter2-typed-into-the-wrong-box"),
+            ("password", "x"),
+        ])
+        .await
+        .assert_guest();
+
+    let found = events(&app, "auth.login").await;
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].actor_name, "unknown");
+    assert!(
+        !serde_json::to_string(&found[0].details.0)
+            .expect("json")
+            .contains("hunter2")
+    );
+    assert!(!found[0].object_label.contains("hunter2"));
+}
+
+async fn make_folder(app: &Application, owner: &app::support::Account) -> i64 {
+    let cloud = app.resolve::<Cloud>().await;
+    let root = cloud.files.root(owner.user.id).await.expect("root").node.id;
+
+    cloud
+        .files
+        .create_dir(owner.user.id, root, "docs")
+        .await
+        .expect("dir")
+        .node
+        .id
+}
+
+async fn act(
+    app: &Application,
+    admin: &app::support::Account,
+    alice: &app::support::Account,
+    folder: i64,
+) -> String {
+    app.post(format!("/files/{folder}/shares"))
+        .acting_as(alice)
+        .json(json!({ "grantee": { "kind": "link" }, "role": "viewer" }))
+        .await
+        .assert_status(201);
+    let created = app
+        .post("/account/apps")
+        .acting_as(alice)
+        .with_session(fresh())
+        .json(json!({ "name": "phone" }))
+        .await;
+    app.post("/admin/users")
+        .acting_as(admin)
+        .from("/admin/users")
+        .form([("username", "bob"), ("password", support::PASSWORD)])
+        .await
+        .assert_redirect_back();
+
+    created.json()["secret"]
+        .as_str()
+        .expect("secret")
+        .to_owned()
+}
+
+#[laravel::test(app = support::app)]
+async fn shares_links_app_passwords_and_admin_actions_are_recorded(app: Application) {
+    let admin = support::member(&app, "root", true).await;
+    let alice = support::member(&app, "alice", false).await;
+    let folder = make_folder(&app, &alice).await;
+
+    let secret = act(&app, &admin, &alice, folder).await;
+
+    let shares = events(&app, "share.create").await;
+    assert_eq!(shares[0].actor_name, "alice");
+    assert_eq!(shares[0].object_id, folder.to_string());
+    assert_eq!(events(&app, "app_password.create").await.len(), 1);
+    assert_eq!(
+        events(&app, "admin.user.create").await[0].actor_name,
+        "root"
+    );
+    assert_no_secrets(&events(&app, "").await, &secret);
+}
+
+fn assert_no_secrets(found: &[AuditEvent], secret: &str) {
+    let dump = serde_json::to_string(
+        &found
+            .iter()
+            .map(|e| (&e.details.0, &e.object_label, &e.actor_name))
+            .collect::<Vec<_>>(),
+    )
+    .expect("json");
+    for hidden in [secret, support::PASSWORD] {
+        assert!(!dump.contains(hidden));
+    }
+}
+
+#[laravel::test(app = support::app)]
+async fn only_administrators_search_the_log_and_set_the_retention(app: Application) {
+    let admin = support::member(&app, "root", true).await;
+    let member = support::member(&app, "alice", false).await;
+    app.post("/account/apps")
+        .with_session(fresh())
+        .acting_as(&member)
+        .json(json!({ "name": "phone" }))
+        .await
+        .assert_status(201);
+
+    app.get("/admin/audit")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+    let page = app
+        .get("/admin/audit?action=app_password")
+        .acting_as(&admin)
+        .await;
+    page.assert_ok()
+        .assert_inertia()
+        .component("admin/Audit")
+        .has_count("page.events", 1)
+        .equals("settings.retentionDays", 365);
+    app.get("/admin/audit?action=share.")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("page.events", 0);
+    app.put("/admin/audit/settings")
+        .acting_as(&admin)
+        .json(json!({ "retentionDays": 30 }))
+        .await
+        .assert_redirect();
+    let cloud = app.resolve::<Cloud>().await;
+    assert_eq!(
+        cloud.identity.audit.retention_days().await.expect("days"),
+        30
+    );
+    assert_eq!(events(&app, "admin.audit_settings").await.len(), 1);
+}

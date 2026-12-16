@@ -1,0 +1,35 @@
+import { defineConfig } from 'vitest/config'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import inertia from '@inertiajs/vite'
+import laravel from 'laravel-vite-plugin'
+import { fileURLToPath } from 'node:url'
+import { compress } from './scripts/compress.ts'
+
+export default defineConfig({
+  plugins: [
+    laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
+    inertia(),
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    compress(),
+  ],
+  resolve: { alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) } },
+  server: { host: 'localhost' },
+  build: {
+    target: 'es2023',
+    sourcemap: false,
+    chunkSizeWarningLimit: 400,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'inertia', test: /node_modules[\\/](@inertiajs|axios|qs|laravel-precognition|lodash)/, priority: 20 },
+          ],
+        },
+      },
+    },
+  },
+  test: { include: ['resources/js/**/*.test.ts', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
+})

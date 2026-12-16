@@ -1,0 +1,92 @@
+:root {
+  --font-sans: 'Roboto Variable', Roboto, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.75rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --duration-fast: 100ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+
+  --topbar-height: 64px;
+  --sidebar-width: 256px;
+  --row-height: 48px;
+  --panel-width: 360px;
+  --bottom-nav-height: 64px;
+
+  --z-sticky: 10;
+  --z-topbar: 1100;
+  --z-drawer: 1200;
+  --z-overlay: 1300;
+  --z-menu: 1310;
+  --z-snackbar: 1400;
+
+  --c-bg: var(--mui-palette-background-default);
+  --c-surface: var(--mui-palette-background-paper);
+  --c-surface-dim: var(--mui-palette-surfaceContainer);
+  --c-surface-high: var(--mui-palette-surfaceContainerHigh);
+  --c-scrim: rgb(0 0 0 / 0.32);
+  --c-text: var(--mui-palette-text-primary);
+  --c-text-variant: var(--mui-palette-text-secondary);
+  --c-text-subtle: var(--mui-palette-text-secondary);
+  --c-outline: var(--mui-palette-outline);
+  --c-outline-variant: var(--mui-palette-outlineVariant);
+  --c-divider: var(--mui-palette-divider);
+  --c-primary: var(--mui-palette-primary-main);
+  --c-on-primary: var(--mui-palette-primary-contrastText);
+  --c-primary-container: var(--mui-palette-primaryContainer-main);
+  --c-on-primary-container: var(--mui-palette-primaryContainer-contrastText);
+  --c-nav-active: var(--mui-palette-secondaryContainer-main);
+  --c-on-nav-active: var(--mui-palette-secondaryContainer-contrastText);
+  --c-selected: var(--mui-palette-secondaryContainer-main);
+  --c-selected-text: var(--mui-palette-secondaryContainer-contrastText);
+  --c-focus-ring: var(--mui-palette-primary-main);
+  --c-error: var(--mui-palette-error-main);
+  --c-error-container: var(--mui-palette-errorContainer-main);
+  --c-success: var(--mui-palette-success-main);
+  --c-warning: var(--mui-palette-warning-main);
+  --c-snackbar: var(--mui-palette-inverse-surface);
+  --c-on-snackbar: var(--mui-palette-inverse-onSurface);
+  --c-snackbar-action: var(--mui-palette-inverse-primary);
+  --shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --shadow-2: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --shadow-3: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  --shadow-menu: var(--shadow-2);
+  --c-type-folder: var(--mui-palette-fileType-folder);
+  --c-type-pdf: var(--mui-palette-fileType-pdf);
+  --c-type-doc: var(--mui-palette-fileType-doc);
+  --c-type-sheet: var(--mui-palette-fileType-sheet);
+  --c-type-slides: var(--mui-palette-fileType-slides);
+  --c-type-image: var(--mui-palette-fileType-image);
+  --c-type-video: var(--mui-palette-fileType-video);
+  --c-type-audio: var(--mui-palette-fileType-audio);
+  --c-type-archive: var(--mui-palette-fileType-archive);
+  --c-type-code: var(--mui-palette-fileType-code);
+  --c-type-text: var(--mui-palette-fileType-text);
+  --c-type-file: var(--mui-palette-fileType-file);
+  --c-chart-1: var(--mui-palette-primary-main);
+  --c-chart-2: var(--mui-palette-success-main);
+  --c-chart-3: var(--mui-palette-warning-main);
+}

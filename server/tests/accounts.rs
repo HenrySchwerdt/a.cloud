@@ -1,0 +1,238 @@
+#![expect(dead_code, clippy::expect_used)]
+
+mod support;
+
+use acloud_core::Cloud;
+use laravel::testing::prelude::*;
+
+#[laravel::test(app = support::app)]
+async fn setup_creates_the_first_administrator_only_once(app: Application) {
+    let form = [
+        ("username", "root"),
+        ("displayName", "Root"),
+        ("password", support::PASSWORD),
+    ];
+
+    app.post("/setup")
+        .form(form)
+        .await
+        .assert_redirect_to("/files")
+        .assert_authenticated();
+    app.post("/setup").form(form).await.assert_forbidden();
+
+    let cloud = app.resolve::<Cloud>().await;
+    assert_eq!(cloud.users.count().await.expect("count"), 1);
+    assert!(
+        cloud
+            .users
+            .find_by_username("root")
+            .await
+            .expect("root")
+            .is_admin
+    );
+}
+
+#[laravel::test(app = support::app)]
+async fn members_log_in_with_a_username_and_wrong_passwords_are_refused(app: Application) {
+    let account = support::member(&app, "alice", false).await;
+
+    app.post("/login")
+        .from("/login")
+        .form([("login", "alice"), ("password", "not the password")])
+        .await
+        .assert_invalid(&["login"])
+        .assert_guest();
+    app.post("/login")
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await
+        .assert_redirect_to("/files")
+        .assert_authenticated_as(&account);
+}
+
+#[laravel::test(app = support::app)]
+async fn repeated_failed_logins_are_throttled_even_for_the_right_password(app: Application) {
+    let _clock = app.freeze_time();
+    support::member(&app, "alice", false).await;
+    for _ in 0..5 {
+        app.post("/login")
+            .with_ip([203, 0, 113, 9])
+            .form([("login", "alice"), ("password", "wrong password")])
+            .await
+            .assert_invalid(&["login"]);
+    }
+
+    app.post("/login")
+        .with_ip([203, 0, 113, 9])
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("login", "login_throttled")])
+        .assert_guest();
+}
+
+#[laravel::test(app = support::app)]
+async fn a_forged_forwarded_header_does_not_escape_the_login_throttle(app: Application) {
+    let _clock = app.freeze_time();
+    support::member(&app, "alice", false).await;
+    for attempt in 0..5 {
+        app.post("/login")
+            .with_ip([203, 0, 113, 9])
+            .header("x-forwarded-for", format!("198.51.100.{attempt}"))
+            .form([("login", "alice"), ("password", "wrong password")])
+            .await
+            .assert_invalid(&["login"]);
+    }
+
+    app.post("/login")
+        .with_ip([203, 0, 113, 9])
+        .header("x-forwarded-for", "198.51.100.200")
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("login", "login_throttled")]);
+}
+
+#[laravel::test(app = support::app)]
+async fn state_changing_requests_without_a_csrf_token_are_refused(app: Application) {
+    let account = support::member(&app, "alice", false).await;
+
+    app.post("/logout")
+        .acting_as(&account)
+        .header("sec-fetch-site", "cross-site")
+        .await
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
+}
+
+#[laravel::test(app = support::app)]
+async fn administration_needs_an_administrator(app: Application) {
+    let member = support::member(&app, "alice", false).await;
+    let admin = support::member(&app, "root", true).await;
+
+    app.get("/admin").await.assert_redirect();
+    app.get("/admin")
+        .header("accept", "application/json")
+        .await
+        .assert_unauthorized();
+    app.get("/admin")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+    app.get("/admin/users")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+    app.post("/admin/users")
+        .acting_as(&member)
+        .json(json!({"username": "mallory", "password": support::PASSWORD}))
+        .await
+        .assert_forbidden();
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("admin/Home")
+        .has("stats.users");
+}
+
+#[laravel::test(app = support::app)]
+async fn administrators_create_users_and_duplicates_name_the_field(app: Application) {
+    let admin = support::member(&app, "root", true).await;
+    let body = [
+        ("username", "bob"),
+        ("displayName", "Bob"),
+        ("password", support::PASSWORD),
+    ];
+
+    app.post("/admin/users")
+        .acting_as(&admin)
+        .from("/admin/users")
+        .form(body)
+        .await
+        .assert_redirect_back();
+    app.post("/admin/users")
+        .acting_as(&admin)
+        .from("/admin/users")
+        .form(body)
+        .await
+        .assert_invalid(&["username"]);
+}
+
+#[laravel::test(app = support::app)]
+async fn logging_out_ends_the_session_for_every_later_request(app: Application) {
+    support::member(&app, "alice", false).await;
+    let login = app
+        .post("/login")
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await;
+    login.assert_redirect_to("/files");
+
+    app.get("/files")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok();
+    let logout = app.post("/logout").with_cookies_from(&login).await;
+    logout.assert_redirect_to("/login").assert_guest();
+
+    app.get("/files")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/files")
+        .with_cookies_from(&logout)
+        .await
+        .assert_redirect_to("/login");
+}
+
+#[laravel::test(app = support::app)]
+async fn api_failures_use_the_api_error_shape(app: Application) {
+    let account = support::member(&app, "alice", false).await;
+
+    app.get("/files/999999")
+        .acting_as(&account)
+        .header("accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_json(json!({"code": "not_found"}));
+    app.get("/share-targets")
+        .header("accept", "application/json")
+        .await
+        .assert_json(json!({"code": "unauthorized"}));
+}
+
+#[laravel::test(app = support::app)]
+async fn passwords_change_only_with_the_current_password_and_keep_the_session(app: Application) {
+    support::member(&app, "alice", false).await;
+    let login = app
+        .post("/login")
+        .form([("login", "alice"), ("password", support::PASSWORD)])
+        .await;
+
+    app.put("/account/password")
+        .with_cookies_from(&login)
+        .from("/account/security")
+        .form([
+            ("currentPassword", "wrong"),
+            ("newPassword", "another long password"),
+        ])
+        .await
+        .assert_invalid(&["currentPassword"]);
+    let changed = app
+        .put("/account/password")
+        .with_cookies_from(&login)
+        .from("/account/security")
+        .form([
+            ("currentPassword", support::PASSWORD),
+            ("newPassword", "another long password"),
+        ])
+        .await;
+    changed.assert_redirect_back();
+
+    app.get("/files")
+        .with_cookies_from(&changed)
+        .await
+        .assert_ok();
+    app.get("/files")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/login");
+}

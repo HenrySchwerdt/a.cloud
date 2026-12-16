@@ -1,0 +1,76 @@
+mod confine;
+mod pdf;
+mod sandbox;
+mod text;
+
+use std::io::Read;
+
+pub use confine::{Confinement, forbid_file_access};
+pub use pdf::render_pdf;
+pub use sandbox::{render_in_child, render_with};
+pub use text::pdf_from_text;
+
+pub const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
+pub const UNCONFINED_NOTICE: &str = "unconfined: ";
+pub const CHILD_BINARY: &str = "acloud-render";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Pdf,
+    Text,
+}
+
+impl Kind {
+    pub const fn argument(self) -> &'static str {
+        match self {
+            Self::Pdf => "pdf",
+            Self::Text => "text",
+        }
+    }
+
+    pub fn from_argument(argument: &str) -> Option<Self> {
+        match argument {
+            "pdf" => Some(Self::Pdf),
+            "text" => Some(Self::Text),
+            _ => None,
+        }
+    }
+
+    pub fn of_mime(mime: &str) -> Option<Self> {
+        match mime.split(';').next().unwrap_or_default().trim() {
+            "application/pdf" => Some(Self::Pdf),
+            "text/plain" | "text/markdown" => Some(Self::Text),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum RenderError {
+    #[error("the file cannot be rendered: {0}")]
+    Unsupported(String),
+    #[error("the renderer failed: {0}")]
+    Failed(String),
+    #[error("the renderer took too long")]
+    TimedOut,
+    #[error("the renderer could not run")]
+    Io(#[from] std::io::Error),
+}
+
+pub fn render_stream(kind: Kind, input: impl Read, size: u32) -> Result<Vec<u8>, RenderError> {
+    match kind {
+        Kind::Pdf => {
+            let mut bytes = Vec::new();
+            input.take(MAX_SOURCE_BYTES + 1).read_to_end(&mut bytes)?;
+            if bytes.len() as u64 > MAX_SOURCE_BYTES {
+                return Err(RenderError::Unsupported("the file is too large".to_owned()));
+            }
+            render_pdf(bytes, size)
+        }
+        Kind::Text => {
+            let mut head = Vec::new();
+            input.take(text::HEAD_BYTES).read_to_end(&mut head)?;
+            render_pdf(pdf_from_text(&head), size)
+        }
+    }
+}

@@ -1,0 +1,30 @@
+.list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--c-divider);
+}
+
+.row dt {
+  color: var(--c-text-variant);
+}
+
+.row dd {
+  margin: 0;
+}
+
+kbd {
+  padding: 2px 8px;
+  border: 1px solid var(--c-outline-variant);
+  border-radius: var(--radius-xs);
+  background: var(--c-surface-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}

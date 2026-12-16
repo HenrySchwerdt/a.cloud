@@ -1,0 +1,62 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { useLocale, useT, type Translator } from '@/i18n'
+import { Button } from '@/ui/Button'
+import { deviceLabel } from '@/features/sessions'
+import { Icon, type IconName } from '@/ui/Icon'
+import { useFormat } from '@/i18n'
+import { clock, shortDay } from './format'
+import type { WaitingItem } from './types'
+
+type Line = { icon: IconName; title: string; detail: string; action: string; href: string }
+
+function lineOf(item: WaitingItem, t: Translator, locale: 'de' | 'en', bytes: (n: number) => string): Line {
+  switch (item.kind) {
+    case 'invitation':
+      return { icon: 'schedule', title: t('home.waiting.invitation', { title: item.title }), detail: `${t('home.waiting.from', { name: item.organizer })} · ${shortDay(item.startMs, locale)}, ${clock(item.startMs, locale)}`, action: t('home.waiting.answer'), href: '/calendar' }
+    case 'shared':
+      return { icon: 'group', title: t('home.waiting.shared', { name: item.name }), detail: t('home.waiting.from', { name: item.by }), action: t('home.waiting.open'), href: item.isDir ? `/files/folders/${item.fileId}` : `/files/shared` }
+    case 'notice':
+      return { icon: 'shield', title: t('notices.newDevice', { device: deviceLabel(t, item.details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: item.details.address ?? '' }), detail: '', action: t('home.waiting.review'), href: '/account/security' }
+    case 'storage':
+      return { icon: 'cloud', title: t('home.waiting.storage', { used: bytes(item.usedBytes), quota: bytes(item.quotaBytes) }), detail: '', action: t('home.waiting.manage'), href: '/files/trash' }
+  }
+}
+
+export function Waiting({ items }: { items: WaitingItem[] }) {
+  const t = useT()
+  const locale = useLocale()
+  const format = useFormat()
+  return (
+    <Box component="section" aria-labelledby="home-waiting">
+      <Typography id="home-waiting" variant="body2" component="h2" sx={{ fontWeight: 500, color: 'text.secondary', mb: 1.5 }}>
+        {t('home.waiting.title')}
+      </Typography>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {items.map((item) => {
+          const line = lineOf(item, t, locale, format.bytes)
+          return (
+            <Box component="li" key={item.id} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', columnGap: 2, py: 1.25, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
+              <Box sx={{ minWidth: 0, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+                <Icon name={line.icon} size={20} sx={{ color: 'text.secondary', mt: '2px' }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body1" sx={{ overflowWrap: 'anywhere' }}>
+                    {line.title}
+                  </Typography>
+                  {line.detail !== '' ? (
+                    <Typography variant="body2" color="text.secondary">
+                      {line.detail}
+                    </Typography>
+                  ) : null}
+                </Box>
+              </Box>
+              <Button variant="text" href={line.href}>
+                {line.action}
+              </Button>
+            </Box>
+          )
+        })}
+      </Box>
+    </Box>
+  )
+}

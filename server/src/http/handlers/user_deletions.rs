@@ -1,0 +1,50 @@
+use acloud_api::{DeletedAccountView, DeletionPlanView};
+use acloud_core::Cloud;
+use laravel::prelude::*;
+
+use crate::http::Result;
+use crate::support::retention;
+
+pub fn deleted_view(
+    account: &acloud_core::users::deletion::DeletedAccount,
+    days: i64,
+) -> DeletedAccountView {
+    DeletedAccountView {
+        id: account.user.id,
+        username: account.user.username.clone(),
+        display_name: account.user.display_name.clone(),
+        deleted_at: account.deleted_at,
+        purge_at: account.deleted_at + days * 86_400,
+        files: account.plan.files,
+        bytes: account.plan.bytes,
+    }
+}
+
+pub async fn plan(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Json<DeletionPlanView>> {
+    let plan = cloud.users.deletion_plan(id).await?;
+    let retention_days = retention::deleted_account_days(&cloud).await?;
+
+    Ok(Json(DeletionPlanView {
+        files: plan.files,
+        folders: plan.folders,
+        bytes: plan.bytes,
+        trashed_bytes: plan.trashed_bytes,
+        version_bytes: plan.version_bytes,
+        links: plan.links,
+        shared_with_others: plan.shared_with_others,
+        app_tokens: plan.app_tokens,
+        retention_days,
+    }))
+}
+
+pub async fn restore(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Redirect> {
+    cloud.users.restore(id).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn purge(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Redirect> {
+    cloud.users.purge(id).await?;
+
+    Ok(Redirect::back())
+}

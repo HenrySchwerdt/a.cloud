@@ -1,0 +1,183 @@
+use crate::error::Result;
+use crate::repo::Repo;
+use crate::verify;
+use std::io::Write;
+use std::path::Path;
+use std::process::Command;
+use std::time::Instant;
+
+pub struct Step {
+    pub name: &'static str,
+    pub program: &'static str,
+    pub args: &'static [&'static str],
+    pub needs: Option<&'static str>,
+}
+
+pub const STEPS: &[Step] = &[
+    Step {
+        name: "fmt",
+        program: "cargo",
+        args: &["fmt", "--all", "--check"],
+        needs: None,
+    },
+    Step {
+        name: "clippy",
+        program: "cargo",
+        args: &[
+            "clippy",
+            "--workspace",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        needs: None,
+    },
+    Step {
+        name: "test",
+        program: "cargo",
+        args: &["test", "--workspace"],
+        needs: None,
+    },
+    Step {
+        name: "web install",
+        program: "pnpm",
+        args: &["--dir", "server", "install", "--frozen-lockfile"],
+        needs: Some("server/package.json"),
+    },
+    Step {
+        name: "web lint",
+        program: "pnpm",
+        args: &[
+            "--dir",
+            "server",
+            "exec",
+            "eslint",
+            ".",
+            "--max-warnings",
+            "0",
+        ],
+        needs: Some("server/package.json"),
+    },
+    Step {
+        name: "web typecheck",
+        program: "pnpm",
+        args: &["--dir", "server", "run", "typecheck"],
+        needs: Some("server/package.json"),
+    },
+    Step {
+        name: "web test",
+        program: "pnpm",
+        args: &["--dir", "server", "run", "test"],
+        needs: Some("server/package.json"),
+    },
+    Step {
+        name: "web build",
+        program: "pnpm",
+        args: &["--dir", "server", "run", "build"],
+        needs: Some("server/package.json"),
+    },
+];
+
+pub fn run(root: &Path, out: &mut impl Write) -> Result<bool> {
+    let repo = Repo::new(root);
+    let mut results = run_steps(STEPS, root, &repo, out)?;
+    let options = verify::Options {
+        only: None,
+        strict: false,
+    };
+    writeln!(out, "==> verify")?;
+    let started = Instant::now();
+    let verified = verify::run(&repo, &options, out)?;
+    results.push(("verify", verified, started.elapsed().as_secs_f32()));
+    summarize(&results, out)
+}
+
+pub fn run_steps(
+    steps: &[Step],
+    root: &Path,
+    repo: &Repo,
+    out: &mut impl Write,
+) -> Result<Vec<(&'static str, bool, f32)>> {
+    let mut results = Vec::new();
+    for step in steps {
+        if step.needs.is_some_and(|path| !repo.file_exists(path)) {
+            writeln!(
+                out,
+                "SKIPPED {}: {} does not exist yet",
+                step.name,
+                step.needs.unwrap_or("")
+            )?;
+            continue;
+        }
+        writeln!(out, "==> {}", step.name)?;
+        let started = Instant::now();
+        let status = Command::new(step.program)
+            .args(step.args)
+            .current_dir(root)
+            .env("CI", "true")
+            .status();
+        let ok = status.as_ref().is_ok_and(std::process::ExitStatus::success);
+        if let Err(error) = &status {
+            writeln!(out, "could not start `{}`: {error}", step.program)?;
+        }
+        results.push((step.name, ok, started.elapsed().as_secs_f32()));
+    }
+    Ok(results)
+}
+
+fn summarize(results: &[(&'static str, bool, f32)], out: &mut impl Write) -> Result<bool> {
+    writeln!(out)?;
+    for (name, ok, seconds) in results {
+        writeln!(
+            out,
+            "{} {name} ({seconds:.1}s)",
+            if *ok { "ok  " } else { "FAIL" }
+        )?;
+    }
+    let all_ok = results.iter().all(|(_, ok, _)| *ok);
+    writeln!(out, "ci: {}", if all_ok { "passed" } else { "FAILED" })?;
+    Ok(all_ok)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::fixture;
+
+    #[test]
+    fn eslint_runs_with_zero_allowed_warnings() {
+        let lint = STEPS.iter().find(|s| s.name == "web lint").unwrap();
+        assert!(lint.args.join(" ").contains("--max-warnings 0"));
+    }
+
+    #[test]
+    fn steps_report_success_failure_and_skips() {
+        let dir = fixture(&[]);
+        let steps = [
+            Step {
+                name: "good",
+                program: "true",
+                args: &[],
+                needs: None,
+            },
+            Step {
+                name: "bad",
+                program: "false",
+                args: &[],
+                needs: None,
+            },
+            Step {
+                name: "later",
+                program: "true",
+                args: &[],
+                needs: Some("server/package.json"),
+            },
+        ];
+        let mut out = Vec::new();
+        let results = run_steps(&steps, dir.path(), &Repo::new(dir.path()), &mut out).unwrap();
+        let shape: Vec<(&str, bool)> = results.iter().map(|(n, ok, _)| (*n, *ok)).collect();
+        assert_eq!(shape, [("good", true), ("bad", false)]);
+        assert!(String::from_utf8(out).unwrap().contains("SKIPPED later"));
+    }
+}

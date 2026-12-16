@@ -1,0 +1,85 @@
+use acloud_core::Error as CoreError;
+use laravel::http::{IntoResponse, Response};
+use laravel::validation::InvalidInput;
+
+const INSUFFICIENT_STORAGE: u16 = 507;
+const PRECONDITION_FAILED: u16 = 412;
+const LOCKED: u16 = 423;
+const ALREADY_EXISTS: &str = "already_exists";
+
+pub type Result<T> = std::result::Result<T, Failure>;
+
+#[derive(Debug)]
+pub struct Failure(laravel::Error);
+
+impl Failure {
+    pub fn on_field(error: CoreError, field: &'static str) -> Self {
+        match error {
+            CoreError::AlreadyExists(_) => Self::invalid(field, ALREADY_EXISTS),
+            other => other.into(),
+        }
+    }
+
+    pub fn invalid(field: &str, message: impl Into<String>) -> Self {
+        Self(InvalidInput::new().with(field, message).into())
+    }
+}
+
+impl From<CoreError> for Failure {
+    fn from(error: CoreError) -> Self {
+        Self(match error {
+            CoreError::NotFound => laravel::abort(404),
+            CoreError::Forbidden => laravel::abort(403),
+            CoreError::Unauthorized => laravel::abort_with(401, "wrong credentials"),
+            CoreError::ParentMissing => {
+                laravel::abort_with(404, "the parent folder does not exist")
+            }
+            CoreError::AlreadyExists(_) => InvalidInput::new().with("name", ALREADY_EXISTS).into(),
+            CoreError::Invalid { field, reason } => InvalidInput::new()
+                .with(field, invalid_code(field, &reason))
+                .into(),
+            CoreError::TeamFolderFull(name) => laravel::abort_with(
+                INSUFFICIENT_STORAGE,
+                format!("the team folder {name} is full"),
+            ),
+            CoreError::QuotaExceeded => {
+                laravel::abort_with(INSUFFICIENT_STORAGE, "storage quota exceeded")
+            }
+            CoreError::Throttled => laravel::abort_with(429, "too many attempts, retry later"),
+            CoreError::Locked => laravel::abort_with(LOCKED, "locked"),
+            CoreError::Changed => {
+                laravel::abort_with(PRECONDITION_FAILED, "the file changed in the meantime")
+            }
+            other => laravel::Error::new(500, other),
+        })
+    }
+}
+
+impl From<laravel::Error> for Failure {
+    fn from(error: laravel::Error) -> Self {
+        Self(error)
+    }
+}
+
+impl IntoResponse for Failure {
+    fn into_response(self) -> Response {
+        self.0.into_response()
+    }
+}
+
+fn invalid_code(field: &str, reason: &str) -> String {
+    let minimum = acloud_core::users::MIN_PASSWORD_LENGTH;
+    match (field, reason) {
+        ("password", reason) if reason.starts_with("use at least") => {
+            format!("password_too_short:{minimum}")
+        }
+        ("password", reason) if reason.starts_with("use at most") => {
+            "password_too_long:72".to_owned()
+        }
+        ("username", _) => "username_invalid".to_owned(),
+        ("user", _) => "last_administrator".to_owned(),
+        ("name", "forbidden name") => "name_forbidden".to_owned(),
+        ("name", _) => "name_invalid".to_owned(),
+        _ => "invalid".to_owned(),
+    }
+}

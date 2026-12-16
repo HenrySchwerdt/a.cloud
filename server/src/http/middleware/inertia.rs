@@ -1,0 +1,39 @@
+use acloud_core::Cloud;
+use laravel::inertia::{self, Props, props};
+use laravel::prelude::*;
+
+use crate::config::CloudConfig;
+use crate::support::{Account, views};
+
+pub struct HandleInertiaRequests;
+
+impl inertia::Middleware for HandleInertiaRequests {
+    async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let product = laravel::config()
+            .section::<CloudConfig>()
+            .product_name
+            .clone();
+        let account: Option<Account> = request.user().await?;
+        let cloud = laravel::resolve::<Cloud>().await?;
+        let me = inertia::lazy(async move || -> laravel::Result<Option<acloud_api::Me>> {
+            let Some(account) = account else {
+                return Ok(None);
+            };
+            let usage = cloud.files.usage(account.user.id).await?;
+
+            Ok(Some(views::me(&account.user, usage)))
+        });
+
+        let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
+
+        Ok(props! { product, passwordMinLength => password_min_length, me => me })
+    }
+
+    fn error_page(&self) -> Option<&str> {
+        Some("Error")
+    }
+
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.encrypt_history(true)
+    }
+}

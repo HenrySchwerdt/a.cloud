@@ -1,0 +1,143 @@
+pub mod agents;
+mod attempts;
+pub use attempts::address_key;
+mod auth_events;
+pub mod backup;
+mod blobs;
+pub mod calendar;
+pub mod collections;
+mod error;
+pub mod files;
+pub mod groups;
+pub mod identity;
+pub mod jobs;
+pub mod locks;
+mod passwords;
+mod pipeline;
+pub mod transfers;
+pub use pipeline::BlobStream;
+pub mod properties;
+pub mod secret;
+pub mod settings;
+pub mod shares;
+pub mod teams;
+#[cfg(feature = "testing")]
+pub mod testing;
+pub mod throttle;
+pub mod tokens;
+pub mod uploads;
+pub mod users;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use sqlx::postgres::PgPoolOptions;
+use sqlx::{Connection, PgConnection, PgPool};
+
+pub use blobs::{Blobs, StoredBlob};
+pub use error::{Error, Result};
+
+use properties::Properties;
+
+use agents::Agents;
+use backup::Backups;
+use calendar::Calendars;
+use collections::Collections;
+use files::Files;
+use groups::Groups;
+use identity::Identity;
+use jobs::Jobs;
+use locks::Locks;
+use settings::Settings;
+use shares::Shares;
+use teams::Teams;
+use tokens::Tokens;
+use uploads::Uploads;
+use users::Users;
+
+const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
+
+#[derive(Clone)]
+pub struct Cloud {
+    pub agents: Agents,
+    pub backups: Backups,
+    pub calendars: Calendars,
+    pub collections: Collections,
+    pub files: Files,
+    pub groups: Groups,
+    pub identity: Identity,
+    pub jobs: Jobs,
+    pub locks: Locks,
+    pub properties: Properties,
+    pub settings: Settings,
+    pub shares: Shares,
+    pub teams: Teams,
+    pub tokens: Tokens,
+    pub transfers: transfers::Transfers,
+    pub uploads: Uploads,
+    pub users: Users,
+    pub db: PgPool,
+}
+
+#[derive(Clone, Debug)]
+pub struct CloudConfig {
+    pub database_url: String,
+    pub data: PathBuf,
+    pub max_connections: u32,
+}
+
+impl Cloud {
+    pub async fn open(config: &CloudConfig) -> Result<Self> {
+        let mut migrating = PgConnection::connect(&config.database_url).await?;
+        sqlx::migrate!().run(&mut migrating).await?;
+        migrating.close().await?;
+        let db = PgPoolOptions::new()
+            .max_connections(config.max_connections)
+            .acquire_timeout(ACQUIRE_TIMEOUT)
+            .after_connect(|connection, _| {
+                Box::pin(async move {
+                    sqlx::query("SELECT set_config('statement_timeout', '30s', false), set_config('lock_timeout', '15s', false)")
+                        .execute(connection)
+                        .await?;
+                    Ok(())
+                })
+            })
+            .connect(&config.database_url)
+            .await?;
+        Self::with_pool(db, &config.data)
+    }
+
+    pub fn with_pool(db: PgPool, data: &Path) -> Result<Self> {
+        std::fs::create_dir_all(data)?;
+        let blobs = Arc::new(Blobs::open(data)?.with_registry(db.clone()));
+        let files = Files::new(db.clone(), Arc::clone(&blobs));
+        let backups = Backups::new(db.clone(), Arc::clone(&blobs), data.to_path_buf());
+        let users = Users::new(db.clone(), files.gate().clone());
+        auth_events::listen(db.clone(), users.clone());
+
+        let settings = Settings::new(db.clone());
+        let identity = Identity::new(db.clone(), settings.clone(), users.clone());
+
+        Ok(Self {
+            agents: Agents::new(db.clone(), files.clone()),
+            backups,
+            calendars: Calendars::new(Collections::new(db.clone())),
+            collections: Collections::new(db.clone()),
+            groups: Groups::new(db.clone()),
+            identity,
+            jobs: Jobs::new(db.clone()),
+            locks: Locks::new(db.clone()),
+            properties: Properties::new(db.clone()),
+            settings,
+            shares: Shares::new(db.clone(), files.clone()),
+            teams: Teams::new(db.clone(), files.clone()),
+            transfers: transfers::Transfers::default(),
+            tokens: Tokens::new(db.clone(), users.clone()),
+            uploads: Uploads::open(data.join("uploads"), blobs)?,
+            files,
+            users,
+            db,
+        })
+    }
+}

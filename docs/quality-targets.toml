@@ -1,0 +1,32 @@
+[meaning]
+rule = "A target counts as met only with a measurement from the release build that cargo xtask can repeat."
+hardware = "4 CPU cores and 2 GB memory for the server container, PostgreSQL beside it"
+
+[server]
+folder_1000_entries_p99_ms = 15
+small_file_get_p99_ms = 5
+small_file_put_p99_ms = 15
+page_response_p99_ms = 20
+idle_memory_mb = 80
+cold_start_seconds = 1
+errors_under_load = 0
+
+[versus_nextcloud]
+folder_listing_speedup = 10
+small_uploads_speedup = 10
+idle_memory_ratio = 5
+large_file_transfer = "not slower than the disk or the network allows"
+
+[interface]
+click_to_visible_response_ms = 100
+folder_change_ms = 200
+initial_javascript_kb_gzip = 230
+largest_contentful_paint_ms = 1500
+layout_shift = 0.02
+scroll_frames_per_second = 60
+list_entries_without_jank = 10000
+
+[correctness]
+real_desktop_client_scenarios_passed_percent = 100
+lost_or_corrupted_files = 0
+known_high_security_findings = 0

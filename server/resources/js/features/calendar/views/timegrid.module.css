@@ -1,0 +1,275 @@
+.root {
+  --gutter: 56px;
+  --line: var(--mui-palette-divider);
+  --nonwork: color-mix(in srgb, var(--mui-palette-text-primary) 4%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--mui-palette-background-paper);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  position: relative;
+  overscroll-behavior: contain;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--mui-palette-background-paper);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.headRow {
+  display: grid;
+  grid-template-columns: var(--gutter) 1fr;
+}
+
+.weekLabel {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  font-size: 11px;
+  color: var(--mui-palette-text-secondary);
+  letter-spacing: 0.3px;
+}
+
+.dayHeads {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+}
+
+.dayHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+
+.dayName {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--mui-palette-text-secondary);
+}
+
+.dayNumber {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--mui-palette-text-primary);
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.dayNumber:hover {
+  background: var(--mui-palette-action-hover);
+}
+
+.today .dayName,
+.today .dayNumber {
+  color: var(--mui-palette-primary-main);
+}
+
+.today .dayNumber {
+  background: var(--mui-palette-primary-main);
+  color: var(--mui-palette-primary-contrastText);
+}
+
+.today .dayNumber:hover {
+  background: var(--mui-palette-primary-main);
+  filter: brightness(1.1);
+}
+
+.dstChip {
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--mui-palette-secondaryContainer-main);
+  color: var(--mui-palette-secondaryContainer-contrastText);
+}
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--gutter) 1fr;
+}
+
+.gutter {
+  position: relative;
+}
+
+.hourLabel {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 10.5px;
+  color: var(--mui-palette-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.secondLabel {
+  position: absolute;
+  left: 4px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--mui-palette-text-secondary);
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.days {
+  position: relative;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hh) - 1px), var(--line) calc(var(--hh) - 1px), var(--line) var(--hh));
+}
+
+.cell {
+  contain: layout paint style;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
+  outline: none;
+}
+
+.weekend {
+  background: var(--nonwork);
+}
+
+.nonwork {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--nonwork);
+  pointer-events: none;
+}
+
+.dst {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mui-palette-text-primary) 12%, transparent) 0 4px, transparent 4px 8px);
+  border-top: 1px dashed var(--mui-palette-outline);
+  border-bottom: 1px dashed var(--mui-palette-outline);
+}
+
+.dstFold {
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--mui-palette-primary-main) 14%, transparent) 0 4px, transparent 4px 8px);
+}
+
+.events {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: var(--lane-pad, 0px);
+}
+
+.lanes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--lane-pad);
+  pointer-events: none;
+}
+
+.lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mui-palette-text-primary) 18%, transparent) 0 3px, transparent 3px 6px);
+}
+
+.laneWork {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--lane) 16%, var(--mui-palette-background-paper));
+}
+
+.laneBusy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--lane);
+}
+
+.laneTentative {
+  background: repeating-linear-gradient(135deg, var(--lane) 0 2px, color-mix(in srgb, var(--lane) 30%, var(--mui-palette-background-paper)) 2px 4px);
+}
+
+.now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--mui-palette-error-main);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.now::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mui-palette-error-main);
+}
+
+@media (max-width: 719px) {
+  .root {
+    --gutter: 40px;
+  }
+
+  .dayNumber {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  .hourLabel {
+    right: 4px;
+    font-size: 10px;
+  }
+
+  .weekLabel {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev,
+  .dayNumber {
+    transition: none;
+  }
+}

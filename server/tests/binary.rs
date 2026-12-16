@@ -1,0 +1,192 @@
+#![expect(dead_code, clippy::expect_used, clippy::panic)]
+
+#[path = "binary_http/client.rs"]
+mod client;
+#[path = "binary_http/running.rs"]
+mod running;
+mod support;
+
+use client::Request;
+use running::{HOST, PASSWORD, Running, basic, command};
+
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_compiled_binary_serves_the_whole_product_from_an_empty_database() {
+    let mut server = Running::start().await;
+
+    let (status, body) = server.send(Request::get("/status.php")).await;
+    assert_eq!(status, 200);
+    let status_json: Value = serde_json::from_str(&body).expect("json");
+    assert_eq!(status_json["installed"], true);
+    assert_eq!(status_json["maintenance"], false);
+
+    let (status, page) = server.send(Request::get("/setup")).await;
+    assert_eq!(status, 200);
+    assert!(
+        page.contains("auth") && page.contains("Setup"),
+        "unexpected page: {}",
+        &page[..page.len().min(800)]
+    );
+
+    let setup = Request::post("/setup")
+        .json(&json!({"username": "root", "displayName": "Root", "password": PASSWORD}));
+    assert_eq!(server.send(setup).await.0, 302);
+    assert_eq!(server.send(Request::get("/files")).await.0, 200);
+
+    let (status, body) = server
+        .send(Request::post("/account/apps").json(&json!({"name": "binary test"})))
+        .await;
+    assert_eq!(status, 201);
+    let secret = serde_json::from_str::<Value>(&body).expect("json")["secret"]
+        .as_str()
+        .expect("secret")
+        .to_owned();
+
+    let propfind = Request::new("PROPFIND", "/remote.php/dav/files/root/")
+        .header("authorization", basic("root", &secret))
+        .header("depth", "0");
+    assert_eq!(server.send(propfind).await.0, 207);
+
+    login_flow_ends_in_a_webdav_put(&mut server).await;
+    created_users_can_log_in(&mut server).await;
+    healthcheck_succeeds(&server);
+    the_sweep_runs_inside_the_server(&server);
+    terminates_cleanly(&mut server);
+}
+
+async fn login_flow_ends_in_a_webdav_put(server: &mut Running) {
+    let (status, body) = server
+        .send(Request::post("/index.php/login/v2").header("user-agent", "Nextcloud-android"))
+        .await;
+    assert_eq!(status, 200);
+    let flow: Value = serde_json::from_str(&body).expect("json");
+    let poll = flow["poll"]["token"].as_str().expect("poll").to_owned();
+    let login = flow["login"].as_str().expect("login").to_owned();
+    assert!(login.starts_with(&format!("https://{HOST}/login/flow/")));
+    let flow_token = login.rsplit('/').next().expect("token").to_owned();
+    let poll_path = format!("/index.php/login/v2/poll?token={poll}");
+
+    assert_eq!(server.send(Request::post(&poll_path)).await.0, 404);
+    assert_eq!(
+        server
+            .send(Request::post(&format!("/login/flow/{flow_token}")))
+            .await
+            .0,
+        302
+    );
+
+    let (status, body) = server.send(Request::post(&poll_path)).await;
+    assert_eq!(status, 200);
+    let credentials: Value = serde_json::from_str(&body).expect("json");
+    let authorization = basic(
+        credentials["loginName"].as_str().expect("login"),
+        credentials["appPassword"].as_str().expect("password"),
+    );
+
+    let put = Request::new("PUT", "/remote.php/dav/files/root/hello.txt")
+        .header("authorization", authorization.clone())
+        .body("hello from a client");
+    assert_eq!(server.send(put).await.0, 201);
+    let get =
+        Request::get("/remote.php/dav/files/root/hello.txt").header("authorization", authorization);
+    assert_eq!(
+        server.send(get).await,
+        (200, "hello from a client".to_owned())
+    );
+}
+
+async fn created_users_can_log_in(server: &mut Running) {
+    let created = command(&server.environment)
+        .args([
+            "user:create",
+            "bob",
+            "--display-name",
+            "Bob",
+            "--password",
+            PASSWORD,
+        ])
+        .status()
+        .expect("run user:create");
+    assert!(created.success(), "user:create exited with {created}");
+
+    server.cookies.clear();
+    let wrong =
+        Request::post("/login").json(&json!({"login": "bob", "password": "wrong password"}));
+    assert_eq!(server.send(wrong).await.0, 422);
+    let right = Request::post("/login").json(&json!({"login": "bob", "password": PASSWORD}));
+    assert_eq!(server.send(right).await.0, 302);
+    assert_eq!(server.send(Request::get("/files")).await.0, 200);
+}
+
+fn the_sweep_runs_inside_the_server(server: &Running) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline {
+        if std::fs::read_to_string(&server.log).is_ok_and(|log| log.contains("storage swept")) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    panic!("the hourly sweep never ran in the serving process");
+}
+
+fn healthcheck_succeeds(server: &Running) {
+    let status = command(&server.environment)
+        .arg("healthcheck")
+        .status()
+        .expect("run healthcheck");
+
+    assert!(status.success(), "healthcheck exited with {status}");
+}
+
+fn terminates_cleanly(server: &mut Running) {
+    let sent = Command::new("kill")
+        .args(["-TERM", &server.child.id().to_string()])
+        .status()
+        .expect("kill");
+    assert!(sent.success());
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        if let Some(status) = server.child.try_wait().expect("poll") {
+            assert!(status.success(), "the server exited with {status}");
+            return;
+        }
+        assert!(Instant::now() < deadline, "the server ignored SIGTERM");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_command_list_shows_every_application_command() {
+    let environment = vec![
+        ("PATH", std::env::var("PATH").unwrap_or_default()),
+        (
+            "DATABASE_URL",
+            "postgres://nobody@127.0.0.1:1/none".to_owned(),
+        ),
+        (
+            "DATA_DIR",
+            std::env::temp_dir()
+                .join("acloud-list")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+        ("APP_URL", format!("https://{HOST}")),
+    ];
+    let output = command(&environment)
+        .arg("list")
+        .stdout(Stdio::piped())
+        .output()
+        .expect("list");
+    let text = String::from_utf8_lossy(&output.stdout);
+
+    for name in ["serve", "healthcheck", "user:create"] {
+        assert!(
+            text.contains(name),
+            "`{name}` is missing from the list:\n{text}"
+        );
+    }
+}

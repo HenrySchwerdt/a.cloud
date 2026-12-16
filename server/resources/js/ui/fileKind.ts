@@ -1,0 +1,82 @@
+import type { IconName } from './Icon'
+
+export type FileKind =
+  | 'folder'
+  | 'pdf'
+  | 'doc'
+  | 'sheet'
+  | 'slides'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'archive'
+  | 'code'
+  | 'text'
+  | 'file'
+
+const BY_EXTENSION: Record<string, FileKind> = {
+  pdf: 'pdf',
+  doc: 'doc',
+  docx: 'doc',
+  odt: 'doc',
+  rtf: 'doc',
+  xls: 'sheet',
+  xlsx: 'sheet',
+  ods: 'sheet',
+  csv: 'sheet',
+  ppt: 'slides',
+  pptx: 'slides',
+  odp: 'slides',
+  zip: 'archive',
+  gz: 'archive',
+  tar: 'archive',
+  '7z': 'archive',
+  rar: 'archive',
+  js: 'code',
+  ts: 'code',
+  tsx: 'code',
+  json: 'code',
+  rs: 'code',
+  py: 'code',
+  html: 'code',
+  css: 'code',
+  sh: 'code',
+  yml: 'code',
+  yaml: 'code',
+  toml: 'code',
+  txt: 'text',
+  md: 'text',
+  log: 'text',
+}
+
+export function extensionOf(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+}
+
+export function fileKind(mime: string, name: string, isDir: boolean): FileKind {
+  if (isDir) return 'folder'
+  if (mime.startsWith('image/')) return 'image'
+  if (mime.startsWith('video/')) return 'video'
+  if (mime.startsWith('audio/')) return 'audio'
+  if (mime === 'application/pdf') return 'pdf'
+  const byName = BY_EXTENSION[extensionOf(name)]
+  if (byName) return byName
+  if (mime.startsWith('text/')) return 'text'
+  return 'file'
+}
+
+export const KIND_ICON: Record<FileKind, IconName> = {
+  folder: 'folder',
+  pdf: 'picture_as_pdf',
+  doc: 'description',
+  sheet: 'table_chart',
+  slides: 'slideshow',
+  image: 'image',
+  video: 'movie',
+  audio: 'audio_file',
+  archive: 'folder_zip',
+  code: 'code',
+  text: 'article',
+  file: 'draft',
+}

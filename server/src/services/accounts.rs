@@ -1,0 +1,62 @@
+use std::sync::Arc;
+
+use acloud_core::{Cloud, Error};
+use laravel::auth::{Authenticatable, UserProvider};
+use laravel::hash::PasswordHash;
+
+use crate::support::Account;
+
+pub struct Accounts {
+    cloud: Arc<Cloud>,
+}
+
+impl Accounts {
+    pub const fn new(cloud: Arc<Cloud>) -> Self {
+        Self { cloud }
+    }
+}
+
+impl UserProvider for Accounts {
+    type User = Account;
+
+    async fn find(&self, id: &i64) -> laravel::Result<Option<Account>> {
+        match self.cloud.users.credentials(*id).await {
+            Ok(credentials) => Ok(Some(credentials.into())),
+            Err(Error::NotFound) => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    async fn find_for_login(&self, login: &str) -> laravel::Result<Option<Account>> {
+        Ok(self
+            .cloud
+            .users
+            .credentials_for_login(login)
+            .await?
+            .map(Account::from))
+    }
+
+    async fn update_password(
+        &self,
+        user: &Account,
+        password: &PasswordHash,
+    ) -> laravel::Result<()> {
+        let Some(old) = user.auth_password() else {
+            return Ok(());
+        };
+        self.cloud
+            .users
+            .set_password_hash(user.user.id, &old.0, &password.0)
+            .await?;
+
+        Ok(())
+    }
+
+    async fn update_remember_token(&self, user: &Account, token: &str) -> laravel::Result<()> {
+        Ok(self
+            .cloud
+            .users
+            .set_remember_token(user.user.id, token)
+            .await?)
+    }
+}

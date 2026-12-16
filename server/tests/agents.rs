@@ -1,0 +1,128 @@
+#![expect(dead_code, clippy::expect_used)]
+
+mod support;
+
+use acloud_core::Cloud;
+use laravel::testing::prelude::*;
+
+fn fresh() -> serde_json::Value {
+    json!({ "identity": { "confirmed": acloud_core::secret::unix_now() } })
+}
+
+#[laravel::test(app = support::app)]
+async fn the_agents_page_lists_access_and_the_endpoint(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let root = cloud.files.root(alice.user.id).await.expect("root");
+    cloud
+        .files
+        .create_dir(alice.user.id, root.node.id, "Reports")
+        .await
+        .expect("folder");
+
+    app.get("/account/agents")
+        .acting_as(&alice)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("account/Agents")
+        .equals("folders.0.name", "Reports")
+        .has("endpoint")
+        .has("tokens")
+        .has("calls");
+}
+
+async fn reports_folder(cloud: &Cloud, user: i64) -> i64 {
+    let root = cloud.files.root(user).await.expect("root");
+    cloud
+        .files
+        .create_dir(user, root.node.id, "Reports")
+        .await
+        .expect("folder")
+        .node
+        .id
+}
+
+#[laravel::test(app = support::app)]
+async fn creating_access_returns_the_key_once_and_revoking_ends_it(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let folder = reports_folder(&cloud, alice.user.id).await;
+
+    let body = json!({"name": "Claude", "write": true, "folderIds": [folder], "days": 365});
+    let created = app
+        .post("/account/agents")
+        .acting_as(&alice)
+        .with_session(fresh())
+        .json(body)
+        .await;
+    created.assert_created();
+    let body = created.json();
+    let secret = body["secret"].as_str().expect("secret").to_owned();
+    assert!(secret.starts_with("acm_"));
+    assert_eq!(body["token"]["scopes"], json!(["read", "write"]));
+    let id = body["token"]["id"].as_i64().expect("id");
+    assert!(cloud.agents.authenticate(&secret).await.is_ok());
+
+    app.delete(format!("/account/agents/{id}"))
+        .acting_as(&alice)
+        .from("/account/agents")
+        .await
+        .assert_redirect_back();
+    assert!(cloud.agents.authenticate(&secret).await.is_err());
+}
+
+#[laravel::test(app = support::app)]
+async fn another_person_can_neither_use_the_folders_nor_revoke_the_access(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let folder = reports_folder(&cloud, alice.user.id).await;
+    let created = app
+        .post("/account/agents")
+        .acting_as(&alice)
+        .with_session(fresh())
+        .json(json!({"name": "Claude", "write": false, "folderIds": [folder], "days": 30}))
+        .await;
+    let secret = created.json()["secret"]
+        .as_str()
+        .expect("secret")
+        .to_owned();
+    let id = created.json()["token"]["id"].as_i64().expect("id");
+
+    app.post("/account/agents")
+        .acting_as(&bob)
+        .with_session(fresh())
+        .json(json!({"name": "Spy", "write": false, "folderIds": [folder], "days": 30}))
+        .await
+        .assert_not_found();
+    app.delete(format!("/account/agents/{id}"))
+        .acting_as(&bob)
+        .await
+        .assert_not_found();
+    assert!(cloud.agents.authenticate(&secret).await.is_ok());
+}
+
+#[laravel::test(app = support::app)]
+async fn an_open_browser_alone_cannot_create_a_long_lived_key(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let folder = reports_folder(&cloud, alice.user.id).await;
+    let body = json!({"name": "Claude", "write": true, "folderIds": [folder], "days": 365});
+
+    let refused = app
+        .post("/account/agents")
+        .acting_as(&alice)
+        .json(body.clone())
+        .await;
+    refused.assert_status(422);
+    assert_eq!(refused.json()["code"], "confirmation_required");
+    assert!(
+        cloud
+            .agents
+            .list(alice.user.id)
+            .await
+            .expect("list")
+            .is_empty()
+    );
+}

@@ -1,0 +1,8 @@
+FROM ghcr.io/hatoo/oha:latest AS oha
+
+FROM ubuntu:24.04
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash ca-certificates curl findutils jq openssl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=oha /bin/oha /usr/local/bin/oha
+WORKDIR /bench

@@ -1,0 +1,191 @@
+name: acloud-bench
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: bench
+    POSTGRES_DB: bench
+    POSTGRES_PASSWORD: ${BENCH_DB_PASSWORD:?run bench/run.sh}
+  command:
+    - postgres
+    - -c
+    - max_connections=100
+    - -c
+    - shared_buffers=256MB
+    - -c
+    - effective_cache_size=768MB
+    - -c
+    - work_mem=8MB
+    - -c
+    - maintenance_work_mem=128MB
+    - -c
+    - wal_compression=on
+    - -c
+    - max_wal_size=2GB
+    - -c
+    - checkpoint_completion_target=0.9
+    - -c
+    - random_page_cost=1.1
+    - -c
+    - jit=off
+  shm_size: 256m
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U bench -d bench"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+  deploy:
+    resources:
+      limits:
+        cpus: ${BENCH_DB_CPUS:-2}
+        memory: ${BENCH_DB_MEMORY:-2g}
+
+x-app-limits: &app-limits
+  deploy:
+    resources:
+      limits:
+        cpus: ${BENCH_CPUS:-4}
+        memory: ${BENCH_MEMORY:-4g}
+
+x-nextcloud: &nextcloud
+  environment:
+    POSTGRES_HOST: nc-db
+    POSTGRES_DB: bench
+    POSTGRES_USER: bench
+    POSTGRES_PASSWORD: ${BENCH_DB_PASSWORD:?run bench/run.sh}
+    NEXTCLOUD_ADMIN_USER: bench
+    NEXTCLOUD_ADMIN_PASSWORD: ${BENCH_ADMIN_PASSWORD:?run bench/run.sh}
+    NEXTCLOUD_TRUSTED_DOMAINS: nc-apache nc-web localhost
+    REDIS_HOST: nc-redis
+    PHP_MEMORY_LIMIT: 512M
+    PHP_UPLOAD_LIMIT: 4G
+
+services:
+  ac-db:
+    <<: *postgres
+    profiles: [acloud]
+    volumes:
+      - ac-pgdata:/var/lib/postgresql/data
+
+  acloud:
+    <<: *app-limits
+    image: ${ACLOUD_IMAGE:-acloud:local}
+    profiles: [acloud]
+    depends_on:
+      ac-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://bench:${BENCH_DB_PASSWORD:?run bench/run.sh}@ac-db:5432/bench
+      DATA_DIR: /data
+      APP_URL: http://acloud:8080
+      APP_KEY: ${BENCH_APP_KEY:?run bench/run.sh}
+      TRUSTED_PROXIES: 172.16.0.0/12
+      DB_MAX_CONNECTIONS: ${BENCH_DB_MAX_CONNECTIONS:-24}
+    volumes:
+      - ac-data:/data
+    tmpfs:
+      - /tmp
+      - /app/storage:uid=65532,gid=65532,mode=0700
+    read_only: true
+
+  nc-db:
+    <<: *postgres
+    profiles: [apache, fpm]
+    volumes:
+      - nc-pgdata:/var/lib/postgresql/data
+
+  nc-redis:
+    image: redis:7-alpine
+    profiles: [apache, fpm]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 300m
+
+  nc-apache:
+    <<: [*nextcloud, *app-limits]
+    image: nextcloud:${NEXTCLOUD_VERSION:-35.0.4}-apache
+    profiles: [apache]
+    depends_on:
+      nc-db:
+        condition: service_healthy
+      nc-redis:
+        condition: service_healthy
+    volumes:
+      - nc-html:/var/www/html
+      - ./nextcloud/php.ini:/usr/local/etc/php/conf.d/zz-bench.ini:ro
+      - ./nextcloud/${BENCH_PHP_EXTRA:-php-extra-none.ini}:/usr/local/etc/php/conf.d/zz-bench-extra.ini:ro
+      - ./nextcloud/apache-mpm.conf:/etc/apache2/mods-enabled/zz-bench-mpm.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/status.php | grep -q '\"installed\":true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  nc-fpm:
+    <<: [*nextcloud, *app-limits]
+    image: nextcloud:${NEXTCLOUD_VERSION:-35.0.4}-fpm
+    profiles: [fpm]
+    depends_on:
+      nc-db:
+        condition: service_healthy
+      nc-redis:
+        condition: service_healthy
+    volumes:
+      - nc-html:/var/www/html
+      - ./nextcloud/php.ini:/usr/local/etc/php/conf.d/zz-bench.ini:ro
+      - ./nextcloud/${BENCH_PHP_EXTRA:-php-extra-none.ini}:/usr/local/etc/php/conf.d/zz-bench-extra.ini:ro
+      - ./nextcloud/fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-bench.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(file_exists(\"/var/www/html/config/config.php\") ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  nc-web:
+    image: nginx:1.29-alpine
+    profiles: [fpm]
+    depends_on:
+      nc-fpm:
+        condition: service_healthy
+    volumes:
+      - nc-html:/var/www/html:ro
+      - ./nextcloud/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/status.php | grep -q installed"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: ${BENCH_WEB_CPUS:-1}
+          memory: 512m
+
+  tools:
+    build:
+      context: .
+      dockerfile: Dockerfile.tools
+    image: acloud-bench-tools:local
+    profiles: [tools]
+    volumes:
+      - ./:/bench:ro
+      - ./results:/out
+      - bench-data:/data
+
+volumes:
+  ac-pgdata:
+  ac-data:
+  nc-pgdata:
+  nc-html:
+  bench-data:

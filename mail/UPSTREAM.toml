@@ -1,0 +1,21 @@
+repository = "https://github.com/stalwartlabs/stalwart.git"
+tag = "v1.3.0"
+commit = "0457bd74453630e61a9ade49e5587e3aa889119c"
+upstream_licence = "AGPL-3.0-only (dual licensed with a proprietary enterprise licence upstream)"
+tree = "stalwart"
+
+[removed]
+files_with_proprietary_licence = 75
+crate_roots_emptied = 2
+proprietary_snippets = 2494
+files_with_snippets_removed = 178
+dual_licence_files_elected_agpl = 1850
+dropped_paths = ["LICENSES/LicenseRef-SEL.txt", "resources/schema/schema.json.gz", "resources/schema/schema.json.sha256", ".github", "README.md", "resources/scripts/ossify.py"]
+
+[patches]
+files = ["0001-default-features-without-enterprise.patch", "0002-sql-directory-app-secrets.patch", "0003-no-default-web-admin-or-asn-download.patch"]
+
+[notes]
+ossify = "resources/scripts/ossify.py from the upstream tag, run on crates/"
+licence_election = "files marked AGPL-3.0-only OR LicenseRef-SEL were rewritten to AGPL-3.0-only; copyright lines are untouched"
+check = "mail/tools/check_stripped.py fails on any proprietary marker, licence file or enterprise asset"

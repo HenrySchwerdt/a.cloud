@@ -1,0 +1,163 @@
+use acloud_api::{LoginOptions, SsoButton};
+use acloud_core::Cloud;
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
+
+use crate::http::{Failure, Result};
+use crate::identity::challenge::{self, PendingLogin};
+use crate::identity::login::{self, Arrival, DEVICE_KEY, ERROR_KEY, SignIn};
+use crate::identity::oidc::Oidc;
+use crate::identity::vault;
+use crate::support::Account;
+
+const LOGIN_LIMIT: Limit = Limit::per_minute(5);
+const ADDRESS_LIMIT: Limit = Limit::per_minute(40);
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Login {
+    #[validate(required.message("required"), max_length(254).message("max_length::max"))]
+    login: String,
+    #[validate(required.message("required"))]
+    password: Password,
+    #[serde(default)]
+    remember: bool,
+}
+
+#[laravel::auth::page(login)]
+pub async fn create(cloud: Inject<Cloud>, session: Session) -> Result<Response> {
+    if cloud.users.count().await? == 0 {
+        return Ok(Redirect::to("/setup").into_response());
+    }
+    let sso = cloud
+        .identity
+        .providers
+        .list_enabled()
+        .await?
+        .into_iter()
+        .map(|provider| SsoButton {
+            slug: provider.slug,
+            label: provider.label,
+        })
+        .collect();
+    let login = LoginOptions {
+        sso,
+        sso_only: cloud.identity.policy.is_sso_only().await?,
+        error: session.get(ERROR_KEY),
+    };
+
+    Ok(inertia::render("auth/Login", props! { login }).into_response())
+}
+
+pub async fn store(
+    auth: Auth<Account>,
+    session: Session,
+    cloud: Inject<Cloud>,
+    input: ValidRequest<Login>,
+) -> Result<Redirect> {
+    let key = format!(
+        "login:{}|{}",
+        input.login.to_lowercase(),
+        input.request().ip()
+    );
+    let spraying = format!(
+        "login-address:{}",
+        acloud_core::address_key(&input.request().ip().to_string())
+    );
+    if rate_limit::attempt(&spraying, ADDRESS_LIMIT)
+        .await?
+        .is_err()
+    {
+        return Err(Failure::invalid("login", "login_throttled:60"));
+    }
+    if let Err(blocked) = rate_limit::attempt(&key, LOGIN_LIMIT).await? {
+        let seconds = blocked.retry_after().as_secs().max(1);
+        return Err(Failure::invalid(
+            "login",
+            format!("login_throttled:{seconds}"),
+        ));
+    }
+
+    let Some(account) = auth.validate(&input.login, &input.password).await? else {
+        refuse(&cloud, &input, "credentials_invalid").await;
+        return Err(Failure::invalid("login", "credentials_invalid"));
+    };
+    if !account.user.is_admin && cloud.identity.policy.is_sso_only().await? {
+        refuse(&cloud, &input, "sso_only").await;
+        return Err(Failure::invalid("login", "sso_only"));
+    }
+    rate_limit::clear(&key).await?;
+    if challenge::requires_challenge(&cloud, account.user.id).await? {
+        let pending = PendingLogin::new(account.user.id, input.remember, "password");
+        challenge::hold(&session, &pending);
+        return Ok(Redirect::to("/login/challenge"));
+    }
+    let arrival = Arrival::of(input.request());
+    let sign_in = SignIn {
+        account: &account,
+        method: "password",
+        remember: input.remember,
+        sso: None,
+    };
+    login::sign_in(&auth, &session, &cloud, &arrival, sign_in).await?;
+
+    Ok(login::landing(&session))
+}
+
+async fn refuse(cloud: &Cloud, input: &ValidRequest<Login>, reason: &str) {
+    login::refused(
+        cloud,
+        &Arrival::of(input.request()),
+        &input.login,
+        "password",
+        reason,
+    )
+    .await;
+}
+
+pub async fn destroy(
+    auth: Auth<Account>,
+    session: Session,
+    cloud: Inject<Cloud>,
+    oidc: Inject<Oidc>,
+) -> Result<Response> {
+    let user_id = auth.id().await?;
+    let token = session.get::<String>(DEVICE_KEY);
+    session.forget(crate::identity::login::PENDING_LINK_KEY);
+    auth.logout().await?;
+    inertia::clear_history()?;
+    let ended = match (user_id, token) {
+        (Some(user_id), Some(token)) => cloud.identity.sessions.take(user_id, &token).await?,
+        _ => None,
+    };
+    if let Some(url) = provider_logout(&cloud, &oidc, ended).await? {
+        return Ok(inertia::location(url)?.into_response());
+    }
+
+    Ok(Redirect::to("/login").into_response())
+}
+
+async fn provider_logout(
+    cloud: &Cloud,
+    oidc: &Oidc,
+    ended: Option<acloud_core::identity::SessionEnd>,
+) -> Result<Option<String>> {
+    let Some(provider_id) = ended.as_ref().and_then(|ended| ended.provider_id) else {
+        return Ok(None);
+    };
+    let Ok(provider) = cloud.identity.providers.find(provider_id).await else {
+        return Ok(None);
+    };
+    let hint = ended
+        .and_then(|ended| ended.id_token_sealed)
+        .and_then(|sealed| vault::open(&sealed).ok());
+    let back = laravel::url::to("/login");
+
+    Ok(oidc
+        .end_session_url(&provider, hint.as_deref(), &back)
+        .await)
+}

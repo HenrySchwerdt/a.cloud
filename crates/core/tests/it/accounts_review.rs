@@ -1,0 +1,378 @@
+use std::time::Duration;
+
+use acloud_core::files::Permissions;
+use acloud_core::shares::{NewGrantee, PasswordChange, ShareTerms};
+use acloud_core::users::UserUpdate;
+use acloud_core::{Cloud, Error};
+use bytes::Bytes;
+use sqlx::PgPool;
+
+use crate::common::*;
+
+fn body(size: usize) -> impl futures_util::Stream<Item = Result<Bytes, std::io::Error>> + Send {
+    futures_util::stream::iter([Ok(Bytes::from(vec![0_u8; size]))])
+}
+
+#[sqlx::test]
+async fn revocations_reach_other_processes_within_moments(db: PgPool) {
+    let w1 = world(db.clone());
+    let dir2 = tempfile::tempdir().unwrap();
+    let other = user(&w1, "root").await;
+    sqlx::query("UPDATE users SET is_admin = TRUE WHERE id = $1")
+        .bind(other)
+        .execute(&db)
+        .await
+        .unwrap();
+    let c2 = Cloud::with_pool(db.clone(), dir2.path()).unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let id = user(&w1, "alice").await;
+    let (_, secret) = w1.cloud.tokens.issue(id, "dev").await.unwrap();
+    assert!(
+        c2.tokens
+            .authenticate("alice", &secret, "ip1")
+            .await
+            .is_ok()
+    );
+    assert!(
+        c2.tokens
+            .authenticate("alice", "correct horse battery", "ip1")
+            .await
+            .is_ok()
+    );
+
+    let update = UserUpdate {
+        display_name: "a".into(),
+        email: None,
+        is_admin: false,
+        is_disabled: true,
+        quota_bytes: None,
+    };
+    w1.cloud.users.update(id, &update).await.unwrap();
+    let mut remaining = 40;
+    loop {
+        let token = c2.tokens.authenticate("alice", &secret, "ip1").await;
+        let password = c2
+            .tokens
+            .authenticate("alice", "correct horse battery", "ip1")
+            .await;
+        if token.is_err() && password.is_err() {
+            break;
+        }
+        remaining -= 1;
+        assert!(
+            remaining > 0,
+            "the other process kept serving a disabled user"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[sqlx::test]
+async fn revoked_tokens_stop_working_in_other_processes(db: PgPool) {
+    let w1 = world(db.clone());
+    let dir2 = tempfile::tempdir().unwrap();
+    let c2 = Cloud::with_pool(db.clone(), dir2.path()).unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let id = user(&w1, "alice").await;
+    let (token, secret) = w1.cloud.tokens.issue(id, "dev").await.unwrap();
+    assert!(
+        c2.tokens
+            .authenticate("alice", &secret, "ip1")
+            .await
+            .is_ok()
+    );
+    w1.cloud.tokens.revoke(id, token.id).await.unwrap();
+    let mut remaining = 40;
+    while c2
+        .tokens
+        .authenticate("alice", &secret, "ip1")
+        .await
+        .is_ok()
+    {
+        remaining -= 1;
+        assert!(remaining > 0);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[sqlx::test]
+async fn parallel_guesses_are_reserved_atomically_and_keys_cover_username_and_email(db: PgPool) {
+    let w = world(db);
+    let id = user(&w, "alice").await;
+    sqlx::query("UPDATE users SET email = 'alice@example.org' WHERE id = $1")
+        .bind(id)
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let mut tasks = Vec::new();
+    for index in 0..60 {
+        let tokens = w.cloud.tokens.clone();
+        let login = if index % 2 == 0 {
+            "alice"
+        } else {
+            "ALICE@example.org"
+        };
+        tasks.push(tokio::spawn(async move {
+            tokens
+                .authenticate(login, &format!("wrong password {index}"), "ip1")
+                .await
+                .err()
+        }));
+    }
+    let mut unauthorized = 0;
+    let mut throttled = 0;
+    for task in tasks {
+        match task.await.unwrap() {
+            Some(Error::Unauthorized) => unauthorized += 1,
+            Some(Error::Throttled) => throttled += 1,
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(unauthorized, 10);
+    assert_eq!(throttled, 50);
+    assert!(matches!(
+        w.cloud
+            .tokens
+            .authenticate("alice", "correct horse battery", "ip1")
+            .await,
+        Err(Error::Throttled)
+    ));
+    assert!(
+        w.cloud
+            .tokens
+            .authenticate("alice", "correct horse battery", "ip2")
+            .await
+            .is_ok()
+    );
+}
+
+#[sqlx::test]
+async fn parallel_logins_with_a_valid_password_are_not_throttled(db: PgPool) {
+    let w = world(db);
+    user(&w, "alice").await;
+    let mut tasks = Vec::new();
+    for _ in 0..30 {
+        let tokens = w.cloud.tokens.clone();
+        tasks.push(tokio::spawn(async move {
+            tokens
+                .authenticate("alice", "correct horse battery", "ip1")
+                .await
+                .map(|_| ())
+        }));
+    }
+    for task in tasks {
+        task.await.unwrap().unwrap();
+    }
+}
+
+#[sqlx::test]
+async fn link_password_guesses_share_their_counter_through_the_database(db: PgPool) {
+    let w = world(db);
+    let a = user(&w, "a").await;
+    let root = root_id(&w, a).await;
+    let shared = dir(&w, a, root, "shared").await.node.id;
+    let share = w
+        .cloud
+        .shares
+        .create(
+            a,
+            shared,
+            NewGrantee::Link,
+            ShareTerms {
+                permissions: Permissions::VIEWER,
+                expires_at: None,
+                password: PasswordChange::Keep,
+            },
+        )
+        .await
+        .unwrap();
+    let acloud_core::shares::Grantee::Link { token, .. } = share.grantee else {
+        unreachable!()
+    };
+    sqlx::query("UPDATE shares SET password = $1")
+        .bind(bcrypt::hash("link-password-1", 4).unwrap())
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let mut tasks = Vec::new();
+    for _ in 0..30 {
+        let shares = w.cloud.shares.clone();
+        let token = token.clone();
+        tasks.push(tokio::spawn(async move {
+            shares
+                .verify_link_password(&token, "wrong", "ip1")
+                .await
+                .err()
+        }));
+    }
+    let mut unauthorized = 0;
+    for task in tasks {
+        if matches!(task.await.unwrap(), Some(Error::Unauthorized)) {
+            unauthorized += 1;
+        }
+    }
+    assert_eq!(unauthorized, 10);
+    assert!(
+        w.cloud
+            .shares
+            .verify_link_password(&token, "link-password-1", "ip2")
+            .await
+            .is_ok()
+    );
+}
+
+#[sqlx::test]
+async fn a_late_rehash_cannot_resurrect_an_old_password(db: PgPool) {
+    let w = world(db);
+    let a = user(&w, "a").await;
+    let old: String = sqlx::query_scalar("SELECT password FROM users WHERE id = $1")
+        .bind(a)
+        .fetch_one(&w.db)
+        .await
+        .unwrap();
+    w.cloud
+        .users
+        .set_password(a, "a brand new password".into())
+        .await
+        .unwrap();
+    let applied = w
+        .cloud
+        .users
+        .set_password_hash(a, &old, &old)
+        .await
+        .unwrap();
+    assert!(!applied);
+    assert!(
+        w.cloud
+            .users
+            .verify_password("a", "correct horse battery")
+            .await
+            .is_err()
+    );
+    assert!(
+        w.cloud
+            .users
+            .verify_password("a", "a brand new password")
+            .await
+            .is_ok()
+    );
+    let current: String = sqlx::query_scalar("SELECT password FROM users WHERE id = $1")
+        .bind(a)
+        .fetch_one(&w.db)
+        .await
+        .unwrap();
+    let rehash = bcrypt::hash("a brand new password", 4).unwrap();
+    assert!(
+        w.cloud
+            .users
+            .set_password_hash(a, &current, &rehash)
+            .await
+            .unwrap()
+    );
+}
+
+#[sqlx::test]
+async fn expired_shares_do_not_block_new_ones_and_get_cleaned_up(db: PgPool) {
+    let w = world(db);
+    let (a, b) = (user(&w, "a").await, user(&w, "b").await);
+    let root = root_id(&w, a).await;
+    let d = dir(&w, a, root, "d").await.node.id;
+    let first = share_with(&w, a, d, b, Permissions::VIEWER).await;
+    sqlx::query("UPDATE shares SET expires_at = 1 WHERE id = $1")
+        .bind(first.id)
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let again = share_with(&w, a, d, b, Permissions::EDITOR).await;
+    assert_ne!(again.id, first.id);
+    assert_eq!(
+        w.cloud.files.find(b, d).await.unwrap().permissions,
+        Permissions::EDITOR
+    );
+    sqlx::query("UPDATE shares SET expires_at = 1 WHERE id = $1")
+        .bind(again.id)
+        .execute(&w.db)
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.shares.sweep_expired().await.unwrap(), 1);
+}
+
+#[sqlx::test]
+async fn the_root_etag_of_a_receiver_follows_shares_and_edits_inside_them(db: PgPool) {
+    let w = world(db);
+    let (a, b) = (user(&w, "a").await, user(&w, "b").await);
+    let (root_a, root_b) = (root_id(&w, a).await, root_id(&w, b).await);
+    let f = dir(&w, a, root_a, "f").await.node.id;
+    let e0 = etag(&w, b, root_b).await;
+    assert_eq!(etag(&w, b, root_b).await, e0);
+    let share = share_with(&w, a, f, b, Permissions::EDITOR).await;
+    let e1 = etag(&w, b, root_b).await;
+    assert_eq!(etag(&w, b, root_b).await, e1);
+    file(&w, a, f, "new.txt", "hello").await;
+    let e2 = etag(&w, b, root_b).await;
+    file(&w, b, f, "mine.txt", "hello").await;
+    let e3 = etag(&w, b, root_b).await;
+    w.cloud
+        .shares
+        .update(a, share.id, terms(Permissions::VIEWER))
+        .await
+        .unwrap();
+    let e4 = etag(&w, b, root_b).await;
+    sqlx::query("UPDATE shares SET expires_at = 1")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    let e5 = etag(&w, b, root_b).await;
+    let all = [&e0, &e1, &e2, &e3, &e4];
+    for (index, left) in all.iter().enumerate() {
+        for right in &all[index + 1..] {
+            assert_ne!(left, right);
+        }
+    }
+    assert_eq!(e5, e0);
+    assert_eq!(w.cloud.files.root(b).await.unwrap().node.etag, e5);
+    assert_eq!(w.cloud.files.resolve(b, &[]).await.unwrap().node.etag, e5);
+}
+
+#[sqlx::test]
+async fn chunk_bytes_count_across_all_uploads_of_a_user_and_open_uploads_are_capped(db: PgPool) {
+    let w = world(db);
+    let up = &w.cloud.uploads;
+    let mut accepted = 0;
+    for index in 0..10 {
+        let name = format!("u{index}");
+        up.begin(7, &name).await.unwrap();
+        if up
+            .put_chunk(7, &name, "1", body(100), Some(100))
+            .await
+            .is_ok()
+        {
+            accepted += 1;
+        }
+    }
+    assert_eq!(accepted, 1);
+    for index in 10..64 {
+        up.begin(7, &format!("u{index}")).await.unwrap();
+    }
+    assert!(matches!(
+        up.begin(7, "one-too-many").await,
+        Err(Error::QuotaExceeded)
+    ));
+    up.begin(8, "other-user").await.unwrap();
+}
+
+#[sqlx::test]
+async fn open_login_flows_are_capped(db: PgPool) {
+    let w = world(db);
+    sqlx::query(
+        "INSERT INTO login_flows (poll_hash, login_hash, client_name, expires_at) \
+         SELECT sha256(('p' || g)::bytea), sha256(('l' || g)::bytea), 'c', 9999999999 FROM generate_series(1, 1000) g",
+    )
+    .execute(&w.db)
+    .await
+    .unwrap();
+    assert!(matches!(
+        w.cloud.tokens.start_flow("one more", "192.0.2.1").await,
+        Err(Error::Throttled)
+    ));
+}

@@ -1,0 +1,13 @@
+target/
+node_modules
+/web/dist
+/data
+/storage
+.env
+.DS_Store
+/artifacts
+/conformance/.run
+server/public/build/
+server/test-results/
+server/playwright-report/
+aud.log

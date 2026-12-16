@@ -1,0 +1,81 @@
+use acloud_core::{Cloud, Error};
+use axum::http::{HeaderMap, HeaderValue, header};
+use axum::response::Response;
+use laravel::prelude::*;
+
+use crate::http::Result;
+use crate::services::Thumbnails;
+use crate::support::Account;
+use crate::support::thumbnails::can_thumbnail;
+
+#[laravel::query]
+pub struct Rendition {
+    pub size: Option<u32>,
+    pub v: Option<String>,
+}
+
+pub async fn show(
+    Authenticated(account): Authenticated<Account>,
+    Params(id): Params<i64>,
+    Query(rendition): Query<Rendition>,
+    cloud: Inject<Cloud>,
+    thumbnails: Inject<Thumbnails>,
+    headers: HeaderMap,
+) -> Result<Response> {
+    let entry = cloud.files.find(account.user.id, id).await?;
+
+    thumbnail_response(&cloud, &thumbnails, &entry.node, &rendition, &headers).await
+}
+
+pub async fn thumbnail_response(
+    cloud: &Cloud,
+    thumbnails: &Thumbnails,
+    node: &acloud_core::files::Node,
+    rendition: &Rendition,
+    headers: &HeaderMap,
+) -> Result<Response> {
+    let size = if rendition.size == Some(1024) {
+        1024
+    } else {
+        256
+    };
+    let blob = node
+        .blob
+        .as_deref()
+        .filter(|_| can_thumbnail(&node.mime, node.size))
+        .ok_or(Error::NotFound)?;
+    let tag = format!("\"{blob}-{size}\"");
+    let cache = if rendition.v.is_some() {
+        "private, max-age=31536000, immutable"
+    } else {
+        "private, no-cache"
+    };
+    let base = Response::builder()
+        .header(header::ETAG, &tag)
+        .header(header::CACHE_CONTROL, cache)
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    if headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        == Some(tag.as_str())
+    {
+        return Ok(base
+            .status(StatusCode::NOT_MODIFIED)
+            .body(axum::body::Body::empty())
+            .map_err(into_failure)?);
+    }
+    let source = cloud.files.blobs().path(blob)?;
+    let bytes = thumbnails
+        .get(&source, blob, size, &node.mime)
+        .await
+        .map_err(|_| laravel::abort(404))?;
+
+    Ok(base
+        .header(header::CONTENT_TYPE, HeaderValue::from_static("image/webp"))
+        .body(axum::body::Body::from(bytes))
+        .map_err(into_failure)?)
+}
+
+fn into_failure(error: axum::http::Error) -> laravel::Error {
+    laravel::Error::msg(error.to_string())
+}

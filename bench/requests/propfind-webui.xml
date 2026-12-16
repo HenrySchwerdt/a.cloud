@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:prop>
+    <d:getcontentlength/>
+    <d:getcontenttype/>
+    <d:getetag/>
+    <d:getlastmodified/>
+    <d:resourcetype/>
+    <nc:has-preview/>
+    <nc:mount-type/>
+    <nc:is-encrypted/>
+    <oc:fileid/>
+    <oc:owner-id/>
+    <oc:owner-display-name/>
+    <oc:permissions/>
+    <oc:size/>
+    <oc:favorite/>
+    <oc:comments-unread/>
+    <oc:share-types/>
+    <nc:share-attributes/>
+    <nc:sharees/>
+    <nc:note/>
+  </d:prop>
+</d:propfind>

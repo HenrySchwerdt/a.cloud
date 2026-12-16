@@ -1,0 +1,123 @@
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use crate::{Error, Result};
+
+const PER_ACCOUNT: usize = 32;
+const PER_ADDRESS: usize = 64;
+
+#[derive(Clone, Copy)]
+struct Limits {
+    account: usize,
+    address: usize,
+}
+
+#[derive(Default)]
+struct Counts {
+    accounts: HashMap<i64, usize>,
+    addresses: HashMap<String, usize>,
+}
+
+#[derive(Clone)]
+pub struct Transfers {
+    counts: Arc<Mutex<Counts>>,
+    limits: Limits,
+}
+
+impl Default for Transfers {
+    fn default() -> Self {
+        Self::limited(PER_ACCOUNT, PER_ADDRESS)
+    }
+}
+
+pub struct TransferGuard {
+    counts: Arc<Mutex<Counts>>,
+    account: Option<i64>,
+    address: String,
+}
+
+impl Transfers {
+    pub fn limited(account: usize, address: usize) -> Self {
+        Self {
+            counts: Arc::default(),
+            limits: Limits { account, address },
+        }
+    }
+
+    pub fn acquire(&self, account: Option<i64>, address: &str) -> Result<TransferGuard> {
+        let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        let by_address = counts.addresses.get(address).copied().unwrap_or(0);
+        let by_account = account
+            .and_then(|id| counts.accounts.get(&id).copied())
+            .unwrap_or(0);
+        if by_address >= self.limits.address || by_account >= self.limits.account {
+            return Err(Error::Throttled);
+        }
+        *counts.addresses.entry(address.to_owned()).or_default() += 1;
+        if let Some(id) = account {
+            *counts.accounts.entry(id).or_default() += 1;
+        }
+
+        Ok(TransferGuard {
+            counts: Arc::clone(&self.counts),
+            account,
+            address: address.to_owned(),
+        })
+    }
+}
+
+impl Drop for TransferGuard {
+    fn drop(&mut self) {
+        let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(count) = counts.addresses.get_mut(&self.address) {
+            *count -= 1;
+            if *count == 0 {
+                counts.addresses.remove(&self.address);
+            }
+        }
+        if let Some(id) = self.account
+            && let Some(count) = counts.accounts.get_mut(&id)
+        {
+            *count -= 1;
+            if *count == 0 {
+                counts.accounts.remove(&id);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_account_and_an_address_are_capped_and_freed_on_drop() {
+        let transfers = Transfers::default();
+        let held: Vec<_> = (0..PER_ACCOUNT)
+            .map(|_| transfers.acquire(Some(1), "10.0.0.1").expect("room"))
+            .collect();
+
+        assert!(matches!(
+            transfers.acquire(Some(1), "10.0.0.2"),
+            Err(Error::Throttled)
+        ));
+        assert!(transfers.acquire(Some(2), "10.0.0.2").is_ok());
+        drop(held);
+        assert!(transfers.acquire(Some(1), "10.0.0.1").is_ok());
+    }
+
+    #[test]
+    fn public_transfers_count_per_address_only() {
+        let transfers = Transfers::default();
+        let held: Vec<_> = (0..PER_ADDRESS)
+            .map(|_| transfers.acquire(None, "198.51.100.9").expect("room"))
+            .collect();
+
+        assert!(matches!(
+            transfers.acquire(None, "198.51.100.9"),
+            Err(Error::Throttled)
+        ));
+        assert!(transfers.acquire(None, "198.51.100.10").is_ok());
+        drop(held);
+    }
+}

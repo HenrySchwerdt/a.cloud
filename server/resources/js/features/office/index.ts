@@ -1,0 +1,6 @@
+export { OfficeEditorHost, type OfficeEditorHostProps } from './OfficeEditorHost'
+export { createSession, type OfficeSession, type SessionActions, type SessionInput } from './session'
+export { mergeDocsChange } from './docs/model'
+export { mergeSheetsChange } from './sheets/model'
+export { mergeSlidesChange } from './slides/model'
+export type { EditorKind } from './shell/types'

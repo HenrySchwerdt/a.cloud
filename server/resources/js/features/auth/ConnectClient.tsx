@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { router, usePage } from '@inertiajs/react'
+import type { LoginFlowView } from '@/types/api'
+import { useT } from '@/i18n'
+import { Button } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
+import { notify } from '@/ui/hooks/snackbar'
+import { CONFIRMATION_REQUIRED, askConfirmation } from '@/http/confirmation'
+import { AuthLayout, authStyles } from './AuthLayout'
+
+export function ConnectClient({ flow }: { flow: LoginFlowView }) {
+  const t = useT()
+  const { url, props } = usePage()
+  const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle')
+  const token = new URL(url, 'http://local').pathname.split('/').filter(Boolean).pop() ?? ''
+  const allow = () => {
+    setState('sending')
+    router.post(
+      `/login/flow/${token}`,
+      {},
+      {
+        onSuccess: () => notify(t('auth.flow.doneBody', { client: flow.clientName })),
+        onError: (errors) => {
+          if (errors.confirmation === CONFIRMATION_REQUIRED) {
+            setState('idle')
+            askConfirmation(allow)
+            return
+          }
+          setState('failed')
+        },
+        onHttpException: () => {
+          setState('failed')
+          return false
+        },
+      },
+    )
+  }
+  const chip = (
+    <span className={authStyles.chip}>
+      <Icon name="devices" size={20} />
+      {flow.clientName}
+    </span>
+  )
+  return (
+    <AuthLayout title={t('auth.flow.title')} subtitle={t('auth.flow.body', { client: flow.clientName, name: props.me?.displayName ?? '' })} hero={chip}>
+      {state === 'failed' ? (
+        <div className={authStyles.error} role="alert">
+          {t('error.generic')}
+        </div>
+      ) : null}
+      <div className={authStyles.actions}>
+        <Button onClick={() => router.visit('/files')}>{t('common.cancel')}</Button>
+        <Button
+          variant="filled"
+          disabled={state === 'sending'}
+          onClick={allow}
+        >
+          {t('auth.flow.allow')}
+        </Button>
+      </div>
+    </AuthLayout>
+  )
+}

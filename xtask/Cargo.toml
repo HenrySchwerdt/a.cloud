@@ -1,0 +1,27 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_parser = "0.163.0"
+oxc_span = "0.163.0"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+regex = "1.13.2"
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+syn = { version = "3.0.10", features = ["full", "visit", "parsing"] }
+toml = "1.2.3"
+ureq = { version = "3.6.0", features = ["cookies", "json"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

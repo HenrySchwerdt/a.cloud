@@ -1,0 +1,346 @@
+use std::collections::HashSet;
+
+use sqlx::PgConnection;
+
+use super::rows::{ChildRow, EntryRow};
+use super::{Crumb, Entry, Files, Node, Usage, mounts, sql};
+use crate::secret::unix_now;
+use crate::{Error, Result};
+
+const MAX_LIMIT: i64 = 1000;
+const SEARCH_CANDIDATES: i64 = 2000;
+
+#[derive(sqlx::FromRow)]
+struct CrumbRow {
+    id: i64,
+    name: String,
+    is_shared_with_me: bool,
+}
+
+#[derive(sqlx::FromRow)]
+struct LimitRow {
+    bits: i32,
+    used: i64,
+    trashed: i64,
+    quota: Option<i64>,
+}
+
+pub(crate) async fn root(conn: &mut PgConnection, user_id: i64) -> Result<Entry> {
+    let row: EntryRow = sqlx::query_as(sql::ROOT.as_str())
+        .bind(user_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    with_root_etag(conn, user_id, row.into_entry()).await
+}
+
+pub(crate) async fn with_root_etag(
+    conn: &mut PgConnection,
+    user_id: i64,
+    entry: Entry,
+) -> Result<Entry> {
+    if entry.node.parent_id.is_some() || entry.node.owner_id != user_id {
+        return Ok(entry);
+    }
+    let mounted: Option<String> = sqlx::query_scalar(sql::MOUNT_STATE.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .fetch_one(conn)
+        .await?;
+    Ok(match mounted {
+        None => entry,
+        Some(state) => {
+            let digest = blake3::hash(format!("{}|{state}", entry.node.etag).as_bytes()).to_hex();
+            let node = Node {
+                etag: digest[..32].to_owned(),
+                ..entry.node
+            };
+            Entry { node, ..entry }
+        }
+    })
+}
+
+pub(crate) async fn find(conn: &mut PgConnection, user_id: i64, node_id: i64) -> Result<Entry> {
+    let row: EntryRow = sqlx::query_as(sql::FIND.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .bind(node_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    if row.permissions == 0 {
+        return Err(Error::NotFound);
+    }
+    let entry = mounts::one(conn, user_id, row).await?;
+    with_root_etag(conn, user_id, entry).await
+}
+
+pub(crate) async fn children(
+    conn: &mut PgConnection,
+    user_id: i64,
+    node_id: i64,
+) -> Result<Vec<Entry>> {
+    let rows: Vec<ChildRow> = sqlx::query_as(sql::CHILDREN.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .bind(node_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    if rows.is_empty() {
+        find(conn, user_id, node_id).await?;
+        return Ok(Vec::new());
+    }
+    let (mounted, own): (Vec<ChildRow>, Vec<ChildRow>) =
+        rows.into_iter().partition(ChildRow::is_mount);
+    let own_names: HashSet<String> = own.iter().map(|row| row.row.entry_name.clone()).collect();
+    let mut entries: Vec<Entry> = own.into_iter().map(|row| row.row.into_entry()).collect();
+    entries.extend(mounts::named(
+        mounted.into_iter().map(mounts::mount_of).collect(),
+        &own_names,
+    ));
+    entries.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(entries)
+}
+
+pub(crate) async fn crumbs(
+    conn: &mut PgConnection,
+    user_id: i64,
+    node_id: i64,
+) -> Result<Vec<Crumb>> {
+    let entry = find(conn, user_id, node_id).await?;
+    let rows: Vec<CrumbRow> = sqlx::query_as(sql::ANCESTORS.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .bind(node_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut upward: Vec<Crumb> = Vec::with_capacity(rows.len() + 1);
+    for row in rows {
+        let is_mount = entry.node.owner_id != user_id && row.is_shared_with_me;
+        upward.push(Crumb {
+            id: row.id,
+            name: row.name,
+        });
+        if is_mount {
+            return mount_crumbs(conn, user_id, upward).await;
+        }
+    }
+    upward.reverse();
+    Ok(upward)
+}
+
+async fn mount_crumbs(
+    conn: &mut PgConnection,
+    user_id: i64,
+    mut upward: Vec<Crumb>,
+) -> Result<Vec<Crumb>> {
+    let mount_id = upward.last().map(|crumb| crumb.id).ok_or(Error::NotFound)?;
+    let mounted = mounts::load(conn, user_id).await?;
+    let name = mounted
+        .into_iter()
+        .find(|entry| entry.node.id == mount_id)
+        .map(|entry| entry.name)
+        .ok_or(Error::NotFound)?;
+    if let Some(last) = upward.last_mut() {
+        last.name = name;
+    }
+    let own_root = root(conn, user_id).await?;
+    upward.push(Crumb {
+        id: own_root.node.id,
+        name: String::new(),
+    });
+    upward.reverse();
+    Ok(upward)
+}
+
+pub(crate) async fn limits(
+    conn: &mut PgConnection,
+    user_id: i64,
+    parent_id: i64,
+) -> Result<Option<i64>> {
+    let row: LimitRow = sqlx::query_as(sql::UPLOAD_LIMIT.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .bind(parent_id)
+        .fetch_one(conn)
+        .await?;
+    if row.bits == 0 {
+        return Err(Error::NotFound);
+    }
+    Ok(row
+        .quota
+        .map(|quota| (quota - row.used - row.trashed).max(0)))
+}
+
+pub(crate) async fn usage(conn: &mut PgConnection, user_id: i64) -> Result<Usage> {
+    let (used, trashed, versions, quota): (i64, i64, i64, Option<i64>) =
+        sqlx::query_as(sql::USAGE.as_str())
+            .bind(user_id)
+            .fetch_one(conn)
+            .await?;
+    Ok(Usage {
+        used,
+        trashed,
+        versions,
+        quota,
+    })
+}
+
+async fn entries_of(
+    conn: &mut PgConnection,
+    user_id: i64,
+    rows: Vec<EntryRow>,
+) -> Result<Vec<Entry>> {
+    let entries = rows.into_iter().map(EntryRow::into_entry).collect();
+    mounts::patch_names(conn, user_id, entries).await
+}
+
+pub(crate) async fn recent(
+    conn: &mut PgConnection,
+    user_id: i64,
+    limit: i64,
+) -> Result<Vec<Entry>> {
+    let rows = sqlx::query_as(sql::RECENT.as_str())
+        .bind(user_id)
+        .bind(limit.clamp(0, MAX_LIMIT))
+        .fetch_all(&mut *conn)
+        .await?;
+    entries_of(conn, user_id, rows).await
+}
+
+pub(crate) async fn starred(conn: &mut PgConnection, user_id: i64) -> Result<Vec<Entry>> {
+    let rows = sqlx::query_as(sql::STARRED.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .fetch_all(&mut *conn)
+        .await?;
+    entries_of(conn, user_id, rows).await
+}
+
+pub(crate) async fn trashed(conn: &mut PgConnection, user_id: i64) -> Result<Vec<Entry>> {
+    let own: Vec<EntryRow> = sqlx::query_as(sql::TRASHED.as_str())
+        .bind(user_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    let teams: Vec<EntryRow> = sqlx::query_as(sql::TEAM_TRASHED.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .fetch_all(conn)
+        .await?;
+    let mut entries: Vec<Entry> = own.into_iter().map(EntryRow::into_entry).collect();
+    entries.extend(teams.into_iter().map(EntryRow::into_entry));
+    entries.sort_by(|left, right| {
+        right
+            .node
+            .trashed_at
+            .cmp(&left.node.trashed_at)
+            .then(right.node.id.cmp(&left.node.id))
+    });
+    Ok(entries)
+}
+
+pub(crate) async fn search(
+    conn: &mut PgConnection,
+    user_id: i64,
+    query: &str,
+    limit: i64,
+) -> Result<Vec<Entry>> {
+    if query.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows = sqlx::query_as(sql::SEARCH.as_str())
+        .bind(user_id)
+        .bind(unix_now())
+        .bind(like_pattern(&super::names::normalize(query.trim())))
+        .bind(limit.clamp(0, MAX_LIMIT))
+        .bind(SEARCH_CANDIDATES)
+        .persistent(false)
+        .fetch_all(&mut *conn)
+        .await?;
+    entries_of(conn, user_id, rows).await
+}
+
+fn like_pattern(query: &str) -> String {
+    let mut pattern = String::with_capacity(query.len() + 2);
+    pattern.push('%');
+    for character in query.chars() {
+        if matches!(character, '\\' | '%' | '_') {
+            pattern.push('\\');
+        }
+        pattern.push(character);
+    }
+    pattern.push('%');
+    pattern
+}
+
+impl Files {
+    pub async fn root(&self, user_id: i64) -> Result<Entry> {
+        root(&mut *self.db.acquire().await?, user_id).await
+    }
+
+    pub async fn find(&self, user_id: i64, node_id: i64) -> Result<Entry> {
+        find(&mut *self.db.acquire().await?, user_id, node_id).await
+    }
+
+    pub async fn children(&self, user_id: i64, node_id: i64) -> Result<Vec<Entry>> {
+        children(&mut *self.db.acquire().await?, user_id, node_id).await
+    }
+
+    pub async fn crumbs(&self, user_id: i64, node_id: i64) -> Result<Vec<Crumb>> {
+        crumbs(&mut *self.db.acquire().await?, user_id, node_id).await
+    }
+
+    pub async fn recent(&self, user_id: i64, limit: i64) -> Result<Vec<Entry>> {
+        recent(&mut *self.db.acquire().await?, user_id, limit).await
+    }
+
+    pub async fn starred(&self, user_id: i64) -> Result<Vec<Entry>> {
+        starred(&mut *self.db.acquire().await?, user_id).await
+    }
+
+    pub async fn shared_with(&self, user_id: i64) -> Result<Vec<Entry>> {
+        mounts::load(&mut *self.db.acquire().await?, user_id).await
+    }
+
+    pub async fn trashed(&self, user_id: i64) -> Result<Vec<Entry>> {
+        trashed(&mut *self.db.acquire().await?, user_id).await
+    }
+
+    pub async fn search(&self, user_id: i64, query: &str, limit: i64) -> Result<Vec<Entry>> {
+        search(&mut *self.db.acquire().await?, user_id, query, limit).await
+    }
+
+    pub async fn usage(&self, user_id: i64) -> Result<Usage> {
+        usage(&mut *self.db.acquire().await?, user_id).await
+    }
+
+    pub async fn name_quota(&self, node_id: i64, error: Error) -> Error {
+        if !matches!(error, Error::QuotaExceeded) {
+            return error;
+        }
+        let owner: std::result::Result<i64, sqlx::Error> =
+            sqlx::query_scalar("SELECT owner_id FROM nodes WHERE id = $1")
+                .bind(node_id)
+                .fetch_one(&self.db)
+                .await;
+        match owner {
+            Ok(owner) => match self.db.acquire().await {
+                Ok(mut conn) => super::write::quota_error(&mut conn, owner).await,
+                Err(_) => error,
+            },
+            Err(_) => error,
+        }
+    }
+
+    pub async fn upload_limit(&self, user_id: i64, parent_id: i64) -> Result<Option<i64>> {
+        limits(&mut *self.db.acquire().await?, user_id, parent_id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::like_pattern;
+
+    #[test]
+    fn like_pattern_escapes_wildcards() {
+        assert_eq!(like_pattern("50%_off\\"), "%50\\%\\_off\\\\%");
+    }
+}

@@ -1,0 +1,225 @@
+.root {
+  --line: var(--mui-palette-divider);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--mui-palette-background-paper);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 36px repeat(7, 1fr);
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 6px;
+}
+
+.headName {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--mui-palette-text-secondary);
+}
+
+.weeks {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.week {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  border-bottom: 1px solid var(--line);
+}
+
+.weekNum {
+  padding: 6px 4px 0 0;
+  text-align: right;
+  font-size: 10px;
+  color: var(--mui-palette-text-secondary);
+}
+
+.cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.cell {
+  border-left: 1px solid var(--line);
+  padding-top: 4px;
+  text-align: center;
+}
+
+.otherMonth .dayLabel {
+  color: var(--mui-palette-text-secondary);
+}
+
+.weekend {
+  background: color-mix(in srgb, var(--mui-palette-text-primary) 3.5%, transparent);
+}
+
+.dayLabel {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 13px;
+  font-size: 12px;
+  color: var(--mui-palette-text-primary);
+}
+
+.dayLabel:hover {
+  background: var(--mui-palette-action-hover);
+}
+
+.todayLabel,
+.todayLabel:hover {
+  background: var(--mui-palette-primary-main);
+  color: var(--mui-palette-primary-contrastText);
+  font-weight: 500;
+}
+
+.bar,
+.line,
+.more {
+  position: absolute;
+  height: 18px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  outline: none;
+}
+
+.bar {
+  text-align: left;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  background: var(--ev-fill);
+  color: var(--ev-text);
+}
+
+.barCutStart {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.barCutEnd {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--mui-palette-text-primary);
+}
+
+.line:hover,
+.more:hover {
+  background: var(--mui-palette-action-hover);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ev-fill);
+}
+
+.lineTime {
+  flex: none;
+  color: var(--mui-palette-text-secondary);
+  font-size: 11px;
+}
+
+.lineTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.declined .lineTitle,
+.declined {
+  text-decoration: line-through;
+}
+
+.outline {
+  background: transparent;
+  color: var(--ev-fill);
+  box-shadow: inset 0 0 0 2px var(--ev-fill);
+}
+
+.more {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  color: var(--mui-palette-text-secondary);
+}
+
+.selected {
+  outline: 2px solid var(--mui-palette-primary-main);
+  outline-offset: 1px;
+}
+
+.target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--mui-palette-primary-main) 12%, transparent);
+  box-shadow: inset 0 0 0 2px var(--mui-palette-primary-main);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.compact .bar {
+  height: 6px;
+  padding: 0;
+  font-size: 0;
+}
+
+.compact .line {
+  height: 8px;
+  padding: 0;
+}
+
+.compact .lineTime,
+.compact .lineTitle {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .head,
+  .week {
+    grid-template-columns: 0 repeat(7, 1fr);
+  }
+
+  .week {
+    grid-template-columns: 0 1fr;
+  }
+
+  .weekNum {
+    overflow: hidden;
+    padding: 0;
+  }
+}

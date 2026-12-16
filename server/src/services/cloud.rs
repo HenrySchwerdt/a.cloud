@@ -1,0 +1,41 @@
+use acloud_core::transfers::Transfers;
+use acloud_core::{Cloud, CloudConfig as CoreConfig};
+use laravel::container::Registrar;
+
+use super::{Accounts, Avatars, Thumbnails};
+use crate::config::CloudConfig;
+use crate::http::guards::AppPasswords;
+
+pub fn register(app: &mut Registrar) {
+    crate::identity::register(app);
+    app.singleton(async |app| {
+        let config = app.config().section::<CloudConfig>();
+        let core = CoreConfig {
+            database_url: config.database_url.clone(),
+            data: config.data_dir.clone(),
+            max_connections: config.db_max_connections,
+        };
+
+        let mut cloud = open(core).await?;
+        cloud.transfers =
+            Transfers::limited(config.transfers_per_account, config.transfers_per_address);
+
+        Ok(cloud)
+    });
+    app.singleton(async |_| Ok(Avatars::new()));
+    app.singleton(async |app| {
+        let config = app.config().section::<CloudConfig>();
+        Ok(Thumbnails::new(config.data_dir.join("thumbnails")))
+    });
+    app.singleton(async |app| Ok(Accounts::new(app.resolve::<Cloud>().await?)));
+    app.singleton(async |app| Ok(AppPasswords::new(app.resolve::<Cloud>().await?)));
+}
+
+pub async fn open(config: CoreConfig) -> laravel::Result<Cloud> {
+    let runtime = tokio::runtime::Handle::current();
+    let opened = tokio::task::spawn_blocking(move || runtime.block_on(Cloud::open(&config)))
+        .await
+        .map_err(laravel::Error::from)?;
+
+    Ok(opened?)
+}

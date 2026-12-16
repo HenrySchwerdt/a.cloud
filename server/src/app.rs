@@ -1,0 +1,110 @@
+use laravel::Application;
+use laravel::foundation::ApplicationBuilder;
+use laravel::foundation::Host;
+use laravel::inertia;
+
+use crate::config::CloudConfig;
+use crate::http::errors;
+use crate::http::middleware::{
+    HandleInertiaRequests, audit_trail, audit_trail_stateless, cache_build_assets, csp_headers,
+};
+use crate::{app_key, routes, services};
+
+laravel::db::migrations!(fn migrations = "database/migrations");
+
+const SESSION_LIFETIME_MINUTES: &str = "10080";
+
+pub fn configure() -> ApplicationBuilder {
+    Application::configure()
+        .with_envs(fixed_environment())
+        .with_config(identity)
+        .with_migrations(migrations())
+        .with_services(services::register)
+        .with_auth(|auth, _| {
+            auth.session::<services::Accounts>();
+        })
+        .with_routing(|routing, _| {
+            routing
+                .web(routes::web::routes)
+                .routes(routes::nextcloud::routes)
+                .routes(routes::identity::stateless)
+                .health("/up");
+        })
+        .with_middleware(|middleware, config| {
+            let proxies = &config.section::<CloudConfig>().trusted_proxies;
+            let _ = middleware.try_trust_proxies(proxies.iter());
+            middleware
+                .append(csp_headers)
+                .append(cache_build_assets)
+                .append(audit_trail_stateless);
+            middleware.web(|web| {
+                web.append(inertia::middleware(HandleInertiaRequests));
+                web.append(audit_trail);
+            });
+        })
+        .with_commands(|commands, _| crate::console::register(commands))
+        .with_errors(errors::configure)
+        .with_ticks(|ticks, config| {
+            let interval = config.section::<CloudConfig>().sweep_interval;
+            ticks
+                .every(interval, crate::console::sweep)
+                .name("sweep-storage")
+                .when(|host| matches!(host, Host::Command(_)));
+        })
+        .booted(|container| async move { validate(&container).await })
+}
+
+pub fn create() -> Application {
+    configure().create()
+}
+
+fn fixed_environment() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("APP_ENV", "production"),
+        ("SESSION_DRIVER", "database"),
+        ("SESSION_TABLE", "laravel.sessions"),
+        ("SESSION_COOKIE", "acloud_session"),
+        ("SESSION_LIFETIME", SESSION_LIFETIME_MINUTES),
+        ("SESSION_SAME_SITE", "lax"),
+        ("CACHE_STORE", "database"),
+        ("DB_CACHE_TABLE", "laravel.cache"),
+        ("DB_CACHE_LOCK_TABLE", "laravel.cache_locks"),
+        ("BCRYPT_ROUNDS", "12"),
+        ("QUEUE_CONNECTION", "sync"),
+    ]
+}
+
+fn identity(config: &mut laravel::config::Config, env: &laravel::config::Env) {
+    if let Some(name) = env.get::<String>("PRODUCT_NAME") {
+        config.app.name = name;
+    }
+    if config.app.key.is_some() {
+        return;
+    }
+    let Some(data_dir) = env.get::<String>("DATA_DIR") else {
+        return;
+    };
+    if let Ok(key) = app_key::resolve(None, std::path::Path::new(&data_dir)) {
+        config.app.key = Some(key);
+    }
+}
+
+async fn validate(container: &laravel::container::Container) -> laravel::Result<()> {
+    let config = container.config();
+    let cloud = config.section::<CloudConfig>();
+    let mut problems = cloud.problems(&config.app.url);
+    if let Some(key) = &config.app.key {
+        if let Err(error) = app_key::resolve(Some(key), &cloud.data_dir) {
+            problems.push(error.to_string());
+        }
+    } else {
+        problems.push("APP_KEY is missing and could not be created in DATA_DIR".to_owned());
+    }
+    if !problems.is_empty() {
+        return Err(laravel::Error::msg(format!(
+            "invalid configuration:\n  - {}",
+            problems.join("\n  - ")
+        )));
+    }
+    Ok(())
+}

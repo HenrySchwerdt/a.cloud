@@ -1,0 +1,283 @@
+{
+ "realm": "acloud",
+ "enabled": true,
+ "sslRequired": "none",
+ "registrationAllowed": false,
+ "accessTokenLifespan": 300,
+ "groups": [
+  {
+   "name": "staff"
+  },
+  {
+   "name": "ops"
+  },
+  {
+   "name": "admins"
+  }
+ ],
+ "clients": [
+  {
+   "clientId": "acloud",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "secret": "acloud-secret",
+   "standardFlowEnabled": true,
+   "directAccessGrantsEnabled": true,
+   "redirectUris": [
+    "http://localhost/*",
+    "http://localhost:18765/*"
+   ],
+   "webOrigins": [
+    "+"
+   ],
+   "protocolMappers": [
+    {
+     "name": "groups",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-group-membership-mapper",
+     "config": {
+      "claim.name": "groups",
+      "full.path": "false",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    },
+    {
+     "name": "quota",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-usermodel-attribute-mapper",
+     "config": {
+      "user.attribute": "quota",
+      "claim.name": "quota",
+      "jsonType.label": "String",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    }
+   ],
+   "attributes": {
+    "post.logout.redirect.uris": "+",
+    "pkce.code.challenge.method": "S256",
+    "backchannel.logout.url": "http://host.docker.internal:18765/auth/sso/keycloak/backchannel-logout",
+    "backchannel.logout.session.required": "true"
+   }
+  },
+  {
+   "clientId": "other",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "secret": "other-secret",
+   "standardFlowEnabled": true,
+   "directAccessGrantsEnabled": true,
+   "redirectUris": [
+    "http://localhost/*",
+    "http://localhost:18765/*"
+   ],
+   "webOrigins": [
+    "+"
+   ],
+   "protocolMappers": [
+    {
+     "name": "groups",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-group-membership-mapper",
+     "config": {
+      "claim.name": "groups",
+      "full.path": "false",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    },
+    {
+     "name": "quota",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-usermodel-attribute-mapper",
+     "config": {
+      "user.attribute": "quota",
+      "claim.name": "quota",
+      "jsonType.label": "String",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    }
+   ],
+   "attributes": {
+    "post.logout.redirect.uris": "+",
+    "pkce.code.challenge.method": "S256"
+   }
+  },
+  {
+   "clientId": "short",
+   "enabled": true,
+   "protocol": "openid-connect",
+   "publicClient": false,
+   "secret": "short-secret",
+   "standardFlowEnabled": true,
+   "directAccessGrantsEnabled": true,
+   "redirectUris": [
+    "http://localhost/*",
+    "http://localhost:18765/*"
+   ],
+   "webOrigins": [
+    "+"
+   ],
+   "protocolMappers": [
+    {
+     "name": "groups",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-group-membership-mapper",
+     "config": {
+      "claim.name": "groups",
+      "full.path": "false",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    },
+    {
+     "name": "quota",
+     "protocol": "openid-connect",
+     "protocolMapper": "oidc-usermodel-attribute-mapper",
+     "config": {
+      "user.attribute": "quota",
+      "claim.name": "quota",
+      "jsonType.label": "String",
+      "id.token.claim": "true",
+      "access.token.claim": "true",
+      "userinfo.token.claim": "true"
+     }
+    }
+   ],
+   "attributes": {
+    "post.logout.redirect.uris": "+",
+    "pkce.code.challenge.method": "S256",
+    "access.token.lifespan": "3"
+   }
+  }
+ ],
+ "users": [
+  {
+   "username": "alice",
+   "enabled": true,
+   "email": "alice@example.test",
+   "emailVerified": true,
+   "firstName": "Alice",
+   "lastName": "Anderson",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "alice-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/staff",
+    "/ops"
+   ],
+   "attributes": {
+    "quota": [
+     "2 GB"
+    ]
+   }
+  },
+  {
+   "username": "bob",
+   "enabled": true,
+   "email": "bob@example.test",
+   "emailVerified": true,
+   "firstName": "Bob",
+   "lastName": "Brown",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "bob-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/staff"
+   ],
+   "attributes": {}
+  },
+  {
+   "username": "carol",
+   "enabled": true,
+   "email": "carol@example.test",
+   "emailVerified": false,
+   "firstName": "Carol",
+   "lastName": "Clark",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "carol-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [],
+   "attributes": {}
+  },
+  {
+   "username": "dave",
+   "enabled": true,
+   "email": "dave@example.test",
+   "emailVerified": true,
+   "firstName": "Dave",
+   "lastName": "Dunn",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "dave-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/admins"
+   ],
+   "attributes": {}
+  },
+  {
+   "username": "erin",
+   "enabled": true,
+   "email": "erin@elsewhere.test",
+   "emailVerified": true,
+   "firstName": "Erin",
+   "lastName": "Evans",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "erin-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/staff"
+   ],
+   "attributes": {}
+  },
+  {
+   "username": "frank",
+   "enabled": true,
+   "email": "frank@example.test",
+   "emailVerified": true,
+   "firstName": "Frank",
+   "lastName": "Fox",
+   "credentials": [
+    {
+     "type": "password",
+     "value": "frank-Pass-12345",
+     "temporary": false
+    }
+   ],
+   "groups": [
+    "/staff"
+   ],
+   "attributes": {}
+  }
+ ]
+}

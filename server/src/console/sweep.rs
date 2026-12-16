@@ -1,0 +1,40 @@
+use acloud_core::Cloud;
+use acloud_core::jobs::Job;
+use acloud_core::secret::unix_now;
+use laravel::prelude::Inject;
+
+const AGENT_CALL_DAYS: i64 = 90;
+const SECONDS_PER_DAY: i64 = 86_400;
+
+pub async fn sweep(cloud: Inject<Cloud>) -> laravel::Result<()> {
+    let swept = cloud
+        .jobs
+        .exclusive(Job::StorageSweep, false, async || {
+            let blobs = cloud.files.sweep_blobs().await?;
+            let uploads = cloud.uploads.sweep_stale().await?;
+            let locks = cloud.locks.sweep().await?;
+            let changes = cloud.collections.prune_changes().await?;
+            Ok((blobs, uploads, locks, changes))
+        })
+        .await?;
+    if let Some((blobs, uploads, locks, changes)) = swept {
+        tracing::info!(blobs, uploads, locks, changes, "storage swept");
+    }
+    prune_records(&cloud).await?;
+    Ok(())
+}
+
+async fn prune_records(cloud: &Cloud) -> acloud_core::Result<()> {
+    let purged = cloud.identity.audit.purge_expired().await?;
+    let idle = cloud.identity.sessions.prune_idle().await?;
+    tracing::info!(purged, idle, "identity records pruned");
+    prune_agent_calls(cloud).await?;
+    Ok(())
+}
+
+async fn prune_agent_calls(cloud: &Cloud) -> acloud_core::Result<()> {
+    let cutoff = unix_now() - AGENT_CALL_DAYS * SECONDS_PER_DAY;
+    let calls = cloud.agents.prune_calls(cutoff).await?;
+    tracing::info!(calls, "old agent calls pruned");
+    Ok(())
+}

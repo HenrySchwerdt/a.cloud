@@ -1,0 +1,9 @@
+{{node_columns}},
+n.name AS entry_name,
+CASE WHEN o.is_team THEN o.display_name ELSE o.username END AS owner_username,
+o.display_name AS owner_name,
+(SELECT mu.display_name FROM users mu WHERE mu.id = n.modified_by) AS modified_by_name,
+(SELECT mu.username FROM users mu WHERE mu.id = n.modified_by) AS modified_by_username,
+EXISTS (SELECT 1 FROM stars st WHERE st.user_id = $1 AND st.node_id = n.id) AS is_starred,
+COALESCE((SELECT TRUE FROM shares sh WHERE sh.node_id = n.id LIMIT 1), FALSE) AS is_shared,
+(SELECT tf.id FROM team_folders tf WHERE tf.node_id = n.id) AS team_id

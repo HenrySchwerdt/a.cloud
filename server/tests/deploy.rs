@@ -1,0 +1,58 @@
+#![expect(clippy::expect_used)]
+
+use std::path::Path;
+
+fn deploy_file(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("deploy")
+        .join(name);
+
+    std::fs::read_to_string(path).expect("deploy file")
+}
+
+#[test]
+fn the_default_compose_file_trusts_no_proxy_and_the_traefik_file_only_its_own_subnet() {
+    let base = deploy_file("compose.yml");
+    let traefik = deploy_file("compose.traefik.yml");
+
+    assert!(base.contains("TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}"));
+    assert!(traefik.contains("TRUSTED_PROXIES: ${ACLOUD_EDGE_SUBNET:-172.31.250.0/24}"));
+    for private in ["172.16.0.0/12", "10.0.0.0/8", "192.168.0.0/16"] {
+        for file in [&base, &traefik, &deploy_file("demo.env")] {
+            assert!(!file.contains(private), "{private} is trusted somewhere");
+        }
+    }
+}
+
+#[test]
+fn every_image_in_the_deployment_files_is_pinned_by_digest() {
+    for name in ["Dockerfile", "compose.yml", "compose.demo.yml"] {
+        for line in deploy_file(name).lines() {
+            let reference = line
+                .trim()
+                .strip_prefix("image: ")
+                .or_else(|| line.trim().strip_prefix("FROM "));
+            let Some(reference) = reference else { continue };
+            let image = reference
+                .split_whitespace()
+                .find(|part| !part.starts_with("--"))
+                .unwrap_or_default();
+            let is_internal = image.starts_with("${ACLOUD_IMAGE")
+                || ["chef", "builder", "planner", "web", "layout"].contains(&image);
+            assert!(
+                is_internal || image.contains("@sha256:"),
+                "{name}: {image} is not pinned"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_demo_never_mounts_the_docker_socket_into_traefik() {
+    let demo = deploy_file("compose.demo.yml");
+    let traefik = demo.split("  traefik:").nth(1).expect("traefik service");
+
+    assert!(!traefik.contains("docker.sock"));
+    assert!(demo.contains("not for production") || demo.contains("Not for production"));
+}

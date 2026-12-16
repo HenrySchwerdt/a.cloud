@@ -1,0 +1,55 @@
+--- a/crates/common/src/manager/defaults.rs	2026-12-15 19:18:19
++++ b/crates/common/src/manager/defaults.rs	2026-12-15 19:25:40
+@@ -54,27 +54,6 @@
+     let is_recovery_mode = bp.registry.is_recovery_mode();
+     let is_bootstrap_mode = bp.registry.is_bootstrap_mode();
+ 
+-    #[cfg(not(stalwart_tests))]
+-    if bp.registry.count_object(ObjectType::Application).await? == 0 {
+-        bp.registry
+-            .write(RegistryWrite::insert(
+-                &Application {
+-                    description: "Stalwart Web Interface".to_string(),
+-                    enable: true,
+-                    #[cfg(not(feature = "dev_mode"))]
+-                    resource_url:
+-                        "https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip"
+-                            .into(),
+-                    #[cfg(feature = "dev_mode")]
+-                    resource_url: "file://../webui/.ignore/webui.zip".into(),
+-                    url_prefix: Map::new(vec!["/admin".into(), "/account".into()]),
+-                    ..Default::default()
+-                }
+-                .into(),
+-            ))
+-            .await?;
+-    }
+-
+     if is_bootstrap_mode {
+         #[cfg(not(any(feature = "dev_mode", stalwart_tests)))]
+         if bp.registry.count_object(ObjectType::SystemSettings).await? == 0 {
+@@ -485,24 +464,6 @@
+                 .await?;
+         }
+     }
+-
+-    #[cfg(not(any(feature = "dev_mode", stalwart_tests)))]
+-    if bp.registry.count_object(ObjectType::Asn).await? == 0 {
+-        bp.registry
+-            .write(RegistryWrite::insert(
+-                &Asn::Resource(AsnResource {
+-                    asn_urls: Map::new(vec![ASN_IPV4.into(), ASN_IPV6.into()]),
+-                    geo_urls: Map::new(vec![GEO_IPV4.into(), GEO_IPV6.into()]),
+-                    max_size: 104857600,
+-                    refresh_interval: Duration::from_millis(24 * 60 * 60 * 1000),
+-                    timeout: Duration::from_millis(5 * 60 * 1000),
+-                    ..Default::default()
+-                })
+-                .into(),
+-            ))
+-            .await?;
+-    }
+-
+ 
+     if bp.registry.count_object(ObjectType::Tracer).await? == 0 {
+         bp.registry

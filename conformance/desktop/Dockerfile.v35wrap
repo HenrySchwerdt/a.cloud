@@ -1,0 +1,2 @@
+FROM acloud-conformance-desktop-v35
+RUN printf "#!/bin/sh\nexport LD_LIBRARY_PATH=/src/build/lib:\$LD_LIBRARY_PATH\nexec /src/build/bin/nextclouddevcmd \"\$@\"\n" > /usr/local/bin/nextcloudcmd && chmod +x /usr/local/bin/nextcloudcmd

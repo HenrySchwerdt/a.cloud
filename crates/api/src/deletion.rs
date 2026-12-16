@@ -1,0 +1,62 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DeletionPlanView {
+    #[ts(type = "number")]
+    pub files: i64,
+    #[ts(type = "number")]
+    pub folders: i64,
+    #[ts(type = "number")]
+    pub bytes: i64,
+    #[ts(type = "number")]
+    pub trashed_bytes: i64,
+    #[ts(type = "number")]
+    pub version_bytes: i64,
+    #[ts(type = "number")]
+    pub links: i64,
+    #[ts(type = "number")]
+    pub shared_with_others: i64,
+    #[ts(type = "number")]
+    pub app_tokens: i64,
+    #[ts(type = "number")]
+    pub retention_days: i64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub enum DeletionMode {
+    Keep,
+    User,
+    Team,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteUserRequest {
+    pub mode: DeletionMode,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DeletedAccountView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub username: String,
+    pub display_name: String,
+    #[ts(type = "number")]
+    pub deleted_at: i64,
+    #[ts(type = "number")]
+    pub purge_at: i64,
+    #[ts(type = "number")]
+    pub files: i64,
+    #[ts(type = "number")]
+    pub bytes: i64,
+}

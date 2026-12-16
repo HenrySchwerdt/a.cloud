@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="color-scheme" content="light dark">
+        <meta name="csp-nonce" content="{{ csp_nonce() }}">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+        <script nonce="{{ csp_nonce() }}">
+            (() => {
+                let theme = null;
+                let locale = null;
+                try { theme = localStorage.getItem('acloud.theme'); locale = localStorage.getItem('acloud.locale'); } catch {}
+                const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+                const html = document.documentElement;
+                html.dataset.theme = dark ? 'dark' : 'light';
+                html.lang = (locale || navigator.language).slice(0, 2) === 'de' ? 'de' : 'en';
+            })();
+        </script>
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body>
+        {{ inertia }}
+    </body>
+</html>

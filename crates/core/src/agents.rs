@@ -1,0 +1,69 @@
+mod session;
+mod store;
+
+pub use store::NewAgentToken;
+
+use sqlx::PgPool;
+
+use crate::files::Files;
+
+pub const READ: i32 = 1;
+pub const WRITE: i32 = 2;
+pub const MAX_DAYS: i64 = 365;
+pub const CALLS_PER_MINUTE: i64 = 120;
+const SECRET_PREFIX: &str = "acm_";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentFolder {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentToken {
+    pub id: i64,
+    pub user_id: i64,
+    pub name: String,
+    pub scopes: i32,
+    pub folders: Vec<AgentFolder>,
+    pub created_at: i64,
+    pub expires_at: i64,
+    pub last_used_at: Option<i64>,
+    pub revoked_at: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentSession {
+    pub token_id: i64,
+    pub user_id: i64,
+    pub name: String,
+    pub scopes: i32,
+}
+
+impl AgentSession {
+    pub const fn can(&self, scope: i32) -> bool {
+        self.scopes & scope == scope
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct AgentCall {
+    pub id: i64,
+    pub agent_name: String,
+    pub tool: String,
+    pub summary: String,
+    pub outcome: String,
+    pub created_at: i64,
+}
+
+#[derive(Clone)]
+pub struct Agents {
+    db: PgPool,
+    files: Files,
+}
+
+impl Agents {
+    pub(crate) const fn new(db: PgPool, files: Files) -> Self {
+        Self { db, files }
+    }
+}

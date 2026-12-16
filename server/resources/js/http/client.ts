@@ -1,0 +1,73 @@
+import { http } from '@inertiajs/react'
+import { HttpCancelledError, HttpResponseError } from '@inertiajs/core'
+import type { CreateAgentTokenRequest, CreatedAgentToken, DeletionPlanView, ApiError, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView, CreateShareRequest, UpdateShareRequest, CreatedAppToken, CreateAppTokenRequest } from '@/types/api'
+import { withQuery } from './url'
+import { CONFIRMATION_REQUIRED, askConfirmation } from './confirmation'
+
+export class HttpFailure extends Error {
+  readonly status: number
+  readonly code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+type Method = 'get' | 'post' | 'put' | 'delete'
+
+function failureOf(cause: unknown): HttpFailure {
+  if (cause instanceof HttpResponseError) {
+    const body = typeof cause.response.data === 'string' ? safeParse(cause.response.data) : {}
+    return new HttpFailure(cause.response.status, body.code ?? 'http_error', body.message ?? `HTTP ${cause.response.status}`)
+  }
+  return new HttpFailure(0, 'network', 'Network error')
+}
+
+function safeParse(text: string): Partial<ApiError> {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return {}
+  }
+}
+
+export async function call<TResponse>(method: Method, url: string, body?: unknown, signal?: AbortSignal): Promise<TResponse> {
+  try {
+    const response = await http.getClient().request({
+      method,
+      url,
+      data: body,
+      headers: { Accept: 'application/json' },
+      signal,
+    })
+    if (response.status === 204 || response.data === '') return JSON.parse('null')
+    return JSON.parse(response.data)
+  } catch (cause) {
+    if (cause instanceof HttpCancelledError) throw new DOMException('aborted', 'AbortError')
+    throw failureOf(cause)
+  }
+}
+
+export const httpApi = {
+  entry: (id: number) => call<FileEntry>('get', `/files/${id}`),
+  suggest: (q: string, signal?: AbortSignal) => call<FileList>('get', withQuery('/files/suggest', { q }), undefined, signal),
+  children: (id: number) => call<FolderView>('get', `/files/folders/${id}/children`),
+  versions: (id: number) => call<FileVersion[]>('get', `/files/${id}/versions`),
+  shares: (id: number) => call<ShareView[]>('get', `/files/${id}/shares`),
+  createShare: (id: number, body: CreateShareRequest) => call<ShareView>('post', `/files/${id}/shares`, body),
+  updateShare: (id: number, body: UpdateShareRequest) => call<ShareView>('put', `/shares/${id}`, body),
+  deleteShare: (id: number) => call<void>('delete', `/shares/${id}`),
+  shareTargets: (q: string, signal?: AbortSignal) => call<ShareTargets>('get', withQuery('/share-targets', { q }), undefined, signal),
+  deletionPlan: (id: number) => call<DeletionPlanView>('get', `/admin/users/${id}/deletion`),
+  createAgentToken: (body: CreateAgentTokenRequest) => confirmed(() => call<CreatedAgentToken>('post', '/account/agents', body)),
+  createToken: (body: CreateAppTokenRequest) => confirmed(() => call<CreatedAppToken>('post', '/account/apps', body)),
+}
+
+export function confirmed<T>(run: () => Promise<T>): Promise<T> {
+  return run().catch((cause: unknown) => {
+    if (!(cause instanceof HttpFailure) || cause.code !== CONFIRMATION_REQUIRED) throw cause
+    return new Promise<T>((resolve, reject) => askConfirmation(() => void run().then(resolve, reject)))
+  })
+}

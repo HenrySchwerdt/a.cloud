@@ -1,0 +1,64 @@
+# DEMO ONLY. Not for production: a self-signed certificate, a Traefik that reads
+# container labels through a read-only Docker API proxy, no resource isolation
+# beyond the limits below. Run your own Traefik in production and read the
+# Traefik section of the README.
+services:
+  docker-api:
+    image: tecnativa/docker-socket-proxy:0.3.0@sha256:9e4b9e7517a6b660f2cc903a19b257b1852d5b3344794e3ea334ff00ae677ac2
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    tmpfs:
+      - /run
+    networks:
+      - docker-api
+
+  traefik:
+    image: traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - --providers.docker=true
+      - --providers.docker.endpoint=tcp://docker-api:2375
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=${ACLOUD_EDGE_NETWORK:-acloud-edge}
+      - --entryPoints.web.address=:8000
+      - --entryPoints.web.http.redirections.entryPoint.to=websecure
+      - --entryPoints.web.http.redirections.entryPoint.scheme=https
+      - --entryPoints.websecure.address=:8443
+      - --entryPoints.websecure.http.tls=true
+      - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=0s
+      - --entryPoints.websecure.transport.respondingTimeouts.writeTimeout=0s
+      - --entryPoints.websecure.transport.respondingTimeouts.idleTimeout=180s
+      - --ping=true
+    ports:
+      - "127.0.0.1:${DEMO_HTTP_PORT:-8000}:8000"
+      - "127.0.0.1:${DEMO_HTTPS_PORT:-8443}:8443"
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      - docker-api
+    networks:
+      - edge
+      - docker-api
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256m
+
+networks:
+  docker-api:
+    internal: true

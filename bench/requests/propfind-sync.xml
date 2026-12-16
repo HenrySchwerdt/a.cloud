@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:prop>
+    <d:getlastmodified/>
+    <d:getcontentlength/>
+    <d:resourcetype/>
+    <d:getetag/>
+    <oc:id/>
+    <oc:fileid/>
+    <oc:size/>
+    <oc:permissions/>
+    <oc:checksums/>
+    <nc:is-encrypted/>
+  </d:prop>
+</d:propfind>

@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test'
+import { ADMIN, signIn, unique } from './helpers'
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+test('app passwords: the secret is shown once and can be revoked', async ({ page }) => {
+  await page.goto('/account/apps')
+  const name = unique('Laptop')
+  await page.getByLabel('App name').fill(name)
+  await page.getByRole('button', { name: 'Create' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Your new app password' })
+  await expect(dialog.locator('code')).toHaveText(/\S{10,}/)
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText(name)).toBeVisible()
+  await page.reload()
+  await expect(page.locator('code')).toHaveCount(0)
+  await page.getByRole('button', { name: `Revoke ${name}` }).click()
+  await expect(page.getByText(name)).toHaveCount(0)
+})
+
+test('password change validates and succeeds', async ({ page }) => {
+  await page.goto('/account/security')
+  const card = page.getByRole('region', { name: 'Change password' })
+  await card.getByLabel('Current password').fill('not my password')
+  await card.getByLabel('New password').fill('a-brand-new-password')
+  await card.getByLabel('Confirm password').fill('a-brand-new-password')
+  await card.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByText(/not correct|incorrect|current password/i).first()).toBeVisible()
+  await expect(card.getByLabel('New password')).toHaveValue('')
+  await card.getByLabel('Current password').fill(ADMIN.password)
+  await card.getByLabel('New password').fill(ADMIN.password)
+  await card.getByLabel('Confirm password').fill(ADMIN.password)
+  await card.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Password changed' })).toBeVisible()
+})
+
+test('theme and language switches persist', async ({ page }) => {
+  await page.goto('/account')
+  await page.getByRole('button', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('combobox', { name: 'Language' }).first().selectOption('de')
+  await expect(page.getByRole('heading', { name: 'Persönliche Daten' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Persönliche Daten' })).toBeVisible()
+  await page.getByRole('button', { name: 'Hell' }).click()
+  await page.getByRole('combobox', { name: 'Sprache' }).first().selectOption('en')
+})

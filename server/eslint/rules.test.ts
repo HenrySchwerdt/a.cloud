@@ -1,0 +1,195 @@
+import { fileURLToPath } from 'node:url'
+import { ESLint } from 'eslint'
+import { describe, expect, test } from 'vitest'
+
+const TYPED_LINT_TIMEOUT_MS = 60_000
+
+const cwd = fileURLToPath(new URL('..', import.meta.url))
+const untyped = new ESLint({
+  cwd,
+  overrideConfig: [
+    {
+      languageOptions: { parserOptions: { projectService: false } },
+      rules: { '@typescript-eslint/switch-exhaustiveness-check': 'off' },
+    },
+  ],
+})
+
+async function lint(code: string, filePath: string): Promise<string[]> {
+  const [result] = await untyped.lintText(code, { filePath: `${cwd}${filePath}` })
+  return (result?.messages ?? []).map((message) => `${message.ruleId ?? 'parse'}: ${message.message}`)
+}
+
+const feature = 'resources/js/features/files/Sample.tsx'
+const hook = 'resources/js/ui/hooks/useSample.ts'
+
+describe('comments', () => {
+  test('are banned everywhere', async () => {
+    expect(await lint('// why\nexport const a = 1\n', feature)).toEqual([expect.stringContaining('acloud/no-comments')])
+    expect(await lint('/* block */\nexport const a = 1\n', hook)).toEqual([expect.stringContaining('acloud/no-comments')])
+  })
+
+  test('code without comments passes', async () => {
+    expect(await lint('export const a = 1\n', feature)).toEqual([])
+  })
+})
+
+describe('effects', () => {
+  const code = "import { useEffect } from 'react'\nexport function A() {\n  useEffect(() => undefined, [])\n  return null\n}\n"
+
+  test('are banned outside ui/hooks with the alternative in the message', async () => {
+    const messages = await lint(code, feature)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('page props')
+    expect(messages[0]).toContain('reset with `key`')
+  })
+
+  test('layout and insertion effects and React.useEffect are caught too', async () => {
+    expect(await lint("import { useLayoutEffect } from 'react'\nexport function A() {\n  useLayoutEffect(() => undefined)\n  return null\n}\n", feature)).toHaveLength(1)
+    expect(await lint("import * as React from 'react'\nexport function A() {\n  React.useInsertionEffect(() => undefined)\n  return null\n}\n", feature)).toHaveLength(1)
+  })
+
+  test('are allowed in ui/hooks', async () => {
+    expect(await lint(code, hook)).toEqual([])
+  })
+})
+
+describe('timers', () => {
+  test.each(['setTimeout(() => undefined, 1)', 'setInterval(() => undefined, 1)', 'requestAnimationFrame(() => undefined)', 'queueMicrotask(() => undefined)'])(
+    '%s is banned in features and in hooks',
+    async (call) => {
+      const code = `export function run() {\n  ${call}\n}\n`
+      expect((await lint(code, feature))[0]).toContain('ui/timers.ts')
+      expect((await lint(code, hook))[0]).toContain('ui/timers.ts')
+    },
+  )
+
+  test('the timer module is the one place', async () => {
+    expect(await lint('export function later(run: () => void) {\n  return setTimeout(run, 1)\n}\n', 'resources/js/ui/timers.ts')).toEqual([])
+  })
+})
+
+describe('browser access', () => {
+  test.each(['document.title', 'window.innerWidth', 'localStorage.length', 'navigator.language', 'matchMedia("(a)")'])('%s is banned in features', async (expression) => {
+    const messages = await lint(`export const value = ${expression}\n`, feature)
+    expect(messages[0]).toContain('ui/hooks')
+  })
+
+  test('querySelector is banned and ui/hooks may use the DOM', async () => {
+    const call = 'export function find(node: Element) {\n  return node.querySelector("a")\n}\n'
+    expect((await lint(call, feature))[0]).toContain('ui/hooks')
+    expect(await lint('export const value = document.title\n', hook)).toEqual([])
+  })
+
+  test('network access belongs in http', async () => {
+    const code = 'export async function load() {\n  return fetch("/x")\n}\n'
+    expect((await lint(code, feature))[0]).toContain('resources/js/http')
+    expect(await lint(code, 'resources/js/http/client.ts')).toEqual([])
+    expect((await lint("import axios from 'axios'\nexport const a = axios\n", feature))[0]).toContain('resources/js/http')
+  })
+})
+
+describe('forbidden libraries', () => {
+  test.each(['@tanstack/react-router', '@tanstack/react-query', 'react-router-dom'])('%s cannot be imported', async (name) => {
+    const messages = await lint(`import * as lib from '${name}'\nexport const a = lib\n`, feature)
+    expect(messages.some((message) => message.includes('No client router or query library'))).toBe(true)
+  })
+})
+
+describe('state discipline', () => {
+  const header = "import { useState } from 'react'\n"
+
+  test('copying a prop into state is banned', async () => {
+    const messages = await lint(`${header}export function A({ name }: { name: string }) {\n  const [value] = useState(name)\n  return value\n}\n`, feature)
+    expect(messages[0]).toContain('must not copy props')
+    expect(messages[0]).toContain('key')
+  })
+
+  test('copying a field of props or page props is banned', async () => {
+    expect(await lint(`${header}export function A(props: { name: string }) {\n  const [value] = useState(props.name)\n  return value\n}\n`, feature)).toHaveLength(1)
+    expect(
+      await lint(`${header}import { usePage } from '@inertiajs/react'\nexport function A() {\n  const { props } = usePage()\n  const [value] = useState(props.me)\n  return value\n}\n`, feature),
+    ).toHaveLength(1)
+    expect(await lint(`${header}export function A({ name }: { name: string }) {\n  const [value] = useState(() => name.trim())\n  return value\n}\n`, feature)).toHaveLength(1)
+  })
+
+  test('independent initial values are fine', async () => {
+    expect(await lint(`${header}export function A() {\n  const [value] = useState('')\n  const [open] = useState(false)\n  return [value, open]\n}\n`, feature)).toEqual([])
+  })
+
+  test('three useState calls in one component are banned', async () => {
+    const code = `${header}export function A() {\n  const [a] = useState(1)\n  const [b] = useState(2)\n  const [c] = useState(3)\n  return [a, b, c]\n}\n`
+    const messages = await lint(code, feature)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reducer')
+  })
+
+  test('hooks may seed state from their arguments', async () => {
+    expect(await lint(`${header}export function useSample(value: string) {\n  const [seen] = useState(value)\n  return seen\n}\n`, hook)).toEqual([])
+  })
+})
+
+describe('memoisation', () => {
+  test.each(['useMemo', 'useCallback'])('%s is banned', async (name) => {
+    const messages = await lint(`import { ${name} } from 'react'\nexport function A() {\n  ${name}(() => 1, [])\n  return null\n}\n`, feature)
+    expect(messages[0]).toContain('React Compiler')
+  })
+})
+
+describe('type safety', () => {
+  test('assertions, non null assertions and any are banned but as const is allowed', async () => {
+    expect((await lint('export const a = JSON.parse("1") as number\n', feature))[0]).toContain('consistent-type-assertions')
+    expect((await lint('export function f(x: string | null) {\n  return x!.length\n}\n', feature))[0]).toContain('no-non-null-assertion')
+    expect((await lint('export const f = (x: any) => x\n', feature))[0]).toContain('no-explicit-any')
+    expect(await lint('export const a = ["x"] as const\n', feature)).toEqual([])
+  })
+
+  test('switches over unions must be exhaustive', async () => {
+    const typed = new ESLint({ cwd, ignore: false })
+    const [result] = await typed.lintFiles(['eslint/fixtures/switch.ts'])
+    expect(result?.messages.map((message) => message.ruleId)).toContain('@typescript-eslint/switch-exhaustiveness-check')
+  }, TYPED_LINT_TIMEOUT_MS)
+})
+
+describe('import boundaries', () => {
+  test('another feature is reached through its index only', async () => {
+    const messages = await lint("import { Thing } from '@/features/share/ShareDialog'\nexport const a = Thing\n", 'resources/js/pages/files/Folder.tsx')
+    expect(messages[0]).toContain('index.ts')
+    expect(await lint("import { Thing } from '@/features/share'\nexport const a = Thing\n", 'resources/js/pages/files/Folder.tsx')).toEqual([])
+  })
+
+  test('features never import pages or layouts and ui never imports features', async () => {
+    expect((await lint("import page from '@/pages/files/Folder'\nexport const a = page\n", feature))[0]).toContain('point downwards')
+    expect((await lint("import { Thing } from '@/features/files'\nexport const a = Thing\n", 'resources/js/ui/Sample.tsx'))[0]).toContain('never import features')
+  })
+
+  test('a feature does not climb out of its folder', async () => {
+    const messages = await lint("import { x } from '../../share/x'\nexport const a = x\n", 'resources/js/features/files/sub/Sample.ts')
+    expect(messages[0]).toContain('index.ts')
+  })
+})
+
+describe('file size', () => {
+  test('files over 300 lines fail', async () => {
+    const code = `${Array.from({ length: 302 }, (_, index) => `export const value${index} = ${index}`).join('\n')}\n`
+    expect((await lint(code, 'resources/js/features/files/Big.ts')).some((message) => message.includes('max-lines'))).toBe(true)
+  })
+})
+
+describe('raw form elements', () => {
+  test.each([
+    ['button', 'Button'],
+    ['input', 'TextField'],
+    ['select', 'Select'],
+    ['textarea', 'TextField'],
+    ['dialog', 'Dialog'],
+  ])('<%s> is banned in features and the message names %s', async (tag, component) => {
+    const messages = await lint(`export function A() {\n  return <${tag} />\n}\n`, feature)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain(component)
+  })
+
+  test('ui adapters may use them', async () => {
+    expect(await lint('export function A() {\n  return <button type="button" />\n}\n', 'resources/js/ui/Sample.tsx')).toEqual([])
+  })
+})

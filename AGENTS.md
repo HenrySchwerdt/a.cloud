@@ -1,0 +1,36 @@
+# a.cloud
+
+A fast, self-hosted cloud that Nextcloud clients can sync with.
+
+| Path | Owns | May depend on |
+| --- | --- | --- |
+| `crates/core` | Domain, PostgreSQL, blobs. No HTTP. | nothing of ours |
+| `crates/api` | JSON types and `routes.toml`, the contract between server and web | nothing of ours |
+| `crates/dav` | WebDAV under `/remote.php` | `core` |
+| `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | nothing of ours |
+| `crates/office` | Document model, bounded DOCX import and export, conversion CLI. No HTTP. | nothing of ours |
+| `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |
+| `server` | The Laravel Rust app: routes, handlers, sessions, OCS | `core`, `api`, `dav`, `mcp`, `render` |
+| `server/resources` | Its frontend: Inertia pages in React, built with Vite | generated types from `api` |
+| `xtask` | `cargo xtask verify`: every rule below as a check | nothing of ours |
+| `deploy` | Docker, Traefik | |
+
+Rules are enforced by `cargo xtask verify`, not by this file. If a correction is needed twice, add a check to `xtask`.
+
+- No code comments. Make the code say it, or fix the cause.
+- SQL lives only in `crates/core`.
+- The frontend is part of the Laravel app. Pages get their data as Inertia props, changes are Inertia visits. No separate single page app, client router or server-state cache.
+- The interface looks like Google Workspace. Every control is a Material UI component, styled only through the one Material 3 theme. No handmade buttons, fields, menus or dialogs, no own visual style.
+- Change `crates/api` first when the server and the web need something new.
+- Every user-visible feature is listed in `docs/feature-map.toml` with the test that proves it.
+- Tests run against a real PostgreSQL from `DATABASE_URL`. No mocks of our own code.
+- Work only in the paths you were given. Never delete, move or overwrite files elsewhere: report them instead.
+
+## Framework first
+
+This is a Laravel Rust app. The framework's way is the default for backend and frontend.
+
+1. Before writing code in `server`, read the matching page of the framework docs for the installed version. Never guess an API from Laravel PHP or Axum.
+2. If the framework has a feature for it, use it: routing, validation, sessions, auth, CSRF, rate limits, errors, console, ticks, Inertia, Vite, tests.
+3. A bypass needs evidence from the docs or source that the framework cannot do it, and an entry with the reason in the allowlist of `cargo xtask verify`. Without an entry the check fails.
+4. Behaviour that Nextcloud clients rely on follows the Nextcloud source and is recorded in `docs/nextcloud-compat.toml`.

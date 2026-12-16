@@ -1,0 +1,136 @@
+name: acloud-conformance
+
+services:
+  nextcloud-db:
+    profiles: ["control"]
+    image: public.ecr.aws/docker/library/postgres:17-alpine
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: ${NC_ADMIN_PASSWORD:?set by run.sh}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - nextcloud-db:/var/lib/postgresql/data
+
+  nextcloud:
+    profiles: ["control"]
+    depends_on:
+      nextcloud-db:
+        condition: service_healthy
+    image: public.ecr.aws/docker/library/nextcloud:stable
+    environment:
+      POSTGRES_HOST: nextcloud-db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: ${NC_ADMIN_PASSWORD:?set by run.sh}
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: ${NC_ADMIN_PASSWORD:?set by run.sh}
+      NEXTCLOUD_TRUSTED_DOMAINS: nextcloud localhost
+      PHP_MEMORY_LIMIT: 2G
+      PHP_UPLOAD_LIMIT: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost/status.php | grep -q '\"installed\":true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 90
+    volumes:
+      - nextcloud-html:/var/www/html
+
+  desktop-control:
+    profiles: ["control"]
+    build:
+      context: ./desktop
+      args:
+        BASE_IMAGE: ${DESKTOP_BASE_IMAGE:-public.ecr.aws/docker/library/ubuntu:26.04}
+    environment:
+      SUITE_SCENARIOS: ${SUITE_SCENARIOS:-}
+    depends_on:
+      nextcloud:
+        condition: service_healthy
+    volumes:
+      - ./artifacts:/out
+      - work-control:/work
+    command:
+      - --target
+      - control
+      - --base-url
+      - http://nextcloud
+      - --provision
+      - ocs
+      - --admin
+      - admin:${NC_ADMIN_PASSWORD:?set by run.sh}
+      - --quota-label
+      - 20 MB
+
+  replay-control:
+    profiles: ["control"]
+    image: acloud-conformance-desktop-control
+    depends_on:
+      nextcloud:
+        condition: service_healthy
+    volumes:
+      - ./mobile:/mobile:ro
+      - ./artifacts:/out
+    entrypoint: ["python3", "-u", "/mobile/replay.py"]
+    command:
+      - --base-url
+      - http://nextcloud
+      - --user
+      - admin
+      - --password
+      - ${NC_ADMIN_PASSWORD:?set by run.sh}
+      - --out
+      - /out/control-mobile
+
+  replay-ours:
+    profiles: ["ours"]
+    image: acloud-conformance-desktop-ours
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./mobile:/mobile:ro
+      - ./artifacts:/out
+    entrypoint: ["python3", "-u", "/mobile/replay.py"]
+    command:
+      - --base-url
+      - http://host.docker.internal:${ACLOUD_PORT:-18080}
+      - --user
+      - ${REPLAY_USER:-}
+      - --password
+      - ${REPLAY_PASSWORD:-}
+      - --out
+      - /out/ours-mobile
+
+  desktop-ours:
+    profiles: ["ours"]
+    build:
+      context: ./desktop
+      args:
+        BASE_IMAGE: ${DESKTOP_BASE_IMAGE:-public.ecr.aws/docker/library/ubuntu:26.04}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SUITE_USER_ALICE: ${SUITE_USER_ALICE:-}
+      SUITE_USER_BOB: ${SUITE_USER_BOB:-}
+      SUITE_USER_CAROL: ${SUITE_USER_CAROL:-}
+      SUITE_SCENARIOS: ${SUITE_SCENARIOS:-}
+    volumes:
+      - ./artifacts:/out
+      - work-ours:/work
+    command:
+      - --target
+      - ours
+      - --base-url
+      - http://host.docker.internal:${ACLOUD_PORT:-18080}
+      - --provision
+      - env
+
+volumes:
+  nextcloud-db:
+  nextcloud-html:
+  work-control:
+  work-ours:

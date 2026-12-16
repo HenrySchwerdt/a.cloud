@@ -1,0 +1,178 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::{LimitBody, Timeout};
+use laravel::prelude::*;
+
+use crate::http::handlers::{
+    account_passwords, admin, admin_audit, admin_second_factors, admin_sso, agent_tokens,
+    app_tokens, calendar_events, calendar_page, calendars, file_content, file_copies,
+    file_relocations, file_restores, file_shares, file_stars, file_suggestions, file_thumbnails,
+    file_trash, file_versions, files, files_home, folder_children, folders, group_members, groups,
+    login_flows, profile, public_files, public_shares, recent_files, search_results, security,
+    sessions, setup, share_targets, shared_files, shares, starred_files, team_folder_groups,
+    team_folders, trashed_files, user_deletions, user_passwords, users, version_restores,
+};
+use crate::http::middleware::ensure_admin;
+use crate::identity::guard::bound_session;
+use crate::routes::identity;
+
+pub fn routes(route: &mut Router) {
+    route.redirect("/", "/files");
+    guests(route);
+    identity::guests(route);
+    identity::open(route);
+    public(route);
+    route
+        .middleware((Authenticate, bound_session))
+        .group(|route| {
+            identity::authenticated(route);
+            route.post("/logout", sessions::destroy);
+            login_flow(route);
+            browsing(route);
+            streams(route);
+            file_actions(route);
+            sharing(route);
+            account(route);
+            calendar(route);
+        });
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, bound_session, ensure_admin))
+        .group(administration);
+    route.fallback(async || laravel::abort(404));
+}
+
+fn guests(route: &mut Router) {
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/setup", setup::create);
+        route.post("/setup", setup::store);
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+    });
+}
+
+fn public(route: &mut Router) {
+    route.get("/s/{token}", public_shares::show);
+    route.get("/s/{token}/folders/{id}", public_shares::folder);
+    route.post("/s/{token}/unlock", public_shares::unlock);
+    route
+        .get("/s/{token}/files/{id}/content", public_files::content)
+        .middleware(Timeout::none());
+    route.get("/s/{token}/files/{id}/thumbnail", public_files::thumbnail);
+}
+
+fn login_flow(route: &mut Router) {
+    route.get("/login/flow/{token}", login_flows::show);
+    route.post("/login/flow/{token}", login_flows::store);
+}
+
+fn browsing(route: &mut Router) {
+    route.get("/files", folders::index);
+    route.get("/files/home", files_home::show);
+    route.get("/files/folders/{id}", folders::show);
+    route.get("/files/folders/{id}/children", folder_children::show);
+    route.get("/files/recent", recent_files::index);
+    route.get("/files/starred", starred_files::index);
+    route.get("/files/shared", shared_files::index);
+    route.get("/files/trash", trashed_files::index);
+    route.get("/files/search", search_results::index);
+    route.get("/files/suggest", file_suggestions::index);
+    route.get("/files/{id}", files::show);
+    route.get("/files/{id}/versions", file_versions::index);
+}
+
+fn streams(route: &mut Router) {
+    route
+        .put("/files", files::store)
+        .middleware((LimitBody::none(), Timeout::none()));
+    route
+        .get("/files/{id}/content", file_content::show)
+        .middleware(Timeout::none());
+    route.get("/files/{id}/thumbnail", file_thumbnails::show);
+}
+
+fn file_actions(route: &mut Router) {
+    route.post("/files/folders", folders::store);
+    route.delete("/files/trash", trashed_files::destroy);
+    route.post("/files/{id}/relocate", file_relocations::store);
+    route.post("/files/{id}/copy", file_copies::store);
+    route.put("/files/{id}/star", file_stars::update);
+    route.post("/files/{id}/trash", file_trash::store);
+    route.post("/files/{id}/restore", file_restores::store);
+    route.delete("/files/{id}", files::destroy);
+    route.post("/versions/{id}/restore", version_restores::store);
+}
+
+fn sharing(route: &mut Router) {
+    route.get("/files/{id}/shares", file_shares::index);
+    route.post("/files/{id}/shares", file_shares::store);
+    route.put("/shares/{id}", shares::update);
+    route.delete("/shares/{id}", shares::destroy);
+    route.get("/share-targets", share_targets::index);
+}
+
+fn account(route: &mut Router) {
+    route.get("/account", profile::show);
+    route.get("/account/security", security::show);
+    route.get("/account/agents", agent_tokens::index);
+    route.post("/account/agents", agent_tokens::store);
+    route.delete("/account/agents/{id}", agent_tokens::destroy);
+    route.get("/account/apps", app_tokens::index);
+    route.post("/account/apps", app_tokens::store);
+    route.delete("/account/apps/{id}", app_tokens::destroy);
+    route.put("/account/password", account_passwords::update);
+}
+
+fn calendar(route: &mut Router) {
+    route.get("/calendar", calendar_page::index);
+    route.get("/calendar/calendars", calendars::index);
+    route.post("/calendar/calendars", calendars::store);
+    route.put("/calendar/calendars/{calendar}", calendars::update);
+    route.delete("/calendar/calendars/{calendar}", calendars::destroy);
+    route.get("/calendar/events", calendar_events::index);
+    route.post("/calendar/events", calendar_events::store);
+    route.post("/calendar/changes/{id}/undo", calendar_events::undo);
+    route.put(
+        "/calendar/calendars/{calendar}/events/{uid}",
+        calendar_events::update,
+    );
+    route.delete(
+        "/calendar/calendars/{calendar}/events/{uid}",
+        calendar_events::destroy,
+    );
+}
+
+fn administration(route: &mut Router) {
+    route.get("/", admin::home);
+    route.get("/users", users::index);
+    route.post("/users", users::store);
+    route.put("/users/{id}", users::update);
+    route.delete("/users/{id}", users::destroy);
+    route.get("/users/{id}/deletion", user_deletions::plan);
+    route.post("/users/{id}/restore", user_deletions::restore);
+    route.delete("/users/{id}/purge", user_deletions::purge);
+    route.put("/users/{id}/password", user_passwords::update);
+    route.get("/groups", groups::index);
+    route.post("/groups", groups::store);
+    route.get("/groups/{id}", groups::show);
+    route.delete("/groups/{id}", groups::destroy);
+    route.put("/groups/{id}/members", group_members::update);
+    route.get("/team-folders", team_folders::index);
+    route.post("/team-folders", team_folders::store);
+    route.put("/team-folders/{id}", team_folders::update);
+    route.delete("/team-folders/{id}", team_folders::destroy);
+    route.post("/team-folders/{id}/restore", team_folders::restore);
+    route.delete("/team-folders/{id}/purge", team_folders::purge);
+    route.put("/team-folders/{id}/groups", team_folder_groups::update);
+    route.delete(
+        "/team-folders/{id}/groups/{group}",
+        team_folder_groups::destroy,
+    );
+    route.get("/sso", admin_sso::index);
+    route.post("/sso/providers", admin_sso::store);
+    route.put("/sso/providers/{id}", admin_sso::update);
+    route.delete("/sso/providers/{id}", admin_sso::destroy);
+    route.put("/sso/settings", admin_sso::update_settings);
+    route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
+    route.get("/audit", admin_audit::index);
+    route.put("/audit/settings", admin_audit::update_settings);
+}

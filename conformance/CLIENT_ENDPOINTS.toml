@@ -1,0 +1,795 @@
+# Requests the official Nextcloud clients make, extracted from client source.
+# Part 1 (login + browse). Further parts (sync, favourites, search, trash, versions, shares,
+# notifications, push, logout) are appended below as they are extracted.
+#
+# Source trees (shallow clones): desktop v35.0.6, android, android-library, ios, NextcloudKit (default branches).
+# Paths in `source` are relative to the repo named before the colon.
+# on_failure values: blocks_login | breaks_feature | ignored | degrades
+
+[meta]
+schema = "client, feature, method, path, headers, request, reads, on_failure, source, notes"
+desktop_ref = "v35.0.6"
+
+# ---------------------------------------------------------------- versions
+
+[[client_version]]
+client = "desktop"
+min_server = "20.0.0"
+source = "desktop:VERSION.cmake NEXTCLOUD_SERVER_VERSION_MIN_SUPPORTED_* ; Account::serverVersionUnsupported() src/libsync/account.cpp:857"
+effect = "Only drives a warning (serverVersionUnsupported). ConnectionValidator::setAndCheckServerVersion has the hard check commented out, so any version string is accepted. Feature gates: >=26.0.0 secure filedrop, >=28.0.3 is-mount-root property (serverHasMountRootProperty)."
+version_source = "capabilities core.status.version if present (ConnectionValidator::slotCapabilitiesRecieved), else status.php version. Parsed as dotted ints by Account::setServerVersion."
+
+[[client_version]]
+client = "android"
+min_server = "23.0.0 (fallback constant) / 20.0.0 (library constant nextcloud_20)"
+source = "android:app/src/main/java/com/owncloud/android/MainApp.kt:409 MINIMUM_SUPPORTED_SERVER_VERSION=nextcloud_23 ; android-library:.../resources/status/OwnCloudVersion.java nextcloud_20"
+effect = "MINIMUM_SUPPORTED_SERVER_VERSION is the default stored when an account has no version. status.php version must parse (OwnCloudVersion.isVersionValid) or login fails with BAD_OC_VERSION. Many feature checks use isNewerOrEqual(NextcloudVersion.nextcloud_NN) so a high reported version (e.g. 31+) turns features on; that is why the version we report matters."
+version_source = "status.php `version` (string, dotted) at login; capabilities version.major/minor/micro afterwards"
+
+[[client_version]]
+client = "ios"
+min_server = "none enforced in NextcloudKit; app compares NCCapabilities versions"
+source = "NextcloudKit:Sources/NextcloudKit/NextcloudKit+Capabilities.swift (Codable struct requires version.string/major/minor/micro)"
+effect = "capabilities decoding fails (NKError.invalidData) if data.version.* or ocs.meta missing -> login/refresh of capabilities fails."
+version_source = "capabilities data.version"
+
+# ---------------------------------------------------------------- A. add account
+
+[[request]]
+id = "status"
+client = ["desktop", "android", "ios"]
+feature = "login/add-account"
+method = "GET"
+path = "/status.php"
+headers = "unauthenticated; desktop: no cookie reuse, follows redirects (301/308 on /status.php re-bases server URL); android: followRedirects=false then manual loop; ios: Alamofire validate(200..<300)"
+request = "desktop retries /nextcloud/status.php on 404 (CheckServerJob subdir fallback). android tries https:// first then http://"
+reads = [
+  "installed (bool) REQUIRED. desktop: key must exist (`contains(installed)`) else instanceNotFound. android: json.getBoolean('installed') -> JSONException => INSTANCE_NOT_CONFIGURED; false => INSTANCE_NOT_CONFIGURED",
+  "version (string) REQUIRED on android (getString; must parse as dotted int). desktop: only used if capabilities lack core.status.version. ios: split on '.' into major/minor/micro",
+  "versionstring (string) desktop reads (display)",
+  "maintenance (bool) desktop: true => MaintenanceMode, login stops. ios: maintenance",
+  "extendedSupport (bool, optional) android, ios",
+  "needsDbUpgrade (bool, optional) ios",
+  "edition, productname (optional)",
+]
+status_codes = "200 required (desktop: body non-empty and status==200 else instanceNotFound; android: 200 only; 400 with json code 15 => UNTRUSTED_DOMAIN)"
+on_failure = "blocks_login"
+source = "desktop:src/libsync/networkjobs.cpp CheckServerJob::finished (578-690); android-library:.../resources/status/GetStatusRemoteOperation.java:60-145; NextcloudKit:NextcloudKit+API.swift:262-300"
+
+[[request]]
+id = "auth-method-probe"
+client = ["android"]
+feature = "login/add-account"
+method = "HEAD"
+path = "/remote.php/dav"
+headers = "no Authorization (client.clearCredentials()); followRedirects=false"
+request = "HEAD on getDavUri() for anonymous credentials (ExistenceCheckRemoteOperation)"
+reads = [
+  "HTTP status must be 401 or 403, with a WWW-Authenticate header containing the word 'basic' (case-insensitive) => BASIC_HTTP_AUTH. status 200 => NONE (also accepted). Anything else => UNKNOWN => 'authentication method unknown' error",
+  "Redirect Location is followed manually",
+]
+on_failure = "blocks_login"
+source = "android:app/src/main/java/com/owncloud/android/operations/DetectAuthenticationMethodOperation.java:54-125; android-library:.../resources/files/ExistenceCheckRemoteOperation.java:75-105"
+notes = "Server must answer anonymous HEAD /remote.php/dav with 401 + `WWW-Authenticate: Basic realm=...` (a `Bearer` header alone is not enough)."
+
+[[request]]
+id = "login-v2-init"
+client = ["desktop", "android", "ios"]
+feature = "login/add-account"
+method = "POST"
+path = "/index.php/login/v2"
+headers = "desktop: Content-Length: 0, User-Agent; android: empty form body; ios: URLEncoding form, Alamofire validate(200..<300). Unauthenticated."
+request = "empty body"
+reads = [
+  "poll.token (string, non-empty) REQUIRED",
+  "poll.endpoint (string, absolute URL, non-empty) REQUIRED. desktop: if the login URL was https the endpoint must also be https, else login refused ('returned server URL does not start with HTTPS')",
+  "login (string, absolute URL) REQUIRED, opened in the browser. desktop appends &user=<name> (query item added) so it must tolerate query params. android: if missing falls back to a default webview login URL; ios: url used as-is",
+]
+status_codes = "200 JSON. 503 => 'maintenance mode' message. Desktop treats an empty JSON object as failure"
+on_failure = "blocks_login"
+source = "desktop:src/gui/creds/flow2auth.cpp:65-160 and handleResponse 260-330; android:app/.../authentication/loginflow/LoginFlowV2.kt:75-130; NextcloudKit:NextcloudKit+Login.swift:322-360"
+
+[[request]]
+id = "login-v2-poll"
+client = ["desktop", "android", "ios"]
+feature = "login/add-account"
+method = "POST"
+path = "<poll.endpoint from login-v2-init>"
+headers = "desktop: Content-Type: application/x-www-form-urlencoded, body token=<token>; android: FormBody token=<token>; ios: token in the QUERY STRING (endpoint?token=<token>) with an empty form body"
+request = "Server must read the token from BOTH the form body and the query string. Polled every ~1s (desktop timer; android 30s/foreground resume; ios loop)."
+reads = [
+  "server (string, absolute URL, non-empty) REQUIRED; desktop replaces the account URL with it",
+  "loginName (string) REQUIRED; becomes the WebDAV user id for desktop (davUser) and android (userId) until /cloud/user overrides",
+  "appPassword (string) REQUIRED; used as Basic auth password",
+]
+status_codes = "404 while the user has not yet approved (desktop ignores 404 silently and keeps polling; android continues on 404; ios: validate(200..<300) so 404 is an error and the caller polls again). 200 with all three fields completes login. Any 200 body missing a field is treated as 'not yet' by desktop."
+on_failure = "blocks_login"
+source = "desktop:src/gui/creds/flow2auth.cpp:164-230; android:app/.../loginflow/LoginFlowV2.kt:135-190 (LoginUrlInfo.isValid(status)); NextcloudKit:NextcloudKit+Login.swift:393-425"
+notes = "Android LoginUrlInfo.isValid requires status 200 and non-empty server/loginName/appPassword."
+
+[[request]]
+id = "dav-root-auth-check"
+client = ["desktop"]
+feature = "login/add-account"
+method = "PROPFIND"
+path = "/remote.php/dav/files/<davUser>/"
+headers = "Authorization: Basic base64(loginName:appPassword); Depth: 0; Content-Type: application/xml"
+request = "body: <d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/></d:prop></d:propfind>"
+reads = [
+  "only success/failure of the response. LsColXMLParser requires every <d:href> to start with the requested path (else parse fails => treated as failure)",
+  "<d:status> in propstat must start with the literal `HTTP/1.1 200`",
+]
+status_codes = "207 => authenticated. 401 => 'credentials not correct' (CredentialsWrong). 503 => ServiceUnavailable. 403 with Sabre exception OCA\\TermsOfService\\TermsNotSignedException => terms flow"
+on_failure = "blocks_login"
+source = "desktop:src/gui/connectionvalidator.cpp:232-300 (checkAuthentication, slotAuthFailed); desktop:src/libsync/networkjobs.cpp PropfindJob::start 770-820, LsColXMLParser::parse 207-330"
+
+[[request]]
+id = "capabilities"
+client = ["desktop", "android", "ios"]
+feature = "login/add-account + every refresh"
+method = "GET"
+path = "/ocs/v1.php/cloud/capabilities?format=json (desktop, ios) | /ocs/v2.php/cloud/capabilities?format=json (android)"
+headers = "OCS-APIRequest: true; Authorization: Basic; ios: Accept: application/json; android: If-None-Match with last ETag (OC-ETag semantics: sends header `If-None-Match` via OCS_ETAG_HEADER)"
+request = "Must serve BOTH v1.php and v2.php. v1 meta.statuscode=100, v2 meta.statuscode=200 (desktop regex `\"statuscode\":(\\d+)`)."
+reads = [
+  "ocs.meta.status ('ok'), ocs.meta.statuscode, ocs.meta.message (android getString => key must exist, null allowed as JSON null)",
+  "ocs.data.version.{major,minor,micro,string,edition} android getInt/getString throws if version object present but a key is missing; ios Codable requires string/major/minor/micro non-optional",
+  "ocs.data.capabilities.core.pollinterval (android getInt REQUIRED if `core` present), core.status.version (desktop uses as server version)",
+  "capabilities.dav.chunking (desktop: string compare `>= \"1.0\"`; if absent or lower, NO chunked upload and big files are one PUT), dav.bulkupload ('1.0' enables POST /remote.php/dav/bulk), dav.chunkingParallelUploadDisabled, dav.httpErrorCodesThatResetFailingChunkedUploads, dav.invalidFilenameRegex",
+  "capabilities.checksums.supportedTypes (list, e.g. [\"SHA1\",\"MD5\",\"Adler32\"]) and preferredUploadType; desktop picks preferredUploadType from this",
+  "capabilities.files.{bigfilechunking,chunked_upload.max_size,chunked_upload.max_parallel_count,undelete,versioning,locking,blacklisted_files,forbidden_filenames,forbidden_filename_characters,forbidden_filename_basenames,forbidden_filename_extensions,directEditing.{url,etag}}",
+  "capabilities.files_sharing.{api_enabled,public.enabled,public.password.enforced,public.expire_date.*,resharing,default_permissions}",
+  "capabilities.notifications.ocs-endpoints (list) => desktop enables notifications job; capabilities.notify_push.{type,endpoints.websocket} => websocket push; capabilities.theming.*",
+  "capabilities.user_status.*, capabilities.activity, capabilities.end-to-end-encryption, capabilities.groupfolders, capabilities.richdocuments: optional; absent => feature off",
+]
+status_codes = "200 / 304 (android when ETag matches). desktop: non-OK => empty capabilities map, login still proceeds but chunking/etc off. android: non-200 => RemoteOperationResult failure => account setup fails. ios: non-2xx or decode failure => invalidData"
+on_failure = "blocks_login (android, ios); degrades (desktop: continues with empty capabilities)"
+source = "desktop:src/gui/connectionvalidator.cpp:302-345, src/libsync/capabilities.cpp; android-library:.../status/GetCapabilitiesRemoteOperation.java:240-560 (parseResponse); NextcloudKit:NextcloudKit+Capabilities.swift:27-95"
+switches_on_unsupported_requests = [
+  "dav.chunking >= 1.0 => PUT/MKCOL/MOVE under /remote.php/dav/uploads/<user>/<id> (desktop NG chunking)",
+  "dav.bulkupload >= 1.0 => POST /remote.php/dav/bulk",
+  "files.locking => PROPFIND props nc:lock*, LOCK/UNLOCK verbs",
+  "files.undelete => trashbin DAV (android/ios/desktop UI)",
+  "files.versioning => /remote.php/dav/versions/<user>/versions/<fileId>",
+  "files.directEditing => GET /ocs/v2.php/apps/files/api/v1/directEditing",
+  "notifications.ocs-endpoints => /ocs/v2.php/apps/notifications/api/v2/notifications",
+  "notify_push => websocket to push endpoint",
+  "user_status.enabled => /ocs/v2.php/apps/user_status/api/v1/user_status",
+  "files_sharing.api_enabled => /ocs/v2.php/apps/files_sharing/api/v1/shares",
+  "end-to-end-encryption present => /ocs/v2.php/apps/end_to_end_encryption/api/*",
+  "security_guard.diagnostics => /ocs/v2.php/apps/security_guard/diagnostics",
+  "client_integration => /ocs/v2.php/apps/files/api/v1/... context menu actions",
+]
+notes = "Safest first server: omit capability blocks for every feature not implemented. The desktop requests `ocs/v1.php/cloud/capabilities` without leading slash; iOS the same; android uses v2."
+
+[[request]]
+id = "user-info"
+client = ["desktop", "android", "ios"]
+feature = "login/add-account + quota refresh (desktop every ~30s)"
+method = "GET"
+path = "/ocs/v1.php/cloud/user?format=json (desktop) | /ocs/v2.php/cloud/user?format=json (android, ios)"
+headers = "OCS-APIRequest: true; Authorization: Basic; ios Accept: application/json"
+request = "Serve both v1 and v2."
+reads = [
+  "ocs.data.id (string): desktop compares case-insensitively with loginName; MISMATCH => 'authenticated with the wrong user', credentials dialog reopened (blocks). Empty id is skipped",
+  "ocs.data.display-name (string)",
+  "ocs.data.quota.{used,quota,free,total,relative} : desktop reads used and quota (doubles). quota may be -3 for unlimited. android: userInfo.getQuota().getQuota()==0 treated as unavailable",
+  "ocs.data.email, enabled, groups[], language, locale, backend, backendCapabilities.{setDisplayName,setPassword}, address, phone, website, twitter (ios NKUserProfile; all via stringValue/boolValue so missing is fine)",
+  "ios requires ocs.meta.statuscode == 200 else profile is nil and error",
+]
+status_codes = "200"
+on_failure = "blocks_login (ios, android: add-account aborts); desktop: quota not shown, wrong-id check skipped if body empty"
+source = "desktop:src/gui/userinfo.cpp:80-145; android-library:.../resources/users/GetUserInfoRemoteOperation.java:50-110; NextcloudKit:NextcloudKit+API.swift:930-1010"
+
+[[request]]
+id = "avatar-dav"
+client = ["desktop"]
+feature = "login/add-account"
+method = "GET"
+path = "/remote.php/dav/avatars/<user>/<size>.png (when capability dav present) else /index.php/avatar/<user>/<size>"
+headers = "Authorization: Basic"
+request = "size 64 / 128"
+reads = ["PNG body only when 200; otherwise null image"]
+status_codes = "any; non-200 => no avatar"
+on_failure = "ignored (AvatarJob::finished always emits avatarPixmap, UserInfo then emits fetchedLastInfo)"
+source = "desktop:src/libsync/networkjobs.cpp:978-994; desktop:src/libsync/account.cpp avatarUrl"
+
+[[request]]
+id = "avatar-index"
+client = ["android", "ios"]
+feature = "avatar"
+method = "GET"
+path = "/index.php/avatar/<user>/<size>"
+headers = "Authorization: Basic; ios appends etag handling via If-None-Match"
+request = ""
+reads = ["image bytes; ios ETag + Content-Type"]
+status_codes = "200, 304 (ios), 404 => placeholder"
+on_failure = "ignored"
+source = "android-library:.../resources/users/GetUserAvatarRemoteOperation.java:36; NextcloudKit:NextcloudKit+API.swift:645-700"
+
+[[request]]
+id = "terms-of-service"
+client = ["desktop"]
+feature = "login/add-account"
+method = "GET"
+path = "/ocs/v2.php/apps/terms_of_service/terms?format=json"
+headers = "OCS-APIRequest: true"
+request = ""
+reads = ["ocs.data.hasSigned (bool). Only evaluated if the body has an `ocs` key"]
+status_codes = "404 (app not installed) => ignored, no sign required"
+on_failure = "ignored when 404 or no `ocs` key; breaks login if ocs present and hasSigned=false"
+source = "desktop:src/gui/connectionvalidator.cpp:420-440, 395-420"
+notes = "Return 404 here (or a body without an `ocs` key); never return an OCS envelope with data.hasSigned missing."
+
+[[request]]
+id = "direct-editing-info"
+client = ["desktop"]
+feature = "login/add-account"
+method = "GET"
+path = "URL from capabilities files.directEditing.url"
+headers = "OCS-APIRequest: true"
+request = "only requested if capabilities.files.directEditing.url is non-empty"
+reads = ["ocs.data.editors"]
+on_failure = "ignored"
+source = "desktop:src/libsync/account.cpp:1024"
+
+[[request]]
+id = "e2e-init"
+client = ["desktop"]
+feature = "login/add-account"
+method = "GET"
+path = "/ocs/v2.php/apps/end_to_end_encryption/api/v1/public-key (and private-key, server-key)"
+headers = "OCS-APIRequest: true"
+request = "ClientSideEncryption::initialize runs after every validation; it first checks capabilities.end-to-end-encryption.enabled and skips entirely if the capability is absent"
+reads = ["404/absent capability => skipped"]
+on_failure = "ignored when capability absent"
+source = "desktop:src/gui/connectionvalidator.cpp:slotUserFetched; desktop:src/libsync/clientsideencryption.cpp"
+notes = "Do NOT advertise end-to-end-encryption in capabilities until the endpoints exist."
+
+# ---------------------------------------------------------------- B. browse
+
+[[request]]
+id = "propfind-folder"
+client = ["desktop", "android", "ios"]
+feature = "browse / sync discovery"
+method = "PROPFIND"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "Depth: 1 (folder listing) or 0 (stat/etag); Content-Type: application/xml; Authorization: Basic; ios Accept: application/xml. Paths are percent-encoded; names may contain spaces, unicode, '#', '%'. Desktop sends Depth: 1 and no body size limits."
+request = """
+desktop body props (LsColJob::defaultProperties): d:resourcetype, d:getlastmodified, d:getcontentlength, d:getetag, d:quota-available-bytes, d:quota-used-bytes, oc:size, oc:id, oc:fileid, oc:downloadURL, oc:dDC, oc:permissions, oc:checksums, nc:is-encrypted, nc:metadata-files-live-photo, nc:share-attributes, oc:data-fingerprint (root only), oc:share-types, nc:is-mount-root, plus nc:lock* when files.locking.
+ios sends ALL NKProperties: d:displayname getlastmodified getetag getcontenttype resourcetype quota-available-bytes quota-used-bytes getcontentlength, oc:permissions id fileid size favorite share-types owner-id owner-display-name comments-unread checksums downloadURL data-fingerprint, nc:creation_time upload_time is-encrypted has-preview mount-type rich-workspace note lock* system-tags file-metadata-size file-metadata-gps metadata-photos-* metadata-files-live-photo hidden share-download-limits, and share-permissions in the OCS/OCM namespaces.
+android WebdavUtils.getAllPropSet: displayname getcontenttype resourcetype getcontentlength getlastmodified creationdate getetag, oc:permissions fileid id size favorite owner-id owner-display-name comments-unread, nc:is-encrypted mount-type has-preview note sharees rich-workspace creation_time upload_time lock*.
+Unknown properties MUST come back in a 404 propstat (not be dropped, not 500).
+"""
+reads = [
+  "d:href (must start with the requested path, percent-encoded or not; desktop decodes and compares)",
+  "d:getetag (quotes stripped; desktop normalizeEtag drops quotes and -gzip suffix). Empty etag => item ignored/errors",
+  "d:getlastmodified RFC 1123 GMT (desktop does value.replace(GMT,+0000) then QDateTime RFC2822; invalid => modtime 0 and Q_ASSERT in debug)",
+  "d:getcontentlength (files only). Negative => 0",
+  "d:resourcetype containing <d:collection/>",
+  "oc:fileid (plain numeric string) and oc:id (fileid+instanceid, e.g. 00000012ocabc123) : desktop REQUIRES oc:id for every entry: size, permissions, etag and oc:id are all checked and any missing => CSYNC_INSTRUCTION_ERROR 'File/Folder is not accessible on the server' (discovery.cpp:854)",
+  "oc:permissions string of [RGDNVCKWSM...]. desktop: R read, D delete, N rename, V move, C create file, K create dir, W write, S shared, M mounted, G (read on shared). Missing perms on root => treated as unknown, items may become readonly. Directory without K/C => cannot upload into it. File without W => read-only locally",
+  "oc:size (folder recursive size, used by desktop to know folder sizes)",
+  "oc:checksums (<oc:checksum>SHA1:abc..</oc:checksum>): desktop validates downloads against it; absent => no validation",
+  "oc:data-fingerprint on root: if present and changed, desktop treats the server as restored from backup",
+  "d:quota-available-bytes / quota-used-bytes on folders: desktop reads as doubles; -3 unlimited, -1 unknown",
+  "oc:favorite ('1'/'0') ios/android; nc:has-preview (true/false) ios/android; nc:is-encrypted; nc:mount-type; oc:owner-id; oc:owner-display-name; oc:share-types (xml of oc:share-type ints) ; nc:creation_time, nc:upload_time (unix); d:getcontenttype (mime) ios/android",
+]
+status_codes = "207 with Content-Type containing application/xml; charset=utf-8 (desktop REJECTS other content types when it parses XML: 'unexpected response'). 404 on missing folder. 401 auth. 403 Sabre exception. 503 maintenance. 423 locked"
+on_failure = "breaks_feature (browse empty / sync aborts for that folder)"
+source = "desktop:src/libsync/networkjobs.cpp:335-573 (LsColJob::finished requires 207 + content-type application/xml|text/xml; charset=utf-8, else finishedWithError), src/libsync/discoveryphase.cpp:457-640, src/libsync/discovery.cpp:854; NextcloudKit:Models/NKProperties.swift, NextcloudKit+WebDAV.swift:371-455, Models/NKDataFileXML.swift:360+; android-library:.../common/network/WebdavUtils.java:82-130, resources/files/ReadFolderRemoteOperation.kt"
+notes = "Response XML status line must be literally `HTTP/1.1 200 OK` (desktop startsWith('HTTP/1.1 200'))."
+
+[[request]]
+id = "propfind-root-etag"
+client = ["desktop"]
+feature = "sync etag discovery (cheap change check)"
+method = "PROPFIND"
+path = "/remote.php/dav/files/<user>/<syncfolder>"
+headers = "Depth: 0; Content-Type: application/xml"
+request = "<d:propfind><d:prop><d:getetag/></d:prop></d:propfind> (RequestEtagJob, ~every 30s or on push)"
+reads = ["root-of-sync-folder d:getetag; if equal to journal etag, no discovery is run. If the etag of a folder changes whenever ANY descendant changes (propagation up the tree) discovery recurses only into changed folders. If we do not propagate etags upward, remote changes in subfolders are never noticed"]
+status_codes = "207"
+on_failure = "breaks_feature (remote changes never discovered)"
+source = "desktop:src/libsync/networkjobs.cpp RequestEtagJob; src/gui/folder.cpp etagRetrieved"
+
+[[request]]
+id = "propfind-file-single"
+client = ["android", "ios"]
+feature = "browse / refresh file"
+method = "PROPFIND"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "Depth: 0"
+request = "all props as in propfind-folder"
+reads = ["same as propfind-folder for the single entry; android ReadFileRemoteOperation, ios readFileOrFolder depth=0"]
+status_codes = "207 / 404"
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/ReadFileRemoteOperation.java; NextcloudKit:NextcloudKit+WebDAV.swift:371"
+
+[[request]]
+id = "download-file"
+client = ["desktop", "android", "ios"]
+feature = "browse / sync download"
+method = "GET"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "desktop: Range: bytes=N- + If-Match: <etag> when resuming a partial download; Accept-Encoding: identity. android/ios may send If-None-Match / Range"
+request = ""
+reads = [
+  "ETag header (desktop compares with the PROPFIND etag; mismatch aborts + re-discovers)",
+  "Content-Length, Last-Modified (desktop applies as local mtime if not set otherwise), OC-Checksum / X-OC-Checksum header or oc:checksums (desktop verifies SHA1/MD5/Adler32)",
+  "OC-FileId header (desktop reads, optional)",
+  "206 for Range, 416 for unsatisfiable range => desktop restarts from scratch",
+]
+status_codes = "200, 206, 404, 412 (If-Match failed => retry), 416"
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/propagatedownload.cpp (GETFileJob); android-library:.../resources/files/DownloadFileRemoteOperation.kt; NextcloudKit:NextcloudKit+Download.swift"
+
+[[request]]
+id = "mkcol"
+client = ["desktop", "android", "ios"]
+feature = "browse / create folder / sync"
+method = "MKCOL"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "Authorization"
+request = ""
+reads = ["status 201; ETag/OC-FileId response headers optional (desktop then does a PROPFIND for etag/fileid); 405 if exists; 409 if parent missing"]
+status_codes = "201, 405, 409"
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/propagateremotemkdir.cpp; android-library:.../resources/files/CreateFolderRemoteOperation.java; NextcloudKit:NextcloudKit+WebDAV.swift createFolder"
+
+[[request]]
+id = "thumbnail-preview"
+client = ["android", "ios", "desktop"]
+feature = "thumbnails"
+method = "GET"
+path = "/index.php/core/preview?fileId=<id>&x=<w>&y=<h>&a=<crop>&mode=<cover|fill>&forceIcon=<0|1>&mimeFallback=<bool>&etag=<etag>   (ios, desktop)  |  /index.php/apps/files/api/v1/thumbnail/<x>/<y>/<path> (android thumbnails)"
+headers = "Authorization; ios sends If-None-Match"
+request = ""
+reads = ["image bytes; 404/204 => placeholder icon; Content-Type"]
+status_codes = "200 / 304 / 404 / 204"
+on_failure = "ignored (placeholder icons)"
+source = "NextcloudKit:NextcloudKit+API.swift:430-470; desktop:src/gui/tray/... Utility; android:app/src/main/java/com/owncloud/android/datamodel/ThumbnailsCacheManager.java:513 (core/preview) and :731 (/index.php/apps/files/api/v1/thumbnail/<x>/<y>/<path>)"
+
+# ---------------------------------------------------------------- C. sync (desktop engine, verified in source)
+
+[[request]]
+id = "put-simple"
+client = ["desktop", "android", "ios"]
+feature = "sync upload (files <= chunk size, default 100 MiB desktop)"
+method = "PUT"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "desktop: Content-Type: application/octet-stream; X-OC-Mtime: <unix seconds>; If-Match: \"<etag>\" only when overwriting a file it knows (never for NEW); OC-Checksum: SHA1:<hex> (preferred type from capabilities.checksums.preferredUploadType); OC-LazyOps: true when capability dav.lazyOps; OC-Conflict: 1 plus OC-ConflictInitialBasePath, OC-ConflictBaseFileId, OC-ConflictBaseMtime, OC-ConflictBaseEtag when uploading a conflict copy; If: (<opaquelocktoken:..>) for locked files"
+request = "Streaming body of Content-Length bytes. Bodies of 0 bytes (empty file) are normal."
+reads = [
+  "status 201 (created) or 204 (overwritten) required; 202 + OC-JobStatus-Location header => async poll (desktop PollJob)",
+  "ETag or OC-ETag response header, non-empty (OC-ETag preferred). Empty => `finished=false`: desktop treats a non-chunked PUT without etag as failed ('File is not accessible')",
+  "OC-FileID response header (desktop keeps; optional for PUT v1 but REQUIRED for NG move)",
+  "X-OC-MTime: accepted response header (if absent desktop only logs 'server does not support X-OC-MTime', then the stored mtime on the server differs from local => repeated sync noise)",
+  "status 412 Precondition Failed on If-Match mismatch => desktop re-syncs, then conflict path",
+  "status 507 Insufficient Storage => desktop shows 'exceeds quota' and adapts folder quota expectation (propagateupload.cpp:747); 403/400/415 are parsed for Sabre exception body (<s:exception>, <s:message>)",
+  "status 423 Locked, 413 Payload Too Large, 409 Conflict (parent missing), 404, 500/503 transient",
+]
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/propagateupload.cpp:800-850 (headers), propagateuploadv1.cpp:205-350, owncloudpropagator_p.h:41 getEtagFromReply, propagateupload.cpp:740-780 error classification"
+
+[[request]]
+id = "chunked-upload-ng"
+client = ["desktop", "ios", "android"]
+feature = "sync upload of files larger than 100 MiB (desktop initial chunk size; env OWNCLOUD_CHUNK_SIZE overrides). Requires capabilities dav.chunking >= 1.0"
+method = "MKCOL, PUT x N, MOVE (and PROPFIND/DELETE for resume)"
+path = "/remote.php/dav/uploads/<user>/<transferId>[/<00001..>|/.file]"
+headers = """
+1. MKCOL /remote.php/dav/uploads/<user>/<transferId> with headers OC-Total-Length: <size>, Destination: <absolute dav url of target file, percent-encoded>; must return 201.
+2. PUT /remote.php/dav/uploads/<user>/<transferId>/<5-digit chunk number, 00001..10000> with OC-Chunk-Offset: <bytes already sent>, Destination, OC-Total-Length, Content-Type: application/octet-stream. Chunks are consecutive; each must return 2xx (any) - desktop checks only the transport error.
+3. MOVE /remote.php/dav/uploads/<user>/<transferId>/.file  Destination: <absolute target url (path from davUrl().path + remote path)>, OC-Total-Length: <size>, X-OC-Mtime: <unix>, OC-Checksum: <type:hex> (if computed), If: <dest> ([<etag>]) in place of If-Match when overwriting, OC-Conflict* headers on conflict copies.
+   Server must assemble the chunks in lexicographic order, verify total size, apply X-OC-Mtime, then return 201 (new) or 204 (overwritten) with OC-FileID and ETag/OC-ETag response headers (both required, else 'Missing File ID from server' / 'File is not accessible on the server').
+   202 + OC-JobStatus-Location => polling job.
+"""
+request = "RESUME after abort: desktop stores transferId+size+mtime in its journal; on retry (if size and mtime unchanged) it issues PROPFIND Depth:1 on /remote.php/dav/uploads/<user>/<transferId> asking resourcetype and getcontentlength; chunk names parsed as integers (00001 => 1); consecutive chunks from 1 are skipped and later 'hole' chunks are DELETEd individually; if sizes sum > file size it DELETEs the transfer folder and restarts; if PROPFIND returns 404 it starts a new upload (MKCOL). A stale transfer (changed file) => fire-and-forget DELETE /remote.php/dav/uploads/<user>/<transferId>."
+reads = [
+  "MKCOL status must be exactly 201",
+  "PROPFIND on the upload folder: href of the folder itself skipped by path compare; children names numeric; getcontentlength per chunk",
+  "MOVE response: status 201 or 204 (202 handled); OC-FileID header non-empty; ETag/OC-ETag non-empty",
+]
+status_codes = "MKCOL 201; PUT 201/204; MOVE 201/204/202; DELETE 204; PROPFIND 207 or 404"
+on_failure = "breaks_feature (files > 100 MiB cannot sync; without dav.chunking>=1.0 desktop falls back to a single PUT of the whole file)"
+source = "desktop:src/libsync/propagateuploadng.cpp:34-390 (urls, MKCOL, resume), 296-345 (MOVE), 520-560 (result); owncloudpropagator.cpp:414 (when chunking is chosen); syncoptions.cpp:42 env vars; android-library:.../resources/files/ChunkedFileUploadRemoteOperation.kt; NextcloudKit:NextcloudKit+Upload.swift:237"
+notes = "Client may also send If-Match -> `If:` rewrite on MOVE: server must understand `If: <url> ([\"etag\"])` conditional (RFC 4918 etag condition), returning 412 on mismatch."
+
+[[request]]
+id = "bulk-upload"
+client = ["desktop"]
+feature = "sync upload of many small files"
+method = "POST"
+path = "/remote.php/dav/bulk"
+headers = "Content-Type: multipart/related; boundary=...; OC-Total-Length; each part has X-File-Path, X-File-Mtime, X-File-MD5 or OC-Checksum, Content-Length, X-OC-Mtime ..."
+request = "ONLY used when capabilities dav.bulkupload >= 1.0 (Capabilities::bulkUpload). Not advertising it keeps the desktop on single PUTs."
+reads = ["JSON map path -> {error: bool, etag, fileid, X-OC-MTime...} per part"]
+on_failure = "breaks_feature only if advertised"
+source = "desktop:src/libsync/bulkpropagatorjob.cpp:31-260, 480-500, 637-670; capabilities.cpp:251"
+
+[[request]]
+id = "move"
+client = ["desktop", "android", "ios"]
+feature = "sync rename/move, android/ios rename and move"
+method = "MOVE"
+path = "/remote.php/dav/files/<user>/<src>"
+headers = "Destination: <absolute url, percent-encoded>; desktop sets no Overwrite header (default T per RFC) but dest conflicts are resolved via earlier DELETE; ios also sets Overwrite: F|T"
+request = ""
+reads = [
+  "desktop requires EXACTLY 201 for a sync MOVE; 204 or 200 => 'Wrong HTTP code returned by server. Expected 201' and the local rename is rolled back (propagateremotemove.cpp:218-228). iOS/android accept 201 or 204",
+  "412 / 409 / 404 map to errors; 423 locked",
+]
+on_failure = "breaks_feature (fallback: desktop uploads+deletes instead of moving only when MOVE source is unknown)"
+source = "desktop:src/libsync/propagateremotemove.cpp:30-250; NextcloudKit:NextcloudKit+WebDAV.swift:192"
+
+[[request]]
+id = "delete"
+client = ["desktop", "android", "ios"]
+feature = "sync delete / delete file"
+method = "DELETE"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "desktop: If: (<opaquelocktoken:..>) for locked files; X-NC-Skip-Trashbin: true only for specific cases"
+request = ""
+reads = ["204 or 200 success; 404 counts as success for desktop (already gone); 423 locked"]
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/propagateremotedelete.cpp:50-120, deletejob.cpp:25-45; android-library:.../resources/files/RemoveFileRemoteOperation.java"
+
+[[request]]
+id = "propfind-after-mkcol"
+client = ["desktop"]
+feature = "sync create folder"
+method = "MKCOL then (optionally) PROPFIND Depth 0"
+path = "/remote.php/dav/files/<user>/<folder>"
+headers = ""
+request = "Desktop reads the new folder's file id from the MKCOL response header OC-FileId (note: spelled OC-FileId; HTTP headers are case-insensitive) and ETag from ETag/OC-ETag"
+reads = ["201 required; OC-FileId; ETag / OC-ETag. If etag missing desktop issues a follow-up PROPFIND for getetag"]
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/propagateremotemkdir.cpp:200-300"
+
+[[request]]
+id = "conflict-handling"
+client = ["desktop"]
+feature = "conflict files"
+method = "(client-side)"
+path = "n/a"
+headers = "Conflicts are detected locally by comparing journal etag/mtime/checksum with the PROPFIND data, resolved by renaming the LOCAL file to `<name> (conflicted copy <user> <date>)` and downloading the server version; the conflict copy is then uploaded as a new file with the OC-Conflict* headers."
+request = ""
+reads = ["server only needs correct etag/mtime/checksum values and 412 on stale If-Match; an unchanged mtime+size with different checksum is compared via oc:checksums so SHA1 on the server matters"]
+on_failure = "breaks_feature"
+source = "desktop:src/libsync/discovery.cpp (processFileAnalyzeLocalInfo), propagatedownload.cpp:960-980 (OC-Conflict response header)"
+
+[[request]]
+id = "server-checksum-recalc"
+client = ["desktop"]
+feature = "download verification"
+method = "GET"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "X-Recalculate-Hash: <checksum type> (propagatorjobs.h:20) sent on the retry GET after a downloaded file fails its checksum"
+request = "after a checksum mismatch desktop retries with the recalculate header; server may ignore"
+reads = ["response header OC-Checksum / X-OC-Checksum? (desktop reads `OC-Checksum` then falls back to oc:checksums from PROPFIND)"]
+on_failure = "degrades"
+source = "desktop:src/libsync/propagatedownload.cpp:1000-1030, checksums.cpp"
+
+# ---------------------------------------------------------------- D. favourites, search, trash, versions, sharing, notifications, push, logout
+# Paths and methods are verified in client source. `trace = pending` means the response field list
+# has not been traced yet; those are completed in the next revision of this file.
+
+[[request]]
+id = "favorite-set"
+client = ["android", "ios"]
+feature = "favourites"
+method = "PROPPATCH"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "Content-Type: application/xml (ios); android via jackrabbit"
+request = "<d:propertyupdate><d:set><d:prop><oc:favorite>1</oc:favorite></d:prop></d:set></d:propertyupdate>; unset: ios sends <oc:favorite>0</oc:favorite>; android sends <d:remove><d:prop><oc:favorite/>"
+reads = ["android: 207 or 200 = success; per-property status not inspected"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/ToggleFavoriteRemoteOperation.java:40-85; NextcloudKit:Models/NKDataFileXML.swift:97"
+
+[[request]]
+id = "favorite-list"
+client = ["android", "ios"]
+feature = "favourites"
+method = "REPORT (ios) | SEARCH (android)"
+path = "/remote.php/dav/files/<user> (ios REPORT, body oc:filter-files with <oc:filter-rules><oc:favorite>1</oc:favorite>) | /remote.php/dav (android SEARCH d:searchrequest with oc:favorite eq 'yes' under /files/<user>)"
+headers = "Depth: infinity not used; Content-Type application/xml"
+request = "same prop list as propfind-folder"
+reads = ["207 multistatus of file entries (same fields as propfind-folder)"]
+on_failure = "breaks_feature (favourites tab empty)"
+source = "NextcloudKit:NextcloudKit+WebDAV.swift:966 and Models/NKDataFileXML.swift:147; android-library:.../resources/files/NcSearchMethod.java:100-260"
+trace = "pending (server REPORT filter-files, SEARCH with d:basicsearch)"
+
+[[request]]
+id = "search-options"
+client = ["android"]
+feature = "search"
+method = "OPTIONS"
+path = "/remote.php/dav"
+headers = ""
+request = ""
+reads = ["Allow response header must list SEARCH, otherwise Android's file search fails immediately"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/SearchRemoteOperation.kt:50-62"
+
+[[request]]
+id = "search-dav"
+client = ["android", "ios"]
+feature = "search"
+method = "SEARCH"
+path = "/remote.php/dav (ios and android; scope inside body: d:from d:scope d:href /files/<user>)"
+headers = "Content-Type: text/xml / application/xml"
+request = "d:searchrequest d:basicsearch d:select d:prop (full prop list) d:from d:scope (href=/files/<user>, depth infinity) d:where d:like d:prop d:displayname d:literal %term% d:limit d:nresults"
+reads = ["207 multistatus; android parses with the same WebdavEntry as browse"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/NcSearchMethod.java; NextcloudKit:NextcloudKit+WebDAV.swift:740-800"
+trace = "pending (exact where/limit forms)"
+
+[[request]]
+id = "unified-search"
+client = ["desktop", "android", "ios"]
+feature = "search"
+method = "GET"
+path = "/ocs/v2.php/search/providers ; /ocs/v2.php/search/providers/<id>/search?term=..&cursor=.."
+headers = "OCS-APIRequest: true"
+request = ""
+reads = ["data[] provider list {id,name,order}; per provider data.{name,isPaginated,entries[{thumbnailUrl,title,subline,resourceUrl,icon,rounded,attributes}],cursor}"]
+on_failure = "breaks_feature (desktop search box, android/ios global search)"
+source = "desktop:src/gui/unifiedsearchresultslistmodel.cpp (path at lines 627, 823 in networkjobs usage); NextcloudKit:NextcloudKit+Search.swift"
+trace = "pending field-level"
+
+[[request]]
+id = "trash-list"
+client = ["android", "ios", "desktop(web only)"]
+feature = "trash"
+method = "PROPFIND"
+path = "/remote.php/dav/trashbin/<user>/trash/"
+headers = "Depth: 1"
+request = "props include nc:trashbin-filename, nc:trashbin-original-location, nc:trashbin-deletion-time, d:getcontentlength, d:getcontenttype, d:resourcetype, oc:fileid, nc:has-preview (android WebdavUtils.getTrashbinPropSet)"
+reads = ["entries with those props; href under /trashbin/<user>/trash/<name>.dNNNN"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/trashbin/ReadTrashbinFolderRemoteOperation.java:58; NextcloudKit:NextcloudKit+WebDAV.swift:1064"
+trace = "partial"
+
+[[request]]
+id = "trash-restore"
+client = ["android", "ios"]
+feature = "trash"
+method = "MOVE"
+path = "/remote.php/dav/trashbin/<user>/trash/<entry> -> Destination /remote.php/dav/trashbin/<user>/restore/<filename>"
+headers = "Destination, Overwrite: T (android)"
+request = ""
+reads = ["201 or 204"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/trashbin/RestoreTrashbinFileRemoteOperation.java:60-70"
+
+[[request]]
+id = "trash-delete-and-empty"
+client = ["android", "ios"]
+feature = "trash"
+method = "DELETE"
+path = "/remote.php/dav/trashbin/<user>/trash/<entry> (one) | /remote.php/dav/trashbin/<user>/trash (empty all)"
+headers = ""
+request = ""
+reads = ["204"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/trashbin/RemoveTrashbinFileRemoteOperation.java:55, EmptyTrashbinRemoteOperation.java:39"
+
+[[request]]
+id = "versions-list"
+client = ["android", "ios"]
+feature = "versions"
+method = "PROPFIND"
+path = "/remote.php/dav/versions/<user>/versions/<fileId>"
+headers = "Depth: 1"
+request = "props d:getcontentlength d:getcontenttype d:getlastmodified nc:version-label? (see source)"
+reads = ["entries href .../versions/<fileId>/<timestamp>; size; mtime"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/ReadFileVersionsRemoteOperation.java:58-130"
+trace = "partial"
+
+[[request]]
+id = "versions-restore"
+client = ["android", "ios"]
+feature = "versions"
+method = "MOVE"
+path = "/remote.php/dav/versions/<user>/versions/<fileId>/<version> -> Destination /remote.php/dav/versions/<user>/restore/<fileId>"
+headers = "Destination, Overwrite"
+request = ""
+reads = ["201 or 204"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/RestoreFileVersionRemoteOperation.java:64-66"
+
+[[request]]
+id = "shares-crud"
+client = ["desktop", "android", "ios"]
+feature = "sharing"
+method = "GET/POST/PUT/DELETE"
+path = "/ocs/v2.php/apps/files_sharing/api/v1/shares[/<id>] (list with ?path=<p>&reshares=true&subfiles=..; create POST path, shareType, shareWith, permissions, password, expireDate, label, publicUpload; update PUT permissions/password/expireDate/note/label/hideDownload) ; /ocs/v2.php/apps/files_sharing/api/v1/sharees?search=..&itemType=file&page=..&perPage=..&lookup=false"
+headers = "OCS-APIRequest: true; android/ios request JSON (format=json / Accept)"
+request = "public link URL used by clients is ocs data.url (clients also build <base>/index.php/s/<token>)"
+reads = ["data[] {id, share_type, uid_owner, displayname_owner, permissions, token, url, path, item_type, mimetype, share_with, share_with_displayname, expiration, password (bool/str), note, label, can_edit, can_delete, hide_download, send_mail, mail_send, file_target, stime}"]
+on_failure = "breaks_feature (share sheet); desktop only enables the UI when capabilities.files_sharing.api_enabled"
+notes = "iOS: success requires ocs.meta.statuscode == 200 (v2 endpoint), fields read with SwiftyJSON stringValue/intValue/boolValue so absent keys become empty values; expiration parsed with format YYYY-MM-dd HH:mm:ss; sharees result groups users/groups/remotes/emails/circles/rooms/lookup each entry {label, value:{shareType, shareWith}} plus an `exact` object (NextcloudKit+Share.swift:170-230, 640-660)."
+source = "desktop:src/gui/ocssharejob.cpp:195; android-library:.../resources/shares/*; NextcloudKit:NextcloudKit+Share.swift"
+trace = "pending field-level"
+
+[[request]]
+id = "notifications-list"
+client = ["desktop", "android", "ios"]
+feature = "notifications"
+method = "GET"
+path = "/ocs/v2.php/apps/notifications/api/v2/notifications?format=json"
+headers = "OCS-APIRequest: true; android sends If-None-Match from last ETag; desktop polls every ~30s only if capabilities.notifications.ocs-endpoints present"
+request = ""
+reads = ["data[] {notification_id,app,user,datetime,object_type,object_id,subject,message,link,subjectRich,subjectRichParameters,messageRich,messageRichParameters,icon,actions[{label,link,type,primary}]}; 304 / 204 allowed"]
+on_failure = "ignored when not advertised"
+source = "desktop:src/gui/tray/notificationhandler.cpp / ServerNotificationHandler; android-library:.../resources/notifications/GetNotificationsRemoteOperation.java:35"
+trace = "partial"
+
+[[request]]
+id = "push-register"
+client = ["android", "ios"]
+feature = "push"
+method = "POST (register) / DELETE (unregister)"
+path = "/ocs/v2.php/apps/notifications/api/v2/push"
+headers = "OCS-APIRequest: true; JSON body (android) {pushTokenHash, devicePublicKey, proxyServer}; iOS form/JSON of same names"
+request = ""
+reads = ["200/201 with data {publicKey, deviceIdentifier, signature}; android Gson into PushResponse; failure body data.message == INVALID_SESSION_TOKEN => ACCOUNT_USES_STANDARD_PASSWORD"]
+on_failure = "ignored (no push; polling still works)"
+source = "android-library:.../resources/notifications/RegisterAccountDeviceForNotificationsOperation.java:25-100; NextcloudKit:NextcloudKit+PushNotification.swift:60-140"
+
+[[request]]
+id = "notify-push-websocket"
+client = ["desktop", "android"]
+feature = "push (file change events)"
+method = "GET websocket"
+path = "capabilities notify_push.endpoints.websocket"
+headers = "Upgrade: websocket; then client sends the username and app password as first two text frames; server answers `authenticated`; events `notify_file` trigger an immediate sync"
+request = ""
+reads = ["'notify_file' text frame"]
+on_failure = "ignored when capability absent (desktop polls etag every ~30 s)"
+source = "desktop:src/libsync/pushnotifications.cpp; capabilities.cpp:339-360"
+
+[[request]]
+id = "logout"
+client = ["desktop", "android", "ios"]
+feature = "logout / account removal"
+method = "DELETE"
+path = "/ocs/v2.php/core/apppassword"
+headers = "OCS-APIRequest: true; Authorization: Basic with the app password"
+request = ""
+reads = ["status only; desktop SimpleApiJob result ignored; android DeleteAppPasswordRemoteOperation"]
+on_failure = "ignored (token stays valid on the server)"
+source = "desktop:src/libsync/account.cpp:1002; android-library:.../resources/users/DeleteAppPasswordRemoteOperation.java:25; NextcloudKit:NextcloudKit+Login.swift:203"
+
+[[request]]
+id = "remote-wipe"
+client = ["desktop", "android", "ios"]
+feature = "remote wipe check"
+method = "POST"
+path = "/index.php/core/wipe/check ; /index.php/core/wipe/success"
+headers = "form body token=<app password>; called only after a 401"
+request = ""
+reads = ["JSON {wipe: bool}"]
+on_failure = "ignored (404 = no wipe)"
+source = "desktop:src/gui/accountstate.cpp / account.cpp (core/wipe/check); android-library:.../resources/users/CheckRemoteWipeRemoteOperation.java:29"
+
+[[request]]
+id = "cost-free-204"
+client = ["desktop"]
+feature = "network check"
+method = "GET"
+path = "/index.php/204"
+headers = ""
+request = "used to detect captive portals / cost-free URL"
+reads = ["status 204"]
+on_failure = "ignored"
+source = "desktop:src/libsync/networkjobs.cpp:723; account.cpp:723"
+
+[[request]]
+id = "activity"
+client = ["desktop", "android"]
+feature = "activity list"
+method = "GET"
+path = "/ocs/v2.php/apps/activity/api/v2/activity?since=..&limit=..&format=json"
+headers = "OCS-APIRequest: true"
+request = "only when capabilities.activity present"
+reads = ["data[] ... "]
+on_failure = "ignored when absent"
+source = "desktop:src/gui/tray/activitylistmodel.cpp:579; android-library:.../resources/activities/GetActivitiesRemoteOperation.java:50"
+
+# ---------------------------------------------------------------- E. mobile-specific upload behaviour (source-verified)
+
+[[request]]
+id = "android-put-upload"
+client = ["android"]
+feature = "upload / auto upload"
+method = "PUT"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "OC-Total-Length: <size>; X-OC-Mtime: <unix seconds>; optional X-OC-Ctime; optional If-Match: \"<etag>\" (update of a known file); X-NC-WebDAV-Auto-Mkcol: 1 when the app wants missing parent folders created (auto upload)"
+request = "Content-Type is the file mime type."
+reads = [
+  "success = any 2xx (isSuccess)",
+  "response header `etag` (quotes stripped) becomes the file's stored etag; absent is tolerated (result data null)",
+  "412 => treated as conflict (etag changed)",
+]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/UploadFileRemoteOperation.java:255-290"
+notes = "X-NC-WebDAV-Auto-Mkcol: 1 means the server must create all missing parent collections for a PUT (Nextcloud sabre extension). Without it auto-upload into a not-yet-existing dated folder fails with 409."
+
+[[request]]
+id = "android-chunked-upload"
+client = ["android"]
+feature = "upload of large files"
+method = "MKCOL, PROPFIND, PUT x N, MOVE"
+path = "/remote.php/dav/uploads/<user>/<md5-of-file>[/<6-digit chunk id>|/.file]"
+headers = "MKCOL: Destination: <absolute target url>. PROPFIND Depth:1 props getcontenttype, resourcetype, getcontentlength. PUT chunk: Destination, OC-Total-Length. MOVE .file: Destination, X-OC-Mtime, optional X-OC-Ctime, Overwrite: T. No OC-Chunk-Offset, no OC-Total-Length on MOVE."
+request = "Folder name is the md5 of the whole file (stable across retries). Chunk names are zero padded to SIX digits (desktop uses five). Resume = PROPFIND the folder, sum getcontentlength of every child whose name is all digits and <= 6 chars, continue at lastId+1 from that byte offset; therefore a truncated chunk listed by the server corrupts the file. Chunk size = capabilities files.chunked_upload.max_size when > 0 (min 1 MB?), else default."
+reads = ["MKCOL result ignored (existing folder is fine, any status)", "PROPFIND must succeed (207) else upload fails", "chunk PUT 2xx", "MOVE 2xx"]
+on_failure = "breaks_feature"
+source = "android-library:.../resources/files/ChunkedFileUploadRemoteOperation.kt:100-345"
+notes = "Server must accept chunk names of 5 and 6 digits in the same folder-format and order them numerically, and must merge chunks by numeric order."
+
+# ---------------------------------------------------------------- F. details that differ per client (source-verified)
+
+[[request]]
+id = "ios-put-upload"
+client = ["ios"]
+feature = "upload"
+method = "PUT"
+path = "/remote.php/dav/files/<user>/<path>"
+headers = "Content-Type: application/octet-stream; X-OC-MTime: <Double seconds since 1970 as Swift string interpolation, e.g. 1700000123.456>; X-OC-CTime: <Double>; Overwrite: true (non-standard value); X-NC-WebDAV-Auto-Mkcol: 1 optionally"
+request = "mtime and ctime headers are fractional decimal numbers; a server that parses them as integers rejects or ignores them."
+reads = ["2xx; ETag / OC-ETag / OC-FileId response headers (NextcloudKit reads etag, ocId from headers)"]
+on_failure = "breaks_feature"
+source = "NextcloudKit:Sources/NextcloudKit/NextcloudKit+Upload.swift:56-75"
+
+[[request]]
+id = "ios-chunked-upload"
+client = ["ios"]
+feature = "upload of large files"
+method = "MKCOL, PUT x N, MOVE"
+path = "/remote.php/dav/uploads/<user>/<chunkFolder>"
+headers = "same NG flow as android (Destination, OC-Total-Length); see source for chunk naming"
+request = ""
+reads = ["2xx on each step"]
+on_failure = "breaks_feature"
+source = "NextcloudKit:NextcloudKit+Upload.swift:237"
+trace = "partial"
+
+[[request]]
+id = "ios-poll-token-in-query"
+client = ["ios"]
+feature = "login"
+method = "POST"
+path = "<poll.endpoint>?token=<token>"
+headers = "form encoding, empty body"
+request = "iOS appends the token to the URL it received; desktop and android send it as form field `token`. The endpoint returned by login/v2 must therefore tolerate a query string being appended to it by simple concatenation (endpoint?token=...), i.e. the endpoint must not already contain a query string."
+reads = ["server, loginName, appPassword (all via SwiftyJSON .string, nil => login fails)"]
+on_failure = "blocks_login"
+source = "NextcloudKit:NextcloudKit+Login.swift:393-425"
+
+[[request]]
+id = "ios-ocs-headers"
+client = ["ios"]
+feature = "all OCS calls"
+method = "any"
+path = "/ocs/v1.php/... /ocs/v2.php/..."
+headers = "Accept: application/json (NOT format=json) and OCS-APIRequest: true on every request, Authorization: Basic"
+request = "iOS never adds ?format=json; the server must choose JSON from the Accept header. Android and desktop add ?format=json and no Accept: application/json."
+reads = ["JSON envelope"]
+on_failure = "breaks_feature"
+source = "NextcloudKit:NKCommon.swift:317-360 getStandardHeaders"
+
+[[request]]
+id = "desktop-cmd-flow"
+client = ["desktop (nextcloudcmd)"]
+feature = "sync runner used by the conformance suite"
+method = "GET x3 then WebDAV"
+path = "/status.php, /ocs/v1.php/cloud/capabilities, /ocs/v1.php/cloud/user, then sync"
+headers = "Authorization: Basic on OCS calls; --user/--password"
+request = "nextcloudcmd does not use login flow and does not run the PROPFIND auth check or terms_of_service check. It exits with failure if status.php or capabilities replies with a network error, sets the DAV user from cloud/user data.id, and uses OWNCLOUD_CHUNK_SIZE, OWNCLOUD_MIN_CHUNK_SIZE, OWNCLOUD_MAX_CHUNK_SIZE, OWNCLOUD_TARGET_CHUNK_UPLOAD_DURATION, OWNCLOUD_MAX_PARALLEL from the environment."
+reads = ["as the GUI client for the same requests"]
+on_failure = "blocks_login"
+source = "desktop:src/cmd/cmd.cpp:596-700; src/libsync/syncoptions.cpp:42-68"
