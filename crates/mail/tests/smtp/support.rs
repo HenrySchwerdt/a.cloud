@@ -39,12 +39,16 @@ pub async fn open_cloud(url: &str, data: &std::path::Path) -> Cloud {
 }
 
 pub async fn world() -> World {
+    world_named("here.example", "alice", "bob").await
+}
+
+pub async fn world_named(domain_name: &str, first: &str, second: &str) -> World {
     let base = std::env::var("DATABASE_URL").unwrap();
     let database = acloud_core::testing::create_database(&base).await.unwrap();
     let url = database.url.clone();
     let dir = tempfile::tempdir().unwrap();
     let cloud = open_cloud(&url, dir.path()).await;
-    let domain = cloud.mail.add_domain("here.example").await.unwrap();
+    let domain = cloud.mail.add_domain(domain_name).await.unwrap();
     let mut ids = Vec::new();
     cloud
         .users
@@ -58,7 +62,7 @@ pub async fn world() -> World {
         })
         .await
         .unwrap();
-    for name in ["alice", "bob"] {
+    for name in [first, second] {
         let user = cloud
             .users
             .create(NewUser {
@@ -148,6 +152,7 @@ pub async fn start(world: &World, tuning: Tuning) -> Running {
     let dns = Dns::fixture(Arc::clone(&world.records)).unwrap();
     let keys: acloud_mail::smtp::KeyOpener = Arc::new(|sealed| Some(sealed.to_owned()));
     let mut config = Config::new("mx.here.example", dns, keys);
+    config.messages_per_hour = 100;
     config.tls = Some(acloud_mail::tls::acceptor(&certificate.cert_path, &certificate.key_path).unwrap());
     config.inbound = tuning.inbound;
     config.submission = tuning.submission;
@@ -413,4 +418,41 @@ pub async fn audit_count(world: &World, action: &str) -> usize {
         ..Default::default()
     };
     world.cloud.identity.audit.search(&filter, 1000).await.unwrap().len()
+}
+
+pub struct DkimFixture {
+    pub pem: String,
+    pub record: String,
+}
+
+pub fn dkim_fixture() -> DkimFixture {
+    use base64::Engine;
+    let pair = mail_auth::dkim::generate::DkimKeyPair::generate_rsa(1024).unwrap();
+    let body = base64::engine::general_purpose::STANDARD.encode(pair.private_key());
+    let mut pem = String::from("-----BEGIN RSA PRIVATE KEY-----\n");
+    for line in body.as_bytes().chunks(64) {
+        pem.push_str(std::str::from_utf8(line).unwrap());
+        pem.push('\n');
+    }
+    pem.push_str("-----END RSA PRIVATE KEY-----\n");
+    DkimFixture {
+        pem,
+        record: format!("v=DKIM1; k=rsa; p={}", pair.encoded_public_key()),
+    }
+}
+
+pub fn sign(fixture: &DkimFixture, domain: &str, selector: &str, message: &str, partial: bool) -> String {
+    use mail_auth::crypto::{RsaKey, Sha256};
+    use mail_auth::dkim::DkimSigner;
+    use mail_auth::headers::HeaderWriter;
+    let der = rustls_pemfile::private_key(&mut fixture.pem.as_bytes()).unwrap().unwrap();
+    let key = RsaKey::<Sha256>::from_key_der(der).unwrap();
+    let signature = DkimSigner::from_key(key)
+        .domain(domain)
+        .selector(selector)
+        .headers(["From", "To", "Subject", "Date", "Message-ID"])
+        .body_length(partial)
+        .sign(message.as_bytes())
+        .unwrap();
+    format!("{}{}", signature.to_header(), message)
 }

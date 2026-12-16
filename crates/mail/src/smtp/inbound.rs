@@ -6,7 +6,7 @@ use mail_auth::dmarc::verify::DmarcParameters;
 use mail_auth::headers::HeaderWriter;
 use mail_auth::spf::verify::SpfParameters;
 use mail_auth::{
-    AuthenticatedMessage, AuthenticationResults, DmarcResult, Parameters, ReceivedSpf, SpfResult,
+    AuthenticatedMessage, AuthenticationResults, DmarcResult, Parameters, ReceivedSpf,
 };
 
 use super::headers::{prepend, strip};
@@ -92,9 +92,9 @@ impl Session {
         if dmarc.domain().is_empty() {
             return Err(invalid());
         }
-        let failed = matches!(dmarc.dkim_result(), DmarcResult::Fail(_) | DmarcResult::TempError(_))
-            && matches!(dmarc.spf_result(), DmarcResult::Fail(_) | DmarcResult::TempError(_))
-            && !matches!(spf.result(), SpfResult::Pass);
+        let passed = matches!(dmarc.dkim_result(), DmarcResult::Pass)
+            || matches!(dmarc.spf_result(), DmarcResult::Pass);
+        let failed = !passed;
         let is_temporary = matches!(dmarc.dkim_result(), DmarcResult::TempError(_))
             || matches!(dmarc.spf_result(), DmarcResult::TempError(_));
         let mut quarantine = false;

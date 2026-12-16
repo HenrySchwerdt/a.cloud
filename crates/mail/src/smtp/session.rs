@@ -128,6 +128,9 @@ impl Session {
     async fn next_line(&mut self) -> Next {
         loop {
             if let Some(at) = self.conn.pending().iter().position(|byte| *byte == b'\n') {
+                if at + 1 > super::limits::MAX_LINE_BYTES {
+                    return Next::Over;
+                }
                 let line = self.conn.pending()[..=at].to_vec();
                 self.conn.consume(at + 1);
                 return Next::Line(line);
