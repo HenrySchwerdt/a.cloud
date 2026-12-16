@@ -1542,3 +1542,191 @@ tests = ["server/tests/matrix_rtc.rs::a_room_member_gets_a_token_for_the_rooms_l
 [feature.ui]
 route = "/account"
 control = "Chat in Element"
+
+[[feature]]
+id = "search.index"
+area = "search"
+title = "A transactional outbox written in the same transaction as every file, wiki, issue, event and contact change keeps one permission-aware search index current: coalesced jobs, workers that claim with SKIP LOCKED, retries with backoff, dead letters, and recovery of claims of killed workers"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/outbox.rs::a_domain_write_and_its_outbox_row_commit_or_roll_back_together", "crates/core/tests/search/outbox.rs::a_burst_of_edits_is_one_job", "crates/core/tests/search/outbox.rs::the_index_matches_the_domain_after_creates_renames_moves_and_deletes", "crates/core/tests/search/outbox.rs::two_workers_never_claim_the_same_job", "crates/core/tests/search/outbox.rs::a_killed_worker_loses_nothing", "crates/core/tests/search/outbox.rs::failing_jobs_back_off_and_end_up_dead_after_ten_tries"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.content"
+area = "search"
+title = "Search inside file contents: plain text, Markdown, code and data files in the server, PDF, DOCX, XLSX and PPTX through a sandboxed extractor, cached by blob hash"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/outbox.rs::file_content_is_extracted_once_per_blob_and_replaced_on_change", "crates/extract/tests/extract.rs::docx_text_comes_out_paragraph_by_paragraph", "crates/extract/tests/extract.rs::xlsx_gives_sheet_names_and_cell_strings", "crates/extract/tests/extract.rs::pptx_gives_slides_in_order_and_speaker_notes", "crates/extract/tests/extract.rs::pdf_text_is_extracted", "crates/extract/tests/extract.rs::damaged_and_hostile_files_fail_cleanly"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.permissions"
+area = "search"
+title = "Search never shows a stranger a hit, a title, a snippet or a count: the index is pre-filtered by the containers the person can reach, then the owning domain re-verifies every hit; a revoked share, a trashed file or a removed member hides results in the very next request"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing", "crates/core/tests/search/permissions.rs::a_stranger_never_sees_a_hit_title_snippet_or_count", "crates/core/tests/search/permissions.rs::the_owner_finds_every_kind", "crates/core/tests/search/permissions.rs::a_shared_folder_shows_its_files_and_nothing_else", "crates/core/tests/search/permissions.rs::shared_calendars_show_public_events_only", "crates/core/tests/search/permissions.rs::project_members_see_issues_and_others_do_not", "crates/core/tests/search/permissions.rs::a_stale_index_with_a_stranger_added_to_a_space_still_hides_restricted_pages", "crates/core/tests/search/revocation.rs::an_unshared_folder_disappears_in_the_next_request_without_a_worker", "crates/core/tests/search/revocation.rs::a_trashed_file_is_hidden_before_the_index_catches_up", "crates/core/tests/search/revocation.rs::a_removed_group_member_and_a_removed_project_member_lose_access_at_once", "crates/core/tests/search/revocation.rs::a_deleted_account_leaves_no_documents_behind"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.ranking"
+area = "search"
+title = "Words in German and English by stem with accents ignored, titles before bodies, phrases and exclusions, snippets with marks, paging by cursor, typo-tolerant instant results from titles only"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["server/tests/search.rs::the_full_search_returns_groups_snippets_facets_and_chips", "crates/core/tests/search/ranking.rs::german_words_match_by_stem_and_titles_rank_first", "crates/core/tests/search/ranking.rs::english_words_match_by_stem", "crates/core/tests/search/ranking.rs::accents_are_ignored_in_both_directions", "crates/core/tests/search/ranking.rs::instant_mode_finds_prefixes_substrings_and_typos_from_titles", "crates/core/tests/search/ranking.rs::instant_mode_never_reads_bodies", "crates/core/tests/search/ranking.rs::snippets_mark_the_matched_words", "crates/core/tests/search/ranking.rs::phrases_and_negations_narrow_the_result", "crates/core/tests/search/ranking.rs::paging_returns_every_hit_exactly_once"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.operators"
+area = "search"
+title = "Search operators von:, typ:, in:, vor:, nach:, am:, quoted phrases, -word and date words in German and English; they only ever narrow the result"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["crates/core/tests/search/operators.rs::recognised_operators_become_chips_and_leave_the_text", "crates/core/tests/search/operators.rs::unknown_operators_and_bad_values_stay_plain_text", "crates/core/tests/search/operators.rs::german_and_english_date_words_give_the_same_range", "crates/core/tests/search/operators.rs::operators_only_narrow_never_widen", "crates/core/tests/search/operators.rs::von_and_typ_select_by_author_and_kind", "crates/core/tests/search/operators.rs::filter_only_queries_browse_by_recency"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.instant-latency"
+area = "search"
+title = "Instant title search answers with a p95 below 40 ms over twenty thousand indexed documents"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
+[feature.ui]
+route = "/home"
+control = "Search box of the suite header, to be built"
+
+[[feature]]
+id = "search.embeddings"
+area = "search"
+title = "Meaning search is optional and off by default: an embedder behind a trait, external endpoints only after an explicit, audited administrator confirmation, mail and chat excluded, vectors cached by content hash and model, halfvec and HNSW only when pgvector 0.8 or later exists"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_and_mail_and_chat_are_excluded", "crates/core/tests/search/embeddings.rs::a_remote_endpoint_needs_an_explicit_confirmation_and_is_audited", "crates/core/tests/search/embeddings.rs::a_local_embedder_needs_no_confirmation"]
+[feature.ui]
+route = "/home"
+control = "Administration, Search, to be built"
+
+[[feature]]
+id = "iam.restrict-rule"
+area = "admin"
+title = "Only space admins may restrict wiki pages, as a rule the administrator can switch off"
+status = "done"
+endpoints = ["PUT /wiki/pages/{id}/restrictions"]
+tests = ["crates/core/tests/iam/restrict.rs::only_space_admins_may_restrict_pages_by_default", "crates/core/tests/iam/restrict.rs::an_administrator_can_switch_the_default_rule_off_and_on", "crates/core/tests/iam/restrict.rs::a_rule_can_name_a_lower_role_and_a_scope"]
+[feature.ui]
+route = "/wiki/spaces/{id}/settings"
+control = "Page restrictions; refused with 403 unless the person is a space admin"
+
+[[feature]]
+id = "iam.rules"
+area = "admin"
+title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
+status = "done"
+endpoints = ["GET /admin/iam/rules", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
+tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+[feature.ui]
+route = "/admin"
+control = "IAM rules (dashboard page not built yet; data from /admin/iam/rules)"
+
+[[feature]]
+id = "iam.roles"
+area = "admin"
+title = "The built-in roles of every app and the actions in them, in one catalogue"
+status = "done"
+endpoints = ["GET /admin/iam/catalogue"]
+tests = ["server/tests/iam.rs::only_administrators_reach_the_iam_dashboard_data", "crates/core/tests/iam/migration.rs::project_roles_map_onto_the_same_outcomes_as_before", "crates/core/tests/iam/migration.rs::wiki_roles_map_onto_the_same_outcomes_as_before"]
+[feature.ui]
+route = "/admin"
+control = "IAM roles catalogue (dashboard page not built yet; data from /admin/iam/catalogue)"
+
+[[feature]]
+id = "iam.no-escalation"
+area = "admin"
+title = "Rules cannot be used to gain power: only administrators edit them, they cannot grant rule editing and cannot reveal hidden pages"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/escalation.rs::only_site_administrators_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_grant_the_power_to_edit_rules", "crates/core/tests/iam/escalation.rs::a_rule_cannot_reveal_what_a_grant_or_restriction_hides", "crates/core/tests/iam/escalation.rs::an_allow_rule_widens_only_what_the_person_can_already_see"]
+[feature.ui]
+route = "/admin"
+control = "IAM rules (dashboard page not built yet)"
+
+[[feature]]
+id = "iam.explainer"
+area = "admin"
+title = "Explain a decision, list who can do something, and list what a person can do, the same way the app decides"
+status = "done"
+endpoints = ["POST /admin/iam/check", "POST /admin/iam/who-can", "GET /admin/iam/users/{id}/access"]
+tests = ["crates/core/tests/iam/explainer.rs::the_explanation_matches_what_each_operation_really_does", "crates/core/tests/iam/explainer.rs::who_can_lists_exactly_the_people_the_real_checks_let_through", "crates/core/tests/iam/explainer.rs::what_can_shows_roles_and_the_actions_a_rule_took_away", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+[feature.ui]
+route = "/admin"
+control = "Access explainer (dashboard page not built yet; data from /admin/iam/check, who-can and users/{id}/access)"
+
+[[feature]]
+id = "iam.audit"
+area = "admin"
+title = "Rule changes and rule denials are written to the audit log"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/audit.rs::rule_changes_and_rule_denials_are_audited"]
+[feature.ui]
+route = "/admin/audit"
+control = "Audit log filtered by iam."
+
+
+[[feature]]
+id = "shell.command-palette"
+area = "shell"
+title = "Command palette on Cmd/Ctrl+K: global search, jump to any app or recent item, create anything"
+status = "done"
+endpoints = ["GET /search"]
+tests = ["server/resources/js/ui/hooks/hotkeys.test.ts::mod matches command and control, a plain key matches only without modifiers"]
+[feature.ui]
+route = "/home"
+control = "Search button in the header or Cmd/Ctrl+K"
+
+[[feature]]
+id = "shell.new-menu"
+area = "shell"
+title = "One New menu in the header: document, spreadsheet, meeting, event, contact, issue"
+status = "done"
+endpoints = ["POST /office", "POST /meet"]
+tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
+[feature.ui]
+route = "/home"
+control = "New button in the header"
+
+[[feature]]
+id = "shell.hotkeys"
+area = "shell"
+title = "Hotkey registry with go-to chords and a ? dialog listing every shortcut"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/hotkeys.test.ts::shortcuts read as symbols on a Mac and as words elsewhere"]
+[feature.ui]
+route = "/home"
+control = "Press ? or choose Keyboard shortcuts in the avatar menu"
+
+[[feature]]
+id = "shell.notifications"
+area = "shell"
+title = "Notifications bell fed by account notices and project notices, read in one click"
+status = "done"
+endpoints = ["POST /account/notices/read", "POST /projects/notices/read"]
+tests = ["server/tests/shell.rs::the_notification_feed_is_deferred_and_loads_for_the_signed_in_user"]
+[feature.ui]
+route = "/home"
+control = "Bell in the header"

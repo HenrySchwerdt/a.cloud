@@ -11,8 +11,10 @@ mod deletion;
 mod error;
 mod files;
 mod home;
+mod iam;
 mod identity;
 mod mail;
+mod notifications;
 mod office;
 mod projects;
 mod projects_issue_requests;
@@ -72,6 +74,11 @@ pub use files::{
     RelocateRequest, SelectedIds, StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
+pub use iam::{
+    IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
+    IamDecisionView, IamHoldingView, IamPrincipalView, IamResourceRef, IamRoleView, IamRuleRequest,
+    IamRuleView, IamStepView, IamWhatCanView, IamWhoCanEntry, IamWhoCanRequest, export_iam_types,
+};
 pub use identity::{
     AuditEventView, AuditPage, AuditSettings, ChallengeView, CodeRequest, ConfirmationRequest,
     ConnectedAppView, EnrolledUser, IdentityView, LoginOptions, NoticeView, PasskeyAssertion,
@@ -84,12 +91,17 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
 pub use office::*;
 pub use projects::*;
 pub use projects_issue_requests::*;
 pub use projects_more::*;
 pub use projects_requests::*;
-pub use search::{CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, export_search_types};
+pub use search::{
+    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchChip, SearchDateCount,
+    SearchFacets, SearchGroup, SearchHit, SearchKind, SearchKindCount, SearchPersonCount,
+    SearchSnippet, export_search_types,
+};
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,

@@ -112,8 +112,8 @@ pub struct OfficeEditor {
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct CreateOfficeRequest {
-    #[ts(type = "number")]
-    pub parent_id: i64,
+    #[ts(type = "number | null")]
+    pub parent_id: Option<i64>,
     pub kind: OfficeKind,
     pub name: Option<String>,
 }

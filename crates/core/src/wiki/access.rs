@@ -1,5 +1,6 @@
 use super::Wiki;
 use super::model::Role;
+use crate::iam::{Held, Resource};
 use crate::{Error, Result};
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -9,6 +10,12 @@ pub struct PageRef {
     pub state: String,
     pub role: i32,
     pub title: String,
+}
+
+impl PageRef {
+    pub(crate) fn held(&self) -> Held {
+        Held::wiki(self.role, self.space_id)
+    }
 }
 
 impl Wiki {
@@ -31,12 +38,14 @@ impl Wiki {
 
     pub(crate) async fn require_space(&self, space: i64, user: i64, need: Role) -> Result<i32> {
         let role = self.space_role(space, user).await?;
-        if role == 0 {
-            return Err(Error::NotFound);
-        }
-        if role < need.rank() {
-            return Err(Error::Forbidden);
-        }
+        self.iam
+            .require_held(
+                user,
+                need.action(),
+                Resource::space(space),
+                &Held::wiki(role, space),
+            )
+            .await?;
         Ok(role)
     }
 
@@ -50,12 +59,9 @@ impl Wiki {
         .fetch_optional(&self.db)
         .await?;
         let found = found.ok_or(Error::NotFound)?;
-        if found.role == 0 {
-            return Err(Error::NotFound);
-        }
-        if found.role < need.rank() {
-            return Err(Error::Forbidden);
-        }
+        self.iam
+            .require_held(user, need.action(), Resource::page(page), &found.held())
+            .await?;
         Ok(found)
     }
 

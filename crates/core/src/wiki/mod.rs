@@ -27,14 +27,17 @@ pub use model::{
 };
 pub use text::{Extract, blank_document, extract};
 
+use crate::iam::Iam;
+
 #[derive(Clone)]
 pub struct Wiki {
     pub(crate) db: PgPool,
     pub(crate) notices: Notices,
+    pub(crate) iam: Iam,
 }
 
 impl Wiki {
-    pub(crate) const fn new(db: PgPool, notices: Notices) -> Self {
-        Self { db, notices }
+    pub(crate) const fn new(db: PgPool, notices: Notices, iam: Iam) -> Self {
+        Self { db, notices, iam }
     }
 }

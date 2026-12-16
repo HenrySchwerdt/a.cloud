@@ -22,6 +22,14 @@ pub enum Role {
 }
 
 impl Role {
+    pub const fn action(self) -> &'static str {
+        match self {
+            Self::Viewer => crate::iam::catalogue::PROJECT_VIEW,
+            Self::Member => crate::iam::catalogue::PROJECT_EDIT,
+            Self::Admin => crate::iam::catalogue::PROJECT_ADMIN,
+        }
+    }
+
     pub const fn level(self) -> i32 {
         match self {
             Self::Viewer => 1,

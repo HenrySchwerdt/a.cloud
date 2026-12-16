@@ -1,0 +1,62 @@
+#![expect(dead_code, clippy::expect_used, clippy::panic)]
+
+#[path = "binary_http/client.rs"]
+mod client;
+#[path = "binary_http/running.rs"]
+mod running;
+mod support;
+
+use client::Request;
+use running::{PASSWORD, Running};
+use serde_json::{Value, json};
+
+fn page(html: &str) -> Value {
+    let marker = "<script data-page=\"app\" type=\"application/json\">";
+    let start = html.find(marker).expect("an inertia page") + marker.len();
+    let end = html[start..]
+        .find("</script>")
+        .expect("end of the page data")
+        + start;
+    let json = html[start..end]
+        .replace("\\u0022", "\"")
+        .replace("\\u003C", "<")
+        .replace("\\u003E", ">")
+        .replace("\\u0026", "&");
+    serde_json::from_str(&json).expect("page json")
+}
+
+async fn signed_in() -> Running {
+    let mut server = Running::start_with(&[]).await;
+    let setup = Request::post("/setup")
+        .json(&json!({"username": "root", "displayName": "Root", "password": PASSWORD}));
+    assert_eq!(server.send(setup).await.0, 302);
+    server.cookies.clear();
+    let login = Request::post("/login").json(&json!({"login": "root", "password": PASSWORD}));
+    assert_eq!(server.send(login).await.0, 302);
+    server
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_notification_feed_is_deferred_and_loads_for_the_signed_in_user() {
+    let mut server = signed_in().await;
+    let (status, html) = server.send(Request::get("/home")).await;
+    assert_eq!(status, 200);
+    let first = page(&html);
+    assert!(
+        first["props"].get("notifications").is_none(),
+        "the feed is not part of the first response"
+    );
+    let version = first["version"].as_str().expect("version").to_owned();
+
+    let partial = Request::get("/home")
+        .header("x-inertia", "true")
+        .header("x-inertia-version", version)
+        .header("x-inertia-partial-component", "home/Home")
+        .header("x-inertia-partial-data", "notifications");
+    let reply = server.send_reply(partial).await;
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let feed =
+        serde_json::from_str::<Value>(&reply.body).expect("json")["props"]["notifications"].clone();
+    assert_eq!(feed["unread"], 0);
+    assert_eq!(feed["items"], json!([]));
+}

@@ -23,7 +23,7 @@ pub struct CalendarSearchAnswer {
     pub hits: Vec<CalendarSearchHit>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct SearchAnswer {
@@ -32,11 +32,121 @@ pub struct SearchAnswer {
     pub events: Vec<CalendarSearchHit>,
     pub pages: Vec<WikiPageHit>,
     pub late: Vec<String>,
+    pub groups: Vec<SearchGroup>,
+    pub facets: SearchFacets,
+    pub parsed: Vec<SearchChip>,
+    pub semantic: bool,
+    #[ts(type = "number")]
+    pub took_ms: u64,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub enum SearchKind {
+    File,
+    Wiki,
+    Issue,
+    Mail,
+    Chat,
+    Event,
+    Contact,
+    Person,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchSnippet {
+    pub text: String,
+    pub marks: Vec<(u32, u32)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchHit {
+    pub kind: SearchKind,
+    #[ts(type = "number")]
+    pub id: i64,
+    pub title: String,
+    pub path: String,
+    pub snippet: Option<SearchSnippet>,
+    #[ts(type = "number | null")]
+    pub author_id: Option<i64>,
+    pub author_name: Option<String>,
+    #[ts(type = "number")]
+    pub modified_at: i64,
+    pub score: f64,
+    pub open: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchGroup {
+    pub kind: SearchKind,
+    pub hits: Vec<SearchHit>,
+    pub total: u32,
+    pub approximate: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchKindCount {
+    pub kind: SearchKind,
+    pub count: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchPersonCount {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub count: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchDateCount {
+    pub label: String,
+    pub count: u32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchFacets {
+    pub kinds: Vec<SearchKindCount>,
+    pub people: Vec<SearchPersonCount>,
+    pub dates: Vec<SearchDateCount>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SearchChip {
+    pub operator: String,
+    pub value: String,
 }
 
 pub fn export_search_types(config: &Config) -> Result<(), ExportError> {
     CalendarSearchHit::export_all(config)?;
     CalendarSearchAnswer::export_all(config)?;
     SearchAnswer::export_all(config)?;
+    SearchKind::export_all(config)?;
+    SearchSnippet::export_all(config)?;
+    SearchHit::export_all(config)?;
+    SearchGroup::export_all(config)?;
+    SearchKindCount::export_all(config)?;
+    SearchPersonCount::export_all(config)?;
+    SearchDateCount::export_all(config)?;
+    SearchFacets::export_all(config)?;
+    SearchChip::export_all(config)?;
     Ok(())
 }
