@@ -18,6 +18,7 @@ mod login;
 mod membership;
 mod misc;
 mod profile;
+mod relations;
 mod render;
 mod room_api;
 mod routes;

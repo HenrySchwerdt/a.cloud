@@ -116,6 +116,11 @@ Known limits: the sliding sync connection state (sticky lists and subscriptions,
 
 ## 10. Ported from Tuwunel
 
-Checked 2026-12-16: Tuwunel commit `a5cef0cbd84a516c4cc4275891abbadfd352ee6b`, `LICENSE` is Apache-2.0 (copyright 2023 June and contributors), `Cargo.toml` says `license = "Apache-2.0"`. Not every file carries a header, so each file taken must be checked before it is copied.
+Source: Tuwunel commit `a5cef0cbd84a516c4cc4275891abbadfd352ee6b`, Apache-2.0 (`LICENSE` and `Cargo.toml`). Attribution is in the top-level `NOTICE`. Tuwunel's handlers sit on its RocksDB service layer, so each port is a rewrite of its behaviour against `cloud.chat`, not a copy of its text; no Rust file was copied verbatim.
 
-Nothing has been copied yet. `crates/matrix` so far was written against the spec, with Tuwunel read for behaviour only. Its handlers (`src/api/client/*`, sync in `src/api/client/sync/v3.rs` and `v5.rs`) call its RocksDB service layer, so porting means rewriting each handler against `cloud.chat`; the next candidates are `relations`, `threads`, push rule evaluation and client quirks in `sync/v5.rs`. A `NOTICE` file is created together with the first ported file.
+| Area | Tuwunel source | What we took | What we changed |
+| --- | --- | --- | --- |
+| Relations | `src/api/client/relations.rs` | Three routes (all, by `relType`, by `relType` and `eventType`); default limit 30, maximum 100; `recurse` walks 3 levels and the response names `recursion_depth`; `next_batch` only when more follows, `prev_batch` from the first event; unknown or unreadable parent is one 404 | One SQL recursive query in `crates/core/src/chat/relations.rs` over `m.relates_to`, enforcing membership spans; no ignored-user handling and no bundled aggregations yet; tokens are our stream positions |
+| Threads | `src/api/client/threads.rs` | Default limit 10, maximum 100; one extra row probes for `next_batch`; `include=participated`; roots carry `unsigned.m.relations.m.thread` with `latest_event`, `count`, `current_user_participated` | Roots ordered by latest reply, computed in SQL; no MSC3856 redacted roots |
+
+Still to port (approved order): push rule evaluation, then the client quirks of `src/api/client/sync/v5.rs`. Not ported and not planned: Tuwunel's service layer, database and federation code.

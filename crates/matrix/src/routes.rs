@@ -10,7 +10,7 @@ use crate::config::MatrixConfig;
 use crate::state::Matrix;
 use crate::{
     backup, create, cross_signing, devices, directory, discovery, ephemeral, keys, login,
-    membership, misc, profile, room_api, send, sync, to_device,
+    membership, misc, profile, relations, room_api, send, sync, to_device,
 };
 
 const BODY_LIMIT: usize = 2 * 1024 * 1024;
@@ -64,6 +64,16 @@ fn routes_2() -> Router<Matrix> {
         .route("/rooms/{room}/send/{kind}/{txn}", put(send::send))
         .route("/rooms/{room}/redact/{event}/{txn}", put(send::redact))
         .route("/rooms/{room}/messages", get(send::messages))
+        .route("/rooms/{room}/threads", get(relations::threads))
+        .route("/rooms/{room}/relations/{event}", get(relations::all))
+        .route(
+            "/rooms/{room}/relations/{event}/{rel_type}",
+            get(relations::by_type),
+        )
+        .route(
+            "/rooms/{room}/relations/{event}/{rel_type}/{kind}",
+            get(relations::by_type_and_kind),
+        )
         .route("/rooms/{room}/event/{event}", get(send::event))
         .route("/rooms/{room}/context/{event}", get(send::context))
         .route("/sync", get(sync::sync))
