@@ -10,7 +10,7 @@ import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { Properties, Property } from '@/ui/kit'
 import { PanelTabs } from '@/ui/PanelTabs'
 import { fileKind } from '@/ui/fileKind'
@@ -60,7 +60,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
   const format = useFormat()
   const [reloads, setReloads] = useState(0)
   const versions = useAsyncResult<FileVersion[] | null>(`${entry.id}:${reloads}`, () => httpApi.versions(entry.id), null, 0)
-  if (versions === null) return <Placeholder className="h-24" />
+  if (versions === null) return <Skeleton className="h-24" />
   if (versions.length === 0) return <p className="text-sm text-muted-foreground">{t('details.versions.none')}</p>
   const restore = (id: number) =>
     router.post(`/versions/${id}/restore`, {}, {

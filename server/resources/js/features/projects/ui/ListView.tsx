@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { Select } from '@/ui/kit'
 import { useStoredValue, writeStored } from '@/ui/hooks/useStoredValue'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { useProjectsT } from '../messages'
 import { COLUMNS, GROUPS, parseColumns, type ColumnId, type GroupId } from '../model/columns'
 import { choose } from '../model/choose'
@@ -52,7 +52,7 @@ export function ListView({ url, result, query, error, filters, selected, offset 
       </div>
       {importing ? <ImportDialog project={project.id} onClose={() => setImporting(false)} /> : null}
       {result.issues.length === 0 ? (
-        <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
+        <Empty icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />
       ) : (
         <IssueTable issues={result.issues} columns={columns} group={group} sort={sort} onSort={(column) => setView((current) => ({ ...current, sort: { column, desc: current.sort.column === column ? !current.sort.desc : false } }))} selected={selected} checked={checked} onCheck={check} />
       )}

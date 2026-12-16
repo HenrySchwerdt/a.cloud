@@ -4,7 +4,7 @@ import type { AdminUser, DeletedAccountView, TeamFolderView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Menu } from '@/ui/Menu'
 import { Meter } from '@/ui/Meter'
 import { Page } from '@/ui/Page'
@@ -89,9 +89,9 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
         </div>
       </Toolbar>
       {users.length === 0 ? (
-        <EmptyNote title={t('admin.users.empty.title')} action={query ? undefined : add}>
+        <Empty layout="note" title={t('admin.users.empty.title')} action={query ? undefined : add}>
           {query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')}
-        </EmptyNote>
+        </Empty>
       ) : (
         <TableCard
           footer={

@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { LockIcon } from 'lucide-react'
 import type { ChatMessage, ChatPerson, ChatRoomDetail } from '@/types/api'
 import { chatApi } from '@/http/chat'
-import { Blank } from '@/ui/Blank'
+import { Empty } from '@/ui/Empty'
 import { Button } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
@@ -43,7 +43,7 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
   const clear = () => dispatch({ type: 'target', target: null })
   const main = targetIn(target, null)
   const body = invited ? (
-    <Blank
+    <Empty layout="fill"
       icon={LockIcon}
       title={room.name}
       body={t('chat.invitedAs')}
@@ -59,7 +59,7 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
       }
     />
   ) : room.encrypted ? (
-    <Blank icon={LockIcon} title={t('chat.encrypted.title')} body={t('chat.encrypted.lead')} />
+    <Empty icon={LockIcon} title={t('chat.encrypted.title')} layout="fill" body={t('chat.encrypted.lead')} />
   ) : call ? (
     <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
         chatApi.leave(room.id, call.join.identity).catch(() => undefined)

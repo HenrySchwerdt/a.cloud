@@ -6,7 +6,7 @@ import { serverError } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
 import { Toolbar } from '@/ui/Toolbar'
@@ -51,9 +51,9 @@ export function TeamFoldersView({ folders, groups }: { folders: TeamFolderView[]
       <div className="grid gap-4">
         {folders.some((folder) => folder.deletedAt !== null) ? <Callout>{t('admin.teams.deletedNote')}</Callout> : null}
         {folders.length === 0 ? (
-          <EmptyNote title={t('admin.teams.empty')} action={add}>
+          <Empty layout="note" title={t('admin.teams.empty')} action={add}>
             {t('admin.teams.emptyBody')}
-          </EmptyNote>
+          </Empty>
         ) : (
           <ul aria-label={t('admin.teams.title')} className="overflow-hidden rounded-md border border-border">
             {folders.map((folder) => (

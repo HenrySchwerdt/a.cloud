@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { SelectField, Switch, TextField } from '@/ui/Fields'
-import { Segmented } from '@/ui/Segmented'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { notify } from '@/ui/hooks/snackbar'
 import type { IamRuleView } from '@/types/api'
 import { draftOf, newDraft, requestOf, rolesOf, type Data, type Draft } from './model'
@@ -54,7 +54,7 @@ export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleV
             <div className="flex flex-wrap items-end gap-3">
               <div className="grid gap-1">
                 <span className="text-xs text-muted-foreground">{t('admin.permissions.editor.effect')}</span>
-                <Segmented label={t('admin.permissions.editor.effect')} value={draft.effect} options={[{ id: 'deny', label: t('admin.permissions.deny') }, { id: 'allow', label: t('admin.permissions.allow') }]} onChange={(effect) => set({ effect, actions: [], condition: 'always', role: '' })} />
+                <SegmentedControl label={t('admin.permissions.editor.effect')} value={draft.effect} items={[{ id: 'deny', label: t('admin.permissions.deny') }, { id: 'allow', label: t('admin.permissions.allow') }]} onChange={(effect) => set({ effect, actions: [], condition: 'always', role: '' })} />
               </div>
               <div className="min-w-40 flex-1">
                 <SelectField label={t('admin.permissions.editor.app')} value={draft.app} onChange={(event) => set({ app: event.target.value, actions: [], scope: 'all', role: '', condition: 'always' })}>

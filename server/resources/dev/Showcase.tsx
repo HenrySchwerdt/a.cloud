@@ -1,6 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import { useLocale } from '@/i18n'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { FileNodePicker } from '@/ui/FileNodePicker'
@@ -9,12 +7,10 @@ import { CodeIcon, CopyIcon, DownloadIcon, EyeIcon, FileTextIcon, FolderIcon, La
 
 function Cell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Box component="section" aria-label={title} data-demo={title} sx={{ border: '1px solid', borderColor: 'outlineVariant', borderRadius: 2, p: 2, display: 'grid', gap: 1.5, alignContent: 'start' }}>
-      <Typography variant="subtitle2" component="h2">
-        {title}
-      </Typography>
+    <section aria-label={title} data-demo={title} className="grid content-start gap-3 rounded-md border border-border p-4">
+      <h2 className="text-sm font-medium">{title}</h2>
       {children}
-    </Box>
+    </section>
   )
 }
 
@@ -61,7 +57,7 @@ export function Showcase({ touch }: { touch: boolean }) {
   const [filter, setFilter] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   return (
-    <Box data-touch={touch} sx={{ p: 3, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
+    <div data-touch={touch} className="grid gap-4 p-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
       <Cell title="Menu">
         <Menu trigger={<ToolbarButton label="Open menu" text="Menu" menu />} entries={MENU} />
       </Cell>
@@ -75,7 +71,7 @@ export function Showcase({ touch }: { touch: boolean }) {
       <Cell title="Rounded surface">
         <ToolbarButton label="Open surface" text="Open surface" menu onClick={(event) => setSurfaceAnchor(event.currentTarget)} />
         <Surface open={surfaceAnchor !== null} anchor={surfaceAnchor} onClose={() => setSurfaceAnchor(null)} label="Rounded surface" rounded padding={16}>
-          <Typography variant="body1">Surface content</Typography>
+          <p className="text-base">Surface content</p>
         </Surface>
       </Cell>
       <Cell title="Filter and search">
@@ -108,12 +104,12 @@ export function Showcase({ touch }: { touch: boolean }) {
         />
       </Cell>
       <Cell title="Toolbar buttons">
-        <Box sx={{ display: 'flex', gap: 0.5 }}>
+        <div className="flex gap-1">
           <ToolbarButton icon={PencilIcon} label="Normal" shortcut="Ctrl+E" onClick={noop} />
           <ToolbarButton icon={StarIcon} label="Pressed" pressed={pressed} onClick={() => setPressed(!pressed)} />
           <ToolbarButton icon={Trash2Icon} label="Disabled" disabled />
           <SplitButton icon={DownloadIcon} label="Split main" menuLabel="Split menu" entries={MENU.slice(0, 3)} onPress={noop} />
-        </Box>
+        </div>
       </Cell>
       <Cell title="Color picker">
         <ToolbarButton icon={PencilIcon} label="Colours" menu onClick={(event) => setColorAnchor(event.currentTarget)} />
@@ -138,20 +134,20 @@ export function Showcase({ touch }: { touch: boolean }) {
         <TimeField label={de ? 'Zeit' : 'Time'} openLabel={de ? 'Zeiten' : 'Times'} value={minutes} onChange={setMinutes} />
       </Cell>
       <Cell title="Suggestion list">
-        <Box sx={{ height: 220, position: 'relative' }}>
+        <div className="relative h-55">
           <SuggestList open rect={{ left: 24, top: 24, width: 0, height: 0 }} label="Suggestions" active={1} emptyText="Nothing found" onPick={noop}
             items={[
               { id: 'h1', label: de ? 'Überschrift 1' : 'Heading 1', description: de ? 'Große Überschrift' : 'Large heading', icon: FileTextIcon, group: de ? 'Text' : 'Text' },
               { id: 'tb', label: de ? 'Tabelle' : 'Table', description: de ? 'Zeilen und Spalten' : 'Rows and columns', icon: SheetIcon, group: de ? 'Text' : 'Text' },
               { id: 'cd', label: 'Code', icon: CodeIcon, group: de ? 'Blöcke' : 'Blocks' },
             ]} />
-        </Box>
+        </div>
       </Cell>
       <Cell title="Tag chips">
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <div className="flex gap-2">
           <TagChip label="handbook" onClick={noop} onDelete={noop} />
           <TagChip label="👍 3" selected onClick={noop} />
-        </Box>
+        </div>
       </Cell>
       <Cell title="Picture gallery">
         <PicturePicker
@@ -159,12 +155,12 @@ export function Showcase({ touch }: { touch: boolean }) {
           onPick={setPicked}
           columns={3}
           items={[
-            { id: 'a', label: de ? 'Überschrift' : 'Heading', preview: <Box sx={{ width: '100%' }}><Box sx={{ height: 8, width: '60%', bgcolor: 'text.primary', borderRadius: 1, mb: 0.5 }} /><Box sx={{ height: 4, width: '90%', bgcolor: 'outlineVariant', borderRadius: 1 }} /></Box> },
-            { id: 'b', label: de ? 'Tabelle' : 'Table', preview: <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px', width: '100%' }}>{Array.from({ length: 9 }, (_, index) => <Box key={index} sx={{ height: 8, bgcolor: index < 3 ? 'primary.main' : 'outlineVariant' }} />)}</Box> },
-            { id: 'c', label: de ? 'Zitat' : 'Quote', preview: <Box sx={{ borderLeft: '3px solid', borderColor: 'primary.main', pl: 0.75, width: '100%' }}><Box sx={{ height: 4, width: '80%', bgcolor: 'text.secondary', borderRadius: 1 }} /></Box> },
+            { id: 'a', label: de ? 'Überschrift' : 'Heading', preview: <div className="w-full"><div className="mb-1 h-2 w-3/5 rounded-xs bg-foreground" /><div className="h-1 w-11/12 rounded-xs bg-border" /></div> },
+            { id: 'b', label: de ? 'Tabelle' : 'Table', preview: <div className="grid w-full grid-cols-3 gap-0.5">{Array.from({ length: 9 }, (_, index) => <div key={index} className={index < 3 ? 'h-2 bg-primary' : 'h-2 bg-border'} />)}</div> },
+            { id: 'c', label: de ? 'Zitat' : 'Quote', preview: <div className="w-full border-l-2 border-primary pl-1.5"><div className="h-1 w-4/5 rounded-xs bg-muted-foreground" /></div> },
           ]}
         />
       </Cell>
-    </Box>
+    </div>
   )
 }

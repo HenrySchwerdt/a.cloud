@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { GadgetDataView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { Page } from '@/ui/Page'
 import { RowItem, RowList } from '@/ui/RowList'
 import { Section } from '@/ui/Section'
@@ -54,7 +54,7 @@ export function DashboardView({ gadgets }: { gadgets: GadgetDataView[] }) {
   const add = <Button variant="filled" icon={PlusIcon} onClick={() => setAdding(true)}>{t('prj.dashboard.add')}</Button>
   return (
     <Page title={t('prj.nav.dashboard')} actions={add}>
-      {gadgets.length === 0 ? <EmptyState icon={LayoutDashboardIcon} title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')} action={add} /> : (
+      {gadgets.length === 0 ? <Empty icon={LayoutDashboardIcon} title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')} action={add} /> : (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {gadgets.map((data) => <Gadget key={data.gadget.id} data={data} />)}
         </div>
