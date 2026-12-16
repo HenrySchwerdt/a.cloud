@@ -10,7 +10,7 @@ use laravel::prelude::*;
 use crate::http::Result;
 use crate::support::Account;
 use crate::support::calendar_views::{convert, parse_body};
-use crate::support::project_views::resolve;
+use crate::support::project_views::{Ability, guard_issue, guard_project, resolve};
 
 const MAX_BULK: usize = 100;
 
@@ -23,6 +23,7 @@ pub async fn store(
     let input: CreateIssueRequest = parse_body(&body)?;
     let me = account.user.id;
     let project = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, project, Ability::Edit).await?;
     let created = cloud.projects.create_issue(me, project, &convert(&input)?).await?;
 
     Ok((
@@ -38,6 +39,7 @@ pub async fn update(
     body: Bytes,
 ) -> Result<Json<IssueDetailView>> {
     let input: IssuePatchRequest = parse_body(&body)?;
+    guard_issue(&cloud, &account, id, Ability::Edit).await?;
     let detail = cloud.projects.update_issue(account.user.id, id, &convert(&input)?).await?;
 
     Ok(Json(convert(&detail)?))
@@ -50,6 +52,7 @@ pub async fn move_issue(
     body: Bytes,
 ) -> Result<Json<IssueDetailView>> {
     let input: MoveIssueRequest = parse_body(&body)?;
+    guard_issue(&cloud, &account, id, Ability::Edit).await?;
     let detail = cloud.projects.move_issue(account.user.id, id, &convert(&input)?).await?;
 
     Ok(Json(convert(&detail)?))
@@ -60,6 +63,7 @@ pub async fn destroy(
     Params(id): Params<i64>,
     cloud: Inject<Cloud>,
 ) -> Result<StatusCode> {
+    guard_issue(&cloud, &account, id, Ability::Edit).await?;
     cloud.projects.delete_issue(account.user.id, id).await?;
 
     Ok(StatusCode::NO_CONTENT)

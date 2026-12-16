@@ -1,11 +1,13 @@
 mod backup;
 mod create_user;
 mod healthcheck;
+mod reminders;
 mod serve;
 mod sweep;
 
 use laravel::console::Commands;
 
+pub use reminders::remind_due;
 pub use sweep::sweep;
 
 pub fn register(commands: &mut Commands) {

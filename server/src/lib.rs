@@ -2,6 +2,7 @@ mod app;
 mod app_key;
 pub mod config;
 mod console;
+pub mod policies;
 pub mod http;
 pub mod identity;
 pub mod routes;

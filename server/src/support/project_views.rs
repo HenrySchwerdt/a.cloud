@@ -1,5 +1,9 @@
 use acloud_api::{IssueDetailView, IssueFilterView, ProjectConfigView, ProjectView};
 use acloud_core::{Cloud, Error as CoreError};
+use laravel::prelude::Authorizable;
+
+use crate::policies::{ProjectAccess, ProjectPolicy};
+use crate::support::Account;
 
 use crate::http::Result;
 use crate::support::calendar_views::convert;
@@ -50,4 +54,24 @@ pub async fn frame(cloud: &Cloud, user: i64, reference: &str, panel: Option<&str
     let issue = issue_on_panel(cloud, user, panel).await?;
     let (projects, filters) = sidebar(cloud, user).await?;
     Ok(Frame { project, config, issue, projects, filters })
+}
+
+#[derive(Clone, Copy)]
+pub enum Ability {
+    Edit,
+    Administer,
+}
+
+pub async fn guard_project(cloud: &Cloud, account: &Account, project: i64, ability: Ability) -> Result<()> {
+    let access = ProjectAccess { role: cloud.projects.role(account.user.id, project).await? };
+    match ability {
+        Ability::Edit => account.authorize(ProjectPolicy::edit, &access).await?,
+        Ability::Administer => account.authorize(ProjectPolicy::administer, &access).await?,
+    }
+    Ok(())
+}
+
+pub async fn guard_issue(cloud: &Cloud, account: &Account, issue: i64, ability: Ability) -> Result<()> {
+    let project = cloud.projects.project_of_issue(issue).await?;
+    guard_project(cloud, account, project, ability).await
 }

@@ -15,6 +15,7 @@ mod notices;
 mod patch;
 pub mod query;
 pub mod rank;
+mod reminders;
 mod reports;
 mod roster;
 mod search;

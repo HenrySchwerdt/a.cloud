@@ -50,6 +50,10 @@ pub fn configure() -> ApplicationBuilder {
                 .every(interval, crate::console::sweep)
                 .name("sweep-storage")
                 .when(|host| matches!(host, Host::Command(_)));
+            ticks
+                .every(interval, crate::console::remind_due)
+                .name("project-reminders")
+                .when(|host| matches!(host, Host::Command(_)));
         })
         .booted(|container| async move { validate(&container).await })
 }

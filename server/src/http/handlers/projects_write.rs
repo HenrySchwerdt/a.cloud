@@ -11,7 +11,7 @@ use laravel::prelude::*;
 use crate::http::Result;
 use crate::support::Account;
 use crate::support::calendar_views::{convert, parse_body};
-use crate::support::project_views::resolve;
+use crate::support::project_views::{Ability, guard_project, resolve};
 
 #[laravel::query]
 pub struct Term {
@@ -38,6 +38,7 @@ pub async fn update(
 ) -> Result<Json<ProjectView>> {
     let input: UpdateProjectRequest = parse_body(&body)?;
     let id = resolve(&cloud, account.user.id, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Edit).await?;
     let updated = cloud.projects.update_project(account.user.id, id, &convert(&input)?).await?;
 
     Ok(Json(convert(&updated)?))
@@ -65,6 +66,7 @@ pub async fn set_member(
     let input: ProjectMemberRequest = parse_body(&body)?;
     let me = account.user.id;
     let id = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Administer).await?;
     let role = Role::parse(&input.role)?;
     cloud.projects.set_member(me, id, input.user_id, input.group_id, role).await?;
 
@@ -78,6 +80,7 @@ pub async fn remove_member(
 ) -> Result<Json<Vec<ProjectMemberView>>> {
     let me = account.user.id;
     let id = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Administer).await?;
     cloud.projects.remove_member(me, id, member).await?;
 
     Ok(Json(convert(&cloud.projects.members(me, id).await?)?))
@@ -92,6 +95,7 @@ pub async fn configure(
     let change: ProjectConfigChange = parse_body(&body)?;
     let me = account.user.id;
     let id = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Administer).await?;
     let config = cloud.projects.change_config(me, id, &convert(&change)?).await?;
 
     Ok(Json(convert(&config)?))
@@ -124,6 +128,7 @@ pub async fn create_sprint(
     let input: CreateSprintRequest = parse_body(&body)?;
     let me = account.user.id;
     let id = resolve(&cloud, me, &reference).await?;
+    guard_project(&cloud, &account, id, Ability::Edit).await?;
     let sprint = cloud.projects.create_sprint(me, id, input.name.as_deref()).await?;
 
     Ok((StatusCode::CREATED, Json(convert(&sprint)?)))
