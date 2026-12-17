@@ -13,6 +13,7 @@ type Props = { engine: DocsEngine; layout: TableLayout }
 export function TableBar({ engine, layout }: Props) {
   const t = useT()
   const state = useSyncExternalStore(engine.subscribe, engine.getState, engine.getState)
+  console.log('TB', state.selection.constructor.name, engine.can(mergeCells))
   const found = tableAt(state)
   const cell = selectedCells(state)[0]
   const background = typeof cell?.node.attrs.background === 'string' ? cell.node.attrs.background : null

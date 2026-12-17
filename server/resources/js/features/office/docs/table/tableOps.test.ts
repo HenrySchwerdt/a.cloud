@@ -1,4 +1,5 @@
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import { CellSelection, mergeCells } from 'prosemirror-tables'
 import { describe, expect, test } from 'vitest'
 import { loadDocument } from '../model/load'
 import type { DocumentModel } from '../wire'
@@ -67,5 +68,16 @@ describe('table operations', () => {
     expect(tableAt(state)?.node.child(0).child(0).attrs.background).toBe('#d2e3fc')
     state = run(state, toggleHeaderRow())
     expect(tableAt(state)?.node.child(0).attrs.header).toBe(true)
+  })
+
+  test('merges two selected cells into one with a column span', () => {
+    const state = start()
+    const first = tableAt(state)
+    const table = first?.pos ?? 0
+    const a = state.doc.resolve(table + 2)
+    const b = state.doc.resolve(table + 2 + (first?.node.firstChild?.firstChild?.nodeSize ?? 0))
+    const selected = state.apply(state.tr.setSelection(new CellSelection(a, b)))
+    expect(mergeCells(selected)).toBe(true)
+    expect(texts(run(selected, mergeCells))[0]?.length).toBe(2)
   })
 })

@@ -2100,7 +2100,7 @@ area = "office"
 title = "Add, rename, delete, duplicate, reorder, colour, hide and unhide sheets from the tab bar with undo, saved to the XLSX with formulas following renames"
 status = "done"
 endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/sheetOps.test.ts::rename updates formulas and defined names, refuses bad names and undoes", "server/resources/js/features/office/sheets/engine/sheetOps.test.ts::merged changes cancel an added then deleted sheet and keep re-added content", "crates/office/tests/sheets.rs::tab_names_order_colour_and_hidden_state_survive_a_save"]
+tests = ["server/resources/js/features/office/sheets/engine/sheetOps.test.ts::rename updates formulas and defined names, refuses bad names and undoes", "server/resources/js/features/office/sheets/engine/sheetOps.test.ts::merged changes cancel an added then deleted sheet and keep re-added content", "crates/office/tests/sheets_features.rs::tab_names_order_colour_and_hidden_state_survive_a_save"]
 [feature.ui]
 route = "/office/{id}"
 control = "Sheet tab bar: plus, all sheets menu, tab context menu and chevron"
