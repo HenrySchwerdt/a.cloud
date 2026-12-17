@@ -1,5 +1,5 @@
-import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ItalicIcon, MergeIcon, PercentIcon, Redo2Icon, StrikethroughIcon, Undo2Icon, UnderlineIcon, WrapTextIcon } from 'lucide-react'
-import { DIVIDER, type EditorAdapter } from '@/ui/editor/adapter'
+import { Redo2Icon, Undo2Icon } from 'lucide-react'
+import type { EditorAdapter } from '@/ui/editor/adapter'
 import { FormulaBar } from './FormulaBar'
 import { GridCanvas } from './GridCanvas'
 import { ICONS } from './icons'
@@ -10,22 +10,9 @@ export const spreadsheetAdapter: EditorAdapter = {
   kind: 'spreadsheet',
   queries: { cell: 'cell.get' },
   tabs: ['Edit', 'Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'],
-  tools: [
+  quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },
-    DIVIDER,
-    { id: 'home.bold', icon: BoldIcon },
-    { id: 'home.italic', icon: ItalicIcon },
-    { id: 'home.underline', icon: UnderlineIcon },
-    { id: 'home.strikethrough', icon: StrikethroughIcon },
-    DIVIDER,
-    { id: 'home.alignLeft', icon: AlignLeftIcon },
-    { id: 'home.alignCenter', icon: AlignCenterIcon },
-    { id: 'home.alignRight', icon: AlignRightIcon },
-    { id: 'home.wrapText', icon: WrapTextIcon },
-    { id: 'home.mergeCenter', icon: MergeIcon },
-    DIVIDER,
-    { id: 'home.percent', icon: PercentIcon },
   ],
   icons: ICONS,
   zoom: { min: 1, max: 1, steps: [1], initial: 1, phone: 1 },
