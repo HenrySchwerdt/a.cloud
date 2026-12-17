@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Link, usePage } from '@inertiajs/react'
+import { useT } from '@/i18n'
+import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
 import { useEngineSession } from '@/ui/hooks/useEngineSession'
@@ -35,6 +37,7 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
 
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
+  const t = useT()
   const userId = usePage().props.me?.id ?? 0
   const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
   useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
@@ -47,6 +50,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
         <CollabPresence participants={collab.roster} youConnection={collab.you?.connection ?? null} />
         <SaveIndicator status={status} />
       </header>
+      {editor.readOnly ? <div className="px-3 py-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1">
         <EditorHost session={session} adapter={documentAdapter} readOnly={readOnly} label={editor.file.name} labels={EDITOR_LABELS} remotes={marksOf(collab.roster, collab.you?.connection ?? null)} />
       </div>

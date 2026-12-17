@@ -3093,6 +3093,8 @@ tests = ["server/resources/e2e/editor.spec.ts::the ruler shows the margins and d
 [feature.ui]
 route = "/office/{id}"
 control = "Ruler, style picker and find panel of the new editor"
+
+[[feature]]
 id = "chat.web-files-revoke"
 area = "chat"
 title = "Access given by sharing a file into a room ends when a person leaves, is removed or banned; grants that existed before stay"
