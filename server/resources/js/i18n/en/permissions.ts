@@ -45,6 +45,8 @@ export const enPermissions = {
   'admin.permissions.col.effect': 'Effect',
   'admin.permissions.col.applies': 'Applies to',
   'admin.permissions.col.enabled': 'On',
+  'admin.permissions.builtin.wikiRestrict.name': 'Only space admins may restrict pages',
+  'admin.permissions.builtin.wikiRestrict.note': 'Setting who may view or edit a wiki page is limited to admins of the space. Switch it off to let everyone with edit rights restrict pages.',
   'admin.permissions.allow': 'Allow',
   'admin.permissions.deny': 'Deny',
   'admin.permissions.builtIn': 'Built-in',

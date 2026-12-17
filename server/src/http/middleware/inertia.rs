@@ -52,14 +52,17 @@ impl inertia::Middleware for HandleInertiaRequests {
                 return Ok(None);
             };
             let usage = cloud.files.usage(account.user.id).await?;
+            let zone = cloud.profiles.time_zone(account.user.id).await?;
+            let avatar = cloud.profiles.avatar_version(account.user.id).await?;
 
-            Ok(Some(views::me(&account.user, usage)))
+            Ok(Some(views::me(&account.user, usage, zone, avatar)))
         });
 
-        let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
+        let instance = instance_info(&*laravel::resolve::<Cloud>().await?).await?;
+        let password_min_length = acloud_core::users::minimum_password_length();
 
         Ok(
-            props! { product, calls, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
+            props! { product, calls, instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
         )
     }
 
@@ -70,4 +73,19 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn configure(&self, config: inertia::Config) -> inertia::Config {
         config.encrypt_history(true)
     }
+}
+
+async fn instance_info(cloud: &Cloud) -> laravel::Result<acloud_api::InstanceInfo> {
+    let found = cloud
+        .instance
+        .read()
+        .await
+        .map_err(|error| laravel::Error::new(500, error))?;
+
+    Ok(acloud_api::InstanceInfo {
+        name: found.name,
+        language: found.language,
+        logo_version: found.logo_version,
+        disabled_apps: found.disabled_apps,
+    })
 }

@@ -34,11 +34,11 @@ const RESOURCES = [
   { kind: 'project', id: 1, label: 'Website relaunch' },
 ]
 
-type Rule = { id: number; name: string; description: string; effect: string; actions: string[]; principal: unknown; scope: unknown; condition: string; conditionRole: string | null; enabled: boolean; builtIn: boolean; createdAt: number; updatedAt: number }
+type Rule = { id: number; name: string; description: string; effect: string; actions: string[]; principal: unknown; scope: unknown; condition: string; conditionRole: string | null; enabled: boolean; builtIn: boolean; builtinKey: string | null; createdAt: number; updatedAt: number }
 
 const rules: Rule[] = [
-  { id: 1, name: 'Only space admins may restrict pages', description: 'Editing a page is not enough to change who may see it.', effect: 'deny', actions: ['wiki.page.restrict'], principal: null, scope: null, condition: 'role_below', conditionRole: 'admin', enabled: true, builtIn: true, createdAt: 1_700_000_000, updatedAt: 1_700_000_000 },
-  { id: 2, name: 'No public links for Ada', description: '', effect: 'deny', actions: ['files.share.link'], principal: { kind: 'user', id: 1 }, scope: null, condition: 'always', conditionRole: null, enabled: true, builtIn: false, createdAt: 1_700_000_000, updatedAt: 1_700_000_000 },
+  { id: 1, name: 'Only space admins may restrict pages', description: 'Editing a page is not enough to change who may see it.', effect: 'deny', actions: ['wiki.page.restrict'], principal: null, scope: null, condition: 'role_below', conditionRole: 'admin', enabled: true, builtIn: true, builtinKey: 'wiki.restrict-admins-only', createdAt: 1_700_000_000, updatedAt: 1_700_000_000 },
+  { id: 2, name: 'No public links for Ada', description: '', effect: 'deny', actions: ['files.share.link'], principal: { kind: 'user', id: 1 }, scope: null, condition: 'always', conditionRole: null, enabled: true, builtIn: false, builtinKey: null, createdAt: 1_700_000_000, updatedAt: 1_700_000_000 },
 ]
 
 export function iamProps(store: Store) {
@@ -69,7 +69,7 @@ export function iamVisit(method: string, path: string): boolean {
 
 export function iamApi(store: Store, method: string, path: string, body: Body): Reply | null {
   if (path === '/admin/iam/rules' && method === 'POST') {
-    const created = { ...fields(body), id: Math.max(0, ...rules.map((rule) => rule.id)) + 1, builtIn: false, createdAt: 1_700_000_000, updatedAt: 1_700_000_000 }
+    const created = { ...fields(body), id: Math.max(0, ...rules.map((rule) => rule.id)) + 1, builtIn: false, builtinKey: null, createdAt: 1_700_000_000, updatedAt: 1_700_000_000 }
     rules.push(created)
     return { status: 200, body: created }
   }

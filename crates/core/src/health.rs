@@ -1,0 +1,219 @@
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use crate::Cloud;
+use crate::secret::unix_now;
+
+const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
+const SLOW_QUERY: Duration = Duration::from_millis(250);
+const GIB: u64 = 1024 * 1024 * 1024;
+const MIB: u64 = 1024 * 1024;
+const OUTBOX_LONG: i64 = 1000;
+const QUEUE_OLD_SECONDS: i64 = 3600;
+const QUEUE_STUCK_SECONDS: i64 = 86_400;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Ok,
+    Warning,
+    Error,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Check {
+    pub id: &'static str,
+    pub status: Status,
+    pub facts: Vec<(&'static str, String)>,
+}
+
+impl Check {
+    pub fn new(id: &'static str, status: Status, facts: Vec<(&'static str, String)>) -> Self {
+        Self { id, status, facts }
+    }
+}
+
+pub async fn checks(cloud: &Cloud, data_dir: &Path) -> Vec<Check> {
+    vec![
+        database(cloud).await,
+        blob_store(data_dir).await,
+        search_outbox(cloud).await,
+        mail_queue(cloud).await,
+    ]
+}
+
+async fn database(cloud: &Cloud) -> Check {
+    let started = Instant::now();
+    let reached =
+        tokio::time::timeout(PROBE_TIMEOUT, sqlx::query("SELECT 1").execute(&cloud.db)).await;
+    let latency = started.elapsed();
+    let millis = latency.as_millis().to_string();
+    match reached {
+        Ok(Ok(_)) => {
+            let applied: i64 =
+                sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
+                    .fetch_one(&cloud.db)
+                    .await
+                    .unwrap_or(0);
+            let expected = i64::try_from(sqlx::migrate!().migrations.len()).unwrap_or(i64::MAX);
+            let behind = applied < expected;
+            let status = if behind {
+                Status::Error
+            } else if latency > SLOW_QUERY {
+                Status::Warning
+            } else {
+                Status::Ok
+            };
+            Check::new(
+                "database",
+                status,
+                vec![
+                    ("latencyMs", millis),
+                    ("migrationsApplied", applied.to_string()),
+                    ("migrationsExpected", expected.to_string()),
+                ],
+            )
+        }
+        Ok(Err(error)) => Check::new(
+            "database",
+            Status::Error,
+            vec![("error", error.to_string())],
+        ),
+        Err(_) => Check::new(
+            "database",
+            Status::Error,
+            vec![("error", "timeout".to_owned())],
+        ),
+    }
+}
+
+async fn blob_store(data_dir: &Path) -> Check {
+    let directory = data_dir.to_path_buf();
+    let probed = tokio::time::timeout(
+        PROBE_TIMEOUT,
+        tokio::task::spawn_blocking(move || probe_directory(&directory)),
+    )
+    .await;
+    match probed {
+        Ok(Ok(Ok((free, total)))) => {
+            let status = space_status(free, total);
+            let used = (total - free.min(total))
+                .saturating_mul(100)
+                .checked_div(total)
+                .unwrap_or(0);
+            Check::new(
+                "blobs",
+                status,
+                vec![
+                    ("freeBytes", free.to_string()),
+                    ("totalBytes", total.to_string()),
+                    ("usedPercent", used.to_string()),
+                ],
+            )
+        }
+        Ok(Ok(Err(error))) => {
+            Check::new("blobs", Status::Error, vec![("error", error.to_string())])
+        }
+        _ => Check::new(
+            "blobs",
+            Status::Error,
+            vec![("error", "timeout".to_owned())],
+        ),
+    }
+}
+
+fn space_status(free: u64, total: u64) -> Status {
+    let share = free.saturating_mul(100).checked_div(total).unwrap_or(100);
+    if free < 100 * MIB || share < 1 {
+        Status::Error
+    } else if free < GIB || share < 5 {
+        Status::Warning
+    } else {
+        Status::Ok
+    }
+}
+
+pub fn disk_space(directory: &Path) -> std::io::Result<(u64, u64)> {
+    let stat = rustix::fs::statvfs(directory)?;
+    let unit = stat.f_frsize;
+    Ok((
+        stat.f_bavail.saturating_mul(unit),
+        stat.f_blocks.saturating_mul(unit),
+    ))
+}
+
+fn probe_directory(directory: &Path) -> std::io::Result<(u64, u64)> {
+    let probe = directory.join(format!(".health-{}", std::process::id()));
+    std::fs::write(&probe, b"ok")?;
+    std::fs::remove_file(&probe)?;
+    disk_space(directory)
+}
+
+async fn search_outbox(cloud: &Cloud) -> Check {
+    match cloud.search.backlog().await {
+        Ok(backlog) => {
+            let status = if backlog.dead > 0 || backlog.pending > OUTBOX_LONG {
+                Status::Warning
+            } else {
+                Status::Ok
+            };
+            Check::new(
+                "search",
+                status,
+                vec![
+                    ("pending", backlog.pending.to_string()),
+                    ("claimed", backlog.claimed.to_string()),
+                    ("dead", backlog.dead.to_string()),
+                ],
+            )
+        }
+        Err(error) => Check::new("search", Status::Error, vec![("error", error.to_string())]),
+    }
+}
+
+async fn mail_queue(cloud: &Cloud) -> Check {
+    let found: Result<(i64, Option<i64>), sqlx::Error> = sqlx::query_as(
+        "SELECT count(*), min(created_at) FROM mail_queue WHERE finished_at IS NULL",
+    )
+    .fetch_one(&cloud.db)
+    .await;
+    match found {
+        Ok((depth, oldest)) => {
+            let age = oldest.map_or(0, |created| (unix_now() - created).max(0));
+            let status = if age > QUEUE_STUCK_SECONDS {
+                Status::Error
+            } else if age > QUEUE_OLD_SECONDS {
+                Status::Warning
+            } else {
+                Status::Ok
+            };
+            Check::new(
+                "mailQueue",
+                status,
+                vec![
+                    ("depth", depth.to_string()),
+                    ("oldestSeconds", age.to_string()),
+                ],
+            )
+        }
+        Err(error) => Check::new(
+            "mailQueue",
+            Status::Error,
+            vec![("error", error.to_string())],
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_space_is_graded_by_size_and_share() {
+        assert_eq!(space_status(50 * GIB, 100 * GIB), Status::Ok);
+        assert_eq!(space_status(GIB / 2, 10 * GIB), Status::Warning);
+        assert_eq!(space_status(GIB / 2, 100 * GIB), Status::Error);
+        assert_eq!(space_status(4 * GIB, 100 * GIB), Status::Warning);
+        assert_eq!(space_status(50 * MIB, 100 * GIB), Status::Error);
+        assert_eq!(space_status(0, 0), Status::Error);
+    }
+}

@@ -95,6 +95,7 @@ dependencies = [
  "mail-parser 1.0.6",
  "mime_guess",
  "rand 0.9.5",
+ "rustix",
  "serde",
  "serde_json",
  "sqlx",
