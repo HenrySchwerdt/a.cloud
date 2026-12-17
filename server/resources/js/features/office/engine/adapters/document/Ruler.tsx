@@ -1,4 +1,5 @@
 import { useState, type PointerEvent } from 'react'
+import { useT } from '@/i18n'
 import { runCommand } from '@/ui/editor/model/run'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { marginsOf } from './state'
@@ -9,6 +10,7 @@ const GUTTER = 16
 type Drag = { side: 'left' | 'right'; points: number } | null
 
 export function Ruler({ session, readOnly, format, viewport }: AdapterContext) {
+  const t = useT()
   const [drag, setDrag] = useState<Drag>(null)
   const view = session.view()
   const page = view.pages[Math.max(0, viewport.page - 1)]
@@ -39,7 +41,7 @@ export function Ruler({ session, readOnly, format, viewport }: AdapterContext) {
   }
   const handle = 'absolute inset-y-0 w-2 -translate-x-1 cursor-col-resize touch-none bg-primary/60 hover:bg-primary'
   return (
-    <div data-testid="engine-ruler" aria-label="Ruler" className="relative h-6 shrink-0 overflow-hidden border-b border-border bg-muted/40 text-xs text-muted-foreground select-none">
+    <div data-testid="engine-ruler" aria-label={t('editor.ruler')} className="relative h-6 shrink-0 overflow-hidden border-b border-border bg-muted/40 text-xs text-muted-foreground select-none">
       <div className="absolute inset-y-0" style={{ left: origin, width }} onPointerMove={move} onPointerUp={release}>
         <div className="absolute inset-y-0 left-0 bg-muted" style={{ width: left * css }} />
         <div className="absolute inset-y-0 right-0 bg-muted" style={{ width: right * css }} />
@@ -48,8 +50,8 @@ export function Ruler({ session, readOnly, format, viewport }: AdapterContext) {
             {cm}
           </span>
         ))}
-        <div role="slider" aria-label="Left margin" aria-valuenow={Math.round(left)} className={handle} style={{ left: left * css }} onPointerDown={grab('left')} />
-        <div role="slider" aria-label="Right margin" aria-valuenow={Math.round(right)} className={handle} style={{ left: (page.w - right) * css }} onPointerDown={grab('right')} />
+        <div role="slider" aria-label={t('editor.ruler.left')} aria-valuenow={Math.round(left)} className={handle} style={{ left: left * css }} onPointerDown={grab('left')} />
+        <div role="slider" aria-label={t('editor.ruler.right')} aria-valuenow={Math.round(right)} className={handle} style={{ left: (page.w - right) * css }} onPointerDown={grab('right')} />
       </div>
     </div>
   )

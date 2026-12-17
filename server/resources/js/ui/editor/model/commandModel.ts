@@ -4,6 +4,7 @@ import { buildMenu, type MenuGroup, type MenuTab } from '../engine/commands'
 import type { CommandDescriptor } from '../engine/types'
 import type { EditorAdapter } from '../adapter'
 import type { FormatState } from './formatState'
+import type { EditorLabels } from '../labels'
 
 export type Runner = {
   run: (id: string, params?: unknown) => void
@@ -11,6 +12,7 @@ export type Runner = {
   format: FormatState
   adapter: EditorAdapter
   openPanel: (panel: string) => void
+  labels: EditorLabels
 }
 
 const KEY = /"(\w+)"(\?)?\s*:/g
@@ -46,7 +48,7 @@ export function entryFor(command: CommandDescriptor, runner: Runner, apple: bool
   const checked = runner.adapter.checked(runner.format, command.id)
   return {
     id: command.id,
-    label: command.label,
+    label: runner.labels.command(command.id, command.label),
     icon,
     checked,
     shortcut: shortcutLabel(command, apple),
@@ -60,7 +62,7 @@ function groupEntry(group: MenuGroup, tab: string, runner: Runner, apple: boolea
   if (items.length === 0) return null
   return {
     id: `${tab}:${group.name}`,
-    label: group.name || tab,
+    label: runner.labels.group(group.name),
     submenu: items.map((command) => entryFor(command, runner, apple)),
   }
 }
@@ -76,13 +78,17 @@ export function menuTabs(commands: readonly CommandDescriptor[], adapter: Editor
   return buildMenu(commands, adapter.tabs)
 }
 
-function matches(command: CommandDescriptor, words: readonly string[]): boolean {
-  const haystack = `${command.label} ${command.location} ${command.id}`.toLowerCase()
+function shownOf(command: CommandDescriptor, runner: Runner): string {
+  return runner.labels.command(command.id, command.label)
+}
+
+function matches(command: CommandDescriptor, shown: string, words: readonly string[]): boolean {
+  const haystack = `${shown} ${command.label} ${command.location} ${command.id}`.toLowerCase()
   return words.every((word) => haystack.includes(word))
 }
 
-function score(command: CommandDescriptor, query: string): number {
-  const label = command.label.toLowerCase()
+function score(shown: string, query: string): number {
+  const label = shown.toLowerCase()
   if (label === query) return 0
   if (label.startsWith(query)) return 1
   return label.includes(query) ? 2 : 3
@@ -96,15 +102,15 @@ export function paletteGroups(commands: readonly CommandDescriptor[], query: str
   const tabs = runner.adapter.tabs
   const found = commands
     .filter((command) => isPlain(command) && tabs.includes(command.location.split('›')[0]?.trim() ?? ''))
-    .filter((command) => !isBlocked(command, runner.readOnly) && matches(command, words))
-    .sort((a, b) => score(a, text) - score(b, text) || a.label.localeCompare(b.label))
+    .filter((command) => !isBlocked(command, runner.readOnly) && matches(command, shownOf(command, runner), words))
+    .sort((a, b) => score(shownOf(a, runner), text) - score(shownOf(b, runner), text) || shownOf(a, runner).localeCompare(shownOf(b, runner)))
     .slice(0, LIMIT)
   const byTab = new Map<string, PaletteItem[]>()
   for (const command of found) {
     const tab = command.location.split('›')[0]?.trim() ?? ''
     const items = byTab.get(tab) ?? []
-    items.push({ id: command.id, label: command.label, hint: shortcutLabel(command, apple) ?? command.location.split('›').slice(1).join('›').trim(), icon: runner.adapter.icons[command.id], onSelect: execute(runner, command) })
+    items.push({ id: command.id, label: shownOf(command, runner), hint: shortcutLabel(command, apple) ?? runner.labels.group(command.location.split('›')[1]?.trim() ?? ''), icon: runner.adapter.icons[command.id], onSelect: execute(runner, command) })
     byTab.set(tab, items)
   }
-  return [...byTab].map(([tab, items]) => ({ id: tab, heading: tab, items }))
+  return [...byTab].map(([tab, items]) => ({ id: tab, heading: runner.labels.tab(tab), items }))
 }

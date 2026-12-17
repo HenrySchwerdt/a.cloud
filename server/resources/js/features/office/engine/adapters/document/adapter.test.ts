@@ -2,8 +2,18 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { openCorpus, wasmBuilt } from '@/ui/editor/testing/realEngine'
 import { entryFor, isPlain, menuTabs, needsParams, paletteGroups, tabEntries, type Runner } from '@/ui/editor/model/commandModel'
+import type { EditorLabels } from '@/ui/editor/labels'
 import { FormatStore } from '@/ui/editor/model/formatState'
 import { documentAdapter } from '.'
+
+const ENGLISH: EditorLabels = {
+  menus: '', formatting: '', paletteTitle: '', palettePlaceholder: '', paletteEmpty: '', paletteOpen: '', zoom: '', zoomIn: '', zoomOut: '', context: '', loading: '',
+  pageOf: (page, total) => `${page}/${total}`,
+  words: (count) => String(count),
+  command: (_id, fallback) => fallback,
+  group: (name) => name,
+  tab: (name) => name,
+}
 
 describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of the real engine', () => {
   let session: EngineSession
@@ -18,6 +28,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     openPanel: (panel) => {
       ran.push(`panel:${panel}`)
     },
+    labels: ENGLISH,
   })
   beforeAll(async () => {
     session = await openCorpus()

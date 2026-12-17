@@ -3368,3 +3368,25 @@ tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_t
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editor.i18n"
+area = "office"
+title = "Every command, group and tab of the new editor and its find panel, status and ruler are translated into English and German, with plural word counts"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/engine/labels.test.ts::every command the menus and the palette can show has an english and a german label", "server/resources/js/features/office/engine/labels.test.ts::plurals, page indicator and tabs follow the locale", "server/resources/js/features/office/engine/labels.test.ts::the german menu and palette show german names", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+[feature.ui]
+route = "/office/{id}"
+control = "Ribbon, status bar and header of the new editor in German"
+
+[[feature]]
+id = "editor.ribbon"
+area = "office"
+title = "Ribbon with a tab per area, the commands of each group as icon buttons and a group menu for the rest, quick undo, redo and find, and the app header with back, rename, star, save state, presence, Commands, Download, version history and Share"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+[feature.ui]
+route = "/office/{id}"
+control = "Ribbon and header of the new editor"
