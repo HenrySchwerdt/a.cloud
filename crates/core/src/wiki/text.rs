@@ -120,6 +120,24 @@ fn walk(node: &Value, out: &mut Extract) {
     }
 }
 
+pub fn repair_document(model: &mut Value) {
+    if let Some(doc) = model.get_mut("doc") {
+        repair_node(doc);
+    }
+}
+
+fn repair_node(node: &mut Value) {
+    if node.get("type").and_then(Value::as_str) == Some("text") {
+        if !node.get("text").is_some_and(Value::is_string) {
+            node["text"] = Value::String(" ".to_owned());
+        }
+        return;
+    }
+    if let Some(children) = node.get_mut("content").and_then(Value::as_array_mut) {
+        children.iter_mut().for_each(repair_node);
+    }
+}
+
 pub fn extract(model: &Value) -> Extract {
     let mut out = Extract::default();
     if let Some(doc) = model.get("doc") {
@@ -132,6 +150,22 @@ pub fn extract(model: &Value) -> Extract {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_nodes_without_text_are_repaired_to_a_space() {
+        let mut model = json!({"doc": {"type": "doc", "content": [
+            {"type": "paragraph", "content": [
+                {"type": "text", "text": "Hello"},
+                {"type": "text", "text": null},
+                {"type": "text"}
+            ]}
+        ]}});
+        repair_document(&mut model);
+        let parts = &model["doc"]["content"][0]["content"];
+        assert_eq!(parts[1]["text"], " ");
+        assert_eq!(parts[2]["text"], " ");
+        assert_eq!(parts[0]["text"], "Hello");
+    }
 
     #[test]
     fn text_links_and_mentions_are_collected() {
