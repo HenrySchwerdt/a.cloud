@@ -2,6 +2,7 @@
 
 mod books;
 mod invites;
+mod notices;
 mod roles;
 #[path = "../support/mod.rs"]
 mod support;

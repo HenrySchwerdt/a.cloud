@@ -11,9 +11,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
 import { cn } from '@/ui/shadcn/utils'
 import { BellIcon, SettingsIcon } from 'lucide-react'
 
+const CALENDAR_KINDS = ['invite', 'update', 'cancel'] as const
+const REPLIES = ['accepted', 'declined', 'tentative'] as const
 const PROJECT_KINDS = ['assigned', 'mentioned', 'commented', 'changed'] as const
 
-function textOf(item: NotificationItem, t: Translator): string {
+function textOf(item: NotificationItem, t: Translator, when: (seconds: number) => string): string {
   const { details } = item
   if (item.app === 'account' && item.kind === 'new_device') {
     return t('notices.newDevice', { device: deviceLabel(t, details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: details.address ?? '' })
@@ -21,6 +23,14 @@ function textOf(item: NotificationItem, t: Translator): string {
   if (item.app === 'projects') {
     const known = PROJECT_KINDS.find((kind) => kind === item.kind)
     if (known) return t(`shell.notifications.project.${known}`, { actor: details.actor || '—', key: details.key ?? '', summary: details.summary ?? '' })
+  }
+  if (item.app === 'calendar') {
+    const params = { who: details.who ?? '—', title: details.title ?? '' }
+    const plain = CALENDAR_KINDS.find((kind) => kind === item.kind)
+    if (plain) return t(`shell.notifications.calendar.${plain}`, params)
+    if (item.kind === 'reminder' && details.start) return t('shell.notifications.calendar.reminder', { title: params.title, when: when(Number(details.start)) })
+    const reply = REPLIES.find((status) => item.kind === 'reply' && status === details.status)
+    if (reply) return t(`shell.notifications.calendar.reply${reply}`, params)
   }
   return item.title
 }
@@ -96,7 +106,7 @@ export function Notifications() {
                         className={cn('flex gap-3 px-3 py-2 text-sm text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent', item.read && 'text-muted-foreground')}
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm wrap-anywhere">{textOf(item, t)}</span>
+                          <span className="block text-sm wrap-anywhere">{textOf(item, t, format.dateTime)}</span>
                           <span className="block text-xs text-muted-foreground">{format.modified(item.at)}</span>
                         </span>
                         {item.read ? null : <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}

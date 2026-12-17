@@ -105,3 +105,30 @@ async fn birthdays_need_a_sign_in_and_a_sane_range(app: Application) {
         .await
         .assert_status(422);
 }
+
+#[laravel::test(app = support::app)]
+async fn a_birthday_without_a_year_is_written_and_shown_in_the_calendar_feed(app: Application) {
+    support::member(&app, "alice", false).await;
+    let session = sign_in(&app, "alice").await;
+    let created = app
+        .post("/contacts/books/contacts/cards")
+        .with_cookies_from(&session)
+        .json(card("Eva Berg", json!("--0412")))
+        .await;
+    created.assert_created();
+    let view = created.json()["changes"][0]["after"].clone();
+    assert_eq!(view["birthday"], "--04-12");
+
+    let found = birthdays(&app, &session, "from=2026-04-01&to=2026-04-30").await;
+    assert_eq!(found.json()["birthdays"][0]["date"], "2026-04-12");
+    assert_eq!(found.json()["birthdays"][0]["age"], Value::Null);
+
+    let uid = view["uid"].as_str().expect("uid");
+    let invalid = app
+        .put(format!("/contacts/books/contacts/cards/{uid}"))
+        .with_cookies_from(&session)
+        .header("accept", "application/json")
+        .json(json!({ "patch": { "birthday": "--1340" }, "expectedEtag": view["etag"] }))
+        .await;
+    invalid.assert_status(422);
+}

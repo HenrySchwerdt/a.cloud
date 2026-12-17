@@ -216,4 +216,6 @@ export const deContacts: Record<keyof typeof enContacts, string> = {
   'con.loading': 'Lädt…',
   'con.export.preparing': 'Export wird vorbereitet…',
   'con.export.ready': 'Export heruntergeladen',
+  'con.birthday.yearless': 'TT.MM.',
+  'con.birthday.invalid': 'Gib ein Datum wie 12.04. oder 1990-04-12 ein.',
 }

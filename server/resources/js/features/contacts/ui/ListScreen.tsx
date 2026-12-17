@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import type { ContactList, ContactSummary } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyHint } from '@/ui/EmptyHint'
+import { Empty } from '@/ui/Empty'
 import { RowCheck } from '@/ui/RowCheck'
 import { moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
 import type { ContactsTranslator } from '../messages'
@@ -56,11 +56,11 @@ function titleOf(t: ContactsTranslator, list: ContactList, view: ListView): stri
   return t('con.title.all', { n: list.total })
 }
 
-function Empty({ view }: { view: ListView }) {
+function ListEmpty({ view }: { view: ListView }) {
   const { t, go, defaultBook } = useContacts()
   if (!view.q && !view.label && !view.book) {
     return (
-      <EmptyHint
+      <Empty
         icon={UsersIcon}
         title={t('con.empty.title')}
         body={t('con.empty.body')}
@@ -73,7 +73,7 @@ function Empty({ view }: { view: ListView }) {
       />
     )
   }
-  return <EmptyHint icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
+  return <Empty icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
 }
 
 export function ListScreen({ list, view }: { list: ContactList; view: ListView }) {
@@ -100,7 +100,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
   const pager = <Pager offset={view.offset} shown={list.contacts.length} total={list.total} size={PAGE_SIZE} onPage={(offset) => go(listView({ ...view, offset }))} />
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col max-md:pb-20">
       {selecting ? (
         <SelectionBar
           count={selection.size}
@@ -119,7 +119,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
       )}
       {list.isTruncated ? <p role="note" className="border-b border-border px-6 py-2 text-sm text-muted-foreground">{t('con.truncated', { n: list.total })}</p> : null}
       {list.total === 0 ? (
-        <Empty view={view} />
+        <ListEmpty view={view} />
       ) : (
         <>
           <Columns selecting={selecting} all={selection.size >= list.total ? true : 'indeterminate'} onToggleAll={() => (selecting ? clear() : void selectAll())} />

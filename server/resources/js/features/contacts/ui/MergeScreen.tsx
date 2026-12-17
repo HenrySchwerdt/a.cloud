@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import type { BookDuplicates, ContactFields, ContactView } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyHint } from '@/ui/EmptyHint'
+import { Empty } from '@/ui/Empty'
 import { cn } from '@/ui/shadcn/utils'
 import { displayName, fieldsOfView } from '../model/draft'
 import { useContactActions } from '../state/actions'
@@ -70,7 +70,7 @@ export function MergeScreen({ groups }: { groups: BookDuplicates[] }) {
         {shown.length > 0 ? <span className="text-sm text-muted-foreground" aria-live="polite">{t.plural('con.merge.count', shown.length)}</span> : null}
       </ScreenHeader>
       {shown.length === 0 ? (
-        <EmptyHint icon={UsersIcon} title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
+        <Empty icon={UsersIcon} title={t('con.merge.none')} body={t('con.merge.none.body')} role="status" />
       ) : (
         <div className="flex max-w-240 flex-col gap-4 px-6 py-6">
           {shown.map((entry) => <GroupCard key={keyOf(entry)} entry={entry} onSkip={() => skip(keyOf(entry))} />)}
