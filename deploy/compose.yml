@@ -109,6 +109,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.db
+      args:
+        PGVECTOR_SHA256: ${PGVECTOR_SHA256:?set PGVECTOR_SHA256 in deploy/.env to the sha256 of the pgvector 0.8.1 tarball, see deploy/embed.md}
     environment:
       POSTGRES_USER: acloud
       POSTGRES_DB: acloud
