@@ -193,3 +193,22 @@ async fn logged_work_adds_up_lowers_the_remaining_estimate_and_is_deleted_by_its
         .await
         .assert_no_content();
 }
+
+#[laravel::test(app = support::app)]
+async fn work_logged_without_an_estimate_leaves_the_remaining_estimate_empty(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    running_sprint(&app, &alice).await;
+    let plain = issue(&app, &alice, "No estimate", 0).await;
+    app.post(format!("/projects/issue/{plain}/worklogs"))
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"minutes": 30}))
+        .await
+        .assert_created();
+    app.get("/projects/SPR/issues/SPR-3")
+        .acting_as(&alice)
+        .await
+        .assert_inertia()
+        .equals("issue.timeSpent", 30)
+        .equals("issue.remainingEstimate", Value::Null);
+}

@@ -72,7 +72,7 @@ impl Projects {
         .execute(&mut *tx)
         .await?;
         sqlx::query(
-            "UPDATE issues SET remaining_estimate = GREATEST(remaining_estimate - $2, 0), updated_at = $3 WHERE id = $1",
+            "UPDATE issues SET remaining_estimate = CASE WHEN remaining_estimate IS NULL THEN NULL ELSE GREATEST(remaining_estimate - $2, 0) END, updated_at = $3 WHERE id = $1",
         )
         .bind(issue)
         .bind(minutes)
