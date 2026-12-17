@@ -5,6 +5,7 @@ mod cross_signing;
 mod device_lists;
 mod devices;
 mod event;
+mod file_shares;
 mod keys;
 mod lifecycle;
 mod media;

@@ -2864,6 +2864,17 @@ route = "/office/{id}"
 control = "Toolbar, More formats, Custom format"
 
 [[feature]]
+id = "chat.web-files-revoke"
+area = "chat"
+title = "Access given by sharing a file into a room ends when a person leaves, is removed or banned; grants that existed before stay"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_extras.rs::leaving_or_being_removed_takes_the_shared_file_access_away"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files"
+
+[[feature]]
 id = "admin.settings"
 area = "admin"
 title = "Set the name and logo of the server, the default language and start page, which apps are on, and the sharing policy for public links (off, expiry, password), enforced through an IAM rule"
