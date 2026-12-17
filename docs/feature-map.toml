@@ -774,6 +774,17 @@ route = "/files"
 control = "Download in the selection bar"
 
 [[feature]]
+id = "files.version-download"
+area = "files"
+title = "An older version of a file downloads from the details panel, for people who can read the file"
+status = "done"
+endpoints = ["GET /versions/{id}/content"]
+tests = ["server/tests/version_downloads.rs::an_older_version_downloads_for_the_owner_and_nobody_else"]
+[feature.ui]
+route = "/files"
+control = "Download in the versions tab"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
