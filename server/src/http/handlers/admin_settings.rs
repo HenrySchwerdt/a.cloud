@@ -1,4 +1,4 @@
-use acloud_api::{InstanceSettingsView, UpdateInstanceSettings};
+use acloud_api::InstanceSettingsView;
 use acloud_core::instance::{InstanceChange, InstanceSettings, SWITCHABLE_APPS};
 use acloud_core::{Cloud, Error};
 use axum::body::{Body, to_bytes};

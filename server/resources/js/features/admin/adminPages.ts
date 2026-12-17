@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { MessageKey } from '@/i18n'
-import { ActivityIcon, HardDriveIcon, KeyRoundIcon, LayoutDashboardIcon, MailIcon, ReceiptTextIcon, SearchIcon, ShieldIcon, UserIcon, UsersRoundIcon } from 'lucide-react'
+import { ActivityIcon, HardDriveIcon, KeyRoundIcon, LayoutDashboardIcon, MailIcon, ReceiptTextIcon, SearchIcon, SettingsIcon, ShieldIcon, UserIcon, UsersRoundIcon } from 'lucide-react'
 
 export type AdminEntry = { href: string; icon: LucideIcon; label: MessageKey; body: MessageKey }
 
@@ -15,4 +15,5 @@ export const adminPages: readonly AdminEntry[] = [
   { href: '/admin/health', icon: ActivityIcon, label: 'admin.nav.health', body: 'admin.home.healthBody' },
   { href: '/admin/sso', icon: ShieldIcon, label: 'admin.nav.security', body: 'admin.home.securityBody' },
   { href: '/admin/audit', icon: ReceiptTextIcon, label: 'admin.nav.audit', body: 'admin.home.auditBody' },
+  { href: '/admin/settings', icon: SettingsIcon, label: 'admin.nav.settings', body: 'admin.home.settingsBody' },
 ]

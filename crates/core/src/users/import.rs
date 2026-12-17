@@ -1,13 +1,13 @@
 use std::collections::HashSet;
 
 use super::{NewUser, Users, csv, validate_username};
-use crate::passwords::MIN_PASSWORD_LENGTH;
+use crate::passwords::minimum_length;
 use crate::secret::random_token;
 use crate::{Error, Result};
 
 pub const MAX_ROWS: usize = 1000;
 const GENERATED_PASSWORD_LENGTH: usize = 20;
-const BYTES_PER_GB: i64 = 1_073_741_824;
+const BYTES_PER_GB: i64 = 1_000_000_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
@@ -94,13 +94,9 @@ pub fn parse(text: &str) -> Result<Vec<Row>> {
             };
             let quota_text = cell(row, quota);
             if !quota_text.is_empty() {
-                match quota_text.parse::<f64>() {
-                    Ok(gb) if gb >= 0.0 && gb.is_finite() => {
-                        #[expect(clippy::cast_possible_truncation)]
-                        let bytes = (gb * BYTES_PER_GB as f64) as i64;
-                        parsed.quota_bytes = Some(bytes);
-                    }
-                    _ => parsed
+                match gigabytes(&quota_text) {
+                    Some(bytes) => parsed.quota_bytes = Some(bytes),
+                    None => parsed
                         .problems
                         .push(problem("quota", "invalid_quota", quota_text)),
                 }
@@ -108,6 +104,41 @@ pub fn parse(text: &str) -> Result<Vec<Row>> {
             parsed
         })
         .collect())
+}
+
+fn gigabytes(text: &str) -> Option<i64> {
+    let text = text.replace(',', ".");
+    let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
+    if fraction.len() > 3
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    let whole: i64 = if whole.is_empty() {
+        0
+    } else {
+        whole.parse().ok()?
+    };
+    let scale = 10_i64.pow(u32::try_from(fraction.len()).ok()?);
+    let part: i64 = if fraction.is_empty() {
+        0
+    } else {
+        fraction.parse().ok()?
+    };
+    whole
+        .checked_mul(BYTES_PER_GB)?
+        .checked_add(part * (BYTES_PER_GB / scale))
+}
+
+fn group_ids(known: &[(String, i64)], names: &[String]) -> Vec<i64> {
+    names
+        .iter()
+        .filter_map(|group| known.iter().find(|(name, _)| *name == group.to_lowercase()))
+        .map(|(_, id)| *id)
+        .collect()
 }
 
 fn is_email(value: &str) -> bool {
@@ -153,7 +184,7 @@ impl Users {
             if row
                 .password
                 .as_deref()
-                .is_some_and(|p| p.chars().count() < MIN_PASSWORD_LENGTH || p.len() > 72)
+                .is_some_and(|p| p.chars().count() < minimum_length() || p.len() > 72)
             {
                 row.problems
                     .push(problem("password", "invalid_password", String::new()));
@@ -204,14 +235,7 @@ impl Users {
                 .await;
             match created {
                 Ok(user) => {
-                    let ids: Vec<i64> = row
-                        .groups
-                        .iter()
-                        .filter_map(|group| {
-                            known.iter().find(|(name, _)| *name == group.to_lowercase())
-                        })
-                        .map(|(_, id)| *id)
-                        .collect();
+                    let ids = group_ids(&known, &row.groups);
                     sqlx::query("INSERT INTO group_members (group_id, user_id) SELECT id, $1 FROM groups WHERE id = ANY($2) ON CONFLICT DO NOTHING")
                         .bind(user.id)
                         .bind(&ids)
@@ -234,5 +258,21 @@ impl Users {
             outcomes.push(outcome);
         }
         Ok(outcomes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gigabytes;
+
+    #[test]
+    fn storage_limits_accept_dots_commas_and_refuse_the_rest() {
+        assert_eq!(gigabytes("2"), Some(2_000_000_000));
+        assert_eq!(gigabytes("1.5"), Some(1_500_000_000));
+        assert_eq!(gigabytes("0,25"), Some(250_000_000));
+        assert_eq!(gigabytes(".5"), Some(500_000_000));
+        assert_eq!(gigabytes("1.2345"), None);
+        assert_eq!(gigabytes("-1"), None);
+        assert_eq!(gigabytes("x"), None);
     }
 }

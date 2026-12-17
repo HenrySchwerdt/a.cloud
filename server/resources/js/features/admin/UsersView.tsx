@@ -1,132 +1,114 @@
-import { useReducer } from 'react'
-import { router } from '@inertiajs/react'
-import type { AdminUser, DeletedAccountView, TeamFolderView } from '@/types/api'
-import { useMailT } from '@/features/mail/light'
+import { useReducer, useState } from 'react'
+import type { AdminUser, DeletedAccountView, GroupView, InvitationView, TeamFolderView, UserFilterView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
-import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
 import { EmptyNote } from '@/ui/EmptyNote'
-import { Menu } from '@/ui/Menu'
-import { Meter } from '@/ui/Meter'
 import { Page } from '@/ui/Page'
-import { HOVER_ACTION, ROW_CLASS, Toolbar } from '@/ui/Toolbar'
-import { openRow, useListKeys } from '@/ui/hooks/useListKeys'
+import { Segmented } from '@/ui/Segmented'
 import { TableCard } from '@/ui/TableCard'
-import { SearchField, StatusChip, Tag } from '@/ui/kit'
+import { Toolbar } from '@/ui/Toolbar'
+import { SearchField } from '@/ui/kit'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { useListKeys } from '@/ui/hooks/useListKeys'
 import { noUserDialog, reduceUserDialog } from './adminDialogState'
 import { DeletedAccounts } from './DeletedAccounts'
 import { UserDialogs } from './UserDialogs'
-import { MailIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon } from 'lucide-react'
+import { ImportDialog } from './users/ImportDialog'
+import { InviteDialog } from './users/InviteDialog'
+import { Invitations } from './users/Invitations'
+import { UsersFilters } from './users/UsersFilters'
+import { UsersTable } from './users/UsersTable'
+import { isActive, visitUsers } from './users/usersQuery'
+import { ChevronLeftIcon, ChevronRightIcon, FileUpIcon, MailPlusIcon, UserPlusIcon } from 'lucide-react'
 
 const PAGE_SIZE = 100
 
-type Props = { users: AdminUser[]; query: string; offset: number; hasMore: boolean; deleted: DeletedAccountView[]; teams: TeamFolderView[] }
-
-function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset' | 'delete') => void }) {
-  const t = useT()
-  const format = useFormat()
-  const { used, quota } = user.usage
-  const mailLabel = useMailT()('mail.admin.menu')
-  return (
-    <TableRow data-row tabIndex={-1} className={ROW_CLASS} onClick={(event) => openRow(event, () => onOpen('edit'))}>
-      <TableCell>
-        <div className="flex items-center gap-3">
-          <Avatar name={user.displayName} id={user.id} size={28} />
-          <div className="min-w-0">
-            <p className="truncate text-base">{user.displayName}</p>
-            <p className="truncate text-sm text-muted-foreground">{user.email ?? user.username}</p>
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="hidden text-muted-foreground md:table-cell">{user.username}</TableCell>
-      <TableCell>{user.isAdmin ? <Tag strong>{t('admin.users.admin')}</Tag> : <Tag>{t('admin.users.member')}</Tag>}</TableCell>
-      <TableCell>
-        <StatusChip label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} signal={user.isDisabled ? 'red' : 'green'} />
-      </TableCell>
-      <TableCell className="hidden w-72 md:table-cell">
-        <div className="flex items-center gap-2">
-          {quota ? <Meter className="w-16 shrink-0" value={used / quota} label={t('admin.users.usageOf', { name: user.displayName })} /> : null}
-          <span className="text-sm text-muted-foreground">{quota ? t('nav.storageUsedOf', { used: format.bytes(used), quota: format.bytes(quota) }) : format.bytes(used)}</span>
-        </div>
-      </TableCell>
-      <TableCell className="hidden text-muted-foreground md:table-cell">{format.date(user.createdAt)}</TableCell>
-      <TableCell className="w-12 text-right">
-        <div className={HOVER_ACTION}>
-        <Menu
-          align="end"
-          trigger={<IconButton icon={EllipsisVerticalIcon} label={t('admin.users.actions', { name: user.displayName })} />}
-          entries={[
-            { id: 'edit', label: t('admin.users.edit'), icon: PencilIcon, onSelect: () => onOpen('edit') },
-            { id: 'reset', label: t('admin.users.resetPassword'), icon: RotateCcwKeyIcon, onSelect: () => onOpen('reset') },
-            { id: 'mail', label: mailLabel, icon: MailIcon, onSelect: () => router.get('/admin/mail', { user: user.id }) },
-            { kind: 'separator', id: 'sep' },
-            { id: 'delete', label: t('admin.users.delete'), icon: Trash2Icon, danger: true, onSelect: () => onOpen('delete') },
-          ]}
-        />
-        </div>
-      </TableCell>
-    </TableRow>
-  )
+type Props = {
+  users: AdminUser[]
+  query: string
+  offset: number
+  hasMore: boolean
+  deleted: DeletedAccountView[]
+  teams: TeamFolderView[]
+  groups?: GroupView[]
+  invitations?: InvitationView[]
+  filters?: UserFilterView
 }
 
-export function UsersView({ users, query, offset, hasMore = false, deleted = [], teams = [] }: Props) {
+type Overlay = 'import' | 'invite' | null
+
+const NO_FILTERS: UserFilterView = { role: '', status: '', group: null, factor: '' }
+
+export function UsersView({ users, query, offset, hasMore = false, deleted = [], teams = [], groups = [], invitations = [], filters = NO_FILTERS }: Props) {
   const t = useT()
   const format = useFormat()
   const [dialog, dispatch] = useReducer(reduceUserDialog, noUserDialog)
-  const go = (q: string, nextOffset: number) =>
-    router.get('/admin/users', { q: q || undefined, offset: nextOffset || undefined }, { preserveState: true, preserveScroll: true, replace: true, only: ['users', 'query', 'offset', 'hasMore'] })
+  const [overlay, setOverlay] = useState<Overlay>(null)
+  const [tab, setTab] = useState<'people' | 'invitations'>('people')
+  const go = (next: Partial<{ q: string; offset: number; filters: UserFilterView }>) => visitUsers({ q: query, offset: 0, filters, ...next })
   useListKeys('[data-slot=search-field] input')
-  const search = useDebouncedCallback((value: string) => go(value.trim(), 0), 250)
+  const search = useDebouncedCallback((value: string) => go({ q: value.trim() }), 250)
+  const filtered = query !== '' || isActive(filters)
   const add = (
     <Button variant="filled" icon={UserPlusIcon} onClick={() => dispatch({ type: 'open', dialog: { kind: 'create' } })}>
       {t('admin.users.add')}
     </Button>
   )
+  const actions = (
+    <>
+      <Button variant="outlined" icon={FileUpIcon} onClick={() => setOverlay('import')}>
+        {t('admin.users.import')}
+      </Button>
+      <Button variant="outlined" icon={MailPlusIcon} onClick={() => setOverlay('invite')}>
+        {t('admin.users.invite')}
+      </Button>
+      {add}
+    </>
+  )
   return (
     <Page title={t('admin.users.title')} lead={t('admin.users.lead')}>
-      <Toolbar label={t('admin.users.title')} end={add}>
-        <div className="w-full max-w-80">
-          <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
-        </div>
+      <Toolbar label={t('admin.users.title')} end={actions}>
+        <Segmented
+          label={t('admin.users.title')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: 'people', label: t('admin.users.tab.people') },
+            { id: 'invitations', label: `${t('admin.users.tab.invitations')}${invitations.length > 0 ? ` (${invitations.length})` : ''}` },
+          ]}
+        />
+        {tab === 'people' ? (
+          <>
+            <div className="w-full max-w-64">
+              <SearchField label={t('admin.users.search')} placeholder={t('admin.users.search')} defaultValue={query} onChange={search} />
+            </div>
+            <UsersFilters filters={filters} groups={groups} onChange={(next) => go({ filters: next })} />
+          </>
+        ) : null}
       </Toolbar>
-      {users.length === 0 ? (
-        <EmptyNote title={t('admin.users.empty.title')} action={query ? undefined : add}>
-          {query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')}
+      {tab === 'invitations' ? (
+        <Invitations invitations={invitations} onInvite={() => setOverlay('invite')} />
+      ) : users.length === 0 ? (
+        <EmptyNote title={t('admin.users.empty.title')} action={filtered ? undefined : add}>
+          {query ? t('admin.users.empty.search', { q: query }) : filtered ? t('admin.users.filter.none') : t('admin.users.empty.body')}
         </EmptyNote>
       ) : (
         <TableCard
           footer={
             <>
               <span className="mr-1 text-sm text-muted-foreground">{t('admin.users.range', { from: format.number(offset + 1), to: format.number(offset + users.length) })}</span>
-              <IconButton icon={ChevronLeftIcon} label={t('common.previous')} disabled={offset === 0} onClick={() => go(query, Math.max(0, offset - PAGE_SIZE))} />
-              <IconButton icon={ChevronRightIcon} label={t('common.next')} disabled={!hasMore} onClick={() => go(query, offset + PAGE_SIZE)} />
+              <IconButton icon={ChevronLeftIcon} label={t('common.previous')} disabled={offset === 0} onClick={() => go({ offset: Math.max(0, offset - PAGE_SIZE) })} />
+              <IconButton icon={ChevronRightIcon} label={t('common.next')} disabled={!hasMore} onClick={() => go({ offset: offset + PAGE_SIZE })} />
             </>
           }
         >
-          <Table aria-label={t('admin.users.title')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('admin.users.col.name')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('admin.users.col.username')}</TableHead>
-                <TableHead>{t('admin.users.col.role')}</TableHead>
-                <TableHead>{t('admin.users.col.status')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('admin.users.col.storage')}</TableHead>
-                <TableHead className="hidden md:table-cell">{t('admin.users.col.created')}</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user) => (
-                <Row key={user.id} user={user} onOpen={(kind) => dispatch({ type: 'open', dialog: { kind, user } })} />
-              ))}
-            </TableBody>
-          </Table>
+          <UsersTable users={users} onAct={(user, kind) => dispatch({ type: 'open', dialog: { kind, user } })} />
         </TableCard>
       )}
-      <DeletedAccounts accounts={deleted} />
+      {tab === 'people' ? <DeletedAccounts accounts={deleted} /> : null}
       <UserDialogs dialog={dialog} users={users} teams={teams} onClose={() => dispatch({ type: 'close' })} />
+      {overlay === 'import' ? <ImportDialog onClose={() => setOverlay(null)} /> : null}
+      {overlay === 'invite' ? <InviteDialog groups={groups} onClose={() => setOverlay(null)} /> : null}
     </Page>
   )
 }

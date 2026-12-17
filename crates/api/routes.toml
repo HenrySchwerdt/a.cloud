@@ -14,6 +14,7 @@
 "GET /search/results" = { page = "search/Results", props = "query: string, answer: SearchAnswer; ?q=&kinds=&cursor=&from=&to=&in=", access = "session" }
 "GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=&place=root|shared|<folder id>", access = "session" }
 "GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
+"GET /invite/{token}" = { page = "auth/Invite", props = "invite: InviteView, token: string", access = "public" }
 "GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
 "GET /s/{token}/folders/{id}" = { page = "public/Share", props = "share: PublicShare, view: FolderView", access = "public" }
 "GET /account" = { page = "account/Profile", props = "profile: ProfileView, addresses: MailAddressView[]", access = "session" }
@@ -43,16 +44,17 @@
 "GET /projects/{project}/settings" = { page = "projects/Settings", props = "project: ProjectView, config: ProjectConfigView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /account/apps" = { page = "account/Apps", props = "tokens: AppTokenView[]", access = "session" }
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
-"GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[]; ?q=&offset=", access = "admin" }
-"GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[]", access = "admin" }
+"GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[], groups: GroupView[], invitations: InvitationView[], filters: UserFilterView; ?q=&offset=&role=admin|member&status=active|disabled&group=&factor=yes|no", access = "admin" }
+"GET /admin/users/{id}" = { page = "admin/User", props = "detail: UserDetailView, groups: GroupView[], users: AdminUser[], teams: TeamFolderView[]", access = "admin" }
+"GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[], security: AdminSecurityOverview", access = "admin" }
 "GET /admin/settings" = { page = "admin/Settings", props = "settings: InstanceSettingsView", access = "admin" }
 "GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[], addresses: MailAddressView[], people: Person[], focus: number | null; ?user=", access = "admin" }
 "GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
 "GET /admin/search" = { page = "admin/Search", props = "settings: SearchSettings", access = "admin" }
 "GET /admin/health" = { page = "admin/Health", props = "checks: HealthCheckView[]", access = "admin" }
 "GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
-"GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
-"GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
+"GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[], summary: StorageSummaryView", access = "admin" }
+"GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[], candidates: Person[], usage: GroupUsageView", access = "admin" }
 "GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
 "GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; 404 for a room the member is not in", access = "session" }
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
@@ -111,10 +113,18 @@ instance = "InstanceInfo"
 "POST /account/security/passkeys" = { input = "PasskeyRegistration", access = "session" }
 "DELETE /account/security/passkeys/{id}" = { access = "session" }
 "DELETE /admin/users/{id}/second-factor" = { access = "admin" }
+"PUT /admin/users/{id}/groups" = { input = "UserGroupsRequest", access = "admin" }
+"DELETE /admin/users/{id}/sessions" = { access = "admin" }
+"DELETE /admin/users/{id}/sessions/{session}" = { access = "admin" }
+"DELETE /admin/invitations/{id}" = { access = "admin" }
+"POST /invite/{token}" = { input = "username, password", access = "public" }
 "POST /admin/sso/providers" = { input = "ProviderRequest", access = "admin" }
 "PUT /admin/sso/providers/{id}" = { input = "ProviderRequest", access = "admin" }
 "DELETE /admin/sso/providers/{id}" = { access = "admin" }
 "PUT /admin/sso/settings" = { input = "SsoSettings", access = "admin" }
+"PUT /admin/security/password-policy" = { input = "PasswordPolicyRequest", access = "admin" }
+"DELETE /admin/security/sessions" = { access = "admin" }
+"DELETE /admin/security/users/{id}/tokens" = { access = "admin" }
 "POST /files/folders" = { input = "CreateFolderRequest", access = "session" }
 "POST /office" = { input = "CreateOfficeRequest", access = "session" }
 "POST /files/{id}/relocate" = { input = "RelocateRequest", access = "session" }
@@ -183,6 +193,8 @@ instance = "InstanceInfo"
 "DELETE /wiki/comments/{id}" = { access = "session" }
 
 [http]
+"POST /admin/users/import" = { input = "ImportUsersRequest", output = "ImportUsersResult; dryRun previews every problem without creating anything", access = "admin" }
+"POST /admin/invitations" = { input = "CreateInvitationRequest", output = "CreatedInvitation; the link is shown once, only its hash is stored", access = "admin" }
 "PUT /chat/rooms/{room}/typing" = { input = "TypingChatRoom", access = "session" }
 "POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
 "DELETE /chat/rooms/{room}/call" = { access = "session" }
@@ -334,6 +346,7 @@ instance = "InstanceInfo"
 "POST /account/avatar" = { input = "raw body, at most 512 kilobytes; png, jpeg or webp", output = "204; the picture is cropped square and stored as a 256 pixel png; only the signed-in person", access = "session" }
 "GET /avatars/{id}" = { output = "image/png; any signed-in person; private, revalidated; 404 when the person has no picture", access = "session" }
 "GET /account/export.zip" = { output = "a zip download of the profile, settings, contacts, calendars and the list of files; the signed-in person only; three per hour", access = "session" }
+"GET /admin/audit/export" = { output = "a csv file of the audit events that match the filters, at most 100000 rows; admin only and audited as admin.audit.export; ?actor=&action=&object=&outcome=&q=&from=&to=", access = "admin" }
 "POST /admin/settings/logo" = { input = "raw body, at most 256 kilobytes; png, jpeg or webp (never svg)", output = "204; re-encoded as png", access = "admin" }
 "GET /instance/logo" = { output = "image/png; public, so the login page can show it; 404 without a logo", access = "public" }
 "GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }

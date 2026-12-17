@@ -82,6 +82,7 @@ fn export_service_types(config: &Config) -> Result<(), ExportError> {
     acloud_api::export_iam_types(config)?;
     acloud_api::export_instance_types(config)?;
     acloud_api::export_health_types(config)?;
+    acloud_api::export_security_types(config)?;
     acloud_api::export_start_types(config)?;
     acloud_api::export_dav_types(config)?;
     acloud_api::export_calls_types(config)?;

@@ -1,6 +1,5 @@
 use std::io::{Cursor, Write};
 
-use acloud_api::{NotificationPreferenceRequest, UpdateProfileRequest};
 use acloud_core::{Cloud, Error};
 use axum::body::{Body, to_bytes};
 use axum::http::{HeaderValue, StatusCode, header};
@@ -27,7 +26,7 @@ pub struct ProfileInput {
     display_name: String,
     email: Option<String>,
     #[serde(default)]
-    time_zone: String,
+    time_zone: Option<String>,
 }
 
 #[laravel::input]
@@ -61,7 +60,10 @@ pub async fn update(
             .set_identity(user, &input.display_name, input.email.as_deref())
             .await?;
     }
-    cloud.profiles.set_time_zone(user, &input.time_zone).await?;
+    cloud
+        .profiles
+        .set_time_zone(user, input.time_zone.as_deref().unwrap_or_default())
+        .await?;
 
     Ok(Redirect::back())
 }

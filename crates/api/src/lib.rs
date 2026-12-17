@@ -27,6 +27,7 @@ mod projects_issue_requests;
 mod projects_more;
 mod projects_requests;
 mod search;
+mod security;
 mod sharing;
 mod start;
 mod suite;
@@ -92,7 +93,10 @@ pub use files::{
     CreateFolderRequest, Crumb, EntryPage, FileEntry, FileList, FilePlace, FileVersion, FolderView,
     PlaceKind, RelocateRequest, SelectedIds, StarRequest,
 };
-pub use health::{HealthCheckView, HealthFact, HealthStatus, export_health_types};
+pub use health::{
+    HealthCheckView, HealthFact, HealthStatus, StorageSummaryView, StorageUserView,
+    export_health_types,
+};
 pub use home::{FilesHome, Suggestion, SuggestionReason};
 pub use iam::{
     IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
@@ -132,6 +136,10 @@ pub use search::{
     SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit, SearchKind,
     SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet, UpdateSearchEmbeddings,
     export_search_types,
+};
+pub use security::{
+    AdminSecurityOverview, PasswordPolicyRequest, SessionUsageView, TokenUsageView,
+    export_security_types,
 };
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,

@@ -30,8 +30,10 @@ pub mod profile;
 pub mod properties;
 pub mod search;
 pub mod secret;
+pub mod security_overview;
 pub mod settings;
 pub mod shares;
+pub mod storage_summary;
 pub mod teams;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -137,7 +139,9 @@ impl Cloud {
             })
             .connect(&config.database_url)
             .await?;
-        Self::with_pool(db, &config.data)
+        let cloud = Self::with_pool(db, &config.data)?;
+        security_overview::load_password_policy(&cloud.settings).await?;
+        Ok(cloud)
     }
 
     pub fn with_pool(db: PgPool, data: &Path) -> Result<Self> {
@@ -175,21 +179,14 @@ impl Cloud {
             collections: Collections::new(db.clone(), iam.clone()),
             contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
             groups: Groups::new(db.clone()),
-            home: home::Home::new(
-                db.clone(),
-                files.clone(),
-                Calendars::new(Collections::new(db.clone(), iam.clone())),
-                identity.notices.clone(),
-                wiki.clone(),
-                users.clone(),
-            ),
-            iam: iam.clone(),
+            home: home_of(&db, &files, &iam, &identity, &wiki, &users),
             instance: instance::Instance::new(
                 db.clone(),
                 settings.clone(),
                 iam.clone(),
                 identity.audit.clone(),
             ),
+            iam: iam.clone(),
             profiles: profile::Profiles::new(db.clone(), users.clone()),
             identity,
             jobs: Jobs::new(db.clone()),
@@ -211,4 +208,22 @@ impl Cloud {
             db,
         })
     }
+}
+
+fn home_of(
+    db: &PgPool,
+    files: &Files,
+    iam: &Iam,
+    identity: &Identity,
+    wiki: &Wiki,
+    users: &Users,
+) -> home::Home {
+    home::Home::new(
+        db.clone(),
+        files.clone(),
+        Calendars::new(Collections::new(db.clone(), iam.clone())),
+        identity.notices.clone(),
+        wiki.clone(),
+        users.clone(),
+    )
 }

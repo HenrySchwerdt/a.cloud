@@ -183,7 +183,7 @@ async fn the_import_previews_every_problem_before_it_creates_anything(db: PgPool
     assert_eq!(w.cloud.users.count().await.unwrap(), 2);
     let ann = w.cloud.users.find_by_username("ann").await.unwrap();
     assert_eq!(w.cloud.groups.of_user(ann.id).await.unwrap().len(), 1);
-    assert_eq!(ann.quota_bytes, Some(2 * 1_073_741_824));
+    assert_eq!(ann.quota_bytes, Some(2_000_000_000));
 }
 
 #[sqlx::test]

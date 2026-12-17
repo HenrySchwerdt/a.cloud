@@ -156,9 +156,11 @@ function resolveAccountAdmin(store: Store, user: User, path: string, query: URLS
     case '/admin/mail':
       return { component: 'admin/Mail', props: { domains: MAIL_DOMAINS } }
     case '/admin/team-folders':
-      return { component: 'admin/TeamFolders', props: { folders: [], groups: [] } }
+      return { component: 'admin/TeamFolders', props: { folders: [], groups: [], summary: { used: 0, trashed: 0, diskFree: 80_000_000_000, diskTotal: 100_000_000_000, top: [], nearQuota: [] } } }
     case '/admin/sso':
-      return { component: 'admin/Sso', props: { providers: [], settings: { ssoOnly: false, twoFactorPolicy: 'optional', allowPrivateNetworks: false }, enrolled: [] } }
+      return { component: 'admin/Sso', props: { providers: [], settings: { ssoOnly: false, twoFactorPolicy: 'optional', allowPrivateNetworks: false }, enrolled: [], security: { passwordMinLength: 10, totalSessions: 1, sessionUsers: [], tokenUsers: [] } } }
+    case '/admin/health':
+      return { component: 'admin/Health', props: { checks: [{ id: 'database', status: 'ok', facts: [{ key: 'latencyMs', value: '2' }, { key: 'migrationsApplied', value: '60' }, { key: 'migrationsExpected', value: '60' }] }, { id: 'version', status: 'ok', facts: [{ key: 'version', value: '0.1.0' }, { key: 'uptimeSeconds', value: '3600' }] }] } }
     case '/admin/audit':
       return { component: 'admin/Audit', props: { page: { events: [], hasMore: false }, settings: { retentionDays: 365 } } }
     case '/admin/users': {

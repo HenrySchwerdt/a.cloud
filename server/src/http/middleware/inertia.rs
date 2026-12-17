@@ -58,8 +58,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             Ok(Some(views::me(&account.user, usage, zone, avatar)))
         });
 
-        let instance = instance_info(&laravel::resolve::<Cloud>().await?).await?;
-        let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
+        let instance = instance_info(&*laravel::resolve::<Cloud>().await?).await?;
+        let password_min_length = acloud_core::users::minimum_password_length();
 
         Ok(
             props! { product, calls, instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },

@@ -1,0 +1,111 @@
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::handlers::admin as dashboard;
+use crate::http::handlers::{
+    admin_audit, admin_health, admin_invitations, admin_mail, admin_mail_addresses, admin_search,
+    admin_second_factors, admin_security, admin_settings, admin_sso, admin_users, group_members,
+    groups, iam, team_folder_groups, team_folders, user_deletions, user_passwords, users,
+};
+use crate::http::middleware::ensure_admin;
+use crate::identity::guard::bound_session;
+
+pub fn routes(route: &mut Router) {
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, bound_session, ensure_admin))
+        .group(administration);
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, bound_session, ensure_admin))
+        .group(administration_mail);
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, bound_session, ensure_admin))
+        .group(administration_tenants);
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, bound_session, ensure_admin))
+        .group(administration_system);
+}
+
+fn administration(route: &mut Router) {
+    route.get("/", dashboard::home);
+    route.get("/users", users::index);
+    route.post("/users/import", admin_users::import);
+    route.get("/users/{id}", admin_users::show);
+    route.put("/users/{id}/groups", admin_users::set_groups);
+    route.delete("/users/{id}/sessions", admin_users::end_sessions);
+    route.delete("/users/{id}/sessions/{session}", admin_users::end_session);
+    route.post("/invitations", admin_invitations::store);
+    route.delete("/invitations/{id}", admin_invitations::destroy);
+    route.get("/permissions", iam::page);
+    route.get("/settings", admin_settings::show);
+    route.put("/settings", admin_settings::update);
+    route.post("/settings/logo", admin_settings::logo_store);
+    route.delete("/settings/logo", admin_settings::logo_destroy);
+    route.post("/users", users::store);
+    route.put("/users/{id}", users::update);
+    route.delete("/users/{id}", users::destroy);
+    route.get("/users/{id}/deletion", user_deletions::plan);
+    route.post("/users/{id}/restore", user_deletions::restore);
+    route.delete("/users/{id}/purge", user_deletions::purge);
+    route.put("/users/{id}/password", user_passwords::update);
+    route.post("/iam/rules", iam::store);
+    route.put("/iam/rules/{id}", iam::update);
+    route.delete("/iam/rules/{id}", iam::destroy);
+    route.post("/iam/check", iam::check);
+    route.post("/iam/who-can", iam::who_can);
+    route.get("/iam/users/{id}/access", iam::what_can);
+}
+
+fn administration_mail(route: &mut Router) {
+    route.get("/mail", admin_mail::index);
+    route.get("/mail/addresses", admin_mail_addresses::index);
+    route.post("/mail/addresses", admin_mail_addresses::store);
+    route.delete("/mail/addresses/{id}", admin_mail_addresses::destroy);
+    route.post("/mail/domains", admin_mail::store);
+    route.put("/mail/domains/{id}", admin_mail::update);
+    route.delete("/mail/domains/{id}", admin_mail::destroy);
+    route.post("/mail/domains/{id}/dkim", admin_mail::generate_key);
+    route.delete("/mail/domains/{id}/dkim", admin_mail::remove_key);
+    route.get("/mail/domains/{id}/records", admin_mail::records);
+    route.get("/mail/domains/{id}/check", admin_mail::check);
+}
+
+fn administration_tenants(route: &mut Router) {
+    route.get("/groups", groups::index);
+    route.post("/groups", groups::store);
+    route.get("/groups/{id}", groups::show);
+    route.delete("/groups/{id}", groups::destroy);
+    route.put("/groups/{id}/members", group_members::update);
+    route.get("/team-folders", team_folders::index);
+    route.post("/team-folders", team_folders::store);
+    route.put("/team-folders/{id}", team_folders::update);
+    route.delete("/team-folders/{id}", team_folders::destroy);
+    route.post("/team-folders/{id}/restore", team_folders::restore);
+    route.delete("/team-folders/{id}/purge", team_folders::purge);
+    route.put("/team-folders/{id}/groups", team_folder_groups::update);
+    route.delete(
+        "/team-folders/{id}/groups/{group}",
+        team_folder_groups::destroy,
+    );
+}
+
+fn administration_system(route: &mut Router) {
+    route.get("/sso", admin_sso::index);
+    route.post("/sso/providers", admin_sso::store);
+    route.put("/sso/providers/{id}", admin_sso::update);
+    route.delete("/sso/providers/{id}", admin_sso::destroy);
+    route.put("/sso/settings", admin_sso::update_settings);
+    route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
+    route.get("/audit", admin_audit::index);
+    route.get("/audit/export", admin_audit::export);
+    route.put("/audit/settings", admin_audit::update_settings);
+    route.get("/search", admin_search::show);
+    route.get("/health", admin_health::show);
+    route.put("/security/password-policy", admin_security::password_policy);
+    route.delete("/security/sessions", admin_security::end_sessions);
+    route.delete("/security/users/{id}/tokens", admin_security::revoke_tokens);
+    route.put("/search/settings", admin_search::update);
+}

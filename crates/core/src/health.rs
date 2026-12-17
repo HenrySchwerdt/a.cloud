@@ -96,11 +96,10 @@ async fn blob_store(data_dir: &Path) -> Check {
     match probed {
         Ok(Ok(Ok((free, total)))) => {
             let status = space_status(free, total);
-            let used = if total == 0 {
-                0
-            } else {
-                (total - free.min(total)) * 100 / total
-            };
+            let used = (total - free.min(total))
+                .saturating_mul(100)
+                .checked_div(total)
+                .unwrap_or(0);
             Check::new(
                 "blobs",
                 status,
@@ -123,7 +122,7 @@ async fn blob_store(data_dir: &Path) -> Check {
 }
 
 fn space_status(free: u64, total: u64) -> Status {
-    let share = if total == 0 { 100 } else { free * 100 / total };
+    let share = free.saturating_mul(100).checked_div(total).unwrap_or(100);
     if free < 100 * MIB || share < 1 {
         Status::Error
     } else if free < GIB || share < 5 {
@@ -133,16 +132,20 @@ fn space_status(free: u64, total: u64) -> Status {
     }
 }
 
-fn probe_directory(directory: &Path) -> std::io::Result<(u64, u64)> {
-    let probe = directory.join(format!(".health-{}", std::process::id()));
-    std::fs::write(&probe, b"ok")?;
-    std::fs::remove_file(&probe)?;
+pub fn disk_space(directory: &Path) -> std::io::Result<(u64, u64)> {
     let stat = rustix::fs::statvfs(directory)?;
     let unit = stat.f_frsize;
     Ok((
         stat.f_bavail.saturating_mul(unit),
         stat.f_blocks.saturating_mul(unit),
     ))
+}
+
+fn probe_directory(directory: &Path) -> std::io::Result<(u64, u64)> {
+    let probe = directory.join(format!(".health-{}", std::process::id()));
+    std::fs::write(&probe, b"ok")?;
+    std::fs::remove_file(&probe)?;
+    disk_space(directory)
 }
 
 async fn search_outbox(cloud: &Cloud) -> Check {
@@ -207,7 +210,8 @@ mod tests {
     #[test]
     fn free_space_is_graded_by_size_and_share() {
         assert_eq!(space_status(50 * GIB, 100 * GIB), Status::Ok);
-        assert_eq!(space_status(GIB / 2, 100 * GIB), Status::Warning);
+        assert_eq!(space_status(GIB / 2, 10 * GIB), Status::Warning);
+        assert_eq!(space_status(GIB / 2, 100 * GIB), Status::Error);
         assert_eq!(space_status(4 * GIB, 100 * GIB), Status::Warning);
         assert_eq!(space_status(50 * MIB, 100 * GIB), Status::Error);
         assert_eq!(space_status(0, 0), Status::Error);

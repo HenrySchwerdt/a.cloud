@@ -263,6 +263,61 @@ route = "/admin/users"
 control = "User list, Create user, Edit, Reset password, Delete"
 
 [[feature]]
+id = "admin.users.filters"
+area = "admin"
+title = "Filter the user list by role, status, group and second factor, together with the search"
+status = "done"
+endpoints = ["GET /admin/users"]
+tests = ["crates/core/tests/it/admin_users.rs::the_filters_narrow_the_list_by_role_status_group_and_second_factor", "server/tests/admin_users.rs::the_list_filters_by_role_status_group_and_second_factor", "server/resources/js/features/admin/users/users.test.tsx::the filters show their choices and a way to clear them once one is set"]
+[feature.ui]
+route = "/admin/users"
+control = "Filter chips in the toolbar of the user list"
+
+[[feature]]
+id = "admin.users.detail"
+area = "admin"
+title = "One page per person: profile, groups, second factors with an administrator reset, sessions that can be ended, and the latest audit events"
+status = "done"
+endpoints = ["GET /admin/users/{id}", "PUT /admin/users/{id}/groups", "DELETE /admin/users/{id}/sessions", "DELETE /admin/users/{id}/sessions/{session}", "DELETE /admin/users/{id}/second-factor"]
+tests = ["server/tests/admin_users.rs::only_administrators_reach_the_user_management_routes", "server/tests/admin_users.rs::the_detail_page_edits_groups", "server/tests/admin_users.rs::the_detail_page_ends_sessions", "crates/core/tests/it/admin_users.rs::a_person_moves_between_groups_in_one_step", "server/resources/js/features/admin/users/users.test.tsx::the person page shows profile, groups, second factors and sessions with their actions"]
+[feature.ui]
+route = "/admin/users/{id}"
+control = "Person page: Profile, Groups, Sign-in security, Sessions, Recent activity"
+
+[[feature]]
+id = "admin.users.import"
+area = "admin"
+title = "Import people from a CSV file: every line is checked and explained before anything is created, generated passwords are shown once, and a single bad line can stop the whole import"
+status = "done"
+endpoints = ["POST /admin/users/import"]
+tests = ["crates/core/tests/it/admin_users.rs::the_import_previews_every_problem_before_it_creates_anything", "crates/core/tests/it/admin_users.rs::imported_people_without_a_password_get_a_generated_one_that_works", "server/tests/admin_users.rs::the_import_previews_then_creates", "server/resources/js/features/admin/users/users.test.tsx::the import counts ready lines, explains each problem in words and exports the result"]
+[feature.ui]
+route = "/admin/users"
+control = "Import button, Import people from a file dialog"
+
+[[feature]]
+id = "admin.users.invitations"
+area = "admin"
+title = "Invite people by a single-use link that expires, can be revoked, is stored only as a hash and lets the person choose their own username and password"
+status = "done"
+endpoints = ["POST /admin/invitations", "DELETE /admin/invitations/{id}", "GET /invite/{token}", "POST /invite/{token}"]
+tests = ["crates/core/tests/it/admin_users.rs::an_invitation_works_once_and_never_after_expiry_or_revocation", "crates/core/tests/it/admin_users.rs::a_taken_username_keeps_the_invitation_usable", "server/tests/admin_users.rs::an_invitation_link_works_once_and_is_audited_without_the_token", "server/tests/admin_users.rs::a_revoked_invitation_never_works", "server/tests/admin_users.rs::an_invitation_link_shows_the_guest_a_form_and_only_for_a_real_token", "server/resources/js/features/admin/users/users.test.tsx::pending invitations list the person, their groups and a revoke action"]
+[feature.ui]
+route = "/admin/users"
+control = "Invite button, Invitations tab"
+
+[[feature]]
+id = "admin.groups.usage"
+area = "admin"
+title = "A group page shows where the group is used: team folders and permission rules, with a link to the permissions explainer, and adds members from a searchable list"
+status = "done"
+endpoints = ["GET /admin/groups/{id}"]
+tests = ["server/tests/admin_users.rs::the_group_page_lists_candidates_and_where_the_group_is_used", "server/resources/js/features/admin/groups/GroupUsageCard.test.tsx::the group page says where the group is used and links to the permissions explainer"]
+[feature.ui]
+route = "/admin/groups/{id}"
+control = "Where this group is used card"
+
+[[feature]]
 id = "admin.groups"
 area = "admin"
 title = "Manage groups and members"
@@ -2169,3 +2224,113 @@ tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries
 [feature.ui]
 route = "/home"
 control = "Mail and Chat sections, badges in the app launcher"
+
+[[feature]]
+id = "admin.settings"
+area = "admin"
+title = "Set the name and logo of the server, the default language and start page, which apps are on, and the sharing policy for public links (off, expiry, password), enforced through an IAM rule"
+status = "done"
+endpoints = ["GET /admin/settings", "PUT /admin/settings", "POST /admin/settings/logo", "DELETE /admin/settings/logo", "GET /instance/logo"]
+tests = ["server/tests/instance_settings.rs::only_administrators_change_the_instance_and_every_page_carries_it", "server/tests/instance_settings.rs::a_switched_off_app_answers_not_found_for_members_but_not_for_administrators", "server/tests/instance_settings.rs::switching_links_off_blocks_them_through_an_iam_rule", "server/tests/instance_settings.rs::the_sharing_policy_fills_in_the_terms_of_new_links", "server/tests/instance_settings.rs::the_logo_is_validated_reencoded_and_served_publicly", "server/resources/js/features/admin/settings/SettingsView.test.tsx::the settings page edits name, logo, apps and the sharing policy, and tracks what changed"]
+[feature.ui]
+route = "/admin/settings"
+control = "Name, logo, apps and sharing policy"
+
+[[feature]]
+id = "account.avatar"
+area = "account"
+title = "Set or remove your picture, cropped square; anyone signed in sees it, only you change it"
+status = "done"
+endpoints = ["POST /account/avatar", "DELETE /account/avatar", "GET /avatars/{id}"]
+tests = ["server/tests/account_profile.rs::avatars_are_cropped_square_written_only_by_their_owner_and_read_by_signed_in_people"]
+[feature.ui]
+route = "/account"
+control = "Change picture"
+
+[[feature]]
+id = "account.identity"
+area = "account"
+title = "Edit your name, email address and time zone (name and email stay with the sign-in provider for linked accounts)"
+status = "done"
+endpoints = ["PUT /account/profile"]
+tests = ["server/tests/account_profile.rs::the_profile_keeps_name_email_and_time_zone_and_refuses_unknown_zones"]
+[feature.ui]
+route = "/account"
+control = "Basic info"
+
+[[feature]]
+id = "account.notifications"
+area = "account"
+title = "Choose which apps may notify you; switched-off apps stay out of the bell, security notices always show"
+status = "done"
+endpoints = ["PUT /account/notifications"]
+tests = ["server/tests/account_profile.rs::switched_off_apps_stay_out_of_the_notification_feed"]
+[feature.ui]
+route = "/account"
+control = "Notifications"
+
+[[feature]]
+id = "account.export"
+area = "account"
+title = "Download a zip of your profile, settings, contacts, calendars and the list of your files, three times an hour"
+status = "done"
+endpoints = ["GET /account/export.zip"]
+tests = ["server/tests/account_profile.rs::the_data_export_is_a_zip_for_the_signed_in_person_and_is_rate_limited"]
+[feature.ui]
+route = "/account"
+control = "Download my data"
+
+[[feature]]
+id = "account.delete"
+area = "account"
+title = "Delete your own account with your password; the data stays for the grace period the administrator sets and the last administrator cannot leave"
+status = "done"
+endpoints = ["DELETE /account"]
+tests = ["server/tests/account_profile.rs::deleting_your_account_needs_the_password_keeps_the_data_for_the_grace_period_and_spares_the_last_admin"]
+[feature.ui]
+route = "/account"
+control = "Delete account"
+
+[[feature]]
+id = "admin.health"
+area = "admin"
+title = "A system health page that probes the database, file storage, thumbnail and text programs, search queue, mail queue and LiveKit with plain explanations and a fix for each problem"
+status = "done"
+endpoints = ["GET /admin/health"]
+tests = ["server/tests/admin_health.rs::only_administrators_see_the_health_page", "server/tests/admin_health.rs::the_checks_name_each_part_and_the_database_and_files_pass", "server/src/support/health.rs::a_missing_binary_is_an_error_naming_the_path", "server/resources/js/features/admin/health/HealthView.test.tsx::shows each check with its explanation and a fix for what needs attention"]
+[feature.ui]
+route = "/admin/health"
+control = "Health checks list"
+
+[[feature]]
+id = "admin.storage-summary"
+area = "admin"
+title = "See stored files, trash and free disk space, who uses the most storage and who is close to their limit"
+status = "done"
+endpoints = ["GET /admin/team-folders"]
+tests = ["server/tests/team_folders.rs::team_folders_are_for_administrators_only"]
+[feature.ui]
+route = "/admin/team-folders"
+control = "Storage summary above the team folders"
+
+[[feature]]
+id = "admin.audit-export"
+area = "admin"
+title = "Filter the audit log by person, app, event, result and period, read a plain sentence for every event type, open the details and download the filtered log as CSV (formula cells defused, the export itself audited)"
+status = "done"
+endpoints = ["GET /admin/audit", "GET /admin/audit/export"]
+tests = ["server/tests/audit/export.rs::the_export_follows_the_filters_and_defuses_formulas", "server/tests/audit/export.rs::the_export_is_itself_audited", "server/tests/audit/export.rs::only_administrators_export_the_audit_log", "server/tests/audit/catalogue.rs::every_action_the_server_records_has_a_sentence_in_the_audit_page", "server/resources/js/features/audit/actions.test.ts::has a label and a plain sentence in both languages for every event type"]
+[feature.ui]
+route = "/admin/audit"
+control = "Audit toolbar with filter chips, row details and Export CSV"
+
+[[feature]]
+id = "admin.security-controls"
+area = "admin"
+title = "Set the minimum password length, sign everyone else out, and revoke all app passwords and agent tokens of a person"
+status = "done"
+endpoints = ["GET /admin/sso", "PUT /admin/security/password-policy", "DELETE /admin/security/sessions", "DELETE /admin/security/users/{id}/tokens"]
+tests = ["server/tests/admin_security.rs::only_administrators_change_the_security_settings", "server/tests/admin_security.rs::the_password_policy_changes_what_a_new_password_needs_and_is_audited", "server/tests/admin_security.rs::ending_every_session_keeps_mine", "server/tests/admin_security.rs::the_overview_counts_sessions_and_revoking_tokens_empties_a_person", "server/resources/js/features/sso/securityCards.test.tsx::show the policy, the sessions and the tokens with their counts"]
+[feature.ui]
+route = "/admin/sso"
+control = "Password policy, sessions and app token cards"
