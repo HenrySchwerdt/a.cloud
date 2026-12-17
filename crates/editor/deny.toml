@@ -2,7 +2,9 @@
 all-features = true
 
 [advisories]
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2023-0071", reason = "rsa timing side channel (Marvin) in rsa 0.10.0-rc.18, pinned exactly by pdfcraft-sign and craft-pkcs7; reached only by PDF signing with keys the operator provides, inside the sandboxed child or the browser, and no feature of ours signs yet; the 0.10 series fixes it, so drop this entry when pdfcraft moves off the release candidate" },
+]
 
 [licenses]
 allow = [
