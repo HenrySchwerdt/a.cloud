@@ -3364,7 +3364,7 @@ area = "editing"
 title = "A checkpoint is produced by replaying the log in the sandboxed editor child on the original file and merging into the original package"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
+tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay.rs::a_workbook_checkpoint_replays_both_authors_on_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor checkpoint"

@@ -46,6 +46,16 @@ fn office_binary() -> PathBuf {
 }
 
 async fn docx_world() -> World {
+    world("notes.docx", docx()).await
+}
+
+fn xlsx() -> Vec<u8> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    std::fs::read(root.join("../crates/office/tests/corpus/xlsx/format01.xlsx"))
+        .expect("corpus xlsx")
+}
+
+async fn world(name: &str, content: Vec<u8>) -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -72,10 +82,10 @@ async fn docx_world() -> World {
     let folder = page_props(&html)["entries"]["data"][0]["id"]
         .as_i64()
         .expect("folder");
-    let upload = Request::new("PUT", &format!("/files?parentId={folder}&name=notes.docx"))
+    let upload = Request::new("PUT", &format!("/files?parentId={folder}&name={name}"))
         .header("content-type", "application/octet-stream")
         .header("accept", "application/json")
-        .bytes(docx());
+        .bytes(content);
     let (status, body) = server.send(upload).await;
     assert_eq!(status, 201, "{body}");
     let file = json_of(&body)["id"].as_i64().expect("file");
@@ -186,7 +196,9 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
     );
     let model = w
         .server
-        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .send_reply(
+            Request::get(&format!("/office/{file}/model")).header("accept", "application/json"),
+        )
         .await;
     assert!(
         model.body.contains("XY"),
@@ -284,5 +296,85 @@ async fn an_exclusive_lock_makes_other_editors_wait_until_it_is_released() {
             .await
             .0,
         200
+    );
+}
+
+fn cell_op(id: &str, cell: &str, input: &str) -> Value {
+    json!({"clientOpId": id, "baseSeq": 0, "command": "cell.set", "params": {"cell": cell, "input": input, "@at": {"sheet": "Sheet1", "ranges": cell, "active": cell}}})
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_workbook_checkpoint_replays_both_authors_on_the_original_package() {
+    let mut w = world("sheet.xlsx", xlsx()).await;
+    share(&mut w.server, w.folder, "bob", "editor").await;
+    let file = w.file;
+    let original = w
+        .server
+        .send_reply(Request::get(&format!("/files/{file}/content")))
+        .await
+        .bytes;
+    let (_, root_hello) = open_at(&mut w.server, file).await;
+    let epoch = root_hello["epoch"].as_i64().expect("epoch");
+    let root_conn = root_hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    assert_eq!(
+        post_ops(
+            &mut w.server,
+            file,
+            &root_conn,
+            epoch,
+            &[cell_op("r1", "F7", "alpha-cell")]
+        )
+        .await
+        .0,
+        200
+    );
+    sign_in(&mut w.server, "bob").await;
+    let (_, bob_hello) = open_at(&mut w.server, file).await;
+    let bob_conn = bob_hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    assert_eq!(
+        post_ops(
+            &mut w.server,
+            file,
+            &bob_conn,
+            epoch,
+            &[cell_op("b1", "G7", "beta-cell")]
+        )
+        .await
+        .0,
+        200
+    );
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
+    let reply = w
+        .server
+        .send_reply(Request::get(&format!("/files/{file}/content")))
+        .await;
+    assert_eq!(&reply.bytes[..2], b"PK");
+    assert_ne!(reply.bytes, original);
+    let (before, after) = (part_names(&original), part_names(&reply.bytes));
+    assert!(
+        before.iter().all(|name| after.contains(name)),
+        "{before:?} vs {after:?}"
+    );
+    let model = w
+        .server
+        .send_reply(
+            Request::get(&format!("/office/{file}/model")).header("accept", "application/json"),
+        )
+        .await;
+    assert!(
+        model.body.contains("alpha-cell") && model.body.contains("beta-cell"),
+        "{}",
+        model.body.chars().take(400).collect::<String>()
     );
 }

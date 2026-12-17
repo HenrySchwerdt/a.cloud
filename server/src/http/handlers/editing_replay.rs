@@ -30,7 +30,10 @@ pub async fn store(
     address: Option<Extension<ClientAddress>>,
 ) -> Result<Json<api::CheckpointStored>> {
     let access = cloud.editing.require_edit(account.user.id, id).await?;
-    if shared::kind_of(&access.entry) != Some(OfficeKind::Document) {
+    if !matches!(
+        shared::kind_of(&access.entry),
+        Some(OfficeKind::Document | OfficeKind::Spreadsheet)
+    ) {
         return Err(Failure::invalid("kind", "unsupported"));
     }
     if access.entry.node.etag != position.revision {
@@ -105,10 +108,11 @@ async fn replay(
             params: op.params,
         })
         .collect();
+    let kind = shared::kind_of(entry).ok_or(Error::NotFound)?;
     let blob = entry.node.blob.as_deref().ok_or(Error::NotFound)?;
     let original = cloud.files.blobs().path(blob)?;
     office
-        .checkpoint(user_id, &original, &ops)
+        .checkpoint(user_id, kind, &original, &ops)
         .await
         .map_err(|error| shared::failure(&error))
 }
