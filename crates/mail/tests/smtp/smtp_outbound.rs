@@ -262,3 +262,37 @@ async fn no_more_connections_than_allowed_are_open_to_one_domain_at_a_time() {
     assert_eq!(limited.run_once().await, 6);
     assert_eq!(peak.load(Ordering::SeqCst), 2);
 }
+
+#[tokio::test]
+async fn queued_mail_from_inside_core_is_signed_with_the_domain_key_when_it_leaves() {
+    let pair = pair().await;
+    let fixture = crate::support::dkim_fixture();
+    let domain = pair.local.cloud.mail.domains().await.unwrap().remove(0);
+    pair.local
+        .cloud
+        .mail
+        .set_dkim(domain.id, "sel", &fixture.pem)
+        .await
+        .unwrap();
+    queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("vacation"),
+        "alice@here.example",
+    )
+    .await;
+    let dns = acloud_mail::Dns::fixture(pair.local.records.clone()).unwrap();
+    let mut config = DeliveryConfig::new("mx.here.example", dns);
+    config.smtp_port = pair.port;
+    config.allow_local_addresses = true;
+    config.keys = Some(Arc::new(|sealed| Some(sealed.to_owned())));
+    let (_, shutdown) = shutdown_channel();
+    Worker::new(pair.local.cloud.clone(), Arc::new(config), shutdown)
+        .run_once()
+        .await;
+    let received = messages(&pair.remote, pair.remote.alice).await;
+    assert_eq!(received.len(), 1);
+    let raw = String::from_utf8(raw_of(&pair.remote, &received[0]).await).unwrap();
+    assert!(raw.contains("DKIM-Signature: v=1;"), "{raw}");
+    assert!(raw.contains("d=here.example"));
+}

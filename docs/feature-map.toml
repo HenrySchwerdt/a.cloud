@@ -1296,7 +1296,7 @@ area = "mail"
 title = "The outbound worker delivers queued mail to the mail exchangers with opportunistic TLS, never to private addresses, sends CRLF only, defers temporary failures, and returns a headers-only notice for permanent ones, never to the null sender"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/smtp/smtp_outbound.rs::submitted_mail_for_another_server_is_delivered_with_opportunistic_tls", "crates/mail/tests/smtp/smtp_outbound.rs::qu_02_addresses_in_private_ranges_are_never_connected_to", "crates/mail/tests/smtp/smtp_outbound.rs::qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sender", "crates/mail/tests/smtp/smtp_outbound.rs::qu_10_a_message_with_the_null_sender_never_produces_a_notice", "crates/mail/tests/smtp/smtp_outbound.rs::sm_19_stored_bare_line_feeds_are_sent_as_crlf_only", "crates/mail/tests/smtp/smtp_outbound.rs::a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued", "crates/mail/tests/smtp/smtp_outbound.rs::no_more_connections_than_allowed_are_open_to_one_domain_at_a_time"]
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::submitted_mail_for_another_server_is_delivered_with_opportunistic_tls", "crates/mail/tests/smtp/smtp_outbound.rs::qu_02_addresses_in_private_ranges_are_never_connected_to", "crates/mail/tests/smtp/smtp_outbound.rs::qu_05_a_permanent_failure_returns_a_notice_with_headers_only_to_the_sender", "crates/mail/tests/smtp/smtp_outbound.rs::qu_10_a_message_with_the_null_sender_never_produces_a_notice", "crates/mail/tests/smtp/smtp_outbound.rs::sm_19_stored_bare_line_feeds_are_sent_as_crlf_only", "crates/mail/tests/smtp/smtp_outbound.rs::a_temporary_failure_defers_the_recipient_and_keeps_the_message_queued", "crates/mail/tests/smtp/smtp_outbound.rs::no_more_connections_than_allowed_are_open_to_one_domain_at_a_time", "crates/mail/tests/smtp/smtp_outbound.rs::queued_mail_from_inside_core_is_signed_with_the_domain_key_when_it_leaves"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1330,6 +1330,17 @@ title = "Administrators add, switch and remove mail domains, generate a DKIM key
 status = "done"
 endpoints = ["GET /admin/mail", "POST /admin/mail/domains", "PUT /admin/mail/domains/{id}", "DELETE /admin/mail/domains/{id}", "POST /admin/mail/domains/{id}/dkim", "DELETE /admin/mail/domains/{id}/dkim", "GET /admin/mail/domains/{id}/records", "GET /admin/mail/domains/{id}/check"]
 tests = ["server/tests/mail_domains.rs::only_administrators_reach_the_mail_domain_routes", "server/tests/mail_domains.rs::a_new_domain_is_lowercased_enabled_and_has_no_key", "server/tests/mail_domains.rs::duplicate_and_malformed_domain_names_are_refused_as_field_errors", "server/tests/mail_domains.rs::a_domain_is_switched_off_listed_and_removed", "server/resources/js/features/admin/mail/MailView.test.tsx::the mail page lists domains, adds one, shows the records with copy buttons and runs the check", "server/tests/mail_domains.rs::a_generated_dkim_key_adds_its_record_and_the_same_records_come_back_later", "server/tests/mail_domains.rs::the_private_key_is_stored_sealed_and_can_be_removed", "crates/mail/tests/smtp/smtp_setup.rs::the_records_to_publish_name_the_server_the_key_and_the_policy", "crates/mail/tests/smtp/smtp_setup.rs::a_generated_key_signs_mail_that_its_published_record_verifies", "crates/mail/tests/smtp/smtp_setup.rs::the_live_check_reports_what_is_published_and_what_is_missing", "crates/mail/tests/smtp/smtp_setup.rs::the_public_key_can_be_derived_again_from_the_stored_private_key"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.smtp.addressing"
+area = "mail"
+title = "Mail for an alias, a plus-tag address or the catch-all reaches the owner, an exact address beats the catch-all, and a switched-off domain is refused"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_relay.rs::aliases_catch_all_and_sub_addresses_decide_who_receives_mail"]
 [feature.ui]
 route = "/admin"
 control = "Mail domains and DNS records"
