@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
+import { download } from '@/ui/hooks/download'
 import { Menu } from '@/ui/Menu'
 import { NavItem } from '@/ui/NavItem'
 import { NavSection } from '@/ui/kit'
@@ -10,7 +11,7 @@ import { send, visit } from '../data/api'
 import { NewPageDialog } from '../dialogs/NewPageDialog'
 import { canEdit, useWikiFrame } from '../model/context'
 import { SpaceTree } from '../tree/SpaceTree'
-import { EllipsisIcon, HouseIcon, LayoutGridIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon, Trash2Icon } from 'lucide-react'
+import { BellIcon, EllipsisIcon, FileDownIcon, HouseIcon, LayoutGridIcon, PlusIcon, SearchIcon, SettingsIcon, StarIcon, Trash2Icon } from 'lucide-react'
 
 export function WikiNav() {
   const t = useT()
@@ -41,6 +42,8 @@ export function WikiNav() {
                 entries={[
                   ...(writable ? [{ id: 'new', label: t('wiki.page.new'), icon: PlusIcon, onSelect: () => add(null) }] : []),
                   { id: 'star', label: space.starred ? t('wiki.space.unstar') : t('wiki.space.star'), icon: StarIcon, onSelect: () => send('put', `/wiki/spaces/${space.id}/star`, { on: !space.starred, emoji: null }) },
+                  { id: 'watch', label: space.watching ? t('wiki.space.unwatch') : t('wiki.space.watch'), icon: BellIcon, onSelect: () => send('put', `/wiki/spaces/${space.id}/watch`, { on: !space.watching, emoji: null }) },
+                  { id: 'export', label: t('wiki.space.export'), icon: FileDownIcon, onSelect: () => download(`/wiki/spaces/${space.id}/export.pdf`) },
                   { id: 'trash', label: t('wiki.space.trash'), icon: Trash2Icon, onSelect: () => visit(`/wiki/spaces/${space.key}/trash`) },
                   ...(space.role === 'admin' ? [{ id: 'settings', label: t('wiki.space.settings'), icon: SettingsIcon, onSelect: () => visit(`/wiki/spaces/${space.key}/settings`) }] : []),
                 ]}

@@ -3,6 +3,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { Crumbs } from '@/ui/Crumbs'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { download } from '@/ui/hooks/download'
 import { printPage } from '@/ui/hooks/saveText'
 import type { WikiNode, WikiPageView, WikiSpaceView } from '@/types/api'
@@ -45,11 +46,13 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
         ] satisfies MenuEntry[])
       : []),
   ]
-  const trail = [
+  const phone = useIsPhone()
+  const full = [
     { id: 'space', label: `${space.emoji} ${space.name}`.trim(), href: space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces' },
     ...crumbs.map((node) => ({ id: String(node.id), label: node.title || t('wiki.untitled'), href: `/wiki/pages/${node.id}` })),
     { id: 'page', label: page.title || t('wiki.untitled') },
   ]
+  const trail = phone ? full.slice(-2) : full
   return (
     <header className="sticky top-0 z-10 flex min-h-toolbar items-center gap-1 border-b border-border bg-background px-4 py-1 md:px-6 print:hidden">
       <Crumbs items={trail} label={t('wiki.breadcrumb')} />

@@ -1,7 +1,7 @@
 import { useT } from '@/i18n'
 import { SelectField } from '@/ui/Fields'
 import type { Person } from '@/types/api'
-import { appLabel } from './ruleText'
+import { actionLabel, appLabel } from './ruleText'
 import { keyOf, resourcesFor, type Data } from './model'
 
 type Pick = { label: string; value: string; onChange: (value: string) => void }
@@ -22,15 +22,19 @@ export function PersonPick({ people, label, value, onChange }: Pick & { people: 
 
 export function ActionPick({ data, label, value, onChange }: Pick & { data: Data }) {
   const t = useT()
+  const chosen = data.catalogue.actions.find((action) => action.id === value)
   return (
-    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">{t('admin.permissions.pick.chooseAction')}</option>
-      {data.catalogue.actions.map((action) => (
-        <option key={action.id} value={action.id}>
-          {appLabel(t, action.app)}: {action.summary}
-        </option>
-      ))}
-    </SelectField>
+    <div className="grid min-w-90 gap-1">
+      <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{t('admin.permissions.pick.chooseAction')}</option>
+        {data.catalogue.actions.map((action) => (
+          <option key={action.id} value={action.id}>
+            {appLabel(t, action.app)}: {actionLabel(t, action.id)}
+          </option>
+        ))}
+      </SelectField>
+      {chosen ? <p className="text-sm text-muted-foreground">{chosen.summary}</p> : null}
+    </div>
   )
 }
 

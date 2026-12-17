@@ -15,6 +15,7 @@ mod home;
 mod iam;
 mod identity;
 mod mail;
+mod mail_admin;
 mod mail_web;
 mod notifications;
 mod office;
@@ -25,6 +26,7 @@ mod projects_requests;
 mod search;
 mod sharing;
 mod start;
+mod suite;
 mod teams;
 mod wiki;
 mod wiki_requests;
@@ -56,10 +58,11 @@ pub use calls::{
     export_calls_types,
 };
 pub use chat::{
-    ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
+    ChatCallJoin, ChatCallState, ChatFileRef, ChatHome, ChatMedia, ChatMember, ChatMessage,
     ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
-    ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
-    ReadChatRoom, SendChatMessage, TypingChatRoom, export_chat_types,
+    ChatSearchHit, ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember,
+    ReactChatMessage, ReadChatRoom, SaveChatFile, SendChatMessage, SetChatNotifications,
+    SetChatRole, ShareFileToChat, TypingChatRoom, UpdateChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
@@ -100,18 +103,22 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_admin::*;
 pub use mail_web::*;
-pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
+pub use notifications::{
+    NotificationFeed, NotificationItem, NotificationPreference, NotificationPreferenceRequest,
+    ReadNotificationsRequest, export_notification_types,
+};
 pub use office::*;
 pub use projects::*;
 pub use projects_issue_requests::*;
 pub use projects_more::*;
 pub use projects_requests::*;
 pub use search::{
-    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBacklog, SearchChip,
-    SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit, SearchKind,
-    SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet, UpdateSearchEmbeddings,
-    export_search_types,
+    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBackfill, SearchBacklog,
+    SearchChip, SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit,
+    SearchKind, SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet,
+    UpdateSearchEmbeddings, export_search_types,
 };
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,
@@ -120,6 +127,10 @@ pub use sharing::{
 pub use start::{
     AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
     export_start_types,
+};
+pub use suite::{
+    HomeChat, HomeChatRoom, HomeMail, HomeMailRow, Preferences, SuiteBadges, ThemeRequest,
+    export_suite_types,
 };
 pub use teams::{
     CreateTeamFolderRequest, SetTeamGroupRequest, TeamFolderView, TeamGroupView, TeamRole,

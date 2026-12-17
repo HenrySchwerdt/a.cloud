@@ -24,11 +24,13 @@ pub fn register(app: &mut Registrar) {
 
         let mut cloud = open(core).await?;
         cloud.search.set_extractor(Arc::new(Extract));
-        cloud.search.set_embedder(embedder(
+        let remote = embedder(
             &cloud,
             config.embed_url.clone(),
             config.embed_api_key.clone(),
-        ));
+        );
+        cloud.search.set_embedder(remote.clone());
+        cloud.search.set_reranker(remote);
         cloud.transfers =
             Transfers::limited(config.transfers_per_account, config.transfers_per_address);
 
@@ -50,6 +52,7 @@ pub fn register(app: &mut Registrar) {
         let config = acloud_matrix::MatrixConfig {
             public_url: app.config().app.url.clone(),
             rtc_focus_url: None,
+            push_allow_local: false,
         };
         Ok(acloud_matrix::Matrix::new(
             (*app.resolve::<Cloud>().await?).clone(),

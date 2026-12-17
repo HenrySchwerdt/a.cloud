@@ -39,6 +39,7 @@ pub struct PageQuery {
     pub modified: Option<String>,
     pub after: Option<String>,
     pub limit: Option<usize>,
+    pub start_at: Option<i64>,
 }
 
 #[derive(Clone, Debug)]
@@ -269,7 +270,11 @@ pub fn plan(items: Vec<Light>, query: &PageQuery, now: i64) -> Result<Plan> {
     let folders = i64::try_from(kept.iter().filter(|row| row.item.is_dir).count()).unwrap_or(0);
     let total = i64::try_from(kept.len()).unwrap_or(0);
     let start = match query.after.as_deref().filter(|after| !after.is_empty()) {
-        None => 0,
+        None => query
+            .start_at
+            .and_then(|id| kept.iter().position(|row| row.item.id == id))
+            .filter(|position| *position >= resolved.limit)
+            .unwrap_or(0),
         Some(after) => {
             let cursor = decode(after)?;
             let mark = Row::new(Light {

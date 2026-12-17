@@ -55,16 +55,18 @@ totp-rs = { version = "6", features = ["otpauth"] }
 ts-rs.workspace = true
 url = "2"
 webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation"] }
+zip = { version = "9", default-features = false }
+tempfile.workspace = true
 
 [dev-dependencies]
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+tempfile.workspace = true
 p256 = { version = "0.14", features = ["pkcs8", "std", "getrandom"] }
 acloud-core = { workspace = true, features = ["testing"] }
 acloud-dav.workspace = true
 acloud-extract.workspace = true
 tower.workspace = true
 http-body-util.workspace = true
-tempfile.workspace = true
 rcgen = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }
 webauthn-authenticator-rs = { version = "0.6", default-features = false, features = ["softpasskey"] }

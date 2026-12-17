@@ -1,25 +1,31 @@
 import { Link } from '@inertiajs/react'
 import type { SearchFacets, SearchKind } from '@/types/api'
 import { useT } from '@/i18n'
-import { cn } from '@/ui/shadcn/utils'
+import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { KIND_LABEL } from './kinds'
+import { resultsHref, sinceSeconds, withPerson, withoutPerson } from './route'
 
-type Props = { facets: SearchFacets; kinds: readonly SearchKind[]; hrefFor: (kinds: readonly SearchKind[]) => string }
+type Props = { facets: SearchFacets; kinds: readonly SearchKind[]; query: string; from: number | null }
 
-const rowClass = 'flex h-row items-center justify-between gap-2 rounded-sm px-2 text-sm text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent'
+const rowClass = 'flex h-row items-center justify-between gap-2 rounded-sm px-2 text-sm text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent aria-[current=true]:bg-selected'
 
-export function Facets({ facets, kinds, hrefFor }: Props) {
+function Heading({ children }: { children: string }) {
+  return <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{children}</h2>
+}
+
+export function Facets({ facets, kinds, query, from }: Props) {
   const t = useT()
+  const now = useMinuteClock()
   const dateLabel = (label: string) => (label === 'day' || label === 'week' || label === 'month' || label === 'year' ? t(`search.page.date.${label}`) : label)
   return (
     <aside aria-label={t('search.page.filters')} className="flex w-full shrink-0 flex-col gap-4 md:w-56">
       <section aria-label={t('search.page.types')}>
-        <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t('search.page.types')}</h2>
-        <Link href={hrefFor([])} aria-current={kinds.length === 0 ? 'true' : undefined} className={cn(rowClass, 'aria-[current=true]:bg-selected')}>
+        <Heading>{t('search.page.types')}</Heading>
+        <Link href={resultsHref(query, { from })} aria-current={kinds.length === 0 ? 'true' : undefined} className={rowClass}>
           {t('search.page.all')}
         </Link>
         {facets.kinds.map((entry) => (
-          <Link key={entry.kind} href={hrefFor([entry.kind])} aria-current={kinds.includes(entry.kind) ? 'true' : undefined} className={cn(rowClass, 'aria-[current=true]:bg-selected')}>
+          <Link key={entry.kind} href={resultsHref(query, { kinds: [entry.kind], from })} aria-current={kinds.includes(entry.kind) ? 'true' : undefined} className={rowClass}>
             <span className="truncate">{t(KIND_LABEL[entry.kind])}</span>
             <span className="text-xs text-muted-foreground tabular-nums">{entry.count}</span>
           </Link>
@@ -27,24 +33,31 @@ export function Facets({ facets, kinds, hrefFor }: Props) {
       </section>
       {facets.people.length > 0 ? (
         <section aria-label={t('search.page.people')}>
-          <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t('search.page.people')}</h2>
-          {facets.people.map((person) => (
-            <div key={person.id} className="flex h-row items-center justify-between gap-2 px-2 text-sm">
-              <span className="truncate">{person.name}</span>
-              <span className="text-xs text-muted-foreground tabular-nums">{person.count}</span>
-            </div>
-          ))}
+          <Heading>{t('search.page.people')}</Heading>
+          {facets.people.map((person) => {
+            const active = query.includes(`von:"${person.name}"`)
+            return (
+              <Link key={person.id} href={resultsHref(active ? withoutPerson(query, person.name) : withPerson(query, person.name), { kinds, from })} aria-current={active ? 'true' : undefined} className={rowClass}>
+                <span className="truncate">{person.name}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{person.count}</span>
+              </Link>
+            )
+          })}
         </section>
       ) : null}
       {facets.dates.length > 0 ? (
         <section aria-label={t('search.page.dates')}>
-          <h2 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{t('search.page.dates')}</h2>
-          {facets.dates.map((date) => (
-            <div key={date.label} className="flex h-row items-center justify-between gap-2 px-2 text-sm">
-              <span className="truncate">{dateLabel(date.label)}</span>
-              <span className="text-xs text-muted-foreground tabular-nums">{date.count}</span>
-            </div>
-          ))}
+          <Heading>{t('search.page.dates')}</Heading>
+          {facets.dates.map((date) => {
+            const since = sinceSeconds(date.label, now)
+            const active = since !== null && from !== null && Math.abs(from - since) < 3_600
+            return (
+              <Link key={date.label} href={resultsHref(query, { kinds, from: active ? null : since })} aria-current={active ? 'true' : undefined} className={rowClass}>
+                <span className="truncate">{dateLabel(date.label)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{date.count}</span>
+              </Link>
+            )
+          })}
         </section>
       ) : null}
     </aside>

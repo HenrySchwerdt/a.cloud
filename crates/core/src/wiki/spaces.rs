@@ -4,7 +4,7 @@ use super::starter_pages::starter_pages;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
-pub(super) const SPACE_COLUMNS: &str = "s.id, s.key, s.name, s.description, s.emoji, s.color, s.kind, s.owner_id, s.default_role, s.home_page_id, s.state, s.created_at, wiki_space_role(s.id, $1) AS role, EXISTS (SELECT 1 FROM wiki_stars x WHERE x.user_id = $1 AND x.space_id = s.id) AS starred";
+pub(super) const SPACE_COLUMNS: &str = "s.id, s.key, s.name, s.description, s.emoji, s.color, s.kind, s.owner_id, s.default_role, s.home_page_id, s.state, s.created_at, wiki_space_role(s.id, $1) AS role, EXISTS (SELECT 1 FROM wiki_stars x WHERE x.user_id = $1 AND x.space_id = s.id) AS starred, EXISTS (SELECT 1 FROM wiki_space_watchers w WHERE w.user_id = $1 AND w.space_id = s.id) AS watching";
 
 fn clean_key(raw: &str) -> Result<String> {
     let key = raw.trim().to_uppercase();

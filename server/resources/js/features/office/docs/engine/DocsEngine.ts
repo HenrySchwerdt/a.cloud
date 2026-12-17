@@ -84,7 +84,11 @@ export class DocsEngine {
   private plugins(): Plugin[] {
     const paged = this.options.paginate === false || this.options.compact ? [] : [paginationPlugin({ geometry: () => pageGeometry(this.getEffectivePage()), onLayout: (pages) => this.setPages(pages) })]
     const own = this.options.plugins ?? []
-    return [...own, history(), listInputRules(), ...editingKeymaps(), uniqueIds, commentMarks, tableWidths, paintFormat, listMarkers, findPlugin, ...paged, tableEditing(), dropCursor({ color: 'var(--mui-palette-primary-main)' }), gapCursor()]
+<<<<<<< HEAD
+    return [...own, history(), listInputRules(), ...editingKeymaps(), uniqueIds, commentMarks, tableWidths, paintFormat, listMarkers, findPlugin, ...paged, tableEditing(), dropCursor({ color: 'var(--primary)' }), gapCursor()]
+=======
+    return [...own, history(), listInputRules(), ...editingKeymaps(), uniqueIds, tableWidths, paintFormat, listMarkers, findPlugin, ...paged, tableEditing(), dropCursor({ color: 'var(--primary)' }), gapCursor()]
+>>>>>>> facb56314b674694966cc47d1dce81eb48300325
   }
 
   get resolver(): StyleResolver {

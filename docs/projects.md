@@ -37,13 +37,13 @@ Not used, with the reason:
 - Automation: administrators add up to 50 rules per project. A rule runs when an issue is created or moved into a status (or any status) and then assigns, sets the priority, adds a label or comments. It runs as the administrator who made the rule and is skipped if that person lost the right to edit. Rule actions never trigger rules, so rules cannot loop.
 - CSV: `POST /projects/{project}/import` takes `{csv}` of at most 1 MiB and 1000 rows with the columns Summary (required), Type, Priority, Labels, Points and Due, and reports the rows it skipped. `GET /projects/export?q=` writes up to 200 results of a query; cells that start with `=`, `+`, `-`, `@`, tab or CR get a leading apostrophe against formula injection.
 - Groups: the settings list people and groups who are not yet members (`GET /projects/{project}/candidates`, administrators only), and a group member gets the group's role.
-- Today and global search: `GET /home` carries the six most urgent open issues assigned to the person, and `GET /search` has an `issues` part, both through the same visibility filter as everything else.
+- Today and global search: `GET /home` carries the six most urgent open issues assigned to the person. `GET /search` finds issues through the unified search index (`Kind::Issue`), filtered by project membership.
 
 ## Gaps against Jira
 
 | Gap | Today | Next step |
 | --- | --- | --- |
-| Releases and versions | A version is a name with a released flag, set on issues as "versions" | Start and release dates, a release page with progress, release notes from issues, "fix version" separate from "affects version" |
+| Releases and versions | Versions have start and release dates, a description, released and archived states, and the releases page shows progress and links to the issues of a version (`fixVersion = "name"`) | Release notes generated from issues, "affects version" separate from "fix version" |
 | Custom fields | Per-project fields of type text, number, date and select, shown on the issue | Field contexts per issue type, required fields on transitions, multi-select and user fields, use in the query language and in list columns |
 | Time tracking | Original and remaining estimate | Work logs per issue with a worklog report and timesheet export |
 | Workflows | Statuses with categories and transitions between them | Transition screens, conditions and validators, post functions, resolution on transition |

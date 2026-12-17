@@ -6,6 +6,7 @@ mod mail_healthcheck;
 mod mail_serve;
 mod meetings;
 mod reminders;
+mod search_backfill;
 mod search_work;
 mod serve;
 mod sweep;
@@ -25,6 +26,7 @@ pub fn register(commands: &mut Commands) {
         .add::<mail_serve::MailServe>()
         .add::<mail_healthcheck::MailHealthcheck>()
         .add::<search_work::SearchWork>()
+        .add::<search_backfill::SearchBackfill>()
         .add::<backup::BackupCreate>()
         .add::<backup::BackupRestore>()
         .add::<create_user::CreateUser>();

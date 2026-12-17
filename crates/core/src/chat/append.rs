@@ -316,6 +316,22 @@ impl RoomTx {
         .bind(&threads)
         .execute(&mut *self.tx)
         .await?;
+        sqlx::query(
+            "INSERT INTO chat_push_queue (user_id, app_id, pushkey, url, pushkey_ts, pusher_data, \
+               room_id, event_id, highlight, next_at, created_at) \
+             SELECT p.user_id, p.app_id, p.pushkey, p.data ->> 'url', p.created_at, p.data, $1, $3, n.highlight, $4, $4 \
+             FROM unnest($5::bigint[], $6::boolean[]) AS n(user_id, highlight) \
+             JOIN chat_memberships m ON m.room_id = $1 AND m.user_id = n.user_id AND m.membership = 'join' \
+             JOIN chat_pushers p ON p.user_id = n.user_id AND p.kind = 'http' AND p.data ? 'url'",
+        )
+        .bind(&self.head.room_id)
+        .bind(stream_pos)
+        .bind(&event.event_id)
+        .bind(unix_now())
+        .bind(&users)
+        .bind(&highlights)
+        .execute(&mut *self.tx)
+        .await?;
         Ok(())
     }
 }

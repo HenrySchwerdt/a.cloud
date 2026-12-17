@@ -54,6 +54,7 @@ pub fn space(found: &Space) -> api::WikiSpaceView {
         home_page_id: found.home_page_id,
         role: role(found.role),
         starred: found.starred,
+        watching: found.watching,
     }
 }
 

@@ -6,8 +6,11 @@ mod common;
 mod kit;
 
 mod audit;
+mod collections;
+mod comments;
 mod escalation;
 mod explainer;
+mod files;
 mod links;
 mod migration;
 mod restrict;

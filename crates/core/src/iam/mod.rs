@@ -77,6 +77,34 @@ impl Iam {
         self.authorize(user, action, resource, &held).await
     }
 
+    pub(crate) async fn decide_held(
+        &self,
+        user: i64,
+        actions: &[&str],
+        resource: Resource,
+        held: &Held,
+    ) -> Result<Vec<Decision>> {
+        let mut decisions = Vec::with_capacity(actions.len());
+        for action in actions {
+            decisions.push(self.authorize(user, action, resource, held).await?);
+        }
+        Ok(decisions)
+    }
+
+    pub async fn decide_all(
+        &self,
+        user: i64,
+        actions: &[&str],
+        resource: Resource,
+    ) -> Result<Vec<Decision>> {
+        let held = self.held(user, resource).await?;
+        let mut decisions = Vec::with_capacity(actions.len());
+        for action in actions {
+            decisions.push(self.authorize(user, action, resource, &held).await?);
+        }
+        Ok(decisions)
+    }
+
     pub async fn require(&self, user: i64, action: &str, resource: Resource) -> Result<()> {
         let held = self.held(user, resource).await?;
         self.require_held(user, action, resource, &held).await

@@ -4,6 +4,8 @@ use super::Projects;
 use super::activity;
 use super::model::Role;
 use super::rich;
+use crate::iam::catalogue::PROJECT_MODERATE;
+use crate::iam::{Held, Resource};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -84,9 +86,16 @@ impl Projects {
 
     pub async fn delete_comment(&self, user: i64, comment: i64) -> Result<()> {
         let (issue, author) = self.comment_owner(comment).await?;
-        let (_, role) = self.issue_access(user, issue, Role::Member).await?;
-        if author != Some(user) && role < Role::Admin {
-            return Err(Error::Forbidden);
+        let (project, role) = self.issue_access(user, issue, Role::Member).await?;
+        if author != Some(user) {
+            self.iam
+                .require_held(
+                    user,
+                    PROJECT_MODERATE,
+                    Resource::project(project),
+                    &Held::project(role.level()),
+                )
+                .await?;
         }
         sqlx::query("DELETE FROM issue_comments WHERE id = $1")
             .bind(comment)

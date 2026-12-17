@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { NavItem } from '@/ui/NavItem'
-import { CodeIcon, MonitorIcon, MonitorSmartphoneIcon, ShieldIcon, UserIcon } from 'lucide-react'
+import { BellIcon, CodeIcon, MonitorIcon, MonitorSmartphoneIcon, ShieldIcon, UserIcon } from 'lucide-react'
 
 export function AccountNav() {
   const t = useT()
@@ -9,6 +9,7 @@ export function AccountNav() {
   return (
     <nav aria-label={t('app.account')} className="flex flex-col gap-0.5">
       <NavItem href="/account" icon={UserIcon} label={t('account.nav.profile')} active={path === '/account'} />
+      <NavItem href="/account/notifications" icon={BellIcon} label={t('account.nav.notifications')} active={path === '/account/notifications'} />
       <NavItem href="/account/security" icon={ShieldIcon} label={t('account.nav.security')} active={path === '/account/security'} />
       <NavItem href="/account/sessions" icon={MonitorIcon} label={t('account.nav.sessions')} active={path === '/account/sessions'} />
       <NavItem href="/account/agents" icon={CodeIcon} label={t('account.nav.agents')} active={path === '/account/agents'} />

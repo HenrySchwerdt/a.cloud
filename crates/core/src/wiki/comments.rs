@@ -1,5 +1,7 @@
 use super::Wiki;
 use super::model::{Comment, NewComment, Role};
+use crate::iam::catalogue::WIKI_MODERATE;
+use crate::iam::{Held, Resource};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -89,15 +91,13 @@ impl Wiki {
         .await?;
         for target in targets {
             if self.page_role(page, target).await? > 0 {
-                self.notices
-                    .create(target, "wiki_comment", &format!("{name}: {title}"))
-                    .await?;
+                self.tell(target, "comment", &name, title, page).await?;
             }
         }
         Ok(())
     }
 
-    async fn own_or_admin(&self, user: i64, comment: i64) -> Result<(Comment, i32)> {
+    async fn own_or_admin(&self, user: i64, comment: i64) -> Result<(Comment, i64, Held)> {
         let page: i64 = sqlx::query_scalar("SELECT page_id FROM wiki_comments WHERE id = $1")
             .bind(comment)
             .fetch_optional(&self.db)
@@ -109,11 +109,11 @@ impl Wiki {
             .into_iter()
             .find(|c| c.id == comment)
             .ok_or(Error::NotFound)?;
-        Ok((one, found.role))
+        Ok((one, page, found.held()))
     }
 
     pub async fn edit_comment(&self, user: i64, comment: i64, body: &str) -> Result<()> {
-        let (one, _) = self.own_or_admin(user, comment).await?;
+        let (one, _, _) = self.own_or_admin(user, comment).await?;
         if one.author_id != Some(user) {
             return Err(Error::Forbidden);
         }
@@ -131,9 +131,11 @@ impl Wiki {
     }
 
     pub async fn delete_comment(&self, user: i64, comment: i64) -> Result<()> {
-        let (one, role) = self.own_or_admin(user, comment).await?;
-        if one.author_id != Some(user) && role < Role::Admin.rank() {
-            return Err(Error::Forbidden);
+        let (one, page, held) = self.own_or_admin(user, comment).await?;
+        if one.author_id != Some(user) {
+            self.iam
+                .require_held(user, WIKI_MODERATE, Resource::page(page), &held)
+                .await?;
         }
         sqlx::query("DELETE FROM wiki_comments WHERE id = $1")
             .bind(comment)
@@ -143,10 +145,10 @@ impl Wiki {
     }
 
     pub async fn resolve_comment(&self, user: i64, comment: i64, resolved: bool) -> Result<()> {
-        let (one, role) = self.own_or_admin(user, comment).await?;
-        if role < Role::Comment.rank() {
-            return Err(Error::Forbidden);
-        }
+        let (one, page, held) = self.own_or_admin(user, comment).await?;
+        self.iam
+            .require_held(user, Role::Comment.action(), Resource::page(page), &held)
+            .await?;
         if one.parent_id.is_some() {
             return Err(Error::invalid("comment", "resolve the thread, not a reply"));
         }

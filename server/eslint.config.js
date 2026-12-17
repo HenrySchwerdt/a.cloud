@@ -67,12 +67,9 @@ const moduleSelectors = [
   [HTTP_CLIENTS, HTTP_MESSAGE],
 ].map(([names, message]) => ({ selector: `ImportExpression[source.value=${moduleRegex(names)}]`, message }))
 
-const MUI_BANNED = ['Button', 'IconButton', 'ButtonBase', 'Menu', 'MenuItem', 'Popover', 'Dialog', 'Tooltip', 'Select', 'TextField', 'InputBase', 'ToggleButton', 'ToggleButtonGroup', 'Chip', 'Switch']
-const UI_MESSAGE = 'Use the component system in @/ui (Button, IconButton, Menu, Dialog, Fields and @/ui/kit). Direct Material UI controls are only allowed in resources/js/ui.'
+const MUI_MESSAGE = 'Material UI and Emotion are removed. Use the components of @/ui and Tailwind classes.'
 const PRIMITIVE_MESSAGE = 'Radix, cmdk and sonner are wrapped once in @/ui/shadcn and @/ui. Import those components instead.'
 const UI_BANS = [
-  ...MUI_BANNED.map((name) => ({ name: `@mui/material/${name}`, message: UI_MESSAGE })),
-  { name: '@mui/material', importNames: MUI_BANNED, message: UI_MESSAGE },
   ...['radix-ui', 'cmdk', 'sonner', 'class-variance-authority'].map((name) => ({ name, message: PRIMITIVE_MESSAGE })),
 ]
 
@@ -80,6 +77,7 @@ function patterns(extra) {
   return [
     { group: HTTP_CLIENTS.flatMap((name) => [name, `${name}/**`]), message: HTTP_MESSAGE },
     { group: [...ROUTERS, ...CACHES].map((name) => `${name}/**`), message: ROUTER_MESSAGE },
+    { group: ['@mui', '@mui/**', '@emotion', '@emotion/**'], message: MUI_MESSAGE },
     ...extra,
   ]
 }

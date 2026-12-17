@@ -165,6 +165,11 @@ impl Iam {
             Kind::Space => "SELECT name FROM wiki_spaces WHERE id = $1",
             Kind::Page => "SELECT title FROM wiki_pages WHERE id = $1",
             Kind::Project => "SELECT name FROM projects WHERE id = $1",
+            Kind::Collection => "SELECT display_name FROM dav_collections WHERE id = $1",
+            Kind::Node => "SELECT name FROM nodes WHERE id = $1",
+            Kind::Room | Kind::Call | Kind::Mailbox => {
+                return Ok(format!("{} {}", resource.kind.as_str(), resource.id));
+            }
         };
         let label: Option<String> = sqlx::query_scalar(sql)
             .bind(resource.id)

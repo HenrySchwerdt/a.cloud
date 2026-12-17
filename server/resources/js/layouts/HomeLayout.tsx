@@ -11,7 +11,7 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
   const path = new URL(url, 'http://local').pathname
   const apps = visibleApps(props.me?.isAdmin === true, props.calls).map((entry) => ({ id: entry.id, href: entry.home, label: t(entry.label), icon: <AppIcon app={entry.id} /> }))
   return (
-    <HomeShell apps={apps} bottomItems={suiteBottom(path, t)}>
+    <HomeShell apps={apps} bottomItems={suiteBottom(path, t, { mail: props.badges?.mail, chat: props.badges?.chat })}>
       {children}
     </HomeShell>
   )

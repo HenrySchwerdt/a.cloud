@@ -14,8 +14,8 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.43;
-  color: var(--c-text);
-  background: var(--c-bg);
+  color: var(--foreground);
+  background: var(--background);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overscroll-behavior: none;
@@ -49,50 +49,16 @@ a {
 }
 
 a:not([class]) {
-  color: var(--c-primary);
+  color: var(--primary);
 }
 
 :focus-visible {
-  outline: 2px solid var(--c-focus-ring);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--c-primary-container);
-  color: var(--c-on-primary-container);
-}
-
-.sl {
-  position: relative;
-  isolation: isolate;
-}
-
-.sl::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-fast) var(--ease-standard);
-  z-index: -1;
-}
-
-.sl:hover::after {
-  opacity: 0.08;
-}
-
-.sl:focus-visible::after {
-  opacity: 0.1;
-}
-
-.sl:active::after {
-  opacity: 0.14;
-}
-
-.sl:disabled {
-  pointer-events: none;
+  background: color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
 .sr-only {
@@ -109,7 +75,7 @@ a:not([class]) {
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--c-outline-variant) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

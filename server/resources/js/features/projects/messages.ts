@@ -1,9 +1,13 @@
 import { deProjects } from '@/i18n/de/projects'
+import { deProjectsTools } from '@/i18n/de/projectsTools'
 import { enProjects } from '@/i18n/en/projects'
+import { enProjectsTools } from '@/i18n/en/projectsTools'
 import { interpolate, useLocale, type Locale } from '@/i18n'
 
 type Params = Record<string, string | number>
-export type ProjectsKey = keyof typeof enProjects
+const enAll = { ...enProjects, ...enProjectsTools }
+const deAll = { ...deProjects, ...deProjectsTools }
+export type ProjectsKey = keyof typeof enAll
 type PluralBase = { [K in ProjectsKey]: K extends `${infer Base}.other` ? Base : never }[ProjectsKey]
 
 export type ProjectsTranslator = {
@@ -13,7 +17,7 @@ export type ProjectsTranslator = {
   locale: Locale
 }
 
-const catalogues: Record<Locale, Record<ProjectsKey, string>> = { en: enProjects, de: deProjects }
+const catalogues: Record<Locale, Record<ProjectsKey, string>> = { en: enAll, de: deAll }
 
 function plain(table: Record<string, string>, key: string): string {
   return table[key] ?? key

@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { ClockIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
+import { ClockIcon, DownloadIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
 import type { FileEntry, FileVersion, ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { urls } from '@/http/url'
 import { tNow, useFormat, useT } from '@/i18n'
 import { AccessSentence } from '@/features/share'
 import { Avatar } from '@/ui/Avatar'
-import { Button, IconButton } from '@/ui/Button'
+import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { Properties, Property } from '@/ui/kit'
 import { PanelTabs } from '@/ui/PanelTabs'
 import { fileKind } from '@/ui/fileKind'
@@ -60,7 +60,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
   const format = useFormat()
   const [reloads, setReloads] = useState(0)
   const versions = useAsyncResult<FileVersion[] | null>(`${entry.id}:${reloads}`, () => httpApi.versions(entry.id), null, 0)
-  if (versions === null) return <Placeholder className="h-24" />
+  if (versions === null) return <Skeleton className="h-24" />
   if (versions.length === 0) return <p className="text-sm text-muted-foreground">{t('details.versions.none')}</p>
   const restore = (id: number) =>
     router.post(`/versions/${id}/restore`, {}, {
@@ -82,6 +82,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
             <p className="truncate text-sm">{format.dateTime(version.modifiedAt)}</p>
             <p className="truncate text-xs text-muted-foreground">{index === 0 ? t('details.versions.current') : format.bytes(version.size)}</p>
           </div>
+          {index > 0 ? <IconLink icon={DownloadIcon} label={t('files.action.download')} href={`/versions/${version.id}/content`} download /> : null}
           {index > 0 && entry.canEdit ? <Button compact onClick={() => restore(version.id)}>{t('details.versions.restore')}</Button> : null}
         </li>
       ))}

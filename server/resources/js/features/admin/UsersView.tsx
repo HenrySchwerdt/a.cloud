@@ -1,10 +1,11 @@
 import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import type { AdminUser, DeletedAccountView, TeamFolderView } from '@/types/api'
+import { useMailT } from '@/features/mail/light'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Menu } from '@/ui/Menu'
 import { Meter } from '@/ui/Meter'
 import { Page } from '@/ui/Page'
@@ -17,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { noUserDialog, reduceUserDialog } from './adminDialogState'
 import { DeletedAccounts } from './DeletedAccounts'
 import { UserDialogs } from './UserDialogs'
-import { ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon } from 'lucide-react'
+import { MailIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon } from 'lucide-react'
 
 const PAGE_SIZE = 100
 
@@ -27,6 +28,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
   const t = useT()
   const format = useFormat()
   const { used, quota } = user.usage
+  const mailLabel = useMailT()('mail.admin.menu')
   return (
     <TableRow data-row tabIndex={-1} className={ROW_CLASS} onClick={(event) => openRow(event, () => onOpen('edit'))}>
       <TableCell>
@@ -43,9 +45,9 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
       <TableCell>
         <StatusChip label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} signal={user.isDisabled ? 'red' : 'green'} />
       </TableCell>
-      <TableCell className="hidden w-52 md:table-cell">
-        <div className="grid gap-1">
-          {quota ? <Meter value={used / quota} label={t('admin.users.usageOf', { name: user.displayName })} /> : null}
+      <TableCell className="hidden w-72 md:table-cell">
+        <div className="flex items-center gap-2">
+          {quota ? <Meter className="w-16 shrink-0" value={used / quota} label={t('admin.users.usageOf', { name: user.displayName })} /> : null}
           <span className="text-sm text-muted-foreground">{quota ? t('nav.storageUsedOf', { used: format.bytes(used), quota: format.bytes(quota) }) : format.bytes(used)}</span>
         </div>
       </TableCell>
@@ -58,6 +60,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
           entries={[
             { id: 'edit', label: t('admin.users.edit'), icon: PencilIcon, onSelect: () => onOpen('edit') },
             { id: 'reset', label: t('admin.users.resetPassword'), icon: RotateCcwKeyIcon, onSelect: () => onOpen('reset') },
+            { id: 'mail', label: mailLabel, icon: MailIcon, onSelect: () => router.get('/admin/mail', { user: user.id }) },
             { kind: 'separator', id: 'sep' },
             { id: 'delete', label: t('admin.users.delete'), icon: Trash2Icon, danger: true, onSelect: () => onOpen('delete') },
           ]}
@@ -89,9 +92,9 @@ export function UsersView({ users, query, offset, hasMore = false, deleted = [],
         </div>
       </Toolbar>
       {users.length === 0 ? (
-        <EmptyNote title={t('admin.users.empty.title')} action={query ? undefined : add}>
+        <Empty layout="note" title={t('admin.users.empty.title')} action={query ? undefined : add}>
           {query ? t('admin.users.empty.search', { q: query }) : t('admin.users.empty.body')}
-        </EmptyNote>
+        </Empty>
       ) : (
         <TableCard
           footer={

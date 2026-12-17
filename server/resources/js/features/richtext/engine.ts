@@ -5,6 +5,7 @@ import type { RichContext } from './context'
 import { TriggerStore, triggerPlugin } from './trigger'
 import { commentPlugin, headingPos, refreshToc, tocPlugin, type CommentAnchor } from './plugins'
 import { expandToggle, linkNavigation } from './links'
+import { codeHighlight } from './code/plugin'
 
 export { readItems }
 
@@ -13,7 +14,7 @@ export type RichOptions = {
   label: string
   lang: string
   readOnly: boolean
-  context: RichContext
+  context: Omit<RichContext, 'lang' | 'readOnly'>
   onAnchor: (id: number) => void
   onChange: () => void
   onNavigate: (href: string) => void
@@ -22,7 +23,7 @@ export type RichOptions = {
 export type RichEngine = { engine: DocsEngine; triggers: TriggerStore; snapshot: () => JsonValue; setAnchors: (anchors: readonly CommentAnchor[]) => void }
 
 export function createRichEngine(options: RichOptions): RichEngine | null {
-  const loaded = loadDocument(JSON.parse(JSON.stringify(options.model)), (src) => src, richNodes(options.context))
+  const loaded = loadDocument(JSON.parse(JSON.stringify(options.model)), (src) => src, richNodes({ ...options.context, lang: options.lang, readOnly: options.readOnly }))
   if (!loaded.ok) return null
   const triggers = new TriggerStore()
   const anchors: { list: readonly CommentAnchor[] } = { list: [] }
@@ -43,7 +44,7 @@ export function createRichEngine(options: RichOptions): RichEngine | null {
     onChange: () => {
       if (ready) options.onChange()
     },
-    plugins: [triggerPlugin(triggers), tocPlugin(scroll), commentPlugin(() => anchors.list, options.onAnchor), linkNavigation(options.onNavigate), expandToggle()],
+    plugins: [triggerPlugin(triggers), tocPlugin(scroll), commentPlugin(() => anchors.list, options.onAnchor), linkNavigation(options.onNavigate), expandToggle(), codeHighlight(() => holder.engine?.getView() ?? null)],
   })
   holder.engine = engine
   engine.exec(refreshToc)

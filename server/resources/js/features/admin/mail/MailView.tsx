@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import { httpApi } from '@/http/client'
-import type { MailDomainSetup, MailDomainView } from '@/types/api'
+import type { MailAddressView, MailDomainSetup, MailDomainView, Person } from '@/types/api'
 import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Page } from '@/ui/Page'
 import { Toolbar } from '@/ui/Toolbar'
 import { useListKeys } from '@/ui/hooks/useListKeys'
 import { TableCard } from '@/ui/TableCard'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { AddressesCard } from './AddressesCard'
 import { AddDomainDialog } from './AddDomainDialog'
 import { DomainDialog } from './DomainDialog'
 import { DomainsTable, type DomainAction } from './DomainsTable'
@@ -20,7 +21,9 @@ import { PlusIcon } from 'lucide-react'
 
 type Dialog = { kind: 'add' } | { kind: 'records'; setup: MailDomainSetup } | { kind: 'remove' | 'removeKey'; domain: MailDomainView } | null
 
-export function MailView({ domains }: { domains: MailDomainView[] }) {
+type Props = { domains: MailDomainView[]; addresses: MailAddressView[]; people: Person[]; focus: number | null }
+
+export function MailView({ domains, addresses, people, focus }: Props) {
   const t = useT()
   const [dialog, setDialog] = useState<Dialog>(null)
   useListKeys()
@@ -59,14 +62,15 @@ export function MailView({ domains }: { domains: MailDomainView[] }) {
       </Toolbar>
       <div className="grid gap-4">
         {domains.length === 0 ? (
-          <EmptyNote title={t('admin.mail.empty')} action={add}>
+          <Empty layout="note" title={t('admin.mail.empty')} action={add}>
             {t('admin.mail.emptyBody')}
-          </EmptyNote>
+          </Empty>
         ) : (
           <TableCard>
             <DomainsTable domains={domains} onEnable={(domain, enabled) => run(async () => void (await httpApi.setMailDomainEnabled(domain.id, enabled)))} onAction={act} />
           </TableCard>
         )}
+        <AddressesCard addresses={addresses} domains={domains} people={people} focus={focus} />
         <MailGuide />
       </div>
       {dialog?.kind === 'add' ? <AddDomainDialog onClose={() => setDialog(null)} /> : null}

@@ -7,7 +7,7 @@ import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Viewer } from '@/features/viewer'
 import { Button, IconLink } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
@@ -43,7 +43,7 @@ export function PublicShare({ share, view }: Props) {
       <div className="flex min-h-dvh flex-col bg-background text-foreground">
         <Header title={t('public.protected')} />
         <main className="flex flex-1 flex-col items-center gap-4 p-6">
-          <EmptyState icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
+          <Empty icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
           <Form action={`/s/${token}/unlock`} method="post" className="flex w-full max-w-90 flex-col gap-3" resetOnError>
             {({ errors, processing }) => (
               <>
@@ -87,7 +87,7 @@ export function PublicShare({ share, view }: Props) {
           </nav>
         ) : null}
         {rows.length === 0 ? (
-          <EmptyState icon={FolderIcon} title={t('empty.folder.title')} />
+          <Empty icon={FolderIcon} title={t('empty.folder.title')} />
         ) : (
           <ul>
             {rows.map((row) => {

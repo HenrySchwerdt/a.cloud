@@ -1,23 +1,21 @@
 import type { ReactNode } from 'react'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
-import { tokens } from '../theme/tokens'
+import { Popover, PopoverAnchor, PopoverContent } from '../shadcn/popover'
 
 export type Rect = { left: number; top: number; width: number; height: number }
+
+export function rectAnchor(rect: Rect) {
+  return { getBoundingClientRect: () => new DOMRect(rect.left, rect.top, rect.width, rect.height) }
+}
 
 type Props = { open: boolean; rect: Rect | null; placement?: 'top' | 'bottom'; children: ReactNode; label?: string }
 
 export function FloatingBar({ open, rect, placement = 'top', children, label }: Props) {
-  const anchor = rect
-    ? {
-        getBoundingClientRect: () => ({ ...rect, x: rect.left, y: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height, toJSON: () => rect }),
-      }
-    : null
   return (
-    <Popper open={open && anchor !== null} anchorEl={anchor} placement={placement} modifiers={[{ name: 'flip', enabled: true }, { name: 'preventOverflow', options: { padding: 8 } }, { name: 'offset', options: { offset: [0, 8] } }]} sx={{ zIndex: 'modal' }}>
-      <Paper role="toolbar" aria-label={label} elevation={tokens.elevation.surface} sx={{ p: 0.5, borderRadius: `${tokens.radius.surface}px`, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+    <Popover open={open && rect !== null}>
+      {rect ? <PopoverAnchor virtualRef={{ current: rectAnchor(rect) }} /> : null}
+      <PopoverContent role="toolbar" aria-label={label} side={placement} align="center" sideOffset={8} collisionPadding={8} onOpenAutoFocus={(event) => event.preventDefault()} className="flex w-auto items-center gap-1 p-1">
         {children}
-      </Paper>
-    </Popper>
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -1,4 +1,6 @@
-use acloud_api::{BacklogView, BoardView, IssuePage, IssueRowView, ProjectReportView};
+use acloud_api::{
+    BacklogView, BoardView, EpicProgress, IssuePage, IssueRowView, ProjectReportView, ReleaseView,
+};
 use acloud_core::Cloud;
 use acloud_core::projects::Search;
 use laravel::inertia::{self, Page, props};
@@ -122,10 +124,21 @@ pub async fn roadmap(
     let me = account.user.id;
     let f = frame(&cloud, me, &reference, panel.issue.as_deref()).await?;
     let epics: Vec<IssueRowView> = convert(&cloud.projects.roadmap(me, f.project.id).await?)?;
+    let progress: Vec<EpicProgress> = cloud
+        .projects
+        .epic_progress(me, f.project.id)
+        .await?
+        .into_iter()
+        .map(|(epic_id, total, done)| EpicProgress {
+            epic_id,
+            total,
+            done,
+        })
+        .collect();
 
     Ok(inertia::render(
         "projects/Roadmap",
-        props! { project => f.project, config => f.config, issue => f.issue, projects => f.projects, filters => f.filters, epics },
+        props! { project => f.project, config => f.config, issue => f.issue, projects => f.projects, filters => f.filters, epics, progress },
     ))
 }
 
@@ -147,6 +160,21 @@ pub async fn reports(
     Ok(inertia::render(
         "projects/Reports",
         props! { project => f.project, config => f.config, projects => f.projects, filters => f.filters, report },
+    ))
+}
+
+pub async fn releases(
+    Authenticated(account): Authenticated<Account>,
+    Params(reference): Params<String>,
+    cloud: Inject<Cloud>,
+) -> Result<Page> {
+    let me = account.user.id;
+    let f = frame(&cloud, me, &reference, None).await?;
+    let releases: Vec<ReleaseView> = convert(&cloud.projects.releases(me, f.project.id).await?)?;
+
+    Ok(inertia::render(
+        "projects/Releases",
+        props! { project => f.project, config => f.config, projects => f.projects, filters => f.filters, releases },
     ))
 }
 

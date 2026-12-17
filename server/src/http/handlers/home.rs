@@ -1,10 +1,11 @@
 use acloud_core::Cloud;
 use acloud_core::home::Reader;
+use acloud_matrix::Matrix;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
-use crate::support::{Account, home_views, places};
+use crate::support::{Account, home_views, places, suite};
 
 const ISSUES: usize = 6;
 
@@ -25,6 +26,7 @@ pub async fn show(
     Authenticated(account): Authenticated<Account>,
     Query(zone): Query<Zone>,
     cloud: Inject<Cloud>,
+    matrix: Inject<Matrix>,
 ) -> Result<Page> {
     let user = &account.user;
     let parts = cloud
@@ -53,7 +55,24 @@ pub async fn show(
         })
         .unwrap_or_default();
 
-    Ok(inertia::render("home/Home", props! { home }))
+    let user_id = user.id;
+    let mail_cloud = cloud.clone();
+    let mail = inertia::defer(
+        async move || -> laravel::Result<Option<acloud_api::HomeMail>> {
+            Ok(suite::home_mail(&mail_cloud, user_id).await)
+        },
+    );
+    let chat_matrix = matrix.clone();
+    let chat = inertia::defer(
+        async move || -> laravel::Result<Option<acloud_api::HomeChat>> {
+            Ok(suite::home_chat(&chat_matrix, user_id).await)
+        },
+    );
+
+    Ok(inertia::render(
+        "home/Home",
+        props! { home, mail => mail, chat => chat },
+    ))
 }
 
 #[laravel::auth::page(home)]
@@ -74,6 +93,24 @@ pub async fn choose(
         .home
         .set_start_page(account.user.id, &input.page)
         .await?;
+
+    Ok(Redirect::back())
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct Theme {
+    #[validate(required.message("required"))]
+    theme: String,
+}
+
+pub async fn choose_theme(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<Theme>,
+) -> Result<Redirect> {
+    cloud.home.set_theme(account.user.id, &input.theme).await?;
 
     Ok(Redirect::back())
 }

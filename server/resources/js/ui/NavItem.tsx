@@ -20,19 +20,22 @@ type Props = {
   prefetch?: boolean
   count?: number | null
   trailing?: ReactNode
+  indent?: number
 }
 
 export const navItemClass =
   'flex h-dense w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground no-underline outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground'
 
-export function NavItem({ href, icon, label, active, filledWhenActive = false, drop, prefetch = true, count, trailing }: Props) {
+const INDENTS = ['', 'pl-5', 'pl-8', 'pl-11']
+
+export function NavItem({ href, icon, label, active, filledWhenActive = false, drop, prefetch = true, count, trailing, indent = 0 }: Props) {
   return (
     <div data-slot="nav-item" className="group/nav relative">
       <Link
         href={href}
         onPointerEnter={() => (prefetch ? router.prefetch(href, { method: 'get' }, { cacheFor: '30s' }) : undefined)}
         aria-current={active ? 'page' : undefined}
-        className={cn(navItemClass, drop?.isOver && 'ring-2 ring-primary', trailing ? 'pr-8' : undefined)}
+        className={cn(navItemClass, INDENTS[Math.min(indent, 3)], drop?.isOver && 'ring-2 ring-primary', trailing ? 'pr-8' : undefined)}
         {...drop?.bind}
       >
         {isValidElement(icon) ? icon : <Icon icon={icon} filled={active && filledWhenActive} size={16} />}

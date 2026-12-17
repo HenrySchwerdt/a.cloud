@@ -51,16 +51,20 @@ export function quote(text: string): string {
     .join('\n')
 }
 
-export function blank(senders: MailSenderView[]): ComposeInit {
+export function signed(signature: string): string {
+  return signature ? `\n\n-- \n${signature}` : ''
+}
+
+export function blank(senders: MailSenderView[], signature = ''): ComposeInit {
   counter += 1
-  return { id: counter, from: senders[0]?.address ?? '', to: '', cc: '', bcc: '', subject: '', body: '', replyTo: null, source: null, kept: [], draft: null }
+  return { id: counter, from: senders[0]?.address ?? '', to: '', cc: '', bcc: '', subject: '', body: signed(signature), replyTo: null, source: null, kept: [], draft: null }
 }
 
 function others(people: MailPerson[], mine: string[]): MailPerson[] {
   return people.filter((person) => !mine.includes(person.address.toLowerCase()))
 }
 
-export function reply(message: MailMessageView, senders: MailSenderView[], all: boolean, words: ComposeWords, when: string): ComposeInit {
+export function reply(message: MailMessageView, senders: MailSenderView[], all: boolean, words: ComposeWords, when: string, signature = ''): ComposeInit {
   const mine = senders.map((sender) => sender.address.toLowerCase())
   const toMe = message.from.address.toLowerCase()
   const first = mine.includes(toMe) ? message.to : [message.from]
@@ -74,12 +78,12 @@ export function reply(message: MailMessageView, senders: MailSenderView[], all: 
     to: unique.map(personText).join(', '),
     cc: carbon.map(personText).join(', '),
     subject: stripPrefix(message.subject, words.replyPrefix),
-    body: `\n\n${words.wrote(displayName(message.from), when)}\n${quote(message.text)}`,
+    body: `${signed(signature)}\n\n${words.wrote(displayName(message.from), when)}\n${quote(message.text)}`,
     replyTo: message.message,
   }
 }
 
-export function forward(message: MailMessageView, senders: MailSenderView[], words: ComposeWords, when: string): ComposeInit {
+export function forward(message: MailMessageView, senders: MailSenderView[], words: ComposeWords, when: string, signature = ''): ComposeInit {
   const { labels } = words
   const header = [
     words.forwarded,
@@ -91,7 +95,7 @@ export function forward(message: MailMessageView, senders: MailSenderView[], wor
   return {
     ...blank(senders),
     subject: stripPrefix(message.subject, words.forwardPrefix),
-    body: `\n\n${header}\n\n${message.text}`,
+    body: `${signed(signature)}\n\n${header}\n\n${message.text}`,
     source: message.message,
     kept: message.attachments,
   }
