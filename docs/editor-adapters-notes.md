@@ -17,3 +17,11 @@ Changes to shared contracts, all additive.
 - CI: the engines job builds `KIND=spreadsheet crates/editor/wasm/build.sh <out>` next to `document`. `server/resources/js/ui/editor/engine/loader.ts` references both modules, so every web build needs both generated directories.
 - Command labels in the toolbar, menus and palette come from the engine in English. German labels per command id are in `features/office/engine/adapters/spreadsheet/de.ts` with a coverage test against the real registry; wiring them into the chrome is the editor UI session's call (the chrome does not take a label table yet).
 - `view.zoom` on the grid: the grid ignores the page zoom for now (its zoom steps are fixed at 100 %).
+
+## Presentation (deckcraft)
+
+- Host feature `presentation` (`crates/editor/host/src/presentation*.rs`). Slides and shapes have stable numeric ids, so an operation carries `@at` = `{slide, slides, shapes}` (ids) and a replica resolves them in its own document: nothing is mapped, an op on a slide that is gone is a no-op. A command the engine refuses on replay (for example a shape another author deleted) is skipped as a no-op on every replica instead of failing the checkpoint. Classes: `exclusive` for slide delete/move/layout/reset/outline/reuse and the master, section, design, document and handout commands; `local` for what is not undoable; `anchored` for the rest. Table: `docs/editor-collab-classes-presentation.tsv`.
+- `view` returns `slides`, `current`, `shapes` (boxes resolved from the layout for placeholders), `selected`, `notes`, and the base `pages` (one per slide, in points). `tile` renders a slide with the engine at the requested scale. Ids travel as numbers, the way the commands take them.
+- `addFont` now exists in the document and the presentation module. The loader passes fonts to every kind but spreadsheets.
+- The replay route accepts presentations; the engines job builds the `presentation` module and runs the web tests on it.
+- Not done for presentations: drawing and resizing shapes with handles, rotating, inserting shapes and pictures from the canvas (the ribbon commands that need parameters stay out of the menus, as in the document editor), animations and transitions UI, slide show.

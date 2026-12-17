@@ -166,3 +166,21 @@ fn the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part() 
     assert!(checked > 5, "{checked}");
     Ok(())
 }
+
+#[test]
+fn selecting_shapes_by_id_shows_their_boxes_in_the_view() -> Check {
+    let mut e = editor()?;
+    let last = slide_count(&mut e)? - 1;
+    e.run("slide.go", json!({"index": last}))?;
+    let first = e.view(&json!({}))?["shapes"][0]["id"].clone();
+    assert!(
+        first.is_number(),
+        "ids travel as numbers, the way the commands take them"
+    );
+    e.run("edit.select", json!({"ids": [first.clone()]}))?;
+    let view = e.view(&json!({}))?;
+    assert_eq!(view["selected"], json!([first]));
+    assert_eq!(view["selection"].as_array().map(Vec::len), Some(1));
+    e.run("shape.move", json!({"ids": [first], "dx": 10.0, "dy": 5.0}))?;
+    Ok(())
+}

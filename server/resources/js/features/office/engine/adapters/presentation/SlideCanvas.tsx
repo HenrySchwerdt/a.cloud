@@ -23,7 +23,7 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   const stage = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [drag, setDrag] = useReducer(reduceDrag, null)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
   const scale = fitScale(box, view.slideSize, viewport.zoom)
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)

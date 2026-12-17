@@ -20,7 +20,7 @@ export function toSlide(client: Point, origin: Point, scale: number): Point {
   return { x: (client.x - origin.x) / scale, y: (client.y - origin.y) / scale }
 }
 
-export function selectionParams(shape: DeckShape, selected: readonly string[], additive: boolean): { ids: string[]; add?: boolean; toggle?: boolean } {
+export function selectionParams(shape: DeckShape, selected: readonly number[], additive: boolean): { ids: number[]; add?: boolean; toggle?: boolean } {
   if (additive) return { ids: [shape.id], toggle: true }
   return selected.includes(shape.id) ? { ids: [...selected] } : { ids: [shape.id] }
 }
