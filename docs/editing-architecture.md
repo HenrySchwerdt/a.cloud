@@ -287,6 +287,10 @@ Wordcraft commands act on the engine's selection, whose positions are `[block, r
 
 The author's own typing is applied as a pending operation on top of the committed state. A committed operation first rewinds all pending operations (document and selection restored from one snapshot, undo and redo cleared), applies the committed operation, then re-applies the pending ones, so the local document is always committed state plus pending edits in send order. Tests in `crates/editor/host/tests/collab.rs`: one pending edit with a concurrent commit ends byte-identical to a replica that applied the committed log; three pending edits rewound and re-applied twice end identical; a rewind with nothing pending changes nothing. Cost: the snapshot clones the block list (shared blocks), and the rewind forces a relayout from `dirtyFromPage`.
 
+### Known limit in v0.1.0: undo is cleared by remote operations
+
+A committed operation from another author (and the author's own acknowledgement) goes through `applyCommitted` or `runRemote` and clears the local undo and redo history of the engine. In a shared document undo therefore only reaches back to the last remote change; typing alone is unaffected. The selective-undo plan below (inverses of the author's own operations, mapped like anchors and submitted as new operations) is not built and is not part of the release.
+
 ### Selective undo for collaboration (plan, not built)
 
 Today (v1) `runRemote` clears the local undo stack, so Undo reaches back to the last remote operation. The real fix uses the anchored operation machinery:
