@@ -61,4 +61,12 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.bulk.addLabel': 'Label hinzufügen',
   'prj.bulk.label': 'Label',
   'prj.query.suggestions': 'Abfrage-Vorschläge',
+  'prj.filter.rename': 'Filter umbenennen',
+  'prj.filter.shareTitle': 'Filter „{name}“ teilen',
+  'prj.filter.shareWith': 'Mit Person oder Gruppe teilen',
+  'prj.filter.sharedWith': 'Geteilt mit',
+  'prj.filter.notShared': 'Noch mit niemandem geteilt.',
+  'prj.filter.unshare': 'Nicht mehr teilen',
+  'prj.filter.renameAction': 'Umbenennen',
+  'prj.filter.shareAction': 'Teilen',
 }

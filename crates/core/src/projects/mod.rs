@@ -25,6 +25,7 @@ mod roster;
 mod search;
 mod sprints;
 mod transfer;
+mod worklogs;
 
 use sqlx::PgPool;
 
@@ -45,6 +46,7 @@ pub use roster::{NewProject, ProjectPatch};
 pub use search::{IssueHit, Page, Search};
 pub use sprints::SprintStart;
 pub use transfer::{Imported, MAX_IMPORT_BYTES, RowFailure};
+pub use worklogs::Worklog;
 
 pub const MAX_PAGE: usize = 200;
 pub const MAX_RICH_BYTES: usize = 200_000;

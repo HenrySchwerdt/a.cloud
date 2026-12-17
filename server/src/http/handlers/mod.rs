@@ -90,6 +90,7 @@ pub mod project_pages;
 pub mod project_rules;
 pub mod project_transfer;
 pub mod project_work;
+pub mod project_worklogs;
 pub mod projects_pages;
 pub mod projects_write;
 pub mod public_files;

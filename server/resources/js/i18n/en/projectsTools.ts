@@ -59,4 +59,12 @@ export const enProjectsTools = {
   'prj.bulk.addLabel': 'Add label',
   'prj.bulk.label': 'Label',
   'prj.query.suggestions': 'Query suggestions',
+  'prj.filter.rename': 'Rename filter',
+  'prj.filter.shareTitle': 'Share filter “{name}”',
+  'prj.filter.shareWith': 'Share with a person or group',
+  'prj.filter.sharedWith': 'Shared with',
+  'prj.filter.notShared': 'Not shared with anyone yet.',
+  'prj.filter.unshare': 'Stop sharing',
+  'prj.filter.renameAction': 'Rename',
+  'prj.filter.shareAction': 'Share',
 } as const

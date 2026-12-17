@@ -299,3 +299,65 @@ async fn a_dashboard_shows_gadgets_over_the_issues_the_user_can_see(app: Applica
         .await
         .assert_no_content();
 }
+
+#[laravel::test(app = support::app)]
+async fn a_saved_filter_is_renamed_shared_and_unshared_only_by_its_owner(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let made = app
+        .post("/projects/filter")
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"name": "Mine", "query": "priority = High"}))
+        .await;
+    made.assert_created();
+    let id = made.json()["id"].as_i64().expect("id");
+
+    app.put(format!("/projects/filter/{id}"))
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"name": "Urgent", "query": "priority = High"}))
+        .await
+        .assert_ok();
+    app.get("/projects")
+        .acting_as(&bob)
+        .await
+        .assert_inertia()
+        .missing("filters.0");
+    app.put(format!("/projects/filter/{id}"))
+        .acting_as(&bob)
+        .from("/projects")
+        .json(json!({"name": "Stolen", "query": "priority = High"}))
+        .await
+        .assert_not_found();
+    app.post(format!("/projects/filter/{id}/shares"))
+        .acting_as(&bob)
+        .from("/projects")
+        .json(json!({"userId": bob.user.id}))
+        .await
+        .assert_not_found();
+
+    let shared = app
+        .post(format!("/projects/filter/{id}/shares"))
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"userId": bob.user.id}))
+        .await;
+    shared.assert_ok();
+    let share = shared.json()[0]["id"].as_i64().expect("share");
+    app.get("/projects")
+        .acting_as(&bob)
+        .await
+        .assert_inertia()
+        .equals("filters.0.name", "Urgent");
+    app.delete(format!("/projects/filter/{id}/shares/{share}"))
+        .acting_as(&alice)
+        .from("/projects")
+        .await
+        .assert_ok();
+    app.get("/projects")
+        .acting_as(&bob)
+        .await
+        .assert_inertia()
+        .missing("filters.0");
+}

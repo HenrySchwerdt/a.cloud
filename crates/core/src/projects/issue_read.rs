@@ -54,6 +54,8 @@ impl Projects {
             resolution,
             original_estimate: original,
             remaining_estimate: remaining,
+            time_spent: 0,
+            worklogs: Vec::new(),
             component_ids: self
                 .ids(
                     "SELECT component_id FROM issue_components WHERE issue_id = $1",
@@ -76,6 +78,8 @@ impl Projects {
             may_edit: role >= Role::Member,
             reporter_name,
         };
+        detail.worklogs = self.worklogs(id).await?;
+        detail.time_spent = detail.worklogs.iter().map(|w| i64::from(w.minutes)).sum();
         detail.comments.truncate(500);
         Ok(detail)
     }

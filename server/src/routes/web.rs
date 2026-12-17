@@ -13,10 +13,10 @@ use crate::http::handlers::{
     group_members, groups, home, iam, login_flows, notifications, office_copies, office_creations,
     office_editors, office_media, office_models, office_patches, office_saves, profile,
     project_dashboard, project_issues, project_pages, project_rules, project_transfer,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
-    starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
-    users, version_content, version_restores,
+    project_work, project_worklogs, projects_pages, projects_write, public_files, public_shares,
+    recent_files, search_full, search_results, security, sessions, setup, share_targets,
+    shared_files, shares, starred_files, team_folder_groups, team_folders, trashed_files,
+    user_deletions, user_passwords, users, version_content, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -253,6 +253,8 @@ fn contacts(route: &mut Router) {
 }
 
 fn project_extras(route: &mut Router) {
+    route.post("/projects/issue/{id}/worklogs", project_worklogs::store);
+    route.delete("/projects/worklog/{id}", project_worklogs::destroy);
     route.get("/projects/export", project_transfer::export);
     route.get("/projects/dashboard", project_dashboard::show);
     route.post("/projects/dashboard/gadgets", project_dashboard::store);
