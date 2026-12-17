@@ -102,6 +102,18 @@ impl Session {
         json(&self.editor.apply_committed(&op).map_err(fail)?)
     }
 
+    #[wasm_bindgen(js_name = applyPending)]
+    pub fn apply_pending(&mut self, op: &str) -> Result<String, JsError> {
+        let op: acloud_editor::PendingOp =
+            serde_json::from_str(op).map_err(|e| JsError::new(&e.to_string()))?;
+        json(&self.editor.apply_pending(&op).map_err(fail)?)
+    }
+
+    #[wasm_bindgen(js_name = rewindPending)]
+    pub fn rewind_pending(&mut self) -> Result<String, JsError> {
+        json(&self.editor.rewind_pending().map_err(fail)?)
+    }
+
     pub fn commands(&self) -> Result<String, JsError> {
         json(&self.editor.commands())
     }

@@ -1,19 +1,18 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { EngineSession } from './session'
 import type { EngineBackend } from './types'
 
 const GENERATED = 'resources/js/generated/editor/document'
 const CORPUS = '../crates/office/tests/corpus/docx/lo-report.docx'
-const built = existsSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) && existsSync(CORPUS)
 
 async function backend(): Promise<EngineBackend> {
-  const glue = await import('../../../generated/editor/document/acloud_editor_wasm.js')
+  const glue = await import('@/generated/editor/document/acloud_editor_wasm.js')
   glue.initSync({ module: readFileSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) })
   return glue.Session.open('document', 'lo-report.docx', readFileSync(CORPUS))
 }
 
-describe.skipIf(!built)('document engine in wasm', () => {
+describe('document engine in wasm', () => {
   let session: EngineSession
   beforeAll(async () => {
     session = await EngineSession.fromBackend(await backend(), 'document')

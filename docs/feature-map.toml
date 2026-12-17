@@ -3012,7 +3012,7 @@ area = "editing"
 title = "A document opens and is edited in the browser by the wordcraft engine through one command interface, behind ?core=1"
 status = "done"
 endpoints = ["PUT /office/{id}/bytes"]
-tests = ["crates/editor/host/tests/document.rs::typing_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/document.rs::the_same_commands_on_the_same_file_give_the_same_document", "crates/editor/host/tests/document.rs::refuses_file_and_path_commands", "server/resources/js/ui/editor/engine/session.test.ts::typing, undo and redo go through run and keep the history depth"]
+tests = ["crates/editor/host/tests/document.rs::typing_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/document.rs::the_same_commands_on_the_same_file_give_the_same_document", "crates/editor/host/tests/document.rs::refuses_file_and_path_commands", "server/resources/js/ui/editor/engine/session.wasm.test.ts::typing, undo and redo go through run and keep the history depth"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor canvas, menus and toolbar generated from the command list"
@@ -3045,7 +3045,7 @@ area = "office"
 title = "Typing, IME composition with the preedit shown at the caret, keyboard shortcuts from the engine commands, copy, cut and paste of text and HTML, read-only refusal"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/input/inputController.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy and paste move it, cut removes it, undo and redo walk the history"]
+tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy and paste move it, cut removes it, undo and redo walk the history"]
 [feature.ui]
 route = "/office/{id}"
 control = "Hidden text input of the page canvas"
@@ -3056,7 +3056,7 @@ area = "office"
 title = "Click, shift click, drag, double click for a word and triple click for a paragraph place the caret and paint the selection on the page"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/input/inputController.test.ts::click places the caret, double click selects a word, triple click a paragraph, drag extends", "server/resources/e2e/editor.spec.ts::double and triple click select a word and a paragraph, shift+arrows extend, the toolbar shows bold"]
+tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::click places the caret, double click selects a word, triple click a paragraph, drag extends", "server/resources/e2e/editor.spec.ts::double and triple click select a word and a paragraph, shift+arrows extend, the toolbar shows bold"]
 [feature.ui]
 route = "/office/{id}"
 control = "Caret and selection on the page canvas"
@@ -3067,7 +3067,7 @@ area = "office"
 title = "Menus, toolbar, context menu and command palette (Ctrl or Cmd K) generated from the commands of the engine, with shortcuts, checked state at the selection and read-only blocking"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::commands that need parameters stay out of menus, optional ones stay in", "server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/js/features/office/engine/adapters/document/adapter.test.ts::read only blocks every command that changes the document and keeps the others", "server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the palette ranks exact labels first, shows shortcuts, groups by tab and opens panels for find", "server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the checked state of the toolbar comes from the engine state at the selection", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine"]
+tests = ["server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::commands that need parameters stay out of menus, optional ones stay in", "server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::read only blocks every command that changes the document and keeps the others", "server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::the palette ranks exact labels first, shows shortcuts, groups by tab and opens panels for find", "server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::the checked state of the toolbar comes from the engine state at the selection", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine"]
 [feature.ui]
 route = "/office/{id}"
 control = "Menu bar, toolbar and Commands button of the new editor"
@@ -3078,7 +3078,7 @@ area = "office"
 title = "Only the visible strips of the visible pages are rendered, repainted caret strip first after a change, with zoom, page indicator, word count and fast typing on long documents"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.wasm.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
 control = "Status bar of the new editor"
@@ -3375,7 +3375,7 @@ area = "office"
 title = "Every command, group and tab of the new editor and its find panel, status and ruler are translated into English and German, with plural word counts"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/engine/labels.test.ts::every command the menus and the palette can show has an english and a german label", "server/resources/js/features/office/engine/labels.test.ts::plurals, page indicator and tabs follow the locale", "server/resources/js/features/office/engine/labels.test.ts::the german menu and palette show german names", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+tests = ["server/resources/js/features/office/engine/labels.wasm.test.ts::every command the menus and the palette can show has an english and a german label", "server/resources/js/features/office/engine/labels.wasm.test.ts::plurals, page indicator and tabs follow the locale", "server/resources/js/features/office/engine/labels.wasm.test.ts::the german menu and palette show german names", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
 [feature.ui]
 route = "/office/{id}"
 control = "Ribbon, status bar and header of the new editor in German"
@@ -3386,7 +3386,7 @@ area = "office"
 title = "Ribbon with a tab per area, the commands of each group as icon buttons and a group menu for the rest, quick undo, redo and find, and the app header with back, rename, star, save state, presence, Commands, Download, version history and Share"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header", "server/resources/e2e/editor.spec.ts::the ribbon never runs off the edge at 1440, 1280 and 1024, on every tab"]
+tests = ["server/resources/js/features/office/engine/adapters/document/adapter.wasm.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header", "server/resources/e2e/editor.spec.ts::the ribbon never runs off the edge at 1440, 1280 and 1024, on every tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Ribbon and header of the new editor"
@@ -3419,7 +3419,18 @@ area = "office"
 title = "The document engine runs in a Web Worker behind an asynchronous session, so typing never blocks the page and old pixels stay until the new strips arrive"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/input/inputController.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
 control = "Page canvas of the new editor (?core=1)"
+
+[[feature]]
+id = "editing.optimistic-ops"
+area = "editing"
+title = "Unacknowledged local edits are applied on top of committed state and rewound and re-applied around concurrent commits"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/collab.rs::a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica", "crates/editor/host/tests/collab.rs::three_pending_edits_survive_repeated_rewinds_and_match_the_committed_replica", "crates/editor/host/tests/collab.rs::rewinding_with_nothing_pending_changes_nothing", "server/resources/js/features/office/engine/worker.wasm.test.ts::pending edits are rewound for a concurrent commit and re-applied, and a rewind with nothing pending is a no-op"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, used by the editor while the author types"
