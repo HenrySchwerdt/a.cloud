@@ -2440,7 +2440,7 @@ area = "shell"
 title = "Choose per app whether it may notify you; wiki comments and mentions, new mail, file shares, chat mentions and direct messages and calendar invitations reach the bell"
 status = "done"
 endpoints = ["GET /account/notifications", "PUT /account/notifications"]
-tests = ["crates/core/tests/it/notifications.rs::a_muted_app_pushes_nothing_to_that_person_only", "server/tests/home.rs::notification_preferences_are_listed_and_saved_for_the_signed_in_person", "crates/core/tests/mail/mail_delivery.rs::a_message_in_the_inbox_notifies_only_its_recipient", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page", "crates/core/tests/it/notifications.rs::an_invitation_notifies_the_invitee_and_not_the_organiser", "crates/core/tests/chat_it/push_media.rs::a_mention_reaches_the_bell_unless_chat_is_muted"]
+tests = ["crates/core/tests/it/notifications.rs::a_muted_app_pushes_nothing_to_that_person_only", "server/tests/home.rs::notification_preferences_are_listed_and_saved_for_the_signed_in_person", "crates/core/tests/mail/mail_delivery.rs::a_message_in_the_inbox_notifies_only_its_recipient", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page", "crates/core/tests/chat_it/push_media.rs::a_mention_reaches_the_bell_unless_chat_is_muted"]
 [feature.ui]
 route = "/account/notifications"
 control = "Notifications in the account menu"

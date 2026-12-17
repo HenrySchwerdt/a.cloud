@@ -21,7 +21,6 @@ function textOf(item: NotificationItem, t: Translator, when: (seconds: number) =
     return t('notices.newDevice', { device: deviceLabel(t, details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: details.address ?? '' })
   }
   if (item.app === 'files' && item.kind === 'shared') return t('shell.notifications.files.shared', { by: details.by ?? '', name: details.name ?? '' })
-  if (item.app === 'calendar' && item.kind === 'invitation') return t('shell.notifications.calendar.invitation', { by: details.by ?? '', title: details.title ?? '' })
   if (item.app === 'wiki' && (item.kind === 'comment' || item.kind === 'mention' || item.kind === 'page')) return t(`shell.notifications.wiki.${item.kind}`, { by: details.by ?? '', title: details.title ?? '' })
   if (item.app === 'mail' && item.kind === 'received') return t('shell.notifications.mail.received', { from: details.from ?? '', subject: details.subject ?? '' })
   if (item.app === 'projects') {

@@ -7,7 +7,6 @@ use crate::calendar::read::master;
 use crate::calendar::service::Calendars;
 use crate::collections::{Action, Kind, Object, Op};
 use crate::files::Condition;
-use crate::notifications::{NewNotification, Notifications};
 use crate::secret::random_token;
 use crate::users::User;
 use crate::{Error, Result};
@@ -117,7 +116,6 @@ impl Calendars {
             carry_personal(&current, &mut root);
         }
         let text = root.render();
-        let is_new = existing.is_none();
         match existing {
             Some(found) => {
                 self.put_for(to, &found.collection_uri, &found.object.uri, text.clone())
@@ -143,41 +141,8 @@ impl Calendars {
                 self.put_for(to, &calendar, &uri, text.clone()).await?;
             }
         }
-        let stored = self
-            .store_message(to, "REQUEST", uid, &itip("REQUEST", &text))
-            .await;
-        if is_new && stored.is_ok() {
-            self.announce_invitation(to, &root).await;
-        }
-        stored
-    }
-
-    async fn announce_invitation(&self, to: i64, root: &Node) {
-        let Ok(head) = master(root) else {
-            return;
-        };
-        let title = head.text("SUMMARY").unwrap_or_default();
-        let by = organizer(head)
-            .and_then(|prop| prop.param("CN").map(str::to_owned))
-            .unwrap_or_default();
-        let pushed = Notifications::new(self.collections.pool().clone())
-            .push(
-                to,
-                NewNotification {
-                    app: "calendar",
-                    kind: "invitation",
-                    title: &format!("{by}: {title}"),
-                    details: std::collections::BTreeMap::from([
-                        ("by".to_owned(), by.clone()),
-                        ("title".to_owned(), title.clone()),
-                    ]),
-                    href: Some("/calendar"),
-                },
-            )
-            .await;
-        if let Err(error) = pushed {
-            tracing::warn!(%error, to, "an invitation could not be announced");
-        }
+        self.store_message(to, "REQUEST", uid, &itip("REQUEST", &text))
+            .await
     }
 
     async fn deliver_cancel(&self, to: i64, uid: &str, data: &str) -> Result<()> {
