@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReleaseView } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { RowItem, RowList } from '@/ui/RowList'
@@ -43,7 +43,7 @@ export function ReleasesView({ releases }: { releases: ReleaseView[] }) {
         </span>
         {create}
       </div>
-      {visible.length === 0 ? <EmptyState icon={PackageIcon} title={t('prj.release.empty')} body={t('prj.release.emptyBody')} action={create ?? undefined} /> : (
+      {visible.length === 0 ? <Empty icon={PackageIcon} title={t('prj.release.empty')} body={t('prj.release.emptyBody')} action={create ?? undefined} /> : (
         <RowList label={t('prj.tab.releases')}>
           {visible.map((release) => (
             <RowItem key={release.id} className={cn('min-h-16 flex-wrap py-2 sm:flex-nowrap', release.archived && 'text-muted-foreground')}>

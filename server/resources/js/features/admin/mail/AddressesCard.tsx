@@ -6,7 +6,7 @@ import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { TableCard } from '@/ui/TableCard'
 import { Toolbar } from '@/ui/Toolbar'
@@ -51,7 +51,7 @@ export function AddressesCard({ addresses, domains, people, focus }: Props) {
         ) : null}
       </Toolbar>
       {shown.length === 0 ? (
-        <EmptyNote title={m('mail.admin.empty')}>{domains.length === 0 ? m('mail.admin.needDomain') : m('mail.admin.emptyBody')}</EmptyNote>
+        <Empty layout="note" title={m('mail.admin.empty')}>{domains.length === 0 ? m('mail.admin.needDomain') : m('mail.admin.emptyBody')}</Empty>
       ) : (
         <TableCard>
           <Table aria-label={m('mail.admin.title')}>
