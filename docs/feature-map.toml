@@ -3412,3 +3412,14 @@ tests = ["crates/editor/host/tests/document.rs::every_command_has_a_collaboratio
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"
+
+[[feature]]
+id = "editor.worker"
+area = "office"
+title = "The document engine runs in a Web Worker behind an asynchronous session, so typing never blocks the page and old pixels stay until the new strips arrive"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/editor/input/inputController.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+[feature.ui]
+route = "/office/{id}"
+control = "Page canvas of the new editor (?core=1)"

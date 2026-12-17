@@ -7,7 +7,7 @@ import { EngineSession } from '@/ui/editor/engine/session'
 import { useEngineSession } from '@/ui/hooks/useEngineSession'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { useCollab } from '@/features/collab/light'
+import { useCollab, type EngineHost } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
@@ -39,6 +39,10 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
   return { session, extra: controller }
 }
 
+function inertHost(session: EngineSession): EngineHost {
+  return { run: () => false, undo: () => undefined, redo: () => undefined, historyDepth: () => session.historyDepth() }
+}
+
 type Dialog = 'share' | 'versions' | null
 
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
@@ -46,7 +50,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const labels = useEditorLabels()
   const me = usePage().props.me
   const userId = me?.id ?? 0
-  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
+  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: inertHost(session) })
   const [palette, setPalette] = useState(false)
   const [dialog, setDialog] = useState<Dialog>(null)
   const t = useT()

@@ -16,55 +16,55 @@ async function backend(): Promise<EngineBackend> {
 describe.skipIf(!built)('document engine in wasm', () => {
   let session: EngineSession
   beforeAll(async () => {
-    session = EngineSession.fromBackend(await backend(), 'document')
+    session = await EngineSession.fromBackend(await backend(), 'document')
   })
 
-  test('commands carry the replayable flags the collaboration layer needs', () => {
+  test('commands carry the replayable flags the collaboration layer needs', async () => {
     const commands = session.commands()
     expect(commands.find((c) => c.id === 'format.bold')?.replayable).toBe(true)
     expect(commands.find((c) => c.id === 'caret.left')?.localOnly).toBe(true)
     expect(commands.some((c) => c.id.startsWith('file.'))).toBe(false)
   })
 
-  test('typing, undo and redo go through run and keep the history depth', () => {
+  test('typing, undo and redo go through run and keep the history depth', async () => {
     const words = session.state().words
-    expect(session.run('text.insert', { text: 'alpha beta ' })).toBe(true)
+    expect(await session.run('text.insert', { text: 'alpha beta ' })).toBe(true)
     expect(session.state().words).toBe(words + 2)
     expect(session.historyDepth()).toBe(1)
-    session.undo()
+    await session.undo()
     expect(session.state().words).toBe(words)
-    session.redo()
+    await session.redo()
     expect(session.state().words).toBe(words + 2)
   })
 
-  test('a refused command reports false and changes nothing', () => {
+  test('a refused command reports false and changes nothing', async () => {
     const before = session.state().revision
-    expect(session.run('file.save', {})).toBe(false)
+    expect(await session.run('file.save', {})).toBe(false)
     expect(session.state().revision).toBe(before)
   })
 
-  test('the view has pages and a caret and a page tile has pixels', () => {
+  test('the view has pages and a caret and a page tile has pixels', async () => {
     const view = session.view()
     expect(view.pages.length).toBeGreaterThan(0)
     expect(view.caret).not.toBeNull()
-    const tile = session.tile({ page: 0, x: 0, y: 0, w: 100, h: 100, scale: 1 })
+    const tile = await session.tile({ page: 0, x: 0, y: 0, w: 100, h: 100, scale: 1 })
     expect(tile.rgba.length).toBe(tile.width * tile.height * 4)
   })
 
-  test('saving produces a package the engine reopens', () => {
-    const bytes = session.save('docx')
+  test('saving produces a package the engine reopens', async () => {
+    const bytes = await session.save('docx')
     expect(bytes.length).toBeGreaterThan(1000)
     expect(String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0)).toBe('PK')
   })
 
-  test('query reads engine state without notifying, changing the view or the history', () => {
+  test('query reads engine state without notifying, changing the view or the history', async () => {
     let notified = 0
     const off = session.subscribe(() => {
       notified += 1
     })
     const view = session.view()
     const depth = session.state().undoDepth
-    const result = session.query('format.state')
+    const result = await session.query('format.state')
     off()
     expect(result).toMatchObject({ bold: expect.any(Boolean) })
     expect(notified).toBe(0)
@@ -72,11 +72,11 @@ describe.skipIf(!built)('document engine in wasm', () => {
     expect(session.state().undoDepth).toBe(depth)
   })
 
-  test('a change reports the first dirty page once, selection moves report none', () => {
+  test('a change reports the first dirty page once, selection moves report none', async () => {
     session.takeDirty()
-    session.run('caret.docStart', {})
+    await session.run('caret.docStart', {})
     expect(session.takeDirty()).toBeNull()
-    session.run('text.insert', { text: 'z' })
+    await session.run('text.insert', { text: 'z' })
     expect(session.takeDirty()).toBe(0)
     expect(session.takeDirty()).toBeNull()
   })

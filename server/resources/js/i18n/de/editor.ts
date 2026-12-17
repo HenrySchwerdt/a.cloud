@@ -3,6 +3,8 @@ import { deEditorCommands } from './editorCommands'
 export const deEditor = {
   ...deEditorCommands,
   'editor.autocorrect': 'Autokorrektur',
+  'editor.trapped': 'Die Editor-Engine wurde nach einem internen Fehler angehalten. Dein Dokument ist sicher.',
+  'editor.recover': 'Wiederherstellen',
   'editor.context': 'Dokument',
   'editor.find.aria': 'Suchen und ersetzen',
   'editor.find.close': 'Schließen',

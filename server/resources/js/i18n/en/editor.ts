@@ -3,6 +3,8 @@ import { enEditorCommands } from './editorCommands'
 export const enEditor = {
   ...enEditorCommands,
   'editor.autocorrect': 'Autocorrect',
+  'editor.trapped': 'The editor engine stopped after an internal error. Your document is safe.',
+  'editor.recover': 'Recover',
   'editor.context': 'Document',
   'editor.find.aria': 'Find and replace',
   'editor.find.close': 'Close',

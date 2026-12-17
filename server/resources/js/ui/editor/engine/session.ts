@@ -1,5 +1,7 @@
+import { later } from '@/ui/timers'
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
-import { discardModule, openBackend } from './loader'
+import { openBackend } from './loader'
+import { EngineFailure } from './worker'
 import type { CommandDescriptor, CommittedOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
 type Listener = () => void
@@ -13,35 +15,44 @@ export type Origin = 'local' | 'remote'
 
 export type RunHook = (command: string, params: unknown, outcome: Outcome) => void
 
+const COMMANDS_DELAY_MS = 300
+
 export class EngineSession {
   private listeners = new Set<Listener>()
   private commandList: CommandDescriptor[] = []
   private shortcuts = new Map<string, string>()
-  private viewCache: ViewInfo | null = null
+  private viewCache: ViewInfo
   private stateCache: EngineState
-  private tiles = new Map<string, Raster>()
-  private commandsAt = -1
+  private tiles = new Map<string, Promise<Raster>>()
   private lastOutcome: Outcome | null = null
   private dirty: number | null = null
+  private chain: Promise<unknown> = Promise.resolve()
+  private refreshCommands: (() => void) | null = null
+  private stop: (() => void) | null = null
   onRun: RunHook | null = null
   version = 0
+  trapped = false
 
-  private log: { command: string; params: unknown }[] = []
-  crashed = false
-  private source: { name: string; bytes: Uint8Array; fonts: readonly Uint8Array[] } | null = null
+  private constructor(private backend: EngineBackend, readonly kind: EngineKind, state: EngineState, view: ViewInfo, commands: CommandDescriptor[]) {
+    this.stateCache = state
+    this.viewCache = view
+    this.setCommands(commands)
+  }
 
-  private constructor(private backend: EngineBackend, readonly kind: EngineKind) {
-    this.stateCache = parse<EngineState>(backend.state())
+  static async fromBackend(backend: EngineBackend, kind: EngineKind): Promise<EngineSession> {
+    const [state, view, commands] = await Promise.all([backend.state(), backend.view('{}'), backend.commands()])
+    return new EngineSession(backend, kind, parse<EngineState>(state), parse<ViewInfo>(view), parse<CommandDescriptor[]>(commands))
   }
 
   static async open(kind: EngineKind, name: string, bytes: Uint8Array, fonts: readonly Uint8Array[] = []): Promise<EngineSession> {
-    const session = new EngineSession(await openBackend(kind, name, bytes, fonts), kind)
-    session.source = { name, bytes, fonts }
+    const opened = await openBackend(kind, name, bytes, fonts)
+    const session = await EngineSession.fromBackend(opened.backend, kind)
+    session.stop = opened.stop
     return session
   }
 
-  static fromBackend(backend: EngineBackend, kind: EngineKind): EngineSession {
-    return new EngineSession(backend, kind)
+  dispose(): void {
+    this.stop?.()
   }
 
   subscribe = (listener: Listener): (() => void) => {
@@ -51,65 +62,29 @@ export class EngineSession {
 
   getVersion = (): number => this.version
 
-  commands = (): readonly CommandDescriptor[] => {
-    if (this.commandsAt !== this.version) this.refreshCommands()
-    return this.commandList
+  settled = async (): Promise<void> => {
+    await this.chain
   }
+
+  commands = (): readonly CommandDescriptor[] => this.commandList
 
   menu(tabs: readonly string[]): MenuTab[] {
     return buildMenu(this.commandList, tabs)
   }
 
   commandForShortcut(shortcut: string): string | undefined {
-    this.commands()
     return this.shortcuts.get(shortcut)
   }
 
-  state = (): EngineState => {
-    return this.stateCache
-  }
+  state = (): EngineState => this.stateCache
 
   outcome(): Outcome | null {
     return this.lastOutcome
   }
 
-  view = (): ViewInfo => {
-    this.viewCache ??= parse<ViewInfo>(this.backend.view('{}'))
-    return this.viewCache
-  }
+  view = (): ViewInfo => this.viewCache
 
-  tile(query: TileQuery): Raster {
-    const key = `${this.stateCache.revision}:${query.page}:${query.x}:${query.y}:${query.w}:${query.h}:${query.scale}`
-    const known = this.tiles.get(key)
-    if (known) return known
-    const raw = this.backend.tile(JSON.stringify(query))
-    const rgba = new Uint8ClampedArray(raw.rgba)
-    const raster = { width: raw.width, height: raw.height, rgba }
-    const oldest = this.tiles.keys().next()
-    if (this.tiles.size > 64 && !oldest.done) this.tiles.delete(oldest.value)
-    this.tiles.set(key, raster)
-    return raster
-  }
-
-  run = (command: string, params: unknown = {}, origin: Origin = 'local'): boolean => {
-    try {
-      this.apply(parse<Outcome>(this.backend.run(command, JSON.stringify(params))))
-      if (this.lastOutcome?.changed) this.log.push({ command, params })
-      if (origin === 'local' && this.lastOutcome) this.onRun?.(command, params, this.lastOutcome)
-      return true
-    } catch (cause) {
-      this.crashed ||= cause instanceof WebAssembly.RuntimeError
-      return false
-    }
-  }
-
-  query(id: string, params: unknown = {}): unknown {
-    try {
-      return parse<Outcome>(this.backend.run(id, JSON.stringify(params))).result
-    } catch {
-      return null
-    }
-  }
+  historyDepth = (): number => this.stateCache.undoDepth
 
   takeDirty(): number | null {
     const taken = this.dirty
@@ -117,92 +92,138 @@ export class EngineSession {
     return taken
   }
 
-  runRemote = (command: string, params: unknown = {}): boolean => {
-    try {
-      this.apply(parse<Outcome>(this.backend.runRemote(command, JSON.stringify(params))))
-      return true
-    } catch (cause) {
-      this.crashed ||= cause instanceof WebAssembly.RuntimeError
-      return false
+  tile(query: TileQuery): Promise<Raster> {
+    const key = `${this.stateCache.revision}:${query.page}:${query.x}:${query.y}:${query.w}:${query.h}:${query.scale}`
+    const known = this.tiles.get(key)
+    if (known) return known
+    const made = this.enqueue(async () => {
+      const raw = await this.backend.tile(JSON.stringify(query))
+      return { width: raw.width, height: raw.height, rgba: new Uint8ClampedArray(raw.rgba) }
+    })
+    if (this.tiles.size > 64) {
+      const oldest = this.tiles.keys().next()
+      if (!oldest.done) this.tiles.delete(oldest.value)
     }
+    this.tiles.set(key, made)
+    return made
   }
 
-  applyCommitted(op: CommittedOp): boolean {
-    try {
-      this.apply(parse<Outcome>(this.backend.applyCommitted(JSON.stringify(op))))
-      return true
-    } catch (cause) {
-      this.crashed ||= cause instanceof WebAssembly.RuntimeError
-      return false
-    }
+  query(id: string, params: unknown = {}): Promise<unknown> {
+    return this.enqueue(async () => {
+      try {
+        return parse<Outcome>(await this.backend.run(id, JSON.stringify(params))).result
+      } catch {
+        return null
+      }
+    })
   }
 
-  anchoredParams(params: unknown): unknown {
-    return JSON.parse(this.backend.anchoredParams(JSON.stringify(params)))
+  run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> =>
+    this.step(() => this.backend.run(command, JSON.stringify(params)), (outcome) => {
+      if (origin === 'local') this.onRun?.(command, params, outcome)
+    })
+
+  runRemote = (command: string, params: unknown = {}): Promise<boolean> => this.step(() => this.backend.runRemote(command, JSON.stringify(params)))
+
+  applyCommitted(op: CommittedOp): Promise<boolean> {
+    return this.step(() => this.backend.applyCommitted(JSON.stringify(op)))
   }
 
-  setHistoryMode(mode: HistoryMode): void {
-    this.backend.setHistoryMode(mode)
+  anchoredParams(params: unknown): Promise<unknown> {
+    return this.enqueue(async () => JSON.parse(await this.backend.anchoredParams(JSON.stringify(params))))
   }
 
-  setAuthor(author: string): void {
-    this.backend.setAuthor(author)
+  undo = (): Promise<boolean> => this.step(() => this.backend.undo())
+
+  redo = (): Promise<boolean> => this.step(() => this.backend.redo())
+
+  setHistoryMode(mode: HistoryMode): Promise<void> {
+    return this.enqueue(async () => void (await this.backend.setHistoryMode(mode)))
   }
 
-  setAutocorrect(on: boolean): void {
-    this.backend.setAutocorrect(on)
+  setAuthor(author: string): Promise<void> {
+    return this.enqueue(async () => void (await this.backend.setAuthor(author)))
   }
 
-  undo = (): void => {
-    this.apply(parse<Outcome>(this.backend.undo()))
+  setAutocorrect(on: boolean): Promise<void> {
+    return this.enqueue(async () => void (await this.backend.setAutocorrect(on)))
   }
 
-  redo = (): void => {
-    this.apply(parse<Outcome>(this.backend.redo()))
+  save(format: string): Promise<Uint8Array<ArrayBuffer>> {
+    return this.enqueue(async () => Uint8Array.from(await this.backend.save(format)))
   }
-
-  historyDepth = (): number => this.stateCache.undoDepth
 
   async recover(): Promise<void> {
-    if (!this.source) throw new Error('This session cannot be reopened')
-    const replay = this.log
-    discardModule()
-    this.backend = await openBackend(this.kind, this.source.name, this.source.bytes, this.source.fonts)
-    this.log = []
-    this.crashed = false
-    for (const step of replay) this.run(step.command, step.params, 'remote')
-    this.tiles.clear()
-    this.viewCache = null
-    this.refreshState()
+    await this.enqueue(async () => {
+      if (!this.backend.recover) throw new Error('This session cannot be reopened')
+      await this.backend.recover()
+      this.trapped = false
+      this.tiles.clear()
+      await this.pull(true)
+    })
     this.version += 1
-    for (const listener of this.listeners) listener()
+    this.emit()
   }
 
-  save(format: string): Uint8Array<ArrayBuffer> {
-    const bytes = Uint8Array.from(this.backend.save(format))
-    this.refreshState()
-    return bytes
+  private enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.chain.then(work, work)
+    this.chain = result.catch(() => undefined)
+    return result
   }
 
-  private apply(outcome: Outcome): void {
+  private step(call: () => string | Promise<string>, after?: (outcome: Outcome) => void): Promise<boolean> {
+    return this.enqueue(async () => {
+      try {
+        const outcome = parse<Outcome>(await call())
+        await this.apply(outcome)
+        after?.(outcome)
+        return true
+      } catch (cause) {
+        if (cause instanceof EngineFailure && cause.trapped) {
+          this.trapped = true
+          this.emit()
+        }
+        return false
+      }
+    })
+  }
+
+  private async apply(outcome: Outcome): Promise<void> {
     this.lastOutcome = outcome
-    this.viewCache = null
     if (outcome.changed) {
       this.tiles.clear()
       this.dirty = Math.min(this.dirty ?? Number.MAX_SAFE_INTEGER, outcome.dirtyFromPage ?? 0)
     }
-    this.refreshState()
+    await this.pull(outcome.changed || outcome.selectionChanged)
     this.version += 1
+    this.emit()
+  }
+
+  private async pull(all: boolean): Promise<void> {
+    const [state, view] = await Promise.all([this.backend.state(), all ? this.backend.view('{}') : null])
+    this.stateCache = parse<EngineState>(state)
+    if (view !== null) this.viewCache = parse<ViewInfo>(view)
+    if (all) this.scheduleCommands()
+  }
+
+  private scheduleCommands(): void {
+    this.refreshCommands?.()
+    this.refreshCommands = later(() => {
+      this.refreshCommands = null
+      void this.enqueue(async () => {
+        this.setCommands(parse<CommandDescriptor[]>(await this.backend.commands()))
+        this.version += 1
+        this.emit()
+      })
+    }, COMMANDS_DELAY_MS)
+  }
+
+  private setCommands(commands: CommandDescriptor[]): void {
+    this.commandList = commands
+    this.shortcuts = shortcutIndex(commands)
+  }
+
+  private emit(): void {
     for (const listener of this.listeners) listener()
-  }
-
-  private refreshState(): void {
-    this.stateCache = parse<EngineState>(this.backend.state())
-  }
-
-  private refreshCommands(): void {
-    this.commandsAt = this.version
-    this.commandList = parse<CommandDescriptor[]>(this.backend.commands())
-    this.shortcuts = shortcutIndex(this.commandList)
   }
 }

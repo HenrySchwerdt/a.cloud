@@ -38,5 +38,7 @@ function editorLabels(t: Translator): EditorLabels {
     tab: (name) => lookup(`editor.tab.${name}`, name),
     loading: t('editor.loading'),
     more: t('editor.more'),
+    trapped: t('editor.trapped'),
+    recover: t('editor.recover'),
   }
 }

@@ -16,4 +16,6 @@ export type EditorLabels = {
   tab: (name: string) => string
   loading: string
   more: string
+  trapped: string
+  recover: string
 }
