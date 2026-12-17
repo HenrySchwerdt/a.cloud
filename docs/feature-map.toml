@@ -2082,3 +2082,14 @@ tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits
 [feature.ui]
 route = "/home"
 control = "Administration, Search, to be built"
+
+[[feature]]
+id = "mail.web.folders.manage"
+area = "mail"
+title = "Create, nest, rename and delete mail folders, move conversations into them by dragging, with unread counts per folder"
+status = "done"
+endpoints = ["POST /mail/folders", "PUT /mail/folders/{id}", "DELETE /mail/folders/{id}"]
+tests = ["server/tests/mail_web/folders.rs::folders_are_created_nested_renamed_and_deleted", "server/tests/mail_web/folders.rs::messages_move_into_folders_and_never_into_the_folders_of_another_person", "server/tests/mail_web/folders.rs::a_person_cannot_rename_or_delete_the_folders_of_another_person", "server/resources/js/features/mail/model/folders.test.ts::nesting is read from the slashes of the name", "server/resources/e2e/mail.spec.ts::folders are created, nested, filled by dragging a conversation, renamed and deleted"]
+[feature.ui]
+route = "/mail"
+control = "Folders section of the mail sidebar with the plus button, the folder menu and drop targets"

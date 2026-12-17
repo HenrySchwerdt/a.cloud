@@ -7,7 +7,7 @@ use axum::http::{HeaderValue, header};
 use axum::response::Response;
 use laravel::prelude::*;
 
-use crate::http::Result;
+use crate::http::{Failure, Result};
 use crate::support::Account;
 use crate::support::content::disposition;
 use crate::support::mail_views::{self, load};
@@ -47,8 +47,12 @@ pub struct MoveInput {
     #[validate(max_items(500))]
     uids: Vec<i64>,
     thread_id: Option<i64>,
-    #[validate(required, one_of("inbox", "archive", "junk", "trash", "delete"))]
+    #[validate(
+        required,
+        one_of("inbox", "archive", "junk", "trash", "delete", "folder")
+    )]
     to: String,
+    target_id: Option<i64>,
 }
 
 fn destination(text: &str) -> MailDestination {
@@ -57,6 +61,7 @@ fn destination(text: &str) -> MailDestination {
         "archive" => MailDestination::Archive,
         "junk" => MailDestination::Junk,
         "trash" => MailDestination::Trash,
+        "folder" => MailDestination::Folder,
         _ => MailDestination::Delete,
     }
 }
@@ -114,7 +119,7 @@ fn role_of(destination: MailDestination) -> Option<Role> {
         MailDestination::Archive => Some(Role::Archive),
         MailDestination::Junk => Some(Role::Junk),
         MailDestination::Trash => Some(Role::Trash),
-        MailDestination::Delete => None,
+        MailDestination::Delete | MailDestination::Folder => None,
     }
 }
 
@@ -127,6 +132,17 @@ pub async fn relocate(
     let source = cloud.mail.mailbox(me, input.mailbox_id).await?;
     let uids = targets(&cloud, me, source.id, &input.uids, input.thread_id).await?;
     if uids.is_empty() {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+    if destination(&input.to) == MailDestination::Folder {
+        let wanted = input
+            .target_id
+            .ok_or_else(|| Failure::invalid("targetId", "required"))?;
+        let target = cloud.mail.mailbox(me, wanted).await?;
+        cloud
+            .mail
+            .move_messages(me, source.id, &uids, target.id)
+            .await?;
         return Ok(StatusCode::NO_CONTENT);
     }
     let role = role_of(destination(&input.to));

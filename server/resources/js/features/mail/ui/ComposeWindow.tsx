@@ -98,7 +98,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const discard = async () => {
     await queue.current
     const current = draft.current
-    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete' }).catch(fail)
+    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete', targetId: null }).catch(fail)
     closeCompose()
     reload()
   }

@@ -142,6 +142,7 @@ pub enum MailDestination {
     Junk,
     Trash,
     Delete,
+    Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -155,6 +156,15 @@ pub struct MailMoveRequest {
     #[ts(type = "number | null")]
     pub thread_id: Option<i64>,
     pub to: MailDestination,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailFolderRequest {
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -202,6 +212,7 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailFlagRequest::export_all(config)?;
     MailDestination::export_all(config)?;
     MailMoveRequest::export_all(config)?;
+    MailFolderRequest::export_all(config)?;
     MailSenderView::export_all(config)?;
     MailComposeFields::export_all(config)?;
     MailDraftSaved::export_all(config)?;
