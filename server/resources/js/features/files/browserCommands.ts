@@ -29,7 +29,8 @@ export function perform(context: CommandContext, action: ActionId, entries: read
       else context.setParams({ open: first.id }, true)
       return
     case 'download':
-      if (first) triggerDownload(urls.content(first.id, true))
+      if (first && entries.length === 1 && !first.isDir) triggerDownload(urls.content(first.id, true))
+      else if (first) triggerDownload(`/files/archive?ids=${entries.map((entry) => entry.id).join(',')}`)
       return
     case 'share':
       if (first) context.openDialog({ kind: 'share', entry: first })

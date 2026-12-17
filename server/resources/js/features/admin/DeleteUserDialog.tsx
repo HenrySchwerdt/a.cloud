@@ -5,7 +5,7 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { SelectField } from '@/ui/Fields'
-import { RadioChoices } from '@/ui/kit'
+import { RadioList } from '@/ui/RadioList'
 import { DeletionPlan } from './DeletionPlan'
 
 type Props = { user: AdminUser; users: AdminUser[]; teams: TeamFolderView[]; onClose: () => void }
@@ -49,7 +49,7 @@ export function DeleteUserDialog({ user, users, teams, onClose }: Props) {
         </Suspense>
         <div className="grid gap-1">
           <p className="text-sm font-medium">{t('admin.users.fate.title')}</p>
-          <RadioChoices
+          <RadioList
             label={t('admin.users.fate.title')}
             value={mode}
             options={(['keep', 'user', 'team'] as const).map((id) => ({ id, label: t(`admin.users.fate.${id}`) }))}

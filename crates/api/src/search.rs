@@ -165,9 +165,26 @@ pub struct SearchBacklog {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
+pub struct SearchBackfill {
+    pub running: bool,
+    #[ts(type = "number")]
+    pub queued: i64,
+    #[ts(type = "number")]
+    pub total: i64,
+    pub source: String,
+    #[ts(type = "number")]
+    pub started_at: i64,
+    #[ts(type = "number")]
+    pub finished_at: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct SearchSettings {
     pub embeddings: SearchEmbeddingSettings,
     pub backlog: SearchBacklog,
+    pub backfill: SearchBackfill,
     pub vectors_available: bool,
     pub embedder_available: bool,
 }
@@ -200,6 +217,7 @@ pub fn export_search_types(config: &Config) -> Result<(), ExportError> {
     SearchChip::export_all(config)?;
     SearchEmbeddingSettings::export_all(config)?;
     SearchBacklog::export_all(config)?;
+    SearchBackfill::export_all(config)?;
     SearchSettings::export_all(config)?;
     UpdateSearchEmbeddings::export_all(config)?;
     Ok(())

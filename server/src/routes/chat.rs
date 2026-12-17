@@ -3,7 +3,8 @@ use laravel::http::middleware::{LimitBody, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    chat_calls, chat_events, chat_media, chat_messages, chat_pages, chat_rooms,
+    chat_calls, chat_events, chat_files, chat_hits, chat_media, chat_messages, chat_pages,
+    chat_rooms, chat_settings, chat_thumbnails,
 };
 use crate::identity::guard::bound_session;
 
@@ -21,11 +22,15 @@ fn members(route: &mut Router) {
         .get("/chat/events", chat_events::show)
         .middleware(Timeout::none());
     route
+        .get("/chat/media/{id}/thumbnail", chat_thumbnails::show)
+        .middleware(Timeout::none());
+    route
         .get("/chat/media/{id}", chat_media::show)
         .middleware(Timeout::none());
     route
         .post("/chat/uploads", chat_media::store)
         .middleware((LimitBody::megabytes(UPLOAD_MEGABYTES), Timeout::none()));
+    route.get("/chat/hit/{position}", chat_hits::show);
     route.get("/chat/{room}", chat_pages::show);
     route
         .post("/chat/rooms", chat_rooms::store)
@@ -34,6 +39,9 @@ fn members(route: &mut Router) {
     route.post("/chat/rooms/{room}/read", chat_messages::read);
     route.put("/chat/rooms/{room}/typing", chat_messages::typing);
     route.post("/chat/rooms/{room}/members", chat_rooms::invite);
+    settings(route);
+    route.post("/chat/rooms/{room}/files", chat_files::share);
+    route.post("/chat/media/{id}/save", chat_files::save);
     route.post("/chat/rooms/{room}/join", chat_rooms::join);
     route.post("/chat/rooms/{room}/leave", chat_rooms::leave);
     route
@@ -52,5 +60,17 @@ fn messages(route: &mut Router) {
     route.post(
         "/chat/rooms/{room}/messages/{event}/reactions",
         chat_messages::react,
+    );
+}
+
+fn settings(route: &mut Router) {
+    route.put("/chat/rooms/{room}", chat_settings::update);
+    route.put("/chat/rooms/{room}/members/{username}", chat_settings::role);
+    route.delete("/chat/rooms/{room}/members/{username}", chat_settings::kick);
+    route.post("/chat/rooms/{room}/bans/{username}", chat_settings::ban);
+    route.delete("/chat/rooms/{room}/bans/{username}", chat_settings::unban);
+    route.put(
+        "/chat/rooms/{room}/notifications",
+        chat_settings::notifications,
     );
 }

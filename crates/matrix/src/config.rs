@@ -2,6 +2,7 @@
 pub struct MatrixConfig {
     pub public_url: String,
     pub rtc_focus_url: Option<String>,
+    pub push_allow_local: bool,
 }
 
 impl MatrixConfig {

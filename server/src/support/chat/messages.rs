@@ -79,6 +79,15 @@ fn media_of(event: &StoredEvent) -> Option<ChatMedia> {
     })
 }
 
+fn file_of(event: &StoredEvent) -> Option<acloud_api::ChatFileRef> {
+    let shared = event.content.get("org.acloud.file")?;
+    Some(acloud_api::ChatFileRef {
+        id: shared.get("id")?.as_i64()?,
+        name: shared.get("name")?.as_str()?.to_owned(),
+        role: shared.get("role")?.as_str()?.to_owned(),
+    })
+}
+
 fn kind_of(event: &StoredEvent) -> &'static str {
     match event.content.get("msgtype").and_then(Value::as_str) {
         Some("m.emote") => "emote",
@@ -252,6 +261,7 @@ fn message(
             .get(&event.event_id)
             .map(|who| reactions_of(who, ctx))
             .unwrap_or_default(),
+        file: if redacted { None } else { file_of(event) },
         media: if redacted || encrypted {
             None
         } else {

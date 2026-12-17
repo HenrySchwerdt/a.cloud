@@ -20,14 +20,16 @@ export function TriggerMenus({ engine, store, actions, mentions }: Props) {
   const people = useAsyncResult(kind === 'mention' && mentions ? query : null, findPeople, [])
   const pages = useAsyncResult(kind === 'page' ? query : null, findPages, [])
   const slash = SLASH_ITEMS.filter((item) => (item.id !== 'attach' || actions.attach !== undefined) && matches(item, t(item.label), query))
+  const needle = query.trim().toLowerCase()
+  const ordered = needle ? [...slash].sort((left, right) => Number(!t(left.label).toLowerCase().startsWith(needle)) - Number(!t(right.label).toLowerCase().startsWith(needle))) : slash
   const items: readonly Suggestion[] =
-    kind === 'slash' ? slash.map((item) => ({ id: item.id, label: t(item.label), description: t(item.hint), icon: item.icon, group: t(item.group) })) : kind === 'mention' ? people : kind === 'page' ? pages : NONE
+    kind === 'slash' ? ordered.map((item) => ({ id: item.id, label: t(item.label), description: t(item.hint), icon: item.icon, group: t(item.group) })) : kind === 'mention' ? people : kind === 'page' ? pages : NONE
   store.setCount(items.length)
   const pick = (index: number) => {
     if (!trigger) return
     const range = { from: trigger.from, to: trigger.to }
     if (trigger.kind === 'slash') {
-      const item = slash[index]
+      const item = ordered[index]
       if (item) runSlash(engine, item, range, actions)
     } else if (trigger.kind === 'mention') {
       const found = people[index]

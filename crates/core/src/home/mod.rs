@@ -1,5 +1,6 @@
 mod events;
 mod notes;
+mod preferences;
 mod waiting;
 
 use std::collections::BTreeMap;

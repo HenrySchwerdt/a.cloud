@@ -179,20 +179,28 @@ impl Wiki {
         } else {
             Vec::new()
         };
-        let message = format!("{name}: {title}");
-        for target in mentioned
-            .iter()
-            .chain(watchers.iter().filter(|w| !mentioned.contains(w)))
-        {
+        let space_watchers: Vec<i64> = sqlx::query_scalar(
+            "SELECT w.user_id FROM wiki_space_watchers w JOIN wiki_pages p ON p.space_id = w.space_id WHERE p.id = $1",
+        )
+        .bind(page)
+        .fetch_all(&self.db)
+        .await?;
+        let mut targets: Vec<i64> = Vec::new();
+        for target in mentioned.iter().chain(&watchers).chain(&space_watchers) {
+            if !targets.contains(target) {
+                targets.push(*target);
+            }
+        }
+        for target in &targets {
             if *target == author || self.page_role(page, *target).await? == 0 {
                 continue;
             }
             let kind = if mentioned.contains(target) {
-                "wiki_mention"
+                "mention"
             } else {
-                "wiki_page"
+                "page"
             };
-            self.notices.create(*target, kind, &message).await?;
+            self.tell(*target, kind, &name, title, page).await?;
         }
         Ok(())
     }

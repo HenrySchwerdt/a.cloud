@@ -10,5 +10,6 @@ mod kit;
 mod pages;
 mod restrictions;
 mod search;
+mod space_watch;
 mod spaces;
 mod templates;

@@ -108,8 +108,11 @@ pub struct VersionView {
     #[ts(type = "number")]
     pub id: i64,
     pub name: String,
+    pub start_date: Option<String>,
     pub release_date: Option<String>,
+    pub description: String,
     pub released: bool,
+    pub archived: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

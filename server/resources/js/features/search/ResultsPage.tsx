@@ -2,18 +2,20 @@ import type { SearchAnswer } from '@/types/api'
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { Disclosure } from '@/ui/Disclosure'
 import { Page } from '@/ui/Page'
 import { moveFocus } from '@/ui/hooks/useHotkeys'
 import { Facets } from './Facets'
 import { HitRow } from './HitRow'
 import { QueryField } from './QueryField'
-import { cursorOf, kindsOf, resultsHref } from './route'
+import { cursorOf, fromOf, kindsOf, resultsHref } from './route'
 
 export function ResultsPage({ query, answer }: { query: string; answer: SearchAnswer }) {
   const t = useT()
   const { url } = usePage()
   const kinds = kindsOf(url)
   const cursor = cursorOf(url)
+  const from = fromOf(url)
   const hits = answer.groups.flatMap((group) => group.hits)
   const total = answer.groups.reduce((sum, group) => sum + group.total, 0)
   return (
@@ -28,7 +30,14 @@ export function ResultsPage({ query, answer }: { query: string; answer: SearchAn
         </ul>
       ) : null}
       <div className="flex flex-col gap-6 md:flex-row">
-        <Facets facets={answer.facets} kinds={kinds} hrefFor={(next) => resultsHref(query, next)} />
+        <div className="md:hidden">
+          <Disclosure title={t('search.page.filters')}>
+            <Facets facets={answer.facets} kinds={kinds} query={query} from={from} />
+          </Disclosure>
+        </div>
+        <div className="hidden md:block">
+          <Facets facets={answer.facets} kinds={kinds} query={query} from={from} />
+        </div>
         <section aria-label={t('search.page.results')} className="min-w-0 flex-1">
           {hits.length === 0 ? (
             <p className="px-3 py-6 text-sm text-muted-foreground">{t('search.page.none', { q: query })}</p>
@@ -48,12 +57,12 @@ export function ResultsPage({ query, answer }: { query: string; answer: SearchAn
           )}
           <div className="mt-3 flex items-center gap-2">
             {cursor !== null ? (
-              <Button variant="outlined" compact href={resultsHref(query, kinds)}>
+              <Button variant="outlined" compact href={resultsHref(query, { kinds, from })}>
                 {t('search.page.first')}
               </Button>
             ) : null}
             {answer.nextCursor !== null ? (
-              <Button variant="outlined" compact href={resultsHref(query, kinds, answer.nextCursor)}>
+              <Button variant="outlined" compact href={resultsHref(query, { kinds, from, cursor: answer.nextCursor })}>
                 {t('common.next')}
               </Button>
             ) : null}

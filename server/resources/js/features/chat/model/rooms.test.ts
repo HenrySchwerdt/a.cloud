@@ -3,7 +3,7 @@ import type { ChatRoomView } from '@/types/api'
 import { filterPeople, splitRooms, toggled } from './rooms'
 
 function roomOf(id: string, name: string, kind: string, invited = false): ChatRoomView {
-  return { id, name, kind, encrypted: false, invited, unread: 0, highlights: 0, preview: '', latestAt: 0, peer: null }
+  return { id, name, kind, encrypted: false, invited, unread: 0, highlights: 0, preview: '', latestAt: 0, peer: null, avatar: null }
 }
 
 describe('room list', () => {

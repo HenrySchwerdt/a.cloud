@@ -18,6 +18,7 @@ pub mod identity;
 pub mod jobs;
 pub mod locks;
 pub mod mail;
+pub mod notifications;
 mod passwords;
 mod pipeline;
 pub mod projects;
@@ -91,6 +92,7 @@ pub struct Cloud {
     pub jobs: Jobs,
     pub locks: Locks,
     pub mail: Mail,
+    pub notifications: notifications::Notifications,
     pub projects: projects::Projects,
     pub properties: Properties,
     pub search: search::Search,
@@ -146,9 +148,10 @@ impl Cloud {
 
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
+        let notifications = notifications::Notifications::new(db.clone());
         let wiki = Wiki::new(
             db.clone(),
-            identity.notices.clone(),
+            notifications.clone(),
             iam.clone(),
             Arc::clone(&blobs),
         );
@@ -181,6 +184,7 @@ impl Cloud {
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
+            notifications,
             projects: projects::Projects::new(db.clone(), files.clone(), iam.clone()),
             properties: Properties::new(db.clone()),
             search,

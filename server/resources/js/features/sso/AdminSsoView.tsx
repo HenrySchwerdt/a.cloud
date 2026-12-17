@@ -4,7 +4,7 @@ import type { EnrolledUser, ProviderView, SsoSettings } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
 import { SettingRow } from '@/ui/SettingRow'
@@ -29,9 +29,9 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
       <div className="grid gap-4">
         <Card title={t('admin.sso.providers')} description={t('admin.sso.providersBody')} actions={providers.length > 0 ? add : undefined}>
           {providers.length === 0 ? (
-            <EmptyNote title={t('admin.sso.noneTitle')} action={add}>
+            <Empty layout="note" title={t('admin.sso.noneTitle')} action={add}>
               {t('admin.sso.none')}
-            </EmptyNote>
+            </Empty>
           ) : (
             <div className="grid gap-3">
               {providers.map((provider) => (

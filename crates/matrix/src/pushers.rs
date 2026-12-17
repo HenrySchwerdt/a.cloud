@@ -40,7 +40,7 @@ fn clip(text: &str) -> String {
     text.chars().take(MAX_FIELD).collect()
 }
 
-fn validated(body: PusherBody, device_id: &str) -> ApiResult<NewPusher> {
+fn validated(body: PusherBody, device_id: &str, allow_local: bool) -> ApiResult<NewPusher> {
     let kind = body.kind.unwrap_or_default();
     if body.app_id.is_empty() || body.pushkey.is_empty() || body.app_id.len() > MAX_FIELD {
         return Err(ApiError::missing_param("app_id and pushkey are required"));
@@ -51,7 +51,8 @@ fn validated(body: PusherBody, device_id: &str) -> ApiResult<NewPusher> {
             .get("url")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        if !url.starts_with("https://") || url.len() > MAX_FIELD {
+        let secure = url.starts_with("https://") || (allow_local && url.starts_with("http://"));
+        if !secure || url.len() > MAX_FIELD {
             return Err(ApiError::invalid_param(
                 "An http pusher needs an https url in data",
             ));
@@ -99,7 +100,7 @@ pub async fn set(
     }
     let _ = body.append;
     let app_id = body.app_id.clone();
-    let pusher = validated(body, &session.device_id)?;
+    let pusher = validated(body, &session.device_id, matrix.config.push_allow_local)?;
     chat.set_pusher(session.user_id, &pusher).await?;
     matrix
         .audit_session(&session, "chat.pusher.set", "chat_pusher", &app_id, &[])

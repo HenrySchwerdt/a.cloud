@@ -1,0 +1,75 @@
+.tok_keyword { color: var(--signal-violet); }
+.tok_string { color: var(--signal-green); }
+.tok_number { color: var(--signal-orange); }
+.tok_comment { color: var(--subtle-foreground); font-style: italic; }
+.tok_title { color: var(--signal-blue); }
+.tok_attr { color: var(--signal-teal); }
+.tok_type { color: var(--signal-amber); }
+.tok_meta { color: var(--rt-muted); }
+
+.due {
+  display: inline-block;
+  text-indent: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+  background: var(--muted);
+  color: var(--rt-ink);
+  white-space: nowrap;
+}
+
+.due_overdue { color: var(--signal-red); box-shadow: inset 2px 0 0 var(--signal-red); }
+
+.embed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0.4em 0 0.8em;
+  padding: 8px 12px;
+  border: 1px solid var(--rt-line);
+  border-radius: 8px;
+  color: var(--rt-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.embed:hover { background: var(--accent); }
+
+.embedBadge {
+  flex: none;
+  min-width: 32px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--rt-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.embedBody { display: flex; min-width: 0; flex-direction: column; }
+.embedTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.embedMeta { color: var(--rt-muted); font-size: 12px; }
+.embedKey { flex: none; color: var(--rt-muted); font-size: 13px; font-weight: 500; }
+.embedDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--signal-blue); }
+.embedDone { background: var(--signal-green); }
+
+.codeLanguage {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--rt-line);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--rt-muted);
+  font-family: inherit;
+  font-size: 12px;
+  user-select: none;
+}
+
+span.codeLanguage { border-color: transparent; background: transparent; line-height: 22px; }
+
+:global(.ProseMirror) a.embed { color: var(--rt-ink); }

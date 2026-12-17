@@ -5,8 +5,9 @@ import { RoundButton } from '@/ui/kit'
 import { notify } from '@/ui/hooks/snackbar'
 import { copyLink } from '@/ui/hooks/clipboard'
 import type { RoomView } from '@/types/api'
+import type { StageLayout } from './layout'
 import { useMeetT } from './messages'
-import { CopyIcon, HandIcon, MessageSquareIcon, MicIcon, MicOffIcon, PhoneOffIcon, PresentationIcon, ScreenShareOffIcon, SettingsIcon, UsersRoundIcon, VideoIcon, VideoOffIcon } from 'lucide-react'
+import { CopyIcon, HandIcon, LayoutGridIcon, UserRoundIcon, MessageSquareIcon, MicIcon, MicOffIcon, PhoneOffIcon, PresentationIcon, ScreenShareOffIcon, SettingsIcon, UsersRoundIcon, VideoIcon, VideoOffIcon } from 'lucide-react'
 
 type Props = {
   room: RoomView
@@ -15,13 +16,15 @@ type Props = {
   peopleOpen: boolean
   chatOpen: boolean
   unread: number
+  layout: StageLayout
+  onLayout: () => void
   onChat: () => void
   onPeople: () => void
   onSettings: () => void
   onLeave: () => void
 }
 
-export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, onChat, onPeople, onSettings, onLeave }: Props) {
+export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, layout, onLayout, onChat, onPeople, onSettings, onLeave }: Props) {
   const t = useMeetT()
   const micOn = me?.micOn ?? false
   const camOn = me?.camOn ?? false
@@ -43,6 +46,7 @@ export function ControlBar({ room, me, controls, peopleOpen, chatOpen, unread, o
         <RoundButton icon={micOn ? MicIcon : MicOffIcon} tone={micOn ? 'neutral' : 'alert'} label={micOn ? t('meet.mic.on') : t('meet.mic.off')} pressed={micOn} onClick={() => run(controls?.setMic(!micOn))} />
         <RoundButton icon={camOn ? VideoIcon : VideoOffIcon} tone={camOn ? 'neutral' : 'alert'} label={camOn ? t('meet.camera.on') : t('meet.camera.off')} pressed={camOn} onClick={() => run(controls?.setCamera(!camOn))} />
         <RoundButton icon={sharing ? ScreenShareOffIcon : PresentationIcon} tone={sharing ? 'active' : 'neutral'} label={sharing ? t('meet.screen.on') : t('meet.screen.off')} pressed={sharing} onClick={() => run(controls?.setScreen(!sharing))} />
+        <RoundButton icon={layout === 'grid' ? UserRoundIcon : LayoutGridIcon} label={layout === 'grid' ? t('meet.layout.speaker') : t('meet.layout.grid')} onClick={onLayout} />
         <RoundButton icon={HandIcon} tone={hand ? 'active' : 'neutral'} label={hand ? t('meet.hand.on') : t('meet.hand.off')} pressed={hand} onClick={() => run(controls?.setHand(!hand))} />
         <RoundButton icon={PhoneOffIcon} tone="danger" wide label={t('meet.leave')} onClick={onLeave} />
       </div>
