@@ -282,3 +282,16 @@ fn the_table_of_collaboration_classes_in_the_docs_matches_the_registry() -> Chec
     );
     Ok(())
 }
+
+#[test]
+fn the_view_reports_count_sum_and_average_of_the_selection() -> Check {
+    let mut e = editor()?;
+    e.run("selection.set", json!({"range": "B2:C3"}))?;
+    let view = e.view(&json!({}))?;
+    assert_eq!(view["stats"]["count"], 4);
+    assert_eq!(view["stats"]["numeric"], 4);
+    assert_eq!(view["stats"]["sum"], 14.75);
+    assert_eq!(view["stats"]["average"], 3.6875);
+    assert_eq!(view["sheetName"], "Sheet1");
+    Ok(())
+}

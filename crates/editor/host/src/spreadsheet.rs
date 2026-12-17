@@ -97,6 +97,13 @@ pub(crate) fn params_text(raw: &str) -> String {
     format!("{{{}}}", keys.join(", "))
 }
 
+fn location_of(menu: &[&str]) -> String {
+    match menu {
+        [only] => format!("{only} › {only}"),
+        many => many.join(" › "),
+    }
+}
+
 fn portable_shortcut(shortcut: &str) -> String {
     shortcut.replace("Cmd+", "Mod+")
 }
@@ -193,7 +200,7 @@ impl Editor for SpreadsheetEditor {
                 CommandDescriptor {
                     id: c.id.into(),
                     label: c.label.into(),
-                    location: c.menu.join(" › "),
+                    location: location_of(&c.menu),
                     shortcut: portable_shortcut(c.shortcut.unwrap_or_default()),
                     params: params_text(c.params),
                     enabled: c.enabled,

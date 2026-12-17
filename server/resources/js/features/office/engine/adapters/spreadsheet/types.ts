@@ -35,6 +35,8 @@ export type GridView = {
   window: { row: number; col: number; rows: number; cols: number }
   gridlines: boolean
   cells: GridCell[]
+  stats: { count: number; numeric: number; sum: number; average: number | null }
+  sheetName: string
 }
 
 export type Scroll = { row: number; col: number }

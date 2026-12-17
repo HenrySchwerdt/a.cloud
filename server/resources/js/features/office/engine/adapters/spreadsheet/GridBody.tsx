@@ -5,6 +5,7 @@ import type { GridCell, GridView, Rect } from './types'
 
 export const HEADER_WIDTH = 48
 export const HEADER_HEIGHT = 24
+const CELL_FONT = 13
 
 const ALIGN: Readonly<Record<GridCell['a'], string>> = { left: 'justify-start text-left', center: 'justify-center text-center', right: 'justify-end text-right' }
 
@@ -12,14 +13,14 @@ function place(rect: Rect): CSSProperties {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
 }
 
-function Cell({ cell, rect }: { cell: GridCell; rect: Rect }) {
-  const style: CSSProperties = { ...place(rect), color: cell.fg, backgroundColor: cell.bg }
+function Cell({ cell, rect, zoom }: { cell: GridCell; rect: Rect; zoom: number }) {
+  const style: CSSProperties = { ...place(rect), color: cell.fg, backgroundColor: cell.bg, fontSize: CELL_FONT * zoom }
   return (
     <div
       role="gridcell"
       data-cell={`${cell.r}:${cell.c}`}
       style={style}
-      className={cn('absolute flex items-center overflow-hidden px-1 text-sm', ALIGN[cell.a], cell.b && 'font-semibold', cell.i && 'italic', cell.u && 'underline', cell.w ? 'whitespace-normal' : 'whitespace-nowrap')}
+      className={cn('absolute flex items-center overflow-hidden px-1', ALIGN[cell.a], cell.b && 'font-semibold', cell.i && 'italic', cell.u && 'underline', cell.w ? 'whitespace-normal' : 'whitespace-nowrap')}
     >
       {cell.t}
     </div>
@@ -76,7 +77,7 @@ function span(from: number, count: number): Set<number> {
   return new Set(Array.from({ length: count }, (_, i) => from + i))
 }
 
-export function GridBody({ view, label }: { view: GridView; label: string }) {
+export function GridBody({ view, label, zoom = 1 }: { view: GridView; label: string; zoom?: number }) {
   const columns = offsets(view.colWidths)
   const rows = offsets(view.rowHeights)
   const axes = { columns: { index: view.colIndex, sizes: view.colWidths }, rows: { index: view.rowIndex, sizes: view.rowHeights } }
@@ -97,7 +98,7 @@ export function GridBody({ view, label }: { view: GridView; label: string }) {
           const col = places.get(cell.c)
           if (row === undefined || col === undefined) return null
           const rect = { left: columns[col] ?? 0, top: rows[row] ?? 0, width: view.colWidths[col] ?? 0, height: view.rowHeights[row] ?? 0 }
-          return <Cell key={`${cell.r}:${cell.c}`} cell={cell} rect={rect} />
+          return <Cell key={`${cell.r}:${cell.c}`} cell={cell} rect={rect} zoom={zoom} />
         })}
         {view.freeze ? <FreezeLines view={view} columns={columns} rows={rows} /> : null}
         {view.selection.map((box, index) => {

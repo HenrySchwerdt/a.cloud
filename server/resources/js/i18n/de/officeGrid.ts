@@ -1,6 +1,9 @@
 import type { enOfficeGrid } from '../en/officeGrid'
 
 export const deOfficeGrid: Record<keyof typeof enOfficeGrid, string> = {
+  'office.grid.count': 'Anzahl: {n}',
+  'office.grid.sum': 'Summe: {n}',
+  'office.grid.average': 'Mittelwert: {n}',
   'office.grid.sheet': 'Tabelle',
   'office.grid.sheets': 'Tabellenblätter',
   'office.grid.cell': 'Zelle',

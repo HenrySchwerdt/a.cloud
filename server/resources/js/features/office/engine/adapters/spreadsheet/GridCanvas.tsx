@@ -6,7 +6,7 @@ import { runCommand } from '@/ui/editor/model/run'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { GridBody, HEADER_HEIGHT, HEADER_WIDTH } from './GridBody'
 import { SheetTabs } from './SheetTabs'
-import { cellName, clampScroll, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
+import { cellName, clampScroll, scaled, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
 import type { GridView, Scroll } from './types'
 
 type Edit = { text: string } | null
@@ -23,7 +23,7 @@ function reducePosition(_: Position, next: Position): Position {
   return next
 }
 
-export function GridCanvas({ session, readOnly }: AdapterContext) {
+export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
   const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
   const frame = useRef<HTMLDivElement>(null)
@@ -33,9 +33,10 @@ export function GridCanvas({ session, readOnly }: AdapterContext) {
   const setScroll = (next: Scroll) => setPosition({ scroll: next, seen: position.seen })
   const [edit, setEdit] = useState<Edit>(null)
   const drag = useRef<Drag>(null)
-  const rows = visibleCount(box.height - HEADER_HEIGHT, 20)
-  const cols = visibleCount(box.width - HEADER_WIDTH, 64)
-  const view = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols, version })
+  const zoom = viewport.zoom
+  const rows = visibleCount(box.height - HEADER_HEIGHT, 20 * zoom)
+  const cols = visibleCount(box.width - HEADER_WIDTH, 64 * zoom)
+  const view = scaled(session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols, version }), zoom)
   const active = activeCell(view)
   if (box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
   const run = (id: string, params: Record<string, unknown> = {}) => {
@@ -126,7 +127,7 @@ export function GridCanvas({ session, readOnly }: AdapterContext) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        <GridBody view={view} label={t('office.grid.sheet')} />
+        <GridBody view={view} label={t('office.grid.sheet')} zoom={zoom} />
         {handle && !readOnly ? (
           <div
             data-testid="grid-fill-handle"

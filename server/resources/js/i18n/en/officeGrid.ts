@@ -1,4 +1,7 @@
 export const enOfficeGrid = {
+  'office.grid.count': 'Count: {n}',
+  'office.grid.sum': 'Sum: {n}',
+  'office.grid.average': 'Average: {n}',
   'office.grid.sheet': 'Sheet',
   'office.grid.sheets': 'Sheets',
   'office.grid.cell': 'Cell',

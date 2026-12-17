@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { cellName, clampScroll, columnName, dragTarget, isTyping, navigation, parseCell, positionAt, rangeName, rectOf, revealed, spanOf, visibleCount } from './model'
+import type { GridView } from './types'
+import { cellName, scaled, clampScroll, columnName, dragTarget, isTyping, navigation, parseCell, positionAt, rangeName, rectOf, revealed, spanOf, visibleCount } from './model'
 
 describe('addresses', () => {
   test('column letters roll over after Z and ZZ', () => {
@@ -90,5 +91,15 @@ describe('the fill handle', () => {
 
   test('dragging mostly right extends the columns', () => {
     expect(dragTarget(source, { row: 2, col: 6 })).toEqual({ top: 1, left: 1, bottom: 2, right: 6 })
+  })
+})
+
+const EMPTY: GridView = { revision: 1, sheet: 0, sheets: [], active: 'A1', ranges: ['A1'], selection: [], formula: '', freeze: null, used: null, defaults: { colWidth: 64, rowHeight: 20 }, rowIndex: [], colIndex: [], colWidths: [], rowHeights: [], merges: [], window: { row: 0, col: 0, rows: 0, cols: 0 }, gridlines: true, cells: [], stats: { count: 0, numeric: 0, sum: 0, average: null }, sheetName: 'Sheet1' }
+
+describe('zoom', () => {
+  test('line sizes follow the zoom and the view is untouched at 100 percent', () => {
+    const view: GridView = { ...EMPTY, colWidths: [64, 32], rowHeights: [20] }
+    expect(scaled(view, 1)).toBe(view)
+    expect(scaled(view, 1.5)).toMatchObject({ colWidths: [96, 48], rowHeights: [30] })
   })
 })

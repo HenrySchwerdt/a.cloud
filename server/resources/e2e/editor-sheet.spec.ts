@@ -87,6 +87,25 @@ test('a real workbook opens, edits through the grid and the formula bar, and sav
   expect(readFileSync(CORPUS).length).toBeGreaterThan(1000)
 })
 
+test('the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid', async ({ page }) => {
+  await open(page, CORPUS)
+  await expect(page.getByTestId('engine-status-sheet')).toHaveText('Sheet1')
+  await expect(page.getByTestId('engine-status-page')).toHaveCount(0)
+  await clickCell(page, 0, 0)
+  await page.keyboard.type('4')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('6')
+  await page.keyboard.press('Enter')
+  await page.getByTestId('name-box').fill('A1:A2')
+  await page.getByTestId('name-box').press('Enter')
+  await expect(page.getByTestId('engine-status-stats')).toContainText('Sum: 10')
+  await expect(page.getByTestId('engine-status-stats')).toContainText('Average: 5')
+  const before = (await page.locator('[data-column="1"]').boundingBox())?.width ?? 0
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect.poll(async () => (await page.locator('[data-column="1"]').boundingBox())?.width ?? 0).toBeGreaterThan(before)
+  await expect(page.getByRole('tab', { name: 'Edit' })).toBeVisible()
+})
+
 test('the fill handle extends a series and the grid scrolls with the wheel', async ({ page }) => {
   await open(page, CORPUS)
   await clickCell(page, 9, 0)

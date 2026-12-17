@@ -1,4 +1,4 @@
-import type { Axis, CellBox, GridCell, Rect, Scroll, Span } from './types'
+import type { Axis, CellBox, GridCell, GridView, Rect, Scroll, Span } from './types'
 
 export const MAX_ROW = 1_048_575
 export const MAX_COL = 16_383
@@ -128,4 +128,8 @@ export function dragTarget(source: { top: number; left: number; bottom: number; 
   const right = to.col - source.right
   if (Math.abs(down) >= Math.abs(right)) return { ...source, bottom: Math.max(source.bottom, to.row) }
   return { ...source, right: Math.max(source.right, to.col) }
+}
+
+export function scaled(view: GridView, zoom: number): GridView {
+  return zoom === 1 ? view : { ...view, colWidths: view.colWidths.map((w) => w * zoom), rowHeights: view.rowHeights.map((h) => h * zoom) }
 }

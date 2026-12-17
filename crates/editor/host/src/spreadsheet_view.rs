@@ -2,7 +2,7 @@ use crate::EditorError;
 use crate::spreadsheet::SpreadsheetEditor;
 use gridcraft_engine::DocState;
 use gridcraft_engine::core::{CellRef, RangeRef, Value as Cell};
-use gridcraft_engine::display::{cell_text, edit_text};
+use gridcraft_engine::display::{cell_text, edit_text, stats};
 use gridcraft_engine::model::style::{Color, HAlign, Underline};
 use gridcraft_engine::model::{Sheet, Visibility, Workbook};
 use serde_json::{Value, json};
@@ -125,6 +125,34 @@ fn pages_json(workbook: &Workbook) -> Vec<Value> {
         .collect()
 }
 
+fn shown_lines(sheet: &Sheet, query: &Value) -> (Vec<u32>, Vec<u32>) {
+    let (freeze_rows, freeze_cols) = sheet.freeze.unwrap_or((0, 0));
+    let rows = shown(
+        sheet,
+        number(query, "row", 0),
+        number(query, "rows", 60),
+        freeze_rows,
+        true,
+    );
+    let cols = shown(
+        sheet,
+        number(query, "col", 0),
+        number(query, "cols", 26),
+        freeze_cols,
+        false,
+    );
+    (rows, cols)
+}
+
+fn extent_json(used: RangeRef) -> Value {
+    json!({"rows": used.end.row + 1, "cols": used.end.col + 1})
+}
+
+fn stats_json(sheet: &Sheet, doc: &DocState) -> Value {
+    let found = stats(sheet, &doc.selection.ranges);
+    json!({"count": found.count, "numeric": found.numeric, "sum": found.sum, "average": found.average})
+}
+
 fn selection_json(doc: &DocState, index: usize) -> Vec<Value> {
     doc.selection
         .ranges
@@ -151,21 +179,7 @@ impl SpreadsheetEditor {
             .sheets
             .get(index)
             .ok_or_else(|| EditorError::Query(format!("no sheet {index}")))?;
-        let (freeze_rows, freeze_cols) = sheet.freeze.unwrap_or((0, 0));
-        let rows = shown(
-            sheet,
-            number(query, "row", 0),
-            number(query, "rows", 60),
-            freeze_rows,
-            true,
-        );
-        let cols = shown(
-            sheet,
-            number(query, "col", 0),
-            number(query, "cols", 26),
-            freeze_cols,
-            false,
-        );
+        let (rows, cols) = shown_lines(sheet, query);
         let cells: Vec<Value> = rows
             .iter()
             .flat_map(|r| cols.iter().map(move |c| CellRef { row: *r, col: *c }))
@@ -185,7 +199,7 @@ impl SpreadsheetEditor {
             "layoutMs": 0,
             "formula": edit_text(workbook, sheet, active),
             "freeze": sheet.freeze.map(|(r, c)| json!({"rows": r, "cols": c})),
-            "used": used.map(|u| json!({"rows": u.end.row + 1, "cols": u.end.col + 1})),
+            "used": used.map(extent_json),
             "defaults": {"colWidth": sheet.default_col_width, "rowHeight": sheet.default_row_height},
             "rowIndex": rows,
             "colIndex": cols,
@@ -194,6 +208,8 @@ impl SpreadsheetEditor {
             "merges": sheet.merges.iter().map(RangeRef::a1).collect::<Vec<_>>(),
             "window": {"row": number(query, "row", 0), "col": number(query, "col", 0), "rows": rows.len(), "cols": cols.len()},
             "gridlines": sheet.show_gridlines,
+            "stats": stats_json(sheet, doc),
+            "sheetName": sheet.name,
             "cells": cells,
         }))
     }

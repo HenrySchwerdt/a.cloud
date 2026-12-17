@@ -1,6 +1,7 @@
 import type { enEditorCmdSheet } from '../en/editorCmdSheet'
 
 export const deEditorCmdSheet: Record<keyof typeof enEditorCmdSheet, string> = {
+  'editor.group.Edit': 'Bearbeiten',
   'editor.cmd.edit.selectAll': 'Alles auswählen',
   'editor.tab.Edit': 'Bearbeiten',
   'editor.cmd.edit.undo': 'Rückgängig',

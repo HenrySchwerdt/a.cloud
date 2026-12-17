@@ -1,4 +1,5 @@
 export const enEditorCmdSheet = {
+  'editor.group.Edit': 'Edit',
   'editor.cmd.edit.selectAll': 'Select All',
   'editor.tab.Edit': 'Edit',
   'editor.cmd.edit.undo': 'Undo',

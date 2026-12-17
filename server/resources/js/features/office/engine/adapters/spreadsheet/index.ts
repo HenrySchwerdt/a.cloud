@@ -5,6 +5,7 @@ import { GridCanvas } from './GridCanvas'
 import { ICONS } from './icons'
 import { NumberFormat } from './NumberFormat'
 import { checked } from './state'
+import { Status } from './Status'
 
 export const spreadsheetAdapter: EditorAdapter = {
   kind: 'spreadsheet',
@@ -15,11 +16,12 @@ export const spreadsheetAdapter: EditorAdapter = {
     { id: 'edit.redo', icon: Redo2Icon },
   ],
   icons: ICONS,
-  zoom: { min: 1, max: 1, steps: [1], initial: 1, phone: 1 },
+  zoom: { min: 0.5, max: 2, steps: [0.5, 0.75, 1, 1.25, 1.5, 2], initial: 1, phone: 1 },
   checked,
   panelCommands: {},
   context: ['edit.cut', 'edit.copy', 'edit.paste', 'home.bold', 'home.italic', 'edit.clearContents'],
   Canvas: GridCanvas,
+  Status,
   Header: FormulaBar,
   ToolbarExtra: NumberFormat,
 }
