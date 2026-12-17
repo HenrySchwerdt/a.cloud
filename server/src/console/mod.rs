@@ -1,4 +1,5 @@
 mod backup;
+mod calendar_feeds;
 mod chat_upkeep;
 mod create_user;
 mod healthcheck;
@@ -12,6 +13,7 @@ mod sweep;
 
 use laravel::console::Commands;
 
+pub use calendar_feeds::refresh_feeds;
 pub use chat_upkeep::chat_upkeep;
 pub use meetings::expire_requests;
 pub use reminders::remind_due;

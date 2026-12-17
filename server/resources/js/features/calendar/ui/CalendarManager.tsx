@@ -7,6 +7,7 @@ import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { TextField } from '@/ui/Fields'
 import { calendarsApi } from '../data/calendars'
 import type { CalendarInfo } from '../engine/model'
@@ -16,20 +17,27 @@ import { CheckIcon } from 'lucide-react'
 
 export type ManageTarget = { kind: 'create' } | { kind: 'edit'; calendar: CalendarInfo } | { kind: 'delete'; calendar: CalendarInfo }
 
-type State = { name: string; color: string; error: string | null; busy: boolean }
+type State = { name: string; color: string; url: string; subscribe: boolean; error: string | null; busy: boolean }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
 
 export function CalendarManager({ target, onClose }: { target: ManageTarget; onClose: () => void }) {
-  const { store, t } = useEnv()
+  const env = useEnv()
+  const { store, t } = env
   const product = useT()
   const own = target.kind === 'create' ? null : target.calendar
-  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? DEFAULT_COLOR, error: null, busy: false })
+  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? DEFAULT_COLOR, url: '', subscribe: false, error: null, busy: false })
   const refresh = () => calendarsApi.list().then((calendars) => store.setCalendars(calendars))
-  const done = () => refresh().then(onClose)
-  const fail = (cause: unknown) => patch({ busy: false, error: cause instanceof HttpFailure ? failureText(product, cause) : t('cal.toast.failed') })
+  const done = () => refresh().then(() => (state.subscribe ? env.reloadEvents() : undefined)).then(onClose)
+  const fail = (cause: unknown) => patch({ busy: false, error: cause instanceof HttpFailure ? (cause.status === 422 && cause.field === 'url' ? t('cal.subscribe.refused') : failureText(product, cause)) : t('cal.toast.failed') })
   const save = () => {
     patch({ busy: true, error: null })
-    const request = target.kind === 'edit' ? calendarsApi.update(target.calendar.id, { name: state.name.trim(), color: state.color }) : calendarsApi.create({ name: state.name.trim(), color: state.color, timeZone: null })
+    const name = state.name.trim()
+    const request =
+      target.kind === 'edit'
+        ? calendarsApi.update(target.calendar.id, { name, color: state.color })
+        : state.subscribe
+          ? calendarsApi.subscribe({ name, color: state.color, url: state.url.trim() })
+          : calendarsApi.create({ name, color: state.color, timeZone: null })
     request.then(done, fail)
   }
   if (target.kind === 'delete') {
@@ -56,19 +64,31 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
     <Dialog
       open
       onOpenChange={(open) => (open ? undefined : onClose())}
-      title={target.kind === 'create' ? t('cal.manage.create') : t('cal.manage.edit')}
+      title={target.kind === 'create' ? (state.subscribe ? t('cal.subscribe.title') : t('cal.manage.create')) : t('cal.manage.edit')}
       width={420}
       actions={
         <>
           <Button onClick={onClose}>{t('cal.cancel')}</Button>
-          <Button variant="filled" disabled={state.busy || state.name.trim() === ''} onClick={save}>
+          <Button variant="filled" disabled={state.busy || state.name.trim() === '' || (state.subscribe && state.url.trim() === '')} onClick={save}>
             {t('cal.save')}
           </Button>
         </>
       }
     >
       <div className="grid gap-4 pt-1">
-        <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.error} />
+        {target.kind === 'create' ? (
+          <SegmentedControl
+            label={t('cal.manage.kind')}
+            value={state.subscribe ? 'subscribe' : 'create'}
+            items={[
+              { id: 'create', label: t('cal.manage.new') },
+              { id: 'subscribe', label: t('cal.subscribe.tab') },
+            ]}
+            onChange={(id) => patch({ subscribe: id === 'subscribe', error: null })}
+          />
+        ) : null}
+        <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.subscribe ? null : state.error} />
+        {state.subscribe ? <TextField label={t('cal.subscribe.url')} type="url" inputMode="url" value={state.url} onChange={(event) => patch({ url: event.target.value })} helper={t('cal.subscribe.help')} error={state.error} /> : null}
         <div role="radiogroup" aria-label={t('cal.manage.color')} className="flex flex-wrap gap-2">
           {CALENDAR_COLORS.map((color) => (
             <RowButton

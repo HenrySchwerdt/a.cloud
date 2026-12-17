@@ -52,7 +52,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
   const title = t('cal.editor.title')
   const colorSignal = signalFor(draft.color ?? calendar?.color ?? '')
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} width={640}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} width={640} fullOnPhone>
       <form
         aria-label={editing ? t('cal.edit') : t('cal.details')}
         className="flex flex-col gap-4"

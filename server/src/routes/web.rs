@@ -4,18 +4,18 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, address_books, admin, admin_audit, admin_mail, admin_search,
-    admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy,
-    calendar_page, calendar_search, calendar_shares, calendars, contact_birthdays, contact_shares,
-    contact_transfers, contacts, contacts_page, file_content, file_copies, file_relocations,
-    file_restores, file_selections, file_shares, file_stars, file_suggestions, file_thumbnails,
-    file_trash, file_versions, files, files_home, folder_children, folders, global_search,
-    group_members, groups, home, iam, login_flows, office_copies, office_creations, office_editors,
-    office_media, office_models, office_patches, office_saves, profile, project_dashboard,
-    project_issues, project_pages, project_rules, project_transfer, project_work, projects_pages,
-    projects_write, public_files, public_shares, recent_files, search_full, search_results,
-    security, sessions, setup, share_targets, shared_files, shares, starred_files,
-    team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords, users,
-    version_restores,
+    admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events, calendar_feeds,
+    calendar_freebusy, calendar_page, calendar_search, calendar_settings, calendar_shares,
+    calendars, contact_birthdays, contact_shares, contact_transfers, contacts, contacts_page,
+    file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
+    file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
+    folder_children, folders, global_search, group_members, groups, home, iam, login_flows,
+    office_copies, office_creations, office_editors, office_media, office_models, office_patches,
+    office_saves, profile, project_dashboard, project_issues, project_pages, project_rules,
+    project_transfer, project_work, projects_pages, projects_write, public_files, public_shares,
+    recent_files, search_full, search_results, security, sessions, setup, share_targets,
+    shared_files, shares, starred_files, team_folder_groups, team_folders, trashed_files,
+    user_deletions, user_passwords, users, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -164,6 +164,21 @@ fn calendar(route: &mut Router) {
     route.post("/calendar/calendars", calendars::store);
     route.put("/calendar/calendars/{calendar}", calendars::update);
     route.delete("/calendar/calendars/{calendar}", calendars::destroy);
+    route.post("/calendar/subscriptions", calendar_feeds::subscribe);
+    route.post(
+        "/calendar/calendars/{calendar}/refresh",
+        calendar_feeds::refresh,
+    );
+    route.post(
+        "/calendar/calendars/{calendar}/import",
+        calendar_feeds::import,
+    );
+    route.get(
+        "/calendar/calendars/{calendar}/export",
+        calendar_feeds::export,
+    );
+    route.get("/calendar/settings", calendar_settings::show);
+    route.put("/calendar/settings", calendar_settings::update);
     route.get("/calendar/events", calendar_events::index);
     route.post("/calendar/events", calendar_events::store);
     route.post("/calendar/changes/{id}/undo", calendar_events::undo);

@@ -9,6 +9,8 @@ import { useContactActions } from './state/actions'
 import { ContactsProvider, useContacts } from './state/context'
 import { ContactsSession } from './state/session'
 import { ListScreen } from './ui/ListScreen'
+import { Loading } from './ui/Loading'
+import { Missing } from './ui/Missing'
 import { Sidebar } from './ui/Sidebar'
 
 const DetailScreen = lazy(() => import('./ui/DetailScreen').then((module) => ({ default: module.DetailScreen })))
@@ -40,7 +42,7 @@ function Screen({ list, contact, duplicates }: Pick<ContactsProps, 'list' | 'con
   })
   switch (view.kind) {
     case 'list':
-      return list ? <ListScreen list={list} view={view} /> : null
+      return list ? <ListScreen list={list} view={view} /> : <Missing />
     case 'detail':
       return <DetailScreen contact={contact} />
     case 'edit':
@@ -61,7 +63,7 @@ export function ContactsApp({ books, counts, list, contact, duplicates, url }: C
     <ContactsProvider session={session} books={books} counts={counts}>
       {navSlot ? createPortal(<Sidebar />, navSlot) : null}
       <div data-view={viewOf(url).kind} className="h-full min-h-0 overflow-y-auto">
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loading />}>
           <Screen list={list} contact={contact} duplicates={duplicates} />
         </Suspense>
       </div>

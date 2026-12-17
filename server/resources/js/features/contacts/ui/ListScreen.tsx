@@ -35,7 +35,7 @@ function Columns({ selecting, all, onToggleAll }: { selecting: boolean; all: boo
   const { t } = useContacts()
   const cell = 'truncate'
   return (
-    <div className="sticky top-toolbar z-10 flex h-row shrink-0 items-center gap-3 border-b border-border bg-sidebar px-6 text-xs font-medium text-muted-foreground">
+    <div className="sticky top-toolbar z-10 hidden h-row shrink-0 items-center gap-3 border-b border-border bg-sidebar px-6 text-xs font-medium text-muted-foreground md:flex">
       <span className="w-4 shrink-0">
         <RowCheck checked={selecting ? all : false} onChange={onToggleAll} label={t('con.selection.toggleAll')} />
       </span>

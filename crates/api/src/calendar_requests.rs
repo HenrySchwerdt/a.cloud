@@ -55,6 +55,51 @@ pub struct CalendarView {
     pub is_default: bool,
     pub owner: Option<String>,
     pub time_zone: Option<String>,
+    pub subscription: Option<CalendarFeed>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarFeed {
+    pub url: String,
+    #[ts(type = "number | null")]
+    pub last_fetched_ms: Option<i64>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SubscribeCalendarRequest {
+    pub name: String,
+    pub color: String,
+    pub url: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarImportResult {
+    pub added: u32,
+    pub updated: u32,
+    pub removed: u32,
+    pub skipped: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarSettings {
+    pub week_start: u8,
+    pub show_weekends: bool,
+    pub show_week_numbers: bool,
+    pub work_start: u16,
+    pub work_end: u16,
+    pub work_days: Vec<u8>,
+    pub second_zone: Option<String>,
+    pub default_reminder: Option<u32>,
+    pub default_view: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -149,7 +194,11 @@ pub struct EventChanges {
 pub fn export_calendar_types(config: &Config) -> Result<(), ExportError> {
     AlertOffset::export_all(config)?;
     CalendarEventView::export_all(config)?;
+    CalendarFeed::export_all(config)?;
     CalendarKind::export_all(config)?;
+    CalendarSettings::export_all(config)?;
+    CalendarImportResult::export_all(config)?;
+    SubscribeCalendarRequest::export_all(config)?;
     CalendarRights::export_all(config)?;
     CalendarView::export_all(config)?;
     CreateCalendarRequest::export_all(config)?;

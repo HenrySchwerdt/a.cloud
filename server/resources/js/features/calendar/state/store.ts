@@ -94,6 +94,10 @@ export class CalendarStore {
     this.set({ events: next })
   }
 
+  dropCalendar(calendarId: string): void {
+    this.set({ events: new Map([...this.state.events].filter(([, event]) => event.calendarId !== calendarId)) })
+  }
+
   commit(label: string, changes: readonly EntityChange[], intent: Intent): void {
     if (changes.length === 0) return
     const entry: HistoryEntry = { label, changes: [...changes], changeId: null, undoneAs: null }

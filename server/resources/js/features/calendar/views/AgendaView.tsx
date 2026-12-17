@@ -1,9 +1,12 @@
+import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { cn } from '@/ui/shadcn/utils'
 import { useEnv } from '../state/env'
 import type { Occurrence } from '../engine/occurrence'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'
+import type { ParticipationStatus } from '../engine/model'
+import { CheckIcon, XIcon } from 'lucide-react'
 
 type Props = {
   fromDay: number
@@ -13,9 +16,10 @@ type Props = {
   colors: ReadonlyMap<string, string>
   onOpen: (id: string, at: { x: number; y: number }) => void
   emptyText: string
+  onRsvp?: (occurrence: Occurrence, status: ParticipationStatus) => void
 }
 
-export function AgendaView({ fromDay, toDay, today, occurrences, colors, onOpen, emptyText }: Props) {
+export function AgendaView({ fromDay, toDay, today, occurrences, colors, onOpen, emptyText, onRsvp }: Props) {
   const { fmt, t } = useEnv()
   const days = Array.from({ length: toDay - fromDay }, (_, index) => fromDay + index)
   const groups = days.map((day) => ({ day, items: occurrences.filter((o) => o.startDay <= day && o.endDay > day) })).filter((group) => group.items.length > 0)
@@ -30,19 +34,26 @@ export function AgendaView({ fromDay, toDay, today, occurrences, colors, onOpen,
           </div>
           <div className="min-w-0 flex-1">
             {items.map((o) => (
-              <RowButton
-                key={`${o.id}@${day}`}
-                className="min-h-row gap-3 px-2"
-                onClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  onOpen(o.id, { x: rect.left, y: rect.bottom })
-                }}
-              >
-                <Dot signal={signalFor(o.color ?? colors.get(o.calendarId) ?? DEFAULT_COLOR)} />
-                <span className="w-24 flex-none text-sm text-muted-foreground md:w-36">{o.allDay ? t('cal.allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</span>
-                <span className={cn('min-w-0 flex-1 truncate font-medium', o.myStatus === 'declined' && 'line-through')}>{o.title || t('cal.noTitle')}</span>
-                {o.location ? <span className="hidden max-w-56 truncate text-sm text-muted-foreground md:block">{o.location}</span> : null}
-              </RowButton>
+              <div key={`${o.id}@${day}`} className="flex items-center">
+                <RowButton
+                  className="min-h-row min-w-0 flex-1 gap-3 px-2"
+                  onClick={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect()
+                    onOpen(o.id, { x: rect.left, y: rect.bottom })
+                  }}
+                >
+                  <Dot signal={signalFor(o.color ?? colors.get(o.calendarId) ?? DEFAULT_COLOR)} />
+                  <span className="w-24 flex-none text-sm text-muted-foreground md:w-36">{o.allDay ? t('cal.allDay') : `${fmt.time(o.startMs)} – ${fmt.time(o.endMs)}`}</span>
+                  <span className={cn('min-w-0 flex-1 truncate font-medium', o.myStatus === 'declined' && 'line-through')}>{o.title || t('cal.noTitle')}</span>
+                  {o.location ? <span className="hidden max-w-56 truncate text-sm text-muted-foreground md:block">{o.location}</span> : null}
+                </RowButton>
+                {onRsvp && o.myStatus === 'needs-action' ? (
+                  <div className="flex flex-none">
+                    <IconButton small icon={CheckIcon} label={`${t('cal.rsvp.yes')}: ${o.title}`} onClick={() => onRsvp(o, 'accepted')} />
+                    <IconButton small icon={XIcon} label={`${t('cal.rsvp.no')}: ${o.title}`} onClick={() => onRsvp(o, 'declined')} />
+                  </div>
+                ) : null}
+              </div>
             ))}
           </div>
         </li>

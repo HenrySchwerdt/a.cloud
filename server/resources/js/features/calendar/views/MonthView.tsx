@@ -111,7 +111,7 @@ export function MonthView(props: Props) {
                         onClick={() => props.onGotoDay(day)}
                         aria-label={fmt.dayLong(day)}
                       >
-                        {ymd.day === 1 ? `${ymd.day}. ${fmt.monthShort(day)}` : ymd.day}
+                        {ymd.day === 1 ? fmt.dayMonth(day) : ymd.day}
                       </RowButton>
                       {week.bars
                         .filter((bar) => bar.fromColumn === column)

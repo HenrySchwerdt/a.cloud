@@ -1,5 +1,6 @@
 mod account;
 pub mod avatar;
+pub mod calendar_feed;
 pub mod calendar_views;
 pub mod call_tokens;
 pub mod chat;

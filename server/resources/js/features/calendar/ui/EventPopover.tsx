@@ -33,6 +33,8 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   const signal = signalFor(occurrence.color ?? calendarColor)
   const guests = Object.entries(event.participants)
   const me = guests.find(([, participant]) => isMe(myAddresses, participant.email))
+  const organiser = me?.[1].roles.includes('owner') === true
+  const count = (status: ParticipationStatus) => guests.filter(([, participant]) => !participant.roles.includes('owner') && participant.participationStatus === status).length
   const links = Object.entries(event.links)
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
   const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
@@ -55,6 +57,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
           </div>
         </div>
+        {organiser && guests.length > 1 ? <p className="text-sm text-muted-foreground">{t('cal.replies', { accepted: count('accepted'), tentative: count('tentative'), declined: count('declined'), pending: count('needs-action') })}</p> : null}
         <Properties>
           {occurrence.location ? <Property label={t('cal.location')}>{occurrence.location}</Property> : null}
           {guests.length > 0 ? (

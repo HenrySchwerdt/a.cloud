@@ -23,9 +23,10 @@ type Props = {
   onCreate: () => void
   onSecondZone: (zone: string | null) => void
   onShortcuts: () => void
+  onSettings: () => void
 }
 
-const VIEW_KEYS: Partial<Record<ViewKind, string>> = { day: 'd', '4days': '4', week: 'w', workweek: '5', month: 'm', agenda: 'a' }
+const VIEW_KEYS: Partial<Record<ViewKind, string>> = { day: 'd', '4days': '4', week: 'w', workweek: '5', month: 'm', year: 'y', agenda: 'a' }
 
 export function Header(props: Props) {
   const { t } = useEnv()
@@ -67,6 +68,7 @@ export function Header(props: Props) {
           align="end"
           trigger={<IconButton small icon={SettingsIcon} label={t('cal.settings')} tipAlign="end" />}
           entries={[
+            { id: 'settings', label: t('cal.settings.open'), icon: SettingsIcon, onSelect: props.onSettings },
             { id: 'shortcuts', label: t('cal.shortcuts'), icon: KeyboardIcon, onSelect: props.onShortcuts },
             { kind: 'separator', id: 'separator' },
             { kind: 'heading', id: 'zone', label: t('cal.zone.second') },
