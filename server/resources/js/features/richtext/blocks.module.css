@@ -19,7 +19,7 @@
   white-space: nowrap;
 }
 
-.due_overdue { color: var(--signal-red); box-shadow: inset 2px 0 0 var(--signal-red); }
+.due_overdue { color: var(--signal-red); font-weight: 500; }
 
 .embed {
   display: flex;
