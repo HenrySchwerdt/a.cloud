@@ -9,9 +9,9 @@ use crate::http::handlers::{
     contact_transfers, contacts, contacts_page, file_archive, file_content, file_copies,
     file_relocations, file_restores, file_selections, file_shares, file_stars, file_suggestions,
     file_thumbnails, file_trash, file_versions, files, files_home, folder_children, folders,
-    global_search, group_members, groups, home, iam, login_flows, office_copies, office_creations,
-    office_editors, office_media, office_models, office_patches, office_saves, profile,
-    project_dashboard, project_issues, project_pages, project_rules, project_transfer,
+    global_search, group_members, groups, home, iam, login_flows, notifications, office_copies,
+    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
+    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
@@ -152,6 +152,8 @@ fn sharing(route: &mut Router) {
 fn account(route: &mut Router) {
     route.get("/account", profile::show);
     route.put("/account/start-page", home::choose);
+    route.put("/account/theme", home::choose_theme);
+    route.post("/notifications/read", notifications::read);
     route.get("/account/security", security::show);
     route.get("/account/agents", agent_tokens::index);
     route.post("/account/agents", agent_tokens::store);

@@ -17,7 +17,7 @@ pub async fn render_in_child(kind: Kind, input: &Path, size: u32) -> Result<Vec<
 
 pub fn available() -> bool {
     static FOUND: OnceLock<bool> = OnceLock::new();
-    *FOUND.get_or_init(|| child_program().is_ok())
+    *FOUND.get_or_init(|| child_program().is_ok_and(|path| path.is_file()))
 }
 
 fn child_program() -> Result<PathBuf, RenderError> {

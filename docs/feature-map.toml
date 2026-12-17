@@ -2137,3 +2137,35 @@ tests = ["server/tests/projects_releases.rs::releases_track_progress_dates_and_a
 [feature.ui]
 route = "/projects/{project}/releases"
 control = "Releases"
+[[feature]]
+id = "shell.notification-centre"
+area = "shell"
+title = "The bell groups notices by app, marks one, a group or everything read, opens the target and takes pushes from any app through one core call"
+status = "done"
+endpoints = ["POST /notifications/read"]
+tests = ["crates/core/tests/it/home.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read"]
+[feature.ui]
+route = "/home"
+control = "Bell in the header"
+
+[[feature]]
+id = "shell.theme"
+area = "shell"
+title = "Light, dark or system theme chosen in the avatar menu or the account page, kept on the account and applied on every device"
+status = "done"
+endpoints = ["PUT /account/theme"]
+tests = ["crates/core/tests/it/home.rs::the_theme_is_kept_per_person_and_checked", "server/tests/home.rs::the_theme_is_saved_for_the_signed_in_person_only"]
+[feature.ui]
+route = "/home"
+control = "Theme in the avatar menu"
+
+[[feature]]
+id = "home.mail-chat"
+area = "home"
+title = "Home shows the inbox (unread count, latest conversations) and the chat rooms with unread messages, and the launcher shows unread badges"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries_unread_badges"]
+[feature.ui]
+route = "/home"
+control = "Mail and Chat sections, badges in the app launcher"

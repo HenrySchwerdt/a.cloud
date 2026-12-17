@@ -286,6 +286,10 @@ export type GuestRequestView = { id: number, name: string, requestedAt: number, 
 
 export type HeaderFooter = { id: string, kind: string, variant: string, doc: DocNode, };
 
+export type HomeChat = { unread: number, rooms: Array<HomeChatRoom>, };
+
+export type HomeChatRoom = { id: string, name: string, unread: number, preview: string, latestAt: number, };
+
 export type HomeDay = "today" | "tomorrow";
 
 export type HomeEvent = { id: string, title: string, startMs: number, endMs: number, allDay: boolean, location: string, joinUrl: string | null, color: string, finished: boolean, };
@@ -293,6 +297,10 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
 export type HomeIssue = { key: string, projectKey: string, summary: string, priority: number, dueDate: string | null, };
+
+export type HomeMail = { unseen: number, latest: Array<HomeMailRow>, };
+
+export type HomeMailRow = { threadId: number, mailboxId: number, subject: string, from: string, sentAt: number, unseen: number, };
 
 export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, wiki: Array<WikiRecent> | null, notes: Array<AdminNote> | null, issues: Array<HomeIssue>, startPage: string, };
 
@@ -478,7 +486,7 @@ export type NoticeView = { id: number, kind: string, details: { [key in string]:
 
 export type NotificationFeed = { unread: number, items: Array<NotificationItem>, };
 
-export type NotificationItem = { id: string, source: string, kind: string, details: { [key in string]: string }, at: number, read: boolean, };
+export type NotificationItem = { id: string, app: string, kind: string, title: string, href: string | null, details: { [key in string]: string }, at: number, read: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
@@ -536,6 +544,8 @@ export type PlaceholderBox = { type: string, idx: number | null, geometry: Geome
 
 export type Point = { x: number, y: number, };
 
+export type Preferences = { theme: string, };
+
 export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts: Array<SlideLayout>, theme: ThemeInfo, };
 
 export type Privacy = "public" | "private" | "secret";
@@ -569,6 +579,8 @@ export type PublicShare = { needsPassword: boolean, entry: FileEntry | null, };
 export type ReactChatMessage = { key: string, };
 
 export type ReadChatRoom = { eventId: string, };
+
+export type ReadNotificationsRequest = { id: string | null, app: string | null, };
 
 export type ReadOnlyCode = "viewer" | "locked" | "cannot_keep" | "too_large";
 
@@ -702,6 +714,8 @@ export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: numbe
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
 
+export type SuiteBadges = { mail: number, chat: number, };
+
 export type SystemStats = { users: number, files: number, storedBytes: number, admins: number, groups: number, teamFolders: number, sessions: number, mailDomains: number, providers: number, eventsToday: number, failuresToday: number, version: string, };
 
 export type TableCell = { text: TextBody, colspan: number, rowspan: number, merged: boolean, fill: Fill | null, };
@@ -717,6 +731,8 @@ export type TeamRole = "viewer" | "editor" | "manager" | "custom";
 export type TextBody = { paragraphs: Array<SlideParagraph>, anchor?: string, wrap?: boolean, autofit?: string, };
 
 export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, };
+
+export type ThemeRequest = { theme: string, };
 
 export type TotpSetup = { secret: string, otpauthUrl: string, qrDataUri: string, };
 

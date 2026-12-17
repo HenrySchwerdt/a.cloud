@@ -9,16 +9,20 @@ import { HistoryIcon, LayoutGridIcon } from 'lucide-react'
 
 export type SwitcherApp = { id: string; href: string; label: string; icon: ReactNode }
 
-type Props = { apps: readonly SwitcherApp[]; current: string }
+type Props = { apps: readonly SwitcherApp[]; current: string; counts?: Readonly<Record<string, number>> }
 
-export function AppSwitcher({ apps, current }: Props) {
+export function AppSwitcher({ apps, current, counts = {} }: Props) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const recent = useRecent().slice(0, 4)
+  const anyUnread = Object.values(counts).some((count) => count > 0)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton icon={LayoutGridIcon} label={t('app.switcher')} tipAlign="end" />
+        <span className="relative inline-flex">
+          <IconButton icon={LayoutGridIcon} label={t('app.switcher')} tipAlign="end" />
+          {anyUnread ? <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-sidebar" /> : null}
+        </span>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label={t('app.switcher')} className="w-80 p-2">
         <ul aria-label={t('app.switcher')} className="grid grid-cols-3 gap-1">
@@ -30,7 +34,10 @@ export function AppSwitcher({ apps, current }: Props) {
                 aria-current={app.id === current ? 'page' : undefined}
                 className="flex w-full flex-col items-center gap-2 rounded-md p-3 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current=page]:bg-accent"
               >
-                {app.icon}
+                <span className="relative inline-flex">
+                  {app.icon}
+                  {(counts[app.id] ?? 0) > 0 ? <span className="absolute -top-1 -right-3 min-w-4 rounded-sm bg-primary px-1 text-center text-xs font-medium text-primary-foreground tabular-nums">{counts[app.id] > 99 ? '99+' : counts[app.id]}</span> : null}
+                </span>
                 <span className="truncate">{app.label}</span>
               </Link>
             </li>

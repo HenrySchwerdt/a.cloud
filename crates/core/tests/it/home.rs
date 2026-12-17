@@ -234,6 +234,20 @@ async fn the_start_page_choice_is_kept_and_checked(db: PgPool) {
 }
 
 #[sqlx::test]
+async fn the_theme_is_kept_per_person_and_checked(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let ben = user(&w, "ben").await;
+
+    assert_eq!(w.cloud.home.theme(ann).await.unwrap(), "system");
+    w.cloud.home.set_theme(ann, "dark").await.unwrap();
+    w.cloud.home.set_theme(ann, "light").await.unwrap();
+    assert_eq!(w.cloud.home.theme(ann).await.unwrap(), "light");
+    assert_eq!(w.cloud.home.theme(ben).await.unwrap(), "system");
+    assert!(w.cloud.home.set_theme(ann, "neon").await.is_err());
+}
+
+#[sqlx::test]
 async fn today_shows_one_finished_event_the_rest_of_the_day_and_the_first_of_tomorrow(db: PgPool) {
     let w = world(db);
     let ann = user(&w, "ann").await;
@@ -281,4 +295,78 @@ async fn today_shows_one_finished_event_the_rest_of_the_day_and_the_first_of_tom
         events.tomorrow.map(|item| item.title),
         Some("tomorrow first".to_owned())
     );
+}
+
+#[sqlx::test]
+async fn pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app(db: PgPool) {
+    use acloud_core::notifications::NewNotification;
+
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let ben = user(&w, "ben").await;
+    let push = |app: &'static str, title: &'static str| NewNotification {
+        app,
+        kind: "note",
+        title,
+        details: Default::default(),
+        href: Some("/files"),
+    };
+
+    let first = w
+        .cloud
+        .notifications
+        .push(ann, push("files", "one"))
+        .await
+        .unwrap();
+    w.cloud
+        .notifications
+        .push(ann, push("files", "two"))
+        .await
+        .unwrap();
+    w.cloud
+        .notifications
+        .push(ann, push("mail", "three"))
+        .await
+        .unwrap();
+    w.cloud
+        .notifications
+        .push(ben, push("files", "private"))
+        .await
+        .unwrap();
+
+    assert_eq!(w.cloud.notifications.unread(ann).await.unwrap(), 3);
+    assert_eq!(w.cloud.notifications.list(ben, 10).await.unwrap().len(), 1);
+
+    w.cloud
+        .notifications
+        .mark_read(ben, Some(first), None)
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.notifications.unread(ann).await.unwrap(), 3);
+
+    w.cloud
+        .notifications
+        .mark_read(ann, Some(first), None)
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.notifications.unread(ann).await.unwrap(), 2);
+    w.cloud
+        .notifications
+        .mark_read(ann, None, Some("files"))
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.notifications.unread(ann).await.unwrap(), 1);
+    w.cloud
+        .notifications
+        .mark_read(ann, None, None)
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.notifications.unread(ann).await.unwrap(), 0);
+    assert_eq!(w.cloud.notifications.unread(ben).await.unwrap(), 1);
+
+    let outside = NewNotification {
+        href: Some("//evil.example"),
+        ..push("files", "bad")
+    };
+    assert!(w.cloud.notifications.push(ann, outside).await.is_err());
 }
