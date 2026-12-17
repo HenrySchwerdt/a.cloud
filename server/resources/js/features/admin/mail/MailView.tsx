@@ -19,7 +19,15 @@ import { DomainsTable, type DomainAction } from './DomainsTable'
 import { MailGuide } from './MailGuide'
 import { PlusIcon } from 'lucide-react'
 
-type Dialog = { kind: 'add' } | { kind: 'records'; setup: MailDomainSetup } | { kind: 'remove' | 'removeKey'; domain: MailDomainView } | null
+const CONFIRMED = { remove: 'admin.mail.removed', removeKey: 'admin.mail.keyRemoved', rotate: 'admin.mail.keyRotated' } as const
+
+const CONFIRM_TEXT = {
+  remove: { title: 'admin.mail.removeTitle', body: 'admin.mail.removeBody', action: 'admin.mail.remove' },
+  removeKey: { title: 'admin.mail.removeKeyTitle', body: 'admin.mail.removeKeyBody', action: 'admin.mail.removeKey' },
+  rotate: { title: 'admin.mail.rotateKeyTitle', body: 'admin.mail.rotateKeyBody', action: 'admin.mail.rotateKey' },
+} as const
+
+type Dialog = { kind: 'add' } | { kind: 'records'; setup: MailDomainSetup } | { kind: 'remove' | 'removeKey' | 'rotate'; domain: MailDomainView } | null
 
 type Props = { domains: MailDomainView[]; addresses: MailAddressView[]; people: Person[]; focus: number | null }
 
@@ -42,14 +50,15 @@ export function MailView({ domains, addresses, people, focus }: Props) {
     setDialog({ kind: action, domain })
     return Promise.resolve()
   }
-  const confirm = (domain: MailDomainView, kind: 'remove' | 'removeKey') =>
-    run(
-      async () => {
-        await (kind === 'remove' ? httpApi.removeMailDomain(domain.id) : httpApi.removeDkim(domain.id))
-        setDialog(null)
-      },
-      kind === 'remove' ? t('admin.mail.removed') : t('admin.mail.keyRemoved'),
-    )
+  const confirm = (domain: MailDomainView, kind: 'remove' | 'removeKey' | 'rotate') =>
+    run(async () => {
+      if (kind === 'rotate') {
+        setDialog({ kind: 'records', setup: await httpApi.generateDkim(domain.id) })
+        return
+      }
+      await (kind === 'remove' ? httpApi.removeMailDomain(domain.id) : httpApi.removeDkim(domain.id))
+      setDialog(null)
+    }, CONFIRMED[kind] && t(CONFIRMED[kind]))
   const add = (
     <Button variant="filled" icon={PlusIcon} onClick={() => setDialog({ kind: 'add' })}>
       {t('admin.mail.add')}
@@ -75,11 +84,11 @@ export function MailView({ domains, addresses, people, focus }: Props) {
       </div>
       {dialog?.kind === 'add' ? <AddDomainDialog onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'records' ? <DomainDialog key={dialog.setup.domain.id} setup={dialog.setup} onClose={() => setDialog(null)} /> : null}
-      {dialog?.kind === 'remove' || dialog?.kind === 'removeKey' ? (
+      {dialog?.kind === 'remove' || dialog?.kind === 'removeKey' || dialog?.kind === 'rotate' ? (
         <ConfirmDialog
-          title={t(dialog.kind === 'remove' ? 'admin.mail.removeTitle' : 'admin.mail.removeKeyTitle', { name: dialog.domain.name })}
-          description={t(dialog.kind === 'remove' ? 'admin.mail.removeBody' : 'admin.mail.removeKeyBody')}
-          confirmLabel={t(dialog.kind === 'remove' ? 'admin.mail.remove' : 'admin.mail.removeKey')}
+          title={t(CONFIRM_TEXT[dialog.kind].title, { name: dialog.domain.name })}
+          description={t(CONFIRM_TEXT[dialog.kind].body)}
+          confirmLabel={t(CONFIRM_TEXT[dialog.kind].action)}
           cancelLabel={t('common.cancel')}
           onConfirm={() => void confirm(dialog.domain, dialog.kind)}
           onCancel={() => setDialog(null)}

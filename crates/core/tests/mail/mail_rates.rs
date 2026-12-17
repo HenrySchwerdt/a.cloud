@@ -117,3 +117,55 @@ async fn a_released_failure_notice_is_claimed_again(db: PgPool) {
     w.cloud.mail.release_dsn(id).await.unwrap();
     assert_eq!(w.cloud.mail.claim_dsn_due(10).await.unwrap().len(), 1);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn an_mta_sts_policy_is_stored_replaced_and_expires(db: PgPool) {
+    let w = world(db);
+    assert!(
+        w.cloud
+            .mail
+            .sts_policy("far.example")
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let now = acloud_core::secret::unix_now();
+    let policy = acloud_core::mail::StsPolicy {
+        domain: "far.example".into(),
+        policy_id: "v1".into(),
+        mode: "enforce".into(),
+        mx: vec!["mx.far.example".into()],
+        max_age: 3600,
+        fetched_at: now,
+    };
+    w.cloud.mail.store_sts_policy(&policy).await.unwrap();
+    let found = w
+        .cloud
+        .mail
+        .sts_policy("far.example")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(found, policy);
+    assert!(found.is_fresh());
+    let newer = acloud_core::mail::StsPolicy {
+        policy_id: "v2".into(),
+        max_age: 0,
+        ..policy.clone()
+    };
+    w.cloud.mail.store_sts_policy(&newer).await.unwrap();
+    let found = w
+        .cloud
+        .mail
+        .sts_policy("far.example")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(found.policy_id, "v2");
+    assert!(!found.is_fresh());
+    let bad = acloud_core::mail::StsPolicy {
+        mode: "maybe".into(),
+        ..policy
+    };
+    assert!(w.cloud.mail.store_sts_policy(&bad).await.is_err());
+}

@@ -9,6 +9,7 @@ use tokio::task::JoinSet;
 
 use super::Outcome;
 use super::config::DeliveryConfig;
+use super::policy::{self, Mode};
 use super::route::{self, Target};
 use super::send::{self, Delivery};
 use crate::smtp::Shutdown;
@@ -128,6 +129,28 @@ impl Worker {
         }
     }
 
+    async fn routes(&self, domain: &str) -> Result<(Vec<Target>, bool), Outcome> {
+        let targets = route::targets(&self.config, domain).await?;
+        let policy = if self.config.mta_sts {
+            super::sts::policy_for(&self.cloud, &self.config, domain).await
+        } else {
+            None
+        };
+        let Some(policy) = policy.filter(|p| p.mode == Mode::Enforce) else {
+            return Ok((targets, false));
+        };
+        let allowed: Vec<Target> = targets
+            .into_iter()
+            .filter(|target| policy::mx_allowed(&policy.mx, &target.host))
+            .collect();
+        if allowed.is_empty() {
+            return Err(Outcome::Temporary(
+                "no mail exchanger of the domain is allowed by its MTA-STS policy".to_owned(),
+            ));
+        }
+        Ok((allowed, true))
+    }
+
     async fn deliver_domain(
         &self,
         sender: &str,
@@ -135,8 +158,8 @@ impl Worker {
         recipients: &[String],
         raw: &[u8],
     ) -> Vec<Outcome> {
-        let targets = match route::targets(&self.config, domain).await {
-            Ok(targets) => targets,
+        let (targets, enforce) = match self.routes(domain).await {
+            Ok(found) => found,
             Err(outcome) => return recipients.iter().map(|_| outcome.clone()).collect(),
         };
         let lane = self.lane(domain);
@@ -150,7 +173,7 @@ impl Worker {
         let mut last = Outcome::Temporary("no mail exchanger could be reached".to_owned());
         for Target { host, addresses } in targets {
             for address in addresses {
-                match send::attempt(&self.config, &host, address, &delivery).await {
+                match send::attempt(&self.config, &host, address, &delivery, enforce).await {
                     Ok(outcomes) => return outcomes,
                     Err(outcome) => last = outcome,
                 }
