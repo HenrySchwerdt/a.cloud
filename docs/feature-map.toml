@@ -2994,3 +2994,14 @@ tests = ["crates/core/tests/iam/coverage.rs::file_and_office_explanations_match_
 [feature.ui]
 route = "/admin/permissions"
 control = "Can X do Y on Z, Who can access Z"
+
+[[feature]]
+id = "iam.listing-flags"
+area = "admin"
+title = "File listings show only the permissions the rules leave, without a check per entry"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/lens.rs::listings_and_lookups_show_what_the_rules_leave_without_a_check_per_entry", "crates/core/tests/iam/coverage.rs::system_and_call_scoped_rules_show_up_in_what_can_and_who_can"]
+[feature.ui]
+route = "/files"
+control = "Row menu and toolbar: buttons the rules forbid are hidden"

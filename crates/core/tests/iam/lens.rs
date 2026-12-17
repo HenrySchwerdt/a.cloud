@@ -1,0 +1,65 @@
+use acloud_core::files::Permissions;
+use acloud_core::iam::Principal;
+use acloud_core::secret::unix_now;
+use sqlx::PgPool;
+
+use crate::common::*;
+
+#[sqlx::test]
+async fn listings_and_lookups_show_what_the_rules_leave_without_a_check_per_entry(db: PgPool) {
+    let w = world(db);
+    let root = user(&w, "root").await;
+    sqlx::query("UPDATE users SET is_admin = TRUE WHERE id = $1")
+        .bind(root)
+        .execute(&w.db)
+        .await
+        .expect("admin");
+    let ann = user(&w, "ann").await;
+    let ben = user(&w, "ben").await;
+    let keepers = w.cloud.groups.create("keepers").await.expect("group");
+    w.cloud
+        .groups
+        .set_members(keepers.id, &[ben])
+        .await
+        .expect("members");
+    let ann_root = root_id(&w, ann).await;
+    let folder = dir(&w, ann, ann_root, "big").await.node.id;
+    sqlx::query(
+        "INSERT INTO nodes (owner_id, parent_id, name, is_dir, size, mime, blob, etag, mtime, created_at)
+         SELECT $1, $2, 'f-' || g || '.txt', FALSE, g, 'text/plain', repeat('a', 64), fresh_etag(), $4, $4
+         FROM generate_series(1, $3) AS g",
+    )
+    .bind(ann)
+    .bind(folder)
+    .bind(2000_i64)
+    .bind(unix_now())
+    .execute(&w.db)
+    .await
+    .expect("seed");
+    share_with(&w, ann, folder, ben, Permissions::ALL).await;
+    let mut fields = crate::deny(
+        "Keepers may not delete or share",
+        &["files.node.delete", "files.node.share"],
+    );
+    fields.principal = Some(Principal::Group(keepers.id));
+    crate::rule(&w.cloud, root, &fields).await;
+    let iam = &w.cloud.iam;
+    let (checks, lookups) = (iam.checks_made(), iam.lookups_made());
+    let listed = w.cloud.files.children(ben, folder).await.expect("list");
+    assert!(listed.len() >= 2000);
+    assert_eq!(iam.checks_made() - checks, 0);
+    assert!(iam.lookups_made() - lookups <= 2, "rules and groups, once");
+    for entry in &listed {
+        assert!(entry.permissions.allows(Permissions::READ));
+        assert!(!entry.permissions.allows(Permissions::DELETE));
+        assert!(!entry.permissions.allows(Permissions::SHARE));
+        assert!(entry.permissions.allows(Permissions::UPDATE));
+    }
+    let own = w.cloud.files.children(ann, ann_root).await.expect("own");
+    assert!(
+        own.iter()
+            .all(|e| e.permissions.allows(Permissions::DELETE))
+    );
+    let found = w.cloud.files.find(ben, folder).await.expect("find");
+    assert!(!found.permissions.allows(Permissions::DELETE));
+}
