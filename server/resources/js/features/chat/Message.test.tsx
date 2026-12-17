@@ -7,7 +7,7 @@ import { menuEntries } from './MessageActions'
 import { chatTranslator } from './messages'
 
 const t = chatTranslator('en')
-const context: MessageContext = { t, roomId: '!room', members: [memberOf('Anna Weber', 'anna')], canSend: true, threadRoot: null, onReply: () => undefined, onEdit: () => undefined }
+const context: MessageContext = { t, roomId: '!room', members: [memberOf('Anna Weber', 'anna')], canSend: true, threadRoot: null, onReply: () => undefined, onEdit: () => undefined, onSave: () => undefined }
 
 function group(messages: ReturnType<typeof messageOf>[]) {
   const first = messages[0] ?? messageOf()
@@ -24,11 +24,12 @@ function render(messages: ReturnType<typeof messageOf>[], canSend = true): strin
 
 describe('Message', () => {
   test('own messages offer edit and delete, other people messages do not', () => {
-    const labels = { edit: 'Edit', remove: 'Delete' }
-    const run = { edit: () => undefined, remove: () => undefined }
+    const labels = { edit: 'Edit', remove: 'Delete', save: 'Save to Files…' }
+    const run = { edit: () => undefined, remove: () => undefined, save: () => undefined }
     expect(menuEntries(messageOf({ own: true }), labels, run).map((entry) => entry.id)).toEqual(['edit', 'delete'])
     expect(menuEntries(messageOf({ own: false }), labels, run)).toEqual([])
-    expect(menuEntries(messageOf({ own: true, kind: 'image' }), labels, run).map((entry) => entry.id)).toEqual(['delete'])
+    expect(menuEntries(messageOf({ own: true, kind: 'image', media: { id: 'm', name: 'a.png', mime: 'image/png', size: 1, image: true } }), labels, run).map((entry) => entry.id)).toEqual(['save', 'delete'])
+    expect(menuEntries(messageOf({ own: false, media: { id: 'm', name: 'a.pdf', mime: 'application/pdf', size: 1, image: false } }), labels, run).map((entry) => entry.id)).toEqual(['save'])
     expect(menuEntries(messageOf({ own: true, redacted: true }), labels, run)).toEqual([])
   })
 
@@ -64,6 +65,13 @@ describe('Message', () => {
 
   test('encrypted messages show a lock instead of text', () => {
     expect(render([messageOf({ encrypted: true, body: '' })])).toContain('End-to-end encrypted')
+  })
+
+  test('a shared file shows as a chip that links to Files with its role', () => {
+    const html = render([messageOf({ file: { id: 42, name: 'Roadmap.docx', role: 'editor' } })])
+    expect(html).toContain('href="/files/42"')
+    expect(html).toContain('Roadmap.docx')
+    expect(html).toContain('Editor')
   })
 
   test('only the first message of a group shows the sender', () => {

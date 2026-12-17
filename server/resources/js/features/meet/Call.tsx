@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
+import { useKeyMap } from '@/ui/hooks/useHotkeys'
 import { router } from '@inertiajs/react'
 import type { MeetAccess, RoomView } from '@/types/api'
 import { meetApi } from '@/http/meet'
+import { LoaderCircleIcon, PhoneOffIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
 import { AudioTrack } from '@/ui/MediaTrack'
 import { useLiveRoom, type DeviceKind } from '@/ui/hooks/useLiveRoom'
 import type { MediaChoice } from '@/ui/hooks/useMediaPreview'
@@ -13,6 +16,8 @@ import { ChatPanel } from './ChatPanel'
 import { ControlBar } from './ControlBar'
 import { DeviceDialog } from './DeviceDialog'
 import { PeoplePanel } from './PeoplePanel'
+import { CALL_START, callReducer, type Overlay } from './callState'
+import { nextLayout, type StageLayout } from './layout'
 import { Stage } from './Stage'
 import { useMeetT } from './messages'
 
@@ -29,8 +34,9 @@ export function Call({ room, access, choice, onChoice, onLeft }: Props) {
 type SessionProps = Props & { onRetry: () => void; t: ReturnType<typeof useMeetT> }
 
 function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: SessionProps) {
-  const [overlay, setOverlay] = useState<'people' | 'chat' | 'settings' | null>(null)
-  const [seen, setSeen] = useState(0)
+  const [{ overlay, seen, layout }, dispatch] = useReducer(callReducer, CALL_START)
+  const setOverlay = (next: Overlay) => dispatch({ type: 'overlay', overlay: next })
+  const setLayout = (next: StageLayout) => dispatch({ type: 'layout', layout: next })
   const live = useLiveRoom(true, () => meetApi.token(room.code), choice)
   useSubscription((notify) => openMeetStream(room.code, notify), () => router.reload({ only: ['access', 'room'] }), live.status !== 'failed')
   const me = live.tiles.find((tile) => tile.isLocal)
@@ -40,9 +46,20 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
     onChoice(next)
   }
   const toggleChat = () => {
-    setSeen(live.chat.length)
+    dispatch({ type: 'seen', seen: live.chat.length })
     setOverlay(overlay === 'chat' ? null : 'chat')
   }
+  const run = (action: Promise<void> | undefined) => void action?.catch(() => undefined)
+  useKeyMap({
+    m: () => run(live.controls?.setMic(!(me?.micOn ?? false))),
+    v: () => run(live.controls?.setCamera(!(me?.camOn ?? false))),
+    s: () => run(live.controls?.setScreen(me?.screen == null)),
+    h: () => run(live.controls?.setHand(!(me?.handRaised ?? false))),
+    l: () => setLayout(nextLayout(layout)),
+    c: () => toggleChat(),
+    p: () => setOverlay(overlay === 'people' ? null : 'people'),
+    Escape: () => setOverlay(null),
+  }, live.status === 'connected')
   const leave = () => {
     void live.controls?.leave()
     onLeft()
@@ -50,7 +67,7 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
   return (
     <div className="fixed inset-0 flex flex-col bg-background text-foreground" data-theme="dark">
       <div className="flex min-h-0 flex-1 gap-3 p-3">
-        <Stage tiles={live.tiles} t={t} />
+        <Stage tiles={live.tiles} t={t} layout={layout} />
         {overlay === 'chat' ? (
           <ChatPanel messages={live.chat} canSend={room.chat || room.host} host={room.host} chatOn={room.chat} onToggle={(chat) => router.put(`/meet/${room.code}/chat`, { chat }, { only: ['room'], preserveScroll: true, preserveState: true })} onSend={(text) => void live.controls?.sendChat(text)} onClose={toggleChat} />
         ) : null}
@@ -59,13 +76,17 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
       {room.host ? <AdmissionCards code={room.code} requests={access.requests} /> : null}
       {live.status === 'connecting' || live.status === 'reconnecting' ? (
-        <p className={NOTICE} role="status">
-          {live.status === 'connecting' ? t('meet.status.connecting') : t('meet.status.reconnecting')}
-        </p>
+        <div className={NOTICE} role="status">
+          <Icon icon={LoaderCircleIcon} size={24} className="animate-spin text-muted-foreground" />
+          <p className="text-base font-medium">{live.status === 'connecting' ? t('meet.status.connecting') : t('meet.status.reconnecting')}</p>
+          <p className="text-sm text-muted-foreground">{room.title || room.code}</p>
+        </div>
       ) : null}
       {live.status === 'failed' || live.status === 'ended' ? (
         <div className={NOTICE} role="alert">
-          <p>{live.status === 'failed' ? t('meet.status.failed') : t('meet.ended.title')}</p>
+          <Icon icon={live.status === 'failed' ? TriangleAlertIcon : PhoneOffIcon} size={24} className="text-muted-foreground" />
+          <p className="text-base font-medium">{live.status === 'failed' ? t('meet.status.failedTitle') : t('meet.ended.title')}</p>
+          {live.status === 'failed' ? <p className="max-w-80 text-sm text-muted-foreground">{t('meet.status.failed')}</p> : null}
           <Button variant="filled" onClick={onRetry}>
             {live.status === 'failed' ? t('meet.status.retry') : t('meet.ended.rejoin')}
           </Button>
@@ -74,7 +95,7 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
           </Button>
         </div>
       ) : null}
-      <ControlBar room={room} me={me} controls={live.controls} chatOpen={overlay === 'chat'} unread={overlay === 'chat' ? 0 : live.chat.length - seen} onChat={toggleChat} peopleOpen={overlay === 'people'} onPeople={() => setOverlay(overlay === 'people' ? null : 'people')} onSettings={() => setOverlay('settings')} onLeave={leave} />
+      <ControlBar room={room} me={me} controls={live.controls} layout={layout} onLayout={() => setLayout(nextLayout(layout))} chatOpen={overlay === 'chat'} unread={overlay === 'chat' ? 0 : live.chat.length - seen} onChat={toggleChat} peopleOpen={overlay === 'people'} onPeople={() => setOverlay(overlay === 'people' ? null : 'people')} onSettings={() => setOverlay('settings')} onLeave={leave} />
       <DeviceDialog open={overlay === 'settings'} choice={choice} onChange={change} onClose={() => setOverlay(null)} />
     </div>
   )

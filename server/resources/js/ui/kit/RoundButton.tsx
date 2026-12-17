@@ -29,7 +29,7 @@ export const RoundButton = forwardRef<HTMLButtonElement, Props>(function RoundBu
         data-slot="round-button"
         aria-label={label}
         aria-pressed={pressed}
-        className={cn('inline-flex h-12 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-40', wide ? 'w-18 rounded-lg' : 'w-12 rounded-full', TONES[tone], className)}
+        className={cn('inline-flex h-12 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40', wide ? 'w-18 rounded-lg' : 'w-12 rounded-full', TONES[tone], className)}
         {...rest}
       >
         <Icon icon={icon} size={22} />

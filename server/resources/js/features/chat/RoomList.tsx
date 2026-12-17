@@ -20,7 +20,7 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
     list.length > 0 ? (
       <NavSection title={title}>
         {list.map((room) => (
-          <RoomRow key={room.id} room={room} active={room.id === activeId} />
+          <RoomRow key={room.id} room={room} active={room.id === activeId} t={t} />
         ))}
       </NavSection>
     ) : null
