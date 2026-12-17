@@ -3302,3 +3302,25 @@ tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_t
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editing.exclusive-lock"
+area = "editing"
+title = "A short document lock lets a client run an exclusive command while every other editor waits; it expires and is released when the connection leaves"
+status = "done"
+endpoints = ["POST /editing/{id}/lock", "DELETE /editing/{id}/lock"]
+tests = ["crates/core/tests/it/editing_locks.rs::a_lock_makes_everybody_else_wait_and_its_owner_edit", "crates/core/tests/it/editing_locks.rs::a_lock_expires_and_is_released_when_its_connection_leaves", "crates/core/tests/it/editing_locks.rs::viewers_and_strangers_cannot_lock", "server/tests/editing/replay.rs::an_exclusive_lock_makes_other_editors_wait_until_it_is_released"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, taken by the editor around exclusive commands"
+
+[[feature]]
+id = "editing.collab-classes"
+area = "editing"
+title = "Every document command is classified anchored, exclusive or local, and the table is checked against the registry"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/document.rs::every_command_has_a_collaboration_class_and_the_table_in_the_docs_matches"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"

@@ -68,7 +68,9 @@ impl DocumentEditor {
         }
         let before = self.session.doc.body.clone();
         let hint_path = self.session.sel.focus.path.0.clone();
+        let kept = std::mem::replace(&mut self.session.prefs.autocorrect.enabled, false);
         let outcome = self.run_tracked(&op.command, params, false);
+        self.session.prefs.autocorrect.enabled = kept;
         let hint = Hint {
             path: hint_path,
             after: ends_after(&op.command),

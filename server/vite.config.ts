@@ -7,6 +7,7 @@ import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
 import { sonnerStylesheet } from './scripts/sonnerStylesheet.ts'
+import { engineStub } from './scripts/engineStub.ts'
 
 export default defineConfig({
   plugins: process.env.VITEST
@@ -14,6 +15,7 @@ export default defineConfig({
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
+        engineStub(),
         sonnerStylesheet(),
         tailwindcss(),
         react(),

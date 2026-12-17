@@ -14,6 +14,7 @@ pub struct CommandDescriptor {
     pub disabled_reason: Option<String>,
     pub replayable: bool,
     pub local_only: bool,
+    pub collab: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -50,6 +51,7 @@ pub trait Editor {
     fn run_remote(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError>;
     fn set_per_run_history(&mut self, on: bool);
     fn set_author(&mut self, _author: &str) {}
+    fn set_autocorrect(&mut self, _on: bool) {}
     fn anchored_params(&self, params: Value) -> Value {
         params
     }

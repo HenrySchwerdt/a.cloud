@@ -43,6 +43,7 @@ type CommandDescriptor = {
   disabledReason: string | null
   replayable: boolean        // changes the document: becomes a collaboration operation
   localOnly: boolean         // caret, selection, view: never leaves the client
+  collab: 'anchored' | 'exclusive' | 'local'   // additive, see below
 }
 
 type ViewInfo = {
@@ -104,6 +105,22 @@ class Session {
 
 The worker has the same three methods: `setAuthor { author }`, `anchoredParams { params }` (result is the params object) and `applyCommitted { op }` (result is `Outcome`); `recover` replays committed operations through `applyCommitted`.
 
+## Collaboration class of a command (additive)
+
+`CommandDescriptor.collab` says what a command may do in a collaborative session. It is computed from the registry and the current selection (`crates/editor/host/src/classify.rs`) and recomputed with `commands()`, so it can change after a caret move.
+
+| `collab` | Meaning | What the page does |
+| --- | --- | --- |
+| `anchored` | An edit that carries the author's selection (`anchoredParams`) and replays with position mapping. | Submit it as an operation; apply others with `applyCommitted`. |
+| `exclusive` | An edit that cannot be mapped (column insert and delete, block moves, sort, merge and split, conversions, drawing objects, page layout, styles, references, anything outside the body story). | Take the document lock (`POST /editing/{id}/lock?connection=`), run and submit the operation, release (`DELETE`). Everybody else gets 423 `locked` on submit and retries. The lock lasts 10 seconds, is extended by the owner's operations, and is released when the connection leaves. |
+| `local` | Never logged: caret and selection, view, options, proofing, read aloud, undo and redo of the engine (collaboration uses selective undo), clipboard reads (the page converts a paste into explicit insert operations), date, time, author and comment commands. | Run locally. A `local` command with `replayable: true` changes the document only on this client, so the page disables it in a collaborative session (or converts it). |
+
+The classification of every command is the table `docs/editor-collab-classes.tsv` (id, class, whether it edits). A test fails when a command is added, removed or reclassified without the table being regenerated (`UPDATE_COLLAB_TABLE=1 cargo test --test document every_command`), so a new command always gets a decision. Counts today: 214 anchored, 190 exclusive, 250 local (20 of them edit the document and must be disabled or converted).
+
+## Autocorrect (additive)
+
+`Session.setAutocorrect(on: boolean)` switches the engine's AutoCorrect and AutoFormat As You Type (one master switch: two initial capitals, sentence capitals, replacements, smart quotes, fractions, ordinals, dashes, links, automatic lists, border lines, heading styles). `applyCommitted` and `runRemote` always run with it off and restore the setting; the checkpoint child replays with it off. A collaborative page must call `setAutocorrect(false)` before it submits the first operation, because an operation is replayed as written: with it on the author's own document would differ from every replica (`QP` typed locally becomes `Qp`, the log says `QP`). The worker has `setAutocorrect { on }`.
+
 ## Worker protocol
 
 `generated/editor/document/worker.js` (source: `crates/editor/wasm/worker.js`, `worker-handler.js`) runs the module in a Web Worker. The page creates `new Worker(url, { type: 'module' })` and talks in request and response messages. `createHandler(glue)` in `worker-handler.js` is the same code without the `self` wiring, so it is tested in Node.
@@ -130,3 +147,15 @@ Errors: a thrown engine error (refused command, bad file) gives `ok: false, trap
 
 1. Consecutive `text.insert` calls join into one undo step (`undoDepth` grows once for five letters), so "one local run pushes exactly one history entry" does not hold. A switch that ends the typing run before every command is needed.
 2. A remote-origin run must not enter the user's undo history; the engine has no such mode.
+
+## Adding an engine adapter (extension points)
+
+One kind of file is one adapter. Everything below is in `crates/editor` unless said otherwise.
+
+1. **Dependency and feature.** Add the engine as a git dependency in `crates/editor/Cargo.toml` (`[workspace.dependencies]`, one rev per repo; the craft-libs `[patch]` block there is the one revision all engines share) and as an optional dependency of `host/Cargo.toml` with a feature named after the kind (`document` is the model: `document = ["dep:wordcraft-engine", ...]`). Add the same feature to `wasm/Cargo.toml` (`document = ["acloud-editor/document"]`) and to `child/Cargo.toml` if the child should support it. Never put two engines in one wasm build: each build enables exactly one kind feature.
+2. **Kind.** `host/src/kind.rs`: `Kind` already has `Document`, `Presentation`, `Spreadsheet`, `Pdf` and `Kind::parse` (tags `document`, `presentation`, `spreadsheet`, `pdf`). Add the match arm in `open()` behind `#[cfg(feature = "...")]`, returning `Box<dyn Editor>`.
+3. **Adapter.** `host/src/<kind>.rs`: a struct that implements `Editor` (`host/src/host.rs`). Required: `kind`, `run`, `commands`, `view`, `tile`, `state`, `save`, `revision`, `undo`, `redo`, `run_remote`, `set_per_run_history`. Optional with defaults: `set_author`, `set_autocorrect`, `anchored_params`, `apply_committed` (return `Unsupported` until the kind has anchored operations). `CommandDescriptor.collab` is computed by `classify::collab_class`; give a new kind its own rule table or classify everything `exclusive` until it has anchoring. `view` and `tile` are free-form per kind (a window of cells, a slide, a page); document the shapes in this file. Reuse `policy::refusal` for the browser host policy and `merge::merge_package` for packages (it is OPC generic: DOCX, XLSX and PPTX all work).
+4. **Tests.** Copy the pattern of `host/tests/document.rs` (corpus round trip over `crates/office/tests/corpus/<kind>`, deterministic replay, refusal, hostile bytes) and `host/tests/collab.rs` (convergence). A classification table `docs/editor-collab-classes-<kind>.tsv` plus the table-matches-registry test keeps new commands reviewed.
+5. **wasm module name.** `wasm/build.sh` builds with the default feature set and writes `<out>/document/`. For another kind pass the feature (`cargo build ... -p acloud-editor-wasm --no-default-features --features presentation`) and write `<out>/<kind>/`; the glue file names stay `acloud_editor_wasm*.js/.wasm`, so the page loads `@/generated/editor/<kind>/acloud_editor_wasm.js` and its `?url` wasm. `worker.js` and `worker-handler.js` are kind independent. `ui/editor/engine/loader.ts` currently imports the `document` module: a new kind adds its own import there (the vite stub in `server/scripts/engineStub.ts` already covers any path under `generated/editor/`). Size budget and lazy loading are per kind: load the module only when an editor of that kind opens.
+6. **Child.** `child/src/main.rs`: `checkpoint <kind>`, `convert <kind> <format>` and `probe <kind>` already dispatch on `Kind`; add the kind's save format to `checkpoint` (it is `docx` for documents) and the format to `convert`. The server side (`crates/office/src/editor_child.rs`, `server/src/http/handlers/editing_replay.rs`) calls `checkpoint document` today; generalise the kind argument and the `OfficeKind` check when the child supports another kind.
+7. **What not to change without telling the parent:** the `Session` method names and JSON shapes in this file, `worker-handler.js` method names, `Editor` trait methods that exist, `CommittedOp` (`acloud_editor_protocol::Op`) and the child's stdin framing.

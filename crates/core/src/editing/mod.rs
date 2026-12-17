@@ -1,6 +1,7 @@
 mod docs;
 mod hub;
 mod limits;
+mod locks;
 mod log;
 mod presence;
 
@@ -18,6 +19,7 @@ use crate::{Error, Result};
 pub use docs::{Checkpointing, DocState};
 pub use hub::{Signal, Subscription, announce_permissions};
 pub use limits::{Limits, StreamGuard};
+pub use locks::Lock;
 pub use log::{NewOp, Op, Since, Submit, Submitted};
 pub use presence::{Member, color_of};
 
