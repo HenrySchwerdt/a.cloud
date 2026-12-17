@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { useT, useFormat } from '@/i18n'
 import { loadText } from '@/http/text'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
+import { Markdown } from '@/ui/Markdown'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FullscreenDialog } from '@/ui/FullscreenDialog'
@@ -27,10 +28,17 @@ function attempt(url: string): Promise<Loaded> {
   )
 }
 
-function TextBody({ url }: { url: string }) {
+function TextBody({ url, markdown }: { url: string; markdown: boolean }) {
   const t = useT()
   const loaded = useAsyncResult<Loaded>(url, attempt, null, 0)
   if (loaded && 'failed' in loaded) return <p role="alert">{t('viewer.loadFailed')}</p>
+  if (markdown && loaded) {
+    return (
+      <article className="scroll-thin max-h-full w-full max-w-220 overflow-auto rounded-md bg-background p-6 text-base text-foreground wrap-anywhere">
+        <Markdown text={loaded.text} />
+      </article>
+    )
+  }
   return (
     <pre className="scroll-thin max-h-full w-full max-w-220 overflow-auto rounded-md bg-background p-6 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-foreground">
       {loaded ? loaded.text : t('common.loading')}
@@ -55,10 +63,10 @@ function Stage({ item, url, downloadUrl }: { item: ViewerItem; url: string; down
           <audio key={item.id} src={url} controls aria-label={item.name} />
         </div>
       )
+    case 'markdown':
+      return <TextBody url={url} markdown />
     case 'text':
-      return (
-        <TextBody url={url} />
-      )
+      return <TextBody url={url} markdown={false} />
     case 'none':
       return (
         <div className="flex flex-col items-center gap-4">
