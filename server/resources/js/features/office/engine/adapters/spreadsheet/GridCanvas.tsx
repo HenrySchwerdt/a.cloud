@@ -25,7 +25,7 @@ function reducePosition(_: Position, next: Position): Position {
 
 export function GridCanvas({ session, readOnly }: AdapterContext) {
   const t = useT()
-  useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
+  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
   const frame = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [position, setPosition] = useReducer(reducePosition, { scroll: { row: 0, col: 0 }, seen: '' })
@@ -35,9 +35,9 @@ export function GridCanvas({ session, readOnly }: AdapterContext) {
   const drag = useRef<Drag>(null)
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20)
   const cols = visibleCount(box.width - HEADER_WIDTH, 64)
-  const view = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols })
+  const view = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols, version })
   const active = activeCell(view)
-  if (position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
+  if (box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
   }
@@ -151,10 +151,10 @@ export function GridCanvas({ session, readOnly }: AdapterContext) {
             onChange={(event) => setEdit({ text: event.target.value })}
             onKeyDown={(event) => {
               event.stopPropagation()
-              if (event.key === 'Enter') commit({ id: 'selection.next', params: { forward: !event.shiftKey, byRow: false } })
+              if (event.key === 'Enter') commit({ id: 'selection.move', params: { dr: event.shiftKey ? -1 : 1, dc: 0 } })
               else if (event.key === 'Tab') {
                 event.preventDefault()
-                commit({ id: 'selection.next', params: { forward: !event.shiftKey, byRow: true } })
+                commit({ id: 'selection.move', params: { dr: 0, dc: event.shiftKey ? -1 : 1 } })
               } else if (event.key === 'Escape') {
                 setEdit(null)
                 frame.current?.focus()

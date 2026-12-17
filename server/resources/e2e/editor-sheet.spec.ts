@@ -61,12 +61,14 @@ test('a real workbook opens, edits through the grid and the formula bar, and sav
   await expect.poll(() => cell(page, 4, 2)).toBe('14')
   await expect(page.getByTestId('formula-input')).toHaveValue('=2+3*4')
 
+  await page.getByRole('tab', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Bold' }).click()
   await expect(page.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'false')
 
-  await page.getByRole('button', { name: 'Freeze panes' }).click()
+  await page.getByRole('tab', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Freeze panes', exact: true }).click()
   await expect(page.getByTestId('grid-freeze-rows')).toBeVisible()
   await expect(page.getByTestId('grid-freeze-cols')).toBeVisible()
 

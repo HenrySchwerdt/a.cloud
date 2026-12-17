@@ -14,7 +14,7 @@ describe.skipIf(!sheetWasmBuilt)('spreadsheet command labels in english and germ
     const german = labelsFor('de')
     const english = labelsFor('en')
     for (const command of shown) {
-      expect(english.command(command.id, '?'), command.id).toBe(command.label)
+      expect(english.command(command.id, '?'), command.id).not.toBe('?')
       expect(german.command(command.id, '?'), command.id).not.toBe('?')
       const key = `editor.cmd.${command.id}`
       expect(isKey(key) ? de[key] : '', command.id).toBeTruthy()

@@ -110,8 +110,8 @@ export function navigation(event: KeyInfo, page: number): KeyAction | null {
   if (arrow) return { id: 'selection.move', params: { dr: arrow[0], dc: arrow[1], extend: event.shift, jump: event.mod } }
   if (event.key === 'PageDown' || event.key === 'PageUp') return { id: 'selection.move', params: { dr: event.key === 'PageDown' ? page : -page, dc: 0, extend: event.shift } }
   if (event.key === 'Home') return event.mod ? { id: 'edit.goTo', params: { reference: 'A1' } } : { id: 'selection.move', params: { dr: 0, dc: -MAX_COL, extend: event.shift } }
-  if (event.key === 'Tab') return { id: 'selection.next', params: { forward: !event.shift, byRow: true } }
-  if (event.key === 'Enter') return { id: 'selection.next', params: { forward: !event.shift, byRow: false } }
+  if (event.key === 'Tab') return { id: 'selection.move', params: { dr: 0, dc: event.shift ? -1 : 1 } }
+  if (event.key === 'Enter') return { id: 'selection.move', params: { dr: event.shift ? -1 : 1, dc: 0 } }
   return null
 }
 

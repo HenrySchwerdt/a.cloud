@@ -6,8 +6,8 @@ import { runCommand } from '@/ui/editor/model/run'
 import type { GridView } from './types'
 
 export function FormulaBar(props: AdapterContext) {
-  useSyncExternalStore(props.session.subscribe, props.session.getVersion, props.session.getVersion)
-  const view = props.session.window<GridView>({ rows: 1, cols: 1 })
+  const version = useSyncExternalStore(props.session.subscribe, props.session.getVersion, props.session.getVersion)
+  const view = props.session.window<GridView>({ rows: 1, cols: 1, version })
   return <Fields key={`${view.active}:${view.revision}:${view.formula}`} {...props} view={view} />
 }
 

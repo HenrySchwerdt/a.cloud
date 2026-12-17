@@ -3375,7 +3375,7 @@ area = "editing"
 title = "Spreadsheets open on the gridcraft engine in the browser: cell grid with sheet tabs, formula bar and name box, selection and keyboard, typing into cells, fill handle, freeze panes, number formats and the engine's commands in menus and palette"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/adapters/spreadsheet/adapter.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel"]
 [feature.ui]
 route = "/office/{id}"
 control = "Cell grid, formula bar and sheet tabs of the spreadsheet editor"
@@ -3390,6 +3390,8 @@ tests = ["crates/editor/host/tests/spreadsheet_collab.rs::two_replicas_replaying
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
+
+[[feature]]
 id = "editor.i18n"
 area = "office"
 title = "Every command, group and tab of the new editor and its find panel, status and ruler are translated into English and German, with plural word counts"

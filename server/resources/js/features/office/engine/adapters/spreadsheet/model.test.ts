@@ -67,8 +67,8 @@ describe('keyboard', () => {
   })
 
   test('Enter and Tab walk the selection, Shift reverses', () => {
-    expect(navigation({ key: 'Enter', shift: false, mod: false }, 20)?.params).toEqual({ forward: true, byRow: false })
-    expect(navigation({ key: 'Tab', shift: true, mod: false }, 20)?.params).toEqual({ forward: false, byRow: true })
+    expect(navigation({ key: 'Enter', shift: false, mod: false }, 20)?.params).toEqual({ dr: 1, dc: 0 })
+    expect(navigation({ key: 'Tab', shift: true, mod: false }, 20)?.params).toEqual({ dr: 0, dc: -1 })
     expect(navigation({ key: 'PageUp', shift: false, mod: false }, 18)?.params).toMatchObject({ dr: -18 })
     expect(navigation({ key: 'x', shift: false, mod: false }, 20)).toBeNull()
   })

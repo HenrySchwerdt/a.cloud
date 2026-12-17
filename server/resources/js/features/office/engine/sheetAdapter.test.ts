@@ -2,8 +2,9 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { entryFor, isPlain, menuTabs, needsParams, paletteGroups, type Runner } from '@/ui/editor/model/commandModel'
 import { FormatStore } from '@/ui/editor/model/formatState'
-import { openSheet, sheetWasmBuilt } from './realSheet'
-import { spreadsheetAdapter } from '.'
+import { spreadsheetAdapter } from './adapters/spreadsheet'
+import { openSheet, sheetWasmBuilt } from './adapters/spreadsheet/realSheet'
+import { labelsFor } from './labels'
 
 describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine', () => {
   let session: EngineSession
