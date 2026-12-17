@@ -110,6 +110,7 @@ impl Shares {
         let share = fetch(&mut locked.tx, id).await?;
         let label = grantee_label(&mut locked.tx, grantee).await?;
         crate::files::record_in(&mut locked.tx, node_id, user_id, "shared", Some(&label)).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(share)
     }
@@ -170,6 +171,7 @@ impl Shares {
             .await?;
         prune_after(&mut locked.tx, &current).await?;
         let share = fetch(&mut locked.tx, share_id).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(share)
     }
@@ -198,6 +200,7 @@ impl Shares {
             super::Grantee::Link { .. } => "link".to_owned(),
         };
         crate::files::record_in(&mut locked.tx, node_id, user_id, "unshared", Some(&label)).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(())
     }

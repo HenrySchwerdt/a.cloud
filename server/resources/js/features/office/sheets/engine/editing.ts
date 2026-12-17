@@ -1,10 +1,20 @@
-import { posKey, rangeLabel, type Range } from './addr'
+import { posKey, rangeLabel, refLabel, type Range } from './addr'
+import { translate } from '@/i18n'
+import { inputAllowed, validationAt } from './validation'
 import { editText, parseInput } from './cellInput'
 import { cycleAt } from './formula'
 import { acceptSuggestion, suggest } from './suggest'
 import { afterCommit } from './navigation'
 import type { SheetStore } from './SheetStore'
 import type { EditSource } from './state'
+
+function allowedByValidation(store: SheetStore, row: number, col: number, text: string, sheetId: string): boolean {
+  const data = store.state.data.get(sheetId)
+  const rule = data ? validationAt(data, row, col) : null
+  if (!rule || text.startsWith('=') || inputAllowed(store, rule, text)) return true
+  store.notify(rule.error ?? translate(store.state.locale, 'sheets.dv.rejected', { cell: refLabel(row, col) }))
+  return rule.errorStyle === 'warning' || rule.errorStyle === 'information'
+}
 
 const POINT_AFTER = '=(,;+-*/^&<>:%'
 
@@ -49,6 +59,7 @@ export function commitEdit(store: SheetStore, then?: { key: 'Enter' | 'Tab'; shi
   const key = posKey(edit.pos.row, edit.pos.col)
   const previous = store.cellAt(edit.pos.row, edit.pos.col, edit.sheetId)
   if (edit.text !== editText(previous, store.state.locale)) {
+    if (!allowedByValidation(store, edit.pos.row, edit.pos.col, edit.text, edit.sheetId)) return
     store.commit(new Map([[key, parseInput(edit.text, store.state.locale, previous)]]), true, edit.sheetId)
   }
   if (then) afterCommit(store, then.key, then.shift)

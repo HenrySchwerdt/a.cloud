@@ -17,7 +17,7 @@ export function currentSlide(store: SlidesStore) {
 
 export function selectSlide(store: SlidesStore, id: string): void {
   commitEditing(store)
-  store.set({ currentId: id, selection: [], editing: null, editor: null })
+  store.set({ currentId: id, selection: [], editing: null, editor: null, cell: null })
 }
 
 export function selectShapes(store: SlidesStore, ids: readonly string[]): void {
@@ -27,7 +27,8 @@ export function selectShapes(store: SlidesStore, ids: readonly string[]): void {
 
 export function startEditing(store: SlidesStore, id: string): void {
   const shape = shapeOf(currentSlide(store), id)
-  if (!store.getState().writable || shape?.kind !== 'text') return
+  const cell = store.getState().cell
+  if (!store.getState().writable || (shape?.kind !== 'text' && !(shape?.kind === 'table' && cell))) return
   store.set({ selection: [id], editing: id })
 }
 

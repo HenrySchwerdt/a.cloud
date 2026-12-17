@@ -239,6 +239,8 @@ fn column_chart(id: &str, title: &str) -> acloud_office::Chart {
         id: id.into(),
         kind: "bar".into(),
         title: Some(title.into()),
+        x_title: Some("Region".into()),
+        y_title: Some("Units".into()),
         categories: Some("Sheet1!$A$2:$A$4".into()),
         series: vec![ChartSeries {
             name: Some("Sales & more".into()),
@@ -249,40 +251,52 @@ fn column_chart(id: &str, title: &str) -> acloud_office::Chart {
     }
 }
 
-#[test]
-fn a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed() {
-    let bytes = corpus("lo-book.xlsx");
-    let mut model = model_of(&bytes);
-    model.sheets[0].charts = vec![column_chart("new-1", "Sales")];
-    let saved = save_model(&bytes, model);
-    let reopened = model_of(&saved);
+fn check_new_chart(saved: &[u8]) -> SpreadsheetModel {
+    let reopened = model_of(saved);
     let charts = &reopened.sheets[0].charts;
     assert_eq!(charts.len(), 1);
     assert_eq!(charts[0].title.as_deref(), Some("Sales"));
     assert_eq!(charts[0].series[0].name.as_deref(), Some("Sales & more"));
     assert_eq!(charts[0].series[0].values, "Sheet1!$B$2:$B$4");
     assert_eq!(charts[0].categories.as_deref(), Some("Sheet1!$A$2:$A$4"));
+    assert_eq!(charts[0].x_title.as_deref(), Some("Region"));
+    assert_eq!(charts[0].y_title.as_deref(), Some("Units"));
     assert_eq!(
         (charts[0].from, charts[0].to),
         (column_chart("", "").from, column_chart("", "").to)
     );
-    assert!(part(&saved, "xl/drawings/drawing1.xml").is_some());
-    assert!(part(&saved, &charts[0].id).is_some());
-    let sheet = part(&saved, "xl/worksheets/sheet1.xml").expect("sheet");
+    assert!(part(saved, "xl/drawings/drawing1.xml").is_some());
+    assert!(part(saved, &charts[0].id).is_some());
+    let sheet = part(saved, "xl/worksheets/sheet1.xml").expect("sheet");
     assert!(sheet.contains("<drawing "));
+    reopened
+}
 
+fn edit_chart(saved: &[u8], reopened: &SpreadsheetModel) -> SpreadsheetModel {
     let mut edited = reopened.clone();
     edited.sheets[0].charts[0].kind = "line".into();
     edited.sheets[0].charts[0].title = Some("Trend".into());
-    let second = model_of(&save_model(&saved, edited));
+    let second = model_of(&save_model(saved, edited));
     assert_eq!(second.sheets[0].charts[0].kind, "line");
     assert_eq!(second.sheets[0].charts[0].title.as_deref(), Some("Trend"));
+    second
+}
+
+#[test]
+fn a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed() {
+    let bytes = corpus("lo-book.xlsx");
+    let mut model = model_of(&bytes);
+    model.sheets[0].charts = vec![column_chart("new-1", "Sales")];
+    let saved = save_model(&bytes, model);
+    let reopened = check_new_chart(&saved);
+    let chart_part = reopened.sheets[0].charts[0].id.clone();
+    let second = edit_chart(&saved, &reopened);
 
     let mut gone = second.clone();
     gone.sheets[0].charts.clear();
     let removed = save_model(&save_model(&saved, second), gone);
     assert!(model_of(&removed).sheets[0].charts.is_empty());
-    assert!(part(&removed, &charts[0].id).is_none());
+    assert!(part(&removed, &chart_part).is_none());
 }
 
 #[test]

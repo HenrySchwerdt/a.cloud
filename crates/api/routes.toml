@@ -344,6 +344,7 @@ instance = "InstanceInfo"
 "DELETE /contacts/shares/{id}" = { output = "204", access = "session" }
 "GET /files/{id}" = { output = "FileEntry", access = "session" }
 "PUT /office/{id}" = { input = "SaveOfficeRequest", output = "SavedOffice; 409 revision_conflict, 422 unknown opaque reference, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
+"PUT /office/{id}/bytes" = { input = "raw body: the whole file; ?revision=&checkpoint=1", output = "SavedOffice; the bytes are opened in the sandboxed converter child before a version is stored; 409 revision_conflict, 422 unreadable_file, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
 "PATCH /office/{id}" = { input = "PatchOfficeRequest", output = "SavedOffice; spreadsheets only, same errors as PUT", access = "session" }
 "POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
@@ -404,6 +405,13 @@ instance = "InstanceInfo"
 "GET /files/{id}/content" = { output = "bytes; Range; ETag; ?download=1", access = "session" }
 "GET /office/{id}/model" = { output = "the model as json, gzip; ETag = revision; 304 when If-None-Match matches", access = "session" }
 "GET /office/{id}/media" = { output = "raster image bytes of one part of the file; ?part=word/media/image1.png", access = "session" }
+"GET /editing/{id}/stream" = { output = "text/event-stream; one update per CollabEvent as json, SSE id = op seq; ?since=<seq>&epoch=<n>&connection=<id>; hello first, then ops after since, presence, role, reset; closes with revoked when read access is lost; 404 for people who cannot read the file", access = "session" }
+"POST /editing/{id}/ops" = { input = "SubmitOps", output = "Submitted; 403 viewer, 404 stranger, 409 reset when the epoch is stale, 413 too large, 422 invalid, 429 throttled with Retry-After", access = "session" }
+"POST /editing/{id}/presence" = { input = "PresenceUpdate", output = "204; 413 above 1 KiB, 429 throttled", access = "session" }
+"POST /editing/{id}/lock" = { input = "?connection=", output = "{held: true, expiresAt} or {held: false, by, expiresAt}; the lock lasts a few seconds, is extended by the owner's operations and released when the connection leaves; while it is held, operations from other connections get 423 locked; 403 viewer, 404 stranger", access = "session" }
+"DELETE /editing/{id}/lock" = { input = "?connection=", output = "204; releases the lock of that connection, idempotent", access = "session" }
+"POST /editing/{id}/checkpoint/replay" = { input = "?epoch=&upToSeq=&revision=, no body", output = "CheckpointStored; the server replays the log in the sandboxed editor child on the original file, merges the result into the original package and stores a version; documents only (422 unsupported), 409 on a stale revision or log, 403 viewer, 404 stranger", access = "session" }
+"PUT /editing/{id}/checkpoint" = { input = "raw file bytes, at most 96 megabytes; ?epoch=&upToSeq=&revision=", output = "CheckpointStored; stores a file version through the file save path and moves the log base to upToSeq; editors only, 409 on a stale revision or epoch", access = "session" }
 "GET /files/{id}/thumbnail" = { output = "image; ?size=256|1024&v=etag", access = "session" }
 "GET /s/{token}/files/{id}/content" = { output = "bytes; Range; ?download=1", access = "public" }
 "GET /s/{token}/files/{id}/thumbnail" = { output = "image; ?size=256|1024", access = "public" }

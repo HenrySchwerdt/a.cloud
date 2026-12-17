@@ -1,5 +1,6 @@
 import type { CommandHandlers } from '../commands/types'
 import * as actions from './engine/actions'
+import * as arrange from './engine/arrangeActions'
 import type { SlidesStore } from './engine/SlidesStore'
 import type { SlidesModel } from './model'
 
@@ -25,6 +26,7 @@ export function slideHandlers(store: SlidesStore, dialogs: SlideDialogs, labels:
     copy: () => actions.copySelection(store),
     selectAll: () => actions.selectAll(store),
     snapGrid: () => store.set({ grid: !state.grid }),
+    viewSorter: () => arrange.toggleSorter(store),
     bold: () => actions.formatStyle(store, 'bold'),
     italic: () => actions.formatStyle(store, 'italic'),
     underline: () => actions.formatStyle(store, 'underline'),
@@ -55,6 +57,15 @@ export function slideHandlers(store: SlidesStore, dialogs: SlideDialogs, labels:
     shapeLine: shape('line', 'line'),
     shapeArrow: shape('arrow', 'arrow'),
     slideBullets: () => actions.formatBullets(store),
+    shadow: () => arrange.shadowSelection(store),
+    shapeLeft: () => arrange.alignSelection(store, 'left'),
+    shapeCenter: () => arrange.alignSelection(store, 'center'),
+    shapeRight: () => arrange.alignSelection(store, 'right'),
+    shapeTop: () => arrange.alignSelection(store, 'top'),
+    shapeMiddle: () => arrange.alignSelection(store, 'middle'),
+    shapeBottom: () => arrange.alignSelection(store, 'bottom'),
+    distributeH: () => arrange.distributeSelection(store, 'horizontal'),
+    distributeV: () => arrange.distributeSelection(store, 'vertical'),
     bringFront: () => actions.stack(store, 'front'),
     sendBack: () => actions.stack(store, 'back'),
     bringForward: () => actions.stack(store, 'forward'),

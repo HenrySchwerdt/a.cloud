@@ -4,7 +4,7 @@ use crate::{bench, ci, drift, search_bench, smoke, verify};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask search-bench [--chunks 100000]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
+const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--skip-wasm-size] [--skip-engines | --only-engines] [--root <dir>]\n  cargo xtask wasm-size [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask search-bench [--chunks 100000]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
 
 pub struct Args {
     pub positional: Vec<String>,
@@ -45,6 +45,14 @@ impl Args {
     }
 }
 
+fn ci_scope(args: &Args) -> ci::Scope {
+    ci::Scope {
+        skip_wasm_size: args.has("skip-wasm-size"),
+        skip_engines: args.has("skip-engines"),
+        only_engines: args.has("only-engines"),
+    }
+}
+
 pub fn dispatch(raw: &[String], out: &mut impl Write) -> Result<bool> {
     let Some((command, rest)) = raw.split_first() else {
         return Err(Error::new(USAGE));
@@ -71,7 +79,8 @@ pub fn dispatch(raw: &[String], out: &mut impl Write) -> Result<bool> {
             };
             verify::run(&Repo::new(root), &options, out)
         }
-        "ci" => ci::run(&root, out),
+        "ci" => ci::run(&root, ci_scope(&args), out),
+        "wasm-size" => crate::wasm_budget::run_budget(&root, out),
         "smoke" => {
             let url = args
                 .positional

@@ -130,6 +130,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-editor-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "acloud-embed"
 version = "0.1.0"
 dependencies = [
@@ -228,6 +236,7 @@ name = "acloud-office"
 version = "0.1.0"
 dependencies = [
  "acloud-api",
+ "acloud-editor-protocol",
  "acloud-sandbox",
  "base64 0.23.1",
  "flate2",
@@ -240,6 +249,18 @@ dependencies = [
  "thiserror 2.0.21",
  "ttf-parser",
  "zip",
+]
+
+[[package]]
+name = "acloud-pdf"
+version = "0.1.0"
+dependencies = [
+ "acloud-sandbox",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -9001,6 +9022,8 @@ dependencies = [
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "brotli 9.1.6",
+ "flate2",
  "proc-macro2",
  "regex",
  "serde",

@@ -352,6 +352,8 @@ async fn reject_forged_reference(server: &mut Running, id: i64, mut document: Va
     );
 }
 
+#[path = "office/bytes.rs"]
+mod bytes;
 #[path = "office/corpus.rs"]
 mod corpus;
 #[path = "office/saves.rs"]

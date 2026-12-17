@@ -37,6 +37,7 @@ export function diffSheet(before: SheetData, after: SheetData): SheetPatch {
   if (JSON.stringify(before.autoFilter) !== JSON.stringify(after.autoFilter)) patch.autoFilter = { filter: after.autoFilter }
   if (JSON.stringify(before.conditionalFormats) !== JSON.stringify(after.conditionalFormats)) patch.conditionalFormats = [...after.conditionalFormats]
   if (JSON.stringify(before.charts) !== JSON.stringify(after.charts)) patch.charts = [...after.charts]
+  if (JSON.stringify(before.dataValidations) !== JSON.stringify(after.dataValidations)) patch.dataValidations = [...after.dataValidations]
   if (before.frozen.rows !== after.frozen.rows || before.frozen.cols !== after.frozen.cols) patch.frozen = after.frozen
   const rows: Record<string, RowInfo | null> = {}
   const cols: Record<string, ColInfo | null> = {}
@@ -48,5 +49,5 @@ export function diffSheet(before: SheetData, after: SheetData): SheetPatch {
 }
 
 export function isEmptyPatch(patch: SheetPatch): boolean {
-  return !Object.keys(patch.cells).length && !patch.rowIds && !patch.colIds && !patch.merges && !patch.frozen && !patch.autoFilter && !patch.conditionalFormats && !patch.charts && !Object.keys(patch.rows).length && !Object.keys(patch.cols).length
+  return !Object.keys(patch.cells).length && !patch.rowIds && !patch.colIds && !patch.merges && !patch.frozen && !patch.autoFilter && !patch.conditionalFormats && !patch.charts && !patch.dataValidations && !Object.keys(patch.rows).length && !Object.keys(patch.cols).length
 }

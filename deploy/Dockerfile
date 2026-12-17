@@ -4,8 +4,35 @@ ARG RUST_VERSION=1.99
 ARG NODE_VERSION=24
 ARG PNPM_VERSION=10.6.3
 ARG CARGO_CHEF_VERSION=0.1.78
+ARG WASM_BINDGEN_VERSION=0.2.130
 ARG PROFILE=release
 ARG JOBS=2
+
+FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS engine
+ARG WASM_BINDGEN_VERSION
+ARG JOBS
+ENV CARGO_BUILD_JOBS=${JOBS}
+RUN rustup target add wasm32-unknown-unknown \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends fonts-liberation fonts-crosextra-carlito binaryen \
+    && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
+    cargo install wasm-bindgen-cli --locked --version ${WASM_BINDGEN_VERSION}
+WORKDIR /src
+COPY Cargo.toml ./
+COPY crates/sandbox crates/sandbox
+COPY crates/editor crates/editor
+RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=acloud-cargo-git,target=/usr/local/cargo/git \
+    --mount=type=cache,id=acloud-editor-target,target=/src/crates/editor/target \
+    mkdir -p /out/glue /out/engine-fonts \
+    && cargo build --release --locked --manifest-path crates/editor/Cargo.toml --bin acloud-editor \
+    && cp crates/editor/target/release/acloud-editor /out/acloud-editor \
+    && sh crates/editor/wasm/build.sh /out/glue \
+    && for f in crosextra/Carlito-Regular crosextra/Carlito-Bold crosextra/Carlito-Italic crosextra/Carlito-BoldItalic \
+        liberation/LiberationSerif-Regular liberation/LiberationSerif-Bold liberation/LiberationSerif-Italic liberation/LiberationSerif-BoldItalic \
+        liberation/LiberationSans-Regular liberation/LiberationSans-Bold liberation/LiberationSans-Italic liberation/LiberationSans-BoldItalic; do \
+        cp /usr/share/fonts/truetype/$f.ttf /out/engine-fonts/; done
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS web
 ARG PNPM_VERSION
@@ -17,6 +44,8 @@ COPY server/package.json server/pnpm-lock.yaml ./
 RUN --mount=type=cache,id=acloud-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 COPY server/ ./
+COPY --from=engine /out/glue resources/js/generated/editor
+COPY --from=engine /out/engine-fonts public/engine-fonts
 RUN pnpm run build
 
 FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS chef
@@ -62,6 +91,7 @@ COPY --from=builder /src/target/${PROFILE}/acloud /app/acloud
 COPY --from=builder /src/target/${PROFILE}/acloud-render /app/acloud-render
 COPY --from=builder /src/target/${PROFILE}/acloud-office /app/acloud-office
 COPY --from=builder /src/target/${PROFILE}/acloud-extract /app/acloud-extract
+COPY --from=engine /out/acloud-editor /app/acloud-editor
 COPY --from=web /src/server/public /app/public
 COPY server/resources/views /app/resources/views
 COPY --from=layout --chown=65532:65532 /layout/app/storage /app/storage

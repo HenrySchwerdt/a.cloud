@@ -10,7 +10,7 @@ pub const MAX_PARAGRAPHS: u64 = 100_000;
 pub const MAX_SLIDES: u64 = 500;
 pub const MAX_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
 pub const CHECKPOINT_SECONDS: u64 = 600;
-pub const RUNNING_WINDOW_SECONDS: i64 = 900;
+pub use crate::support::file_save::RUNNING_WINDOW_SECONDS;
 
 pub const fn limits() -> api::OfficeLimits {
     api::OfficeLimits {

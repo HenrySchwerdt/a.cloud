@@ -38,7 +38,9 @@ export type SheetsState = {
   fillPreview: Range | null
   filterMenu: { col: number; x: number; y: number } | null
   chartMenu: string | null
-  panel: 'conditional' | 'chart' | null
+  selectedChart: string | null
+  notice: string | null
+  panel: 'conditional' | 'validation' | 'chart' | null
   ready: boolean
   writable: boolean
   canUndo: boolean

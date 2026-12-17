@@ -2,15 +2,18 @@ import { useRef, useState, type PointerEvent } from 'react'
 import type { Geometry, Shape } from '@/types/api'
 import { boxOf } from '../geometry'
 import { layoutOf, rectOf, shapeOf, slideOf, type Rect } from '../model'
-import { commitEditing, selectShapes, startEditing } from '../engine/actions'
+import { commitEditing, selectedShapes, selectShapes, startEditing } from '../engine/actions'
 import type { SlidesStore } from '../engine/SlidesStore'
 import { setGeometry } from '../ops/shapeOps'
+import { rotateShapes, scaleShapes } from './groupTransform'
 import { angleOf, lines, resize, snapMove, union, type Handle } from './gestures'
 
 type Active =
   | { kind: 'move'; x: number; y: number; origin: Map<string, Rect>; moved: boolean }
   | { kind: 'resize'; handle: Handle; x: number; y: number; id: string; origin: Rect; geometry: Geometry | null }
   | { kind: 'rotate'; id: string; center: { x: number; y: number } }
+  | { kind: 'groupResize'; handle: Handle; x: number; y: number; origin: Rect; shapes: Shape[] }
+  | { kind: 'groupRotate'; center: { x: number; y: number }; start: number; shapes: Shape[] }
 
 const THRESHOLD_PX = 6
 
@@ -67,6 +70,49 @@ export function useGestures(store: SlidesStore, unit: number, stage: React.RefOb
     event.stopPropagation()
   }
 
+  const groupOf = () => {
+    const { model, currentId, selection } = store.getState()
+    const shapes = structuredClone(selectedShapes(model, currentId, selection))
+    return { shapes, box: union([...rectsOf(selection).values()]) }
+  }
+
+  const beginGroupResize = (event: PointerEvent, handle: Handle) => {
+    const { shapes, box } = groupOf()
+    if (!box) return
+    store.beginGesture()
+    active.current = { kind: 'groupResize', handle, x: event.clientX, y: event.clientY, origin: box, shapes }
+    stage.current?.setPointerCapture(event.pointerId)
+    event.stopPropagation()
+  }
+
+  const beginGroupRotate = (event: PointerEvent) => {
+    const { shapes, box } = groupOf()
+    if (!box) return
+    const center = { x: box.x + box.cx / 2, y: box.y + box.cy / 2 }
+    store.beginGesture()
+    active.current = { kind: 'groupRotate', center, start: angleOf(center, pointToSlide(event), false), shapes }
+    stage.current?.setPointerCapture(event.pointerId)
+    event.stopPropagation()
+  }
+
+  const layoutNow = () => {
+    const { model, currentId } = store.getState()
+    return layoutOf(model, slideOf(model, currentId)?.layoutId ?? '')
+  }
+
+  const applyGroupResize = (current: Extract<Active, { kind: 'groupResize' }>, event: PointerEvent) => {
+    const { model, currentId } = store.getState()
+    const rect = resize(current.origin, current.handle, (event.clientX - current.x) / unit, (event.clientY - current.y) / unit, event.shiftKey)
+    store.edit(scaleShapes(model, currentId, current.shapes, layoutNow(), current.origin, rect))
+  }
+
+  const applyGroupRotate = (current: Extract<Active, { kind: 'groupRotate' }>, event: PointerEvent) => {
+    const { model, currentId } = store.getState()
+    const raw = ((angleOf(current.center, pointToSlide(event), false) - current.start + 540) % 360) - 180
+    const delta = event.shiftKey ? Math.round(raw / 15) * 15 : raw
+    store.edit(rotateShapes(model, currentId, current.shapes, layoutNow(), current.center, delta))
+  }
+
   const applyMove = (current: Extract<Active, { kind: 'move' }>, event: PointerEvent) => {
     const { model, currentId, selection, grid } = store.getState()
     const dx = (event.clientX - current.x) / unit
@@ -106,6 +152,8 @@ export function useGestures(store: SlidesStore, unit: number, stage: React.RefOb
     if (!current) return
     if (current.kind === 'move') applyMove(current, event)
     else if (current.kind === 'resize') applyResize(current, event)
+    else if (current.kind === 'groupResize') applyGroupResize(current, event)
+    else if (current.kind === 'groupRotate') applyGroupRotate(current, event)
     else applyRotate(current, event)
   }
 
@@ -121,7 +169,7 @@ export function useGestures(store: SlidesStore, unit: number, stage: React.RefOb
     if (!event.shiftKey) selectShapes(store, [])
   }
 
-  return { guides, beginMove, beginResize, beginRotate, move, end, background, edit: (id: string) => startEditing(store, id) }
+  return { guides, beginMove, beginResize, beginRotate, beginGroupResize, beginGroupRotate, move, end, background, edit: (id: string) => startEditing(store, id) }
 }
 
 function rectOfBox(box: Rect): Geometry {

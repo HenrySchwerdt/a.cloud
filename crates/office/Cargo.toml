@@ -15,6 +15,7 @@ path = "src/bin/acloud-office.rs"
 
 [dependencies]
 acloud-api.workspace = true
+acloud-editor-protocol = { path = "../editor/protocol" }
 acloud-sandbox.workspace = true
 base64.workspace = true
 image.workspace = true

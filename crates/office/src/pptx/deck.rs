@@ -215,7 +215,7 @@ fn read_layouts(
                     .and_then(|c| c.attr("name"))
                     .unwrap_or_default()
                     .to_owned(),
-                background: background_of(&root, theme, opaques),
+                background: background_of(&root, theme, opaques, (&rels, &layout)),
                 placeholders,
                 decor: inherited.into_iter().chain(decor).collect(),
             });
@@ -283,9 +283,14 @@ fn fill_boxes(mut boxes: Vec<PlaceholderBox>, inherited: &[PlaceholderBox]) -> V
     boxes
 }
 
-fn background_of(root: &Element, theme: &Theme, opaques: &mut Opaques) -> Option<Fill> {
+fn background_of(
+    root: &Element,
+    theme: &Theme,
+    opaques: &mut Opaques,
+    media: (&Rels, &str),
+) -> Option<Fill> {
     let properties = root.child("cSld")?.child("bg")?.child("bgPr")?;
-    theme.fill_of(properties, opaques)
+    theme.fill_of(properties, opaques, Some(media))
 }
 
 fn read_slide(
@@ -325,7 +330,7 @@ fn read_slide(
         layout_id: layout,
         hidden: root.attr("show") == Some("0"),
         has_transition: xml.contains(":transition"),
-        background: background_of(&root, theme, opaques),
+        background: background_of(&root, theme, opaques, (&rels, part)),
         shapes,
         notes,
     };

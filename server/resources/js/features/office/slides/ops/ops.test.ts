@@ -7,6 +7,7 @@ import { slideOf } from '../model'
 import { nextShapeId } from './ids'
 import { buildShape } from './newShapes'
 import { addSlide, applyLayout, deleteSlide, duplicateSlide, moveSlide, setBackground, setNotes } from './slideOps'
+import { alignBoxes, distributeShapes, hasShadow, toggleShadow } from './arrangeOps'
 import { alignShapes, bulletShapes, cloneShapes, reorder, setGeometry, shapesHave, styleShapes } from './shapeOps'
 
 describe('slide ops', () => {
@@ -154,5 +155,30 @@ describe('store', () => {
     instance.undo()
     instance.redo()
     expect(instance.getState().model.slides.map((slide) => slide.id)).toContain('sl99')
+  })
+})
+
+describe('arrange ops', () => {
+  const boxes = (): ReturnType<typeof sample> => {
+    const model = sample()
+    const body = { paragraphs: [{ level: 0, runs: [] }] }
+    const make = (id: string, x: number, y: number): Shape => ({ kind: 'text', id, name: id, geometry: { x, y, cx: 100, cy: 100 }, placeholder: null, preset: 'rect', fill: null, line: null, text: body })
+    return { ...model, slides: model.slides.map((slide) => (slide.id === 's1' ? { ...slide, shapes: [make('a', 0, 0), make('b', 150, 40), make('c', 1000, 90)] } : slide)) }
+  }
+  const at = (model: ReturnType<typeof sample>, id: string) => slideOf(model, 's1')?.shapes.find((shape) => shape.id === id)?.geometry
+
+  it('aligns to the selection and distributes evenly', () => {
+    const left = alignBoxes(boxes(), 's1', ['a', 'b', 'c'], undefined, 'right')
+    expect(at(left, 'a')?.x).toBe(1000)
+    const spread = distributeShapes(boxes(), 's1', ['a', 'b', 'c'], undefined, 'horizontal')
+    expect(at(spread, 'b')?.x).toBe(500)
+  })
+
+  it('aligns a single shape to the slide and toggles shadows', () => {
+    const centred = alignBoxes(boxes(), 's1', ['a'], undefined, 'center')
+    expect(at(centred, 'a')?.x).toBe((12192000 - 100) / 2)
+    const on = toggleShadow(boxes(), 's1', ['a', 'b'])
+    expect(hasShadow(on, 's1', ['a'])).toBe(true)
+    expect(hasShadow(toggleShadow(on, 's1', ['a', 'b']), 's1', ['a'])).toBe(false)
   })
 })

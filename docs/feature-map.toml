@@ -2776,6 +2776,39 @@ route = "/office/{id}"
 control = "Slide canvas"
 
 [[feature]]
+id = "office.slides-table-edit"
+area = "office"
+title = "Insert a table with a size picker, edit its cells, add and delete rows and columns on a slide, saved into the PPTX table"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted", "server/resources/js/features/office/slides/ops/tableOps.test.ts::inserts and deletes rows and columns and keeps the frame in step"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar: Table; table bar above a selected table"
+
+[[feature]]
+id = "office.slides-arrange"
+area = "office"
+title = "Resize and rotate several shapes together, align and distribute, outline weight and style, shadow and a slide sorter view on slides"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["server/resources/js/features/office/slides/edit/groupTransform.test.ts::scales every shape with the union box", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns to the selection and distributes evenly", "crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar: Arrange, Shadow, Outline weight; View menu: Slide sorter"
+
+[[feature]]
+id = "office.slides-picture-fill"
+area = "office"
+title = "Picture fills of slide backgrounds and shapes resolve their image and are drawn"
+status = "done"
+endpoints = ["GET /office/{id}/model"]
+tests = ["crates/office/tests/slides_tables.rs::a_picture_fill_resolves_its_image_and_survives_a_save"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
 id = "office.slides-move-media"
 area = "office"
 title = "A picture or linked shape moved to another slide keeps its image part and relationship"
@@ -2928,6 +2961,94 @@ tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::exa
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar, More formats, Custom format"
+
+[[feature]]
+id = "editing.sequencer"
+area = "editing"
+title = "Editing commands of every file type are ordered, stored and replayed from a gap-free per-file log"
+status = "done"
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["crates/core/tests/it/editing.rs::concurrent_submits_get_unique_gap_free_seqs", "crates/core/tests/it/editing.rs::two_clients_converge_on_the_server_order", "crates/core/tests/it/editing.rs::retries_are_idempotent_and_catch_up_replays_only_the_missed_ops", "crates/core/tests/it/editing.rs::an_external_write_resets_the_epoch_and_clears_the_log", "crates/core/tests/it/editing_more.rs::size_batch_depth_and_command_limits_are_enforced", "crates/core/tests/it/editing_more.rs::the_rate_per_user_and_the_log_length_are_limited", "server/tests/editing/more.rs::limits_answer_413_422_and_429_with_a_retry_hint"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editing commands (no direct control, driven by editors)"
+
+[[feature]]
+id = "editing.live-stream"
+area = "editing"
+title = "Live editing stream per file with catch-up from a sequence number and fan-out across replicas"
+status = "done"
+endpoints = ["GET /editing/{id}/stream"]
+tests = ["server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit", "server/tests/editing/more.rs::reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets", "crates/core/tests/it/editing_more.rs::two_replicas_deliver_the_same_ops", "server/resources/js/features/collab/client.test.ts::keeps changes while offline and sends them after reconnecting with since"]
+[feature.ui]
+route = "/office/{id}"
+control = "Connection status chip"
+
+[[feature]]
+id = "editing.access"
+area = "editing"
+title = "Editing follows the file permissions on every request: viewers cannot submit, strangers get 404, revoked shares close the stream"
+status = "done"
+endpoints = ["GET /editing/{id}/stream", "POST /editing/{id}/ops", "POST /editing/{id}/presence", "PUT /editing/{id}/checkpoint"]
+tests = ["crates/core/tests/it/editing.rs::viewers_cannot_submit_and_strangers_see_nothing", "crates/core/tests/it/editing.rs::a_revoked_share_stops_access_and_announces_itself", "server/tests/editing.rs::strangers_get_404_on_every_editing_route", "server/tests/editing/more.rs::a_revoked_share_closes_the_stream_and_rejects_ops", "server/tests/editing/more.rs::an_edit_share_downgraded_to_view_sends_a_role_event"]
+[feature.ui]
+route = "/office/{id}"
+control = "View-only banner and revoked state"
+
+[[feature]]
+id = "editing.presence"
+area = "editing"
+title = "Who is in a file: avatars, server-set name and colour, focus ranges, expiry"
+status = "done"
+endpoints = ["POST /editing/{id}/presence"]
+tests = ["crates/core/tests/it/editing_more.rs::presence_is_per_file_server_named_and_capped", "server/resources/js/features/collab/client.test.ts::converges two clients through the server"]
+[feature.ui]
+route = "/office/{id}"
+control = "Presence avatar stack"
+
+[[feature]]
+id = "editing.checkpoint"
+area = "editing"
+title = "A produced file version is attached to a log position and moves the log base"
+status = "done"
+endpoints = ["PUT /editing/{id}/checkpoint"]
+tests = ["crates/core/tests/it/editing_more.rs::a_checkpoint_moves_the_base_and_keeps_late_reconnects_possible", "server/tests/editing/more.rs::a_checkpoint_stores_a_file_version_and_moves_the_log_base"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editing.client-rebase"
+area = "editing"
+title = "Clients undo pending commands, apply remote ones and reapply, and converge under any interleaving"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/collab/rebase.test.ts::converges to the serial replay of the log under random interleavings", "server/resources/js/features/collab/client.test.ts::refuses edits when the role is view and shows revocation", "server/resources/js/features/collab/client.test.ts::reports a reset and stops reconnecting"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor canvas"
+
+[[feature]]
+id = "editing.engine-document"
+area = "editing"
+title = "A document opens and is edited in the browser by the wordcraft engine through one command interface, behind ?core=1"
+status = "done"
+endpoints = ["PUT /office/{id}/bytes"]
+tests = ["crates/editor/host/tests/document.rs::typing_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/document.rs::the_same_commands_on_the_same_file_give_the_same_document", "crates/editor/host/tests/document.rs::refuses_file_and_path_commands", "server/resources/js/ui/editor/engine/session.test.ts::typing, undo and redo go through run and keep the history depth"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor canvas, menus and toolbar generated from the command list"
+
+[[feature]]
+id = "editing.engine-document-save"
+area = "editing"
+title = "The engine writes the file in the browser and the server stores it as a version only after the sandboxed converter child opened it"
+status = "done"
+endpoints = ["PUT /office/{id}/bytes"]
+tests = ["server/tests/office/bytes.rs::bytes_written_by_the_browser_engine_become_a_version_only_when_the_converter_opens_them", "server/tests/office/bytes.rs::a_stranger_cannot_write_bytes_into_somebody_elses_file"]
+[feature.ui]
+route = "/office/{id}"
+control = "Save indicator"
 
 [[feature]]
 id = "chat.web-files-revoke"
@@ -3192,3 +3313,47 @@ tests = ["crates/core/tests/iam/lens.rs::listings_and_lookups_show_what_the_rule
 [feature.ui]
 route = "/files"
 control = "Row menu and toolbar: buttons the rules forbid are hidden"
+
+[[feature]]
+id = "editing.anchored-ops"
+area = "editing"
+title = "Document operations carry the author's selection and replicas map it through concurrent edits, so replays converge to the same bytes"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/collab.rs::two_inserts_at_the_same_offset_keep_commit_order", "crates/editor/host/tests/collab.rs::a_range_delete_and_typing_inside_it_converge_in_both_orders", "crates/editor/host/tests/collab.rs::a_row_insert_and_an_edit_in_a_cell_below_converge_and_the_edit_follows_its_row", "crates/editor/host/tests/collab.rs::a_new_paragraph_before_an_edit_shifts_the_edit_with_its_paragraph"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor canvas"
+
+[[feature]]
+id = "editing.checkpoint-replay"
+area = "editing"
+title = "A checkpoint is produced by replaying the log in the sandboxed editor child on the original file and merging into the original package"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editing.exclusive-lock"
+area = "editing"
+title = "A short document lock lets a client run an exclusive command while every other editor waits; it expires and is released when the connection leaves"
+status = "done"
+endpoints = ["POST /editing/{id}/lock", "DELETE /editing/{id}/lock"]
+tests = ["crates/core/tests/it/editing_locks.rs::a_lock_makes_everybody_else_wait_and_its_owner_edit", "crates/core/tests/it/editing_locks.rs::a_lock_expires_and_is_released_when_its_connection_leaves", "crates/core/tests/it/editing_locks.rs::viewers_and_strangers_cannot_lock", "server/tests/editing/replay.rs::an_exclusive_lock_makes_other_editors_wait_until_it_is_released"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, taken by the editor around exclusive commands"
+
+[[feature]]
+id = "editing.collab-classes"
+area = "editing"
+title = "Every document command is classified anchored, exclusive or local, and the table is checked against the registry"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/document.rs::every_command_has_a_collaboration_class_and_the_table_in_the_docs_matches"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"

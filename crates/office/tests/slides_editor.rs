@@ -217,6 +217,7 @@ fn a_new_table_is_written_as_a_graphic_frame_and_reopens_with_its_cells() {
         columns,
         rows,
         base,
+        ..
     }) = reopened.slides[0]
         .shapes
         .iter()

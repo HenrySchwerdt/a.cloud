@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    AutoFilterPatch, Cell, CellStyle, Chart, ColInfo, ConditionalFormat, DefinedName, Frozen,
-    Merge, RowInfo, Sheet,
+    AutoFilterPatch, Cell, CellStyle, Chart, ColInfo, ConditionalFormat, DataValidation,
+    DefinedName, Frozen, Merge, RowInfo, Sheet,
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -39,4 +39,5 @@ pub struct SheetPatch {
     pub auto_filter: Option<AutoFilterPatch>,
     pub conditional_formats: Option<Vec<ConditionalFormat>>,
     pub charts: Option<Vec<Chart>>,
+    pub data_validations: Option<Vec<DataValidation>>,
 }

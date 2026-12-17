@@ -1,31 +1,25 @@
-use std::io::{Read, Write};
 use std::process::ExitCode;
 
 use acloud_office::{
     Limits, OfficeError, OfficeKind, Package, frame_open, frame_saved, open, save,
 };
-use acloud_sandbox::enter;
+use acloud_sandbox::{Failure, serve};
 
 const SANDBOX: acloud_sandbox::Limits = acloud_sandbox::Limits {
     cpu_seconds: 25,
     address_space_bytes: 3 * 1024 * 1024 * 1024,
 };
 
-fn fail(error: &OfficeError) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "{}: {}", error.code(), error);
-    ExitCode::from(2)
+fn failure(error: &OfficeError) -> Failure {
+    Failure {
+        code: error.code(),
+        message: error.to_string(),
+    }
 }
 
 fn read_all(limit: u64) -> Result<Vec<u8>, OfficeError> {
-    let mut bytes = Vec::new();
-    std::io::stdin()
-        .lock()
-        .take(limit + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > limit {
-        return Err(OfficeError::Limit("the input is too large".into()));
-    }
-    Ok(bytes)
+    acloud_sandbox::read_limited(limit)?
+        .ok_or_else(|| OfficeError::Limit("the input is too large".into()))
 }
 
 fn reopen(kind: OfficeKind, file: &[u8], limits: &Limits) -> Option<Vec<u8>> {
@@ -82,22 +76,8 @@ fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
 }
 
 fn main() -> ExitCode {
-    match enter(SANDBOX) {
-        Ok(Some(notice)) => {
-            let _ = writeln!(std::io::stderr(), "{notice}");
-        }
-        Ok(None) => {}
-        Err(refusal) => {
-            let _ = writeln!(std::io::stderr(), "{refusal}");
-            return ExitCode::from(2);
-        }
-    }
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    match run(&arguments) {
-        Ok(bytes) => match std::io::stdout().write_all(&bytes) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => fail(&error.into()),
-        },
-        Err(error) => fail(&error),
-    }
+    serve(SANDBOX, &[], || {
+        run(&arguments).map_err(|error| failure(&error))
+    })
 }

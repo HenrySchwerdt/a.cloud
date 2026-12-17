@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react'
-import { Suspense, useReducer } from 'react'
+import { lazy, Suspense, useReducer } from 'react'
 import { call } from '@/http/client'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { isApplePlatform } from '@/ui/hooks/platform'
@@ -16,6 +16,8 @@ import { mergeSheetsChange, type SheetsChange, type SheetsModel } from './sheets
 import { storeOf } from './slides/storeFor'
 import { mergeSlidesChange, type SlidesChange, type SlidesModel } from './slides/model'
 import { createSlidesPort } from './slides/port'
+
+const EnginePage = lazy(() => import('./engine/EnginePage'))
 
 type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> } | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> } | { kind: 'slides'; session: OfficeSession<SlidesModel, SlidesChange> }
 const sessions = new Map<number, Session>()
@@ -94,6 +96,12 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
 }
 
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
+  const { url } = usePage()
+  const core = editor.kind === 'document' && new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
+  return core ? <Suspense fallback={null}><EnginePage editor={editor} /></Suspense> : <ClassicPage editor={editor} />
+}
+
+function ClassicPage({ editor }: { editor: OfficeEditorProps }) {
   const { props } = usePage()
   const [panel, setPanel] = useReducer((_: Panel, next: Panel) => next, null)
   const me = props.me

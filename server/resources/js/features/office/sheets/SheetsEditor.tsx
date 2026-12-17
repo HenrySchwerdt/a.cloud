@@ -22,10 +22,13 @@ import { SHEETS_MENUS } from './menus'
 import { sheetsToolbar } from './toolbar'
 import { CustomFormatDialog } from './ui/CustomFormatDialog'
 import { ConditionalDialog } from './ui/ConditionalDialog'
+import { ChartDialog } from './ui/ChartDialog'
+import { ValidationDialog } from './ui/ValidationDialog'
 import { FormulaBar } from './ui/FormulaBar'
 import { GridView } from './GridView'
 import { SheetTabs } from './ui/SheetTabs'
 import { StatusBar } from './ui/StatusBar'
+import { Notice } from './ui/Notice'
 import { useSheet } from './ui/useSheet'
 import { useRunWhen } from '@/ui/hooks/useRunWhen'
 import { SheetIcon } from 'lucide-react'
@@ -97,6 +100,9 @@ function Workspace({ session, initial }: Props & { initial: SheetsModel }) {
         <div className="print:hidden"><SheetTabs store={store} /></div>
       </div>
       {panel === 'conditional' && <ConditionalDialog store={store} />}
+      {panel === 'validation' && <ValidationDialog store={store} />}
+      {panel === 'chart' && <ChartDialog store={store} />}
+      <Notice store={store} />
       {view.customFormat && <CustomFormatDialog store={store} onClose={() => { setView((previous) => ({ ...previous, customFormat: false })); store.focusGrid() }} />}
       <ConflictHost key={status.kind} status={status} name={session.file.name}
         saveCopy={(name) => session.actions.saveCopy(name, initial)} reload={session.actions.reload} />

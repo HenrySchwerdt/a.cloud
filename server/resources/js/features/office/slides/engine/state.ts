@@ -27,8 +27,12 @@ export type SlidesState = {
   grid: boolean
   tick: number
   fresh: string | null
+  cell: CellRef | null
+  sorter: boolean
 }
 
+export type CellRef = { row: number; col: number }
+
 export function initialState(model: SlidesModel, writable: boolean): SlidesState {
-  return { model, currentId: model.slides[0]?.id ?? '', selection: [], editing: null, editor: null, present: false, presentIndex: 0, writable, canUndo: false, canRedo: false, clipboard: [], grid: true, tick: 0, fresh: null }
+  return { model, currentId: model.slides[0]?.id ?? '', selection: [], editing: null, editor: null, present: false, presentIndex: 0, writable, canUndo: false, canRedo: false, clipboard: [], grid: true, tick: 0, fresh: null, cell: null, sorter: false }
 }

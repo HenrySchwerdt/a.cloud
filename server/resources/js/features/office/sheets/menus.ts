@@ -26,7 +26,7 @@ export const SHEETS_MENUS: readonly MenuSpec[] = [
       cmd('clearFormat'),
     ],
   },
-  { id: 'data', label: 'office.menu.data', entries: [...cmds('sortAsc', 'sortDesc'), SEP, cmd('filter'), SEP, ...cmds('rowDelete', 'colDelete')] },
+  { id: 'data', label: 'office.menu.data', entries: [...cmds('sortAsc', 'sortDesc'), SEP, cmd('filter'), cmd('dataValidation'), SEP, ...cmds('rowDelete', 'colDelete')] },
   { id: 'tools', label: 'office.menu.tools', entries: [cmd('spelling')] },
   { id: 'help', label: 'office.menu.help', entries: [cmd('shortcuts')] },
 ]

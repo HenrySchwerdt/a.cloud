@@ -17,6 +17,7 @@ import type { SheetsState } from './engine/state'
 import { AriaGrid } from './ui/AriaGrid'
 import { PrintSheet } from './ui/PrintSheet'
 import { ChartLayer } from './ui/ChartLayer'
+import { CellDropdown } from './ui/CellDropdown'
 import { FilterMenu } from './ui/FilterMenu'
 import { FunctionHints } from './ui/FunctionHints'
 import { CellEditor, coloredText, type EditorBox } from './ui/CellEditor'
@@ -141,6 +142,7 @@ export function GridView({ store, commands }: Props) {
           onKeyDown={onKeyDown} onCopy={onCopy} onCut={onCut} onPaste={onPaste} />
         <FunctionHints store={store} anchor={editorAnchor} source="cell" />
         <ChartLayer store={store} />
+        <CellDropdown store={store} />
         <FilterMenu store={store} />
         {edit?.source === 'bar' && box && (
           <div aria-hidden className="absolute z-3 border-2 border-primary bg-background px-1 py-0.5 font-sans whitespace-pre-wrap text-foreground" style={{ left: box.x, top: box.y, minWidth: box.width, minHeight: box.height, fontSize }}>

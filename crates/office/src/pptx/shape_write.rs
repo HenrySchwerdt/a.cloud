@@ -69,6 +69,7 @@ fn patch_shape(
                 line: ol,
                 text: ot,
                 preset: op,
+                shadow: osh,
                 ..
             },
             Shape::Text {
@@ -77,11 +78,17 @@ fn patch_shape(
                 line: nl,
                 text: nt,
                 preset: np,
+                shadow: nsh,
                 ..
             },
         ) => {
             patch_base(&mut element, ob, nb);
             patch_text_shape(writer, &mut element, (of, ol, ot, op), (nf, nl, nt, np))?;
+            if osh != nsh
+                && let Some(properties) = element.child_mut("spPr")
+            {
+                super::shape_effects::set_shadow(properties, *nsh == Some(true));
+            }
         }
         (
             Shape::Image {
@@ -117,11 +124,12 @@ fn patch_other(
             Shape::Table {
                 base: nb,
                 columns,
+                column_ids,
                 rows,
             },
         ) => {
             patch_base(element, ob, nb);
-            super::shape_table::patch_table(writer, element, old, columns, rows)
+            super::shape_table::patch_table(writer, element, old, (columns, column_ids), rows)
         }
         (Shape::Group { base: ob, .. }, Shape::Group { base: nb, children }) => {
             patch_base(element, ob, nb);

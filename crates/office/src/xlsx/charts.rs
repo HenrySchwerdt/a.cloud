@@ -84,10 +84,19 @@ fn chart_of(root: &Element, id: String, from: ChartAnchor, to: ChartAnchor) -> O
         .and_then(|c| descendant(c, "f"))
         .map(Element::text);
     let title = chart.child("title").map(text_of).filter(|t| !t.is_empty());
+    let axis_title = |name: &str| {
+        plot.elements()
+            .find(|e| e.local_name() == name)
+            .and_then(|axis| axis.child("title"))
+            .map(text_of)
+            .filter(|t| !t.is_empty())
+    };
     Some(Chart {
         id,
         kind: kind.into(),
         title,
+        x_title: axis_title("catAx"),
+        y_title: axis_title("valAx"),
         categories,
         series: series?,
         from,

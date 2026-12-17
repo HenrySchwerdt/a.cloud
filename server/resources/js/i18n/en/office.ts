@@ -1,13 +1,17 @@
 import { enOfficeCommands } from './officeCommands'
+import { enOfficeCollab } from './officeCollab'
 import { enOfficeShell } from './officeShell'
 import { enOfficeDocs } from './officeDocs'
 import { enOfficeSlides } from './officeSlides'
+import { enOfficeSlidesMore } from './officeSlidesMore'
 
 export const enOffice = {
   ...enOfficeCommands,
+  ...enOfficeCollab,
   ...enOfficeShell,
   ...enOfficeDocs,
   ...enOfficeSlides,
+  ...enOfficeSlidesMore,
   'office.untitled.docs': 'Untitled document',
   'office.untitled.sheets': 'Untitled spreadsheet',
   'office.untitled.slides': 'Untitled presentation',

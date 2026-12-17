@@ -14,6 +14,16 @@ export function fillColor(fill: Fill | null | undefined, theme: PresentationMode
   return hexOf(fill.color)
 }
 
+export function fillStyle(fill: Fill | null | undefined, theme: PresentationModel['theme'], urlOf: (src: string) => string): CSSProperties {
+  if (fill?.type === 'opaque' && fill.src) return { backgroundImage: `url("${urlOf(fill.src)}")`, backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat', backgroundColor: fill.color ? hexOf(fill.color) : undefined }
+  const color = fillColor(fill, theme)
+  return color ? { background: color } : {}
+}
+
+export function shadowFilter(on: boolean | undefined, pt: number): string | undefined {
+  return on ? `drop-shadow(${3 * pt}px ${3 * pt}px ${4 * pt}px rgb(0 0 0 / 0.4))` : undefined
+}
+
 export function lineStyle(line: Line | null | undefined, scale: number): CSSProperties {
   if (!line || line.color === null) return {}
   const width = Math.max(1, (line.width ?? 1) * scale)

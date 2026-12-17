@@ -40,6 +40,102 @@ pub const STEPS: &[Step] = &[
         needs: None,
     },
     Step {
+        name: "editor fmt",
+        program: "cargo",
+        args: &[
+            "fmt",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--all",
+            "--check",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor clippy",
+        program: "cargo",
+        args: &[
+            "clippy",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor test",
+        program: "cargo",
+        args: &[
+            "test",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--no-fail-fast",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor deny",
+        program: "cargo",
+        args: &[
+            "deny",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "check",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "engines fmt",
+        program: "cargo",
+        args: &[
+            "fmt",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--all",
+            "--check",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines clippy",
+        program: "cargo",
+        args: &[
+            "clippy",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines test",
+        program: "cargo",
+        args: &[
+            "test",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--no-fail-fast",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines deny",
+        program: "cargo",
+        args: &[
+            "deny",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "check",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
         name: "deny",
         program: "cargo",
         args: &["deny", "check"],
@@ -85,34 +181,74 @@ pub const STEPS: &[Step] = &[
     },
 ];
 
-pub fn run(root: &Path, out: &mut impl Write) -> Result<bool> {
+#[derive(Clone, Copy, Default)]
+pub struct Scope {
+    pub skip_wasm_size: bool,
+    pub skip_engines: bool,
+    pub only_engines: bool,
+}
+
+fn in_engine_scope(step: &Step) -> bool {
+    step.name.starts_with("engines ") || step.name.starts_with("editor ")
+}
+
+pub fn run(root: &Path, scope: Scope, out: &mut impl Write) -> Result<bool> {
     let repo = Repo::new(root);
-    let mut results = run_steps(STEPS, root, &repo, out)?;
-    let options = verify::Options {
-        only: None,
-        strict: false,
-    };
-    writeln!(out, "==> verify")?;
-    let started = Instant::now();
-    let verified = verify::run(&repo, &options, out)?;
-    results.push(("verify", verified, started.elapsed().as_secs_f32()));
+    let chosen: Vec<&Step> = STEPS
+        .iter()
+        .filter(|step| {
+            let engine = in_engine_scope(step);
+            if scope.only_engines {
+                engine
+            } else {
+                !(scope.skip_engines && engine)
+            }
+        })
+        .collect();
+    let mut results = run_steps(&chosen, root, &repo, out)?;
+    if scope.skip_wasm_size || scope.skip_engines {
+        writeln!(out, "SKIPPED wasm size: --skip-wasm-size or --skip-engines")?;
+    } else {
+        writeln!(out, "==> wasm size")?;
+        let started = Instant::now();
+        let ok = crate::wasm_budget::run_budget(root, out)?;
+        results.push(("wasm size", ok, started.elapsed().as_secs_f32()));
+    }
+    if !scope.only_engines {
+        let options = verify::Options {
+            only: None,
+            strict: false,
+        };
+        writeln!(out, "==> verify")?;
+        let started = Instant::now();
+        let verified = verify::run(&repo, &options, out)?;
+        results.push(("verify", verified, started.elapsed().as_secs_f32()));
+    }
     summarize(&results, out)
 }
 
 pub fn run_steps(
-    steps: &[Step],
+    steps: &[&Step],
     root: &Path,
     repo: &Repo,
     out: &mut impl Write,
 ) -> Result<Vec<(&'static str, bool, f32)>> {
     let mut results = Vec::new();
-    for step in steps {
+    for step in steps.iter().copied() {
         if step.needs.is_some_and(|path| !repo.file_exists(path)) {
             writeln!(
                 out,
                 "SKIPPED {}: {} does not exist yet",
                 step.name,
                 step.needs.unwrap_or("")
+            )?;
+            continue;
+        }
+        if step.args.first() == Some(&"deny") && !cargo_deny_installed() {
+            writeln!(
+                out,
+                "SKIPPED {}: cargo-deny is not installed (cargo install cargo-deny --locked)",
+                step.name
             )?;
             continue;
         }
@@ -130,6 +266,13 @@ pub fn run_steps(
         results.push((step.name, ok, started.elapsed().as_secs_f32()));
     }
     Ok(results)
+}
+
+fn cargo_deny_installed() -> bool {
+    Command::new("cargo")
+        .args(["deny", "--version"])
+        .output()
+        .is_ok_and(|o| o.status.success())
 }
 
 fn summarize(results: &[(&'static str, bool, f32)], out: &mut impl Write) -> Result<bool> {
@@ -181,7 +324,13 @@ mod tests {
             },
         ];
         let mut out = Vec::new();
-        let results = run_steps(&steps, dir.path(), &Repo::new(dir.path()), &mut out).unwrap();
+        let results = run_steps(
+            &steps.iter().collect::<Vec<_>>(),
+            dir.path(),
+            &Repo::new(dir.path()),
+            &mut out,
+        )
+        .unwrap();
         let shape: Vec<(&str, bool)> = results.iter().map(|(n, ok, _)| (*n, *ok)).collect();
         assert_eq!(shape, [("good", true), ("bad", false)]);
         assert!(String::from_utf8(out).unwrap().contains("SKIPPED later"));

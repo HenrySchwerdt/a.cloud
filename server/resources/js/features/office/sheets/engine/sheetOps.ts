@@ -25,7 +25,7 @@ export function wireSheet(meta: SheetMeta, data: SheetData): Sheet {
     id: meta.id, name: meta.name, state: meta.state, ...(meta.tabColor ? { tabColor: meta.tabColor } : {}),
     rowIds: [...data.rowIds], colIds: [...data.colIds], cells, rows: { ...data.rowInfo }, cols: { ...data.colInfo },
     merges: wireMerges(data), frozen: data.frozen, showGrid: true,
-    ...(data.autoFilter ? { autoFilter: data.autoFilter } : {}), conditionalFormats: [...data.conditionalFormats], charts: [],
+    ...(data.autoFilter ? { autoFilter: data.autoFilter } : {}), conditionalFormats: [...data.conditionalFormats], charts: [], dataValidations: [...data.dataValidations],
     defaultRowHeight: data.rows.base === 21 ? 15 : data.rows.base * 72 / 96,
     defaultColWidth: data.cols.base === 100 ? 8.43 : (data.cols.base - 5) / 7,
   }

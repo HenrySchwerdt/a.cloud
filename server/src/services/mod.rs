@@ -4,6 +4,7 @@ mod cloud;
 pub mod extract;
 pub mod office;
 pub mod thumbnails;
+pub mod worker;
 
 pub use accounts::Accounts;
 pub use avatars::Avatars;
