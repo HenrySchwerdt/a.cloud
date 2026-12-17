@@ -1,4 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react'
+import { ChatUnavailable } from '@/features/chat/light'
+import { MeetUnavailable } from '@/features/meet/light'
+import SuiteLayout from '@/layouts/SuiteLayout'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { useT } from '@/i18n'
@@ -11,6 +14,16 @@ export default function Error({ error }: Props) {
   const t = useT()
   const page = usePage<{ me?: unknown }>()
   const status = error?.status ?? 500
+  const url = page.url
+  if (status === 404 && /^\/meet(\/|$|\?)/.test(url)) return <MeetUnavailable />
+  if ((status === 403 || status === 404) && /^\/chat\/[^/?]/.test(url)) {
+    return (
+      <SuiteLayout>
+        <Head title={t('app.chat')} />
+        <ChatUnavailable />
+      </SuiteLayout>
+    )
+  }
   const copy = errorCopy(status, Boolean(page.props.me), new URL(page.url, 'http://local').pathname)
   return (
     <>

@@ -94,4 +94,8 @@ export const deMeet: Record<keyof typeof enMeet, string> = {
   'meet.landing.start': 'Jetzt starten',
   'meet.keys': 'Tasten: M Stummschalten, V Kamera, S Bildschirm teilen, H Hand heben, L Ansicht, C Chat, P Personen',
   'meet.waiting.cancel': 'Abbrechen',
+  'meet.unavailable.title': 'Meetings sind nicht verfügbar',
+  'meet.unavailable.body': 'Anrufe sind auf diesem Server ausgeschaltet, oder der Code ist falsch oder das Meeting ist beendet.',
+  'meet.createFailed': 'Das Meeting konnte nicht erstellt werden.',
+  'meet.unavailable.back': 'Zurück zu Meet',
 }
