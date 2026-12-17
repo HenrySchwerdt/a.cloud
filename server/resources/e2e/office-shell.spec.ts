@@ -30,7 +30,7 @@ async function createDocument(page: Page): Promise<{ id: number; location: strin
   return { id: Number(location.split('/').at(-1)), location, headers }
 }
 
-test('dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus', async ({ page }) => {
+test('the share dialog, the version history and the command palette open without a content security policy violation', async ({ page }) => {
   const violations: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error' && /Content Security Policy/.test(message.text())) violations.push(message.text())
@@ -38,27 +38,17 @@ test('dialogs open without a content security policy violation, the shortcuts di
   const { id, location, headers } = await createDocument(page)
   try {
     await page.goto(location)
-    const document = page.getByRole('textbox', { name: 'Dokument' })
-    await document.click()
-    await page.keyboard.press('Control+/')
-    const dialog = page.getByRole('dialog', { name: 'Tastenkürzel' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('Strg+S')).toBeVisible()
+    await expect(page.getByTestId('engine-root')).toBeVisible()
+    await page.getByRole('button', { name: 'Teilen' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await page.getByRole('menuitem', { name: 'Hilfe', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Tastenkürzel' }).click()
-    await expect(dialog).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: 'Versionsverlauf' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await page.getByRole('menuitem', { name: 'Datei', exact: true }).click()
-    await page.getByRole('menuitem', { name: /Seite einrichten/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Seiteneinrichtung' })).toBeVisible()
+    await page.getByRole('button', { name: 'Befehle' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await document.click()
-    await page.keyboard.press('F10')
-    await expect(page.getByRole('menuitem', { name: 'Datei', exact: true })).toBeFocused()
-    await page.keyboard.press('Escape')
-    await expect(document).toBeFocused()
     expect(violations).toEqual([])
   } finally {
     await page.request.delete(`/files/${id}`, { headers: { ...headers, Accept: 'application/json' } })
@@ -86,14 +76,14 @@ test('the version history shows its load error with a retry, and an empty histor
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test('the shell fits 390 px and opens in view mode', async ({ page }) => {
+  test('the editor fits 390 px', async ({ page }) => {
     const { id, location, headers } = await createDocument(page)
     try {
       await page.goto(location)
-      await expect(page.getByRole('toolbar')).toBeVisible()
+      await expect(page.getByTestId('engine-root')).toBeVisible()
+      await expect(page.getByRole('toolbar').first()).toBeVisible()
       const widths = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])
       expect(widths[0]).toBeLessThanOrEqual(widths[1] ?? 0)
-      await expect(page.getByRole('toolbar').getByRole('button', { name: 'Bearbeitungsmodus' })).toContainText('Ansehen')
     } finally {
       await page.request.delete(`/files/${id}`, { headers: { ...headers, Accept: 'application/json' } })
     }

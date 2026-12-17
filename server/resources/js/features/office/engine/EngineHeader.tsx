@@ -3,6 +3,7 @@ import { FileTextIcon, SearchIcon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { CollabPresence } from '@/features/collab/light'
 import { Button } from '@/ui/Button'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { triggerDownload } from '@/http/download'
 import type { CollabParticipant } from '@/types/api'
 import { HeaderActions } from '../shell/HeaderActions'
@@ -32,6 +33,7 @@ const KEEP = { only: ['editor'], preserveScroll: true, preserveState: true }
 
 export function EngineHeader({ editor, user, status, readOnly, roster, youConnection, paletteLabel, onPalette, onShare, onHistory }: Props) {
   const t = useT()
+  const phone = useIsPhone()
   const entry = editor.file
   const extension = extensionOf(entry.name)
   const parentId = editor.parentId
@@ -41,7 +43,7 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
       <MarkLink icon={FileTextIcon} label={t('office.header.back')} href={parentId === undefined ? '/files' : `/files/${parentId}`} />
       <div className="min-w-0 flex-1">
         <TitleBlock
-          compact={false}
+          compact={phone}
           file={{ id: String(entry.id), name: entry.name.slice(0, entry.name.length - extension.length), kind: 'docs', starred: entry.isStarred, folder: '' }}
           status={status}
           readOnly={readOnly}
@@ -49,8 +51,9 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
           onToggleStar={() => router.put(`/files/${entry.id}/star`, { isStarred: !entry.isStarred }, KEEP)}
         />
       </div>
+      {phone ? <Button variant="outlined" compact icon={SearchIcon} aria-label={paletteLabel} onClick={onPalette} /> : null}
       <HeaderActions
-        compact={false}
+        compact={phone}
         user={user}
         showHistory
         onHistory={onHistory}

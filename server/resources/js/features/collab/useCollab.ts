@@ -28,7 +28,6 @@ export function useCollab(options: Options) {
     checkpoint: client.checkpoint.bind(client),
     setFocus: client.setFocus.bind(client),
     reconnectNow: client.reconnectNow.bind(client),
-    takePending: client.takePending.bind(client),
   }
 }
 

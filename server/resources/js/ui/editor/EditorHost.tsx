@@ -1,3 +1,4 @@
+import '@/ui/hooks/csp'
 import { useReducer, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'

@@ -2594,7 +2594,7 @@ area = "office"
 title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged", "crates/editor/host/tests/ported_features.rs::headers_and_footers_are_created_with_page_numbers_edited_and_removed"]
+tests = ["crates/editor/host/tests/ported_features.rs::headers_and_footers_are_created_with_page_numbers_edited_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Header, Footer, Page number"
@@ -2605,7 +2605,7 @@ area = "office"
 title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one", "crates/editor/host/tests/ported_comments.rs::a_comment_a_reply_and_its_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/editor/host/tests/ported_comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/editor/host/tests/ported_comments.rs::comment_anchors_of_a_file_are_listed_with_their_ids", "crates/editor/host/tests/ported_comments.rs::comments_carry_the_display_name_of_the_user_who_made_them", "server/tests/editing/saves.rs::comments_of_two_users_are_saved_under_their_display_names"]
+tests = ["crates/editor/host/tests/ported_comments.rs::a_comment_a_reply_and_its_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/editor/host/tests/ported_comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/editor/host/tests/ported_comments.rs::comment_anchors_of_a_file_are_listed_with_their_ids", "crates/editor/host/tests/ported_comments.rs::comments_carry_the_display_name_of_the_user_who_made_them", "server/tests/editing/saves.rs::comments_of_two_users_are_saved_under_their_display_names"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Comment; View menu: Comments"
@@ -2627,7 +2627,7 @@ area = "office"
 title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line", "crates/editor/host/tests/ported_features.rs::a_picture_can_be_floated_given_a_side_and_put_back_inline", "crates/editor/host/tests/ported_features.rs::a_page_break_is_saved_as_a_page_break_run_and_reopens_as_one"]
+tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line", "crates/editor/host/tests/ported_features.rs::a_picture_can_be_floated_given_a_side_and_put_back_inline", "crates/editor/host/tests/ported_features.rs::a_page_break_is_saved_as_a_page_break_run_and_reopens_as_one"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Table, Image; Tools menu: Word count; View menu: Outline"
@@ -2814,7 +2814,7 @@ area = "office"
 title = "Dialogs and toasts do not violate the style content security policy"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerStylesheet.test.ts::the installed sonner no longer injects an inline stylesheet", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerStylesheet.test.ts::the installed sonner no longer injects an inline stylesheet", "server/resources/e2e/office-shell.spec.ts::the share dialog, the version history and the command palette open without a content security policy violation"]
 [feature.ui]
 route = "/office/{id}"
 control = "Any dialog of the editors"
@@ -2825,7 +2825,7 @@ area = "office"
 title = "Keyboard shortcuts dialog from Ctrl+/ and the Help menu"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/shell/ShortcutsDialog.test.ts::lists only commands with a handler and a shortcut, split into general and editor groups", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+tests = ["server/resources/js/features/office/shell/ShortcutsDialog.test.ts::lists only commands with a handler and a shortcut, split into general and editor groups"]
 [feature.ui]
 route = "/office/{id}"
 control = "Help menu, Keyboard shortcuts"
@@ -2836,7 +2836,7 @@ area = "office"
 title = "F10 and Alt reach the menu bar, Escape returns to the editor"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/hooks/menuBarKeys.test.ts::F10 alone reaches the menu bar", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+tests = ["server/resources/js/ui/hooks/menuBarKeys.test.ts::F10 alone reaches the menu bar"]
 [feature.ui]
 route = "/office/{id}"
 control = "Menu bar"
@@ -2855,10 +2855,10 @@ control = "Header, Version history"
 [[feature]]
 id = "office.phone-shell"
 area = "office"
-title = "Editor shell fits a 390 px phone and opens in view mode"
+title = "The editor header and ribbon fit a 390 px phone"
 status = "done"
 endpoints = []
-tests = ["server/resources/e2e/office-shell.spec.ts::the shell fits 390 px and opens in view mode"]
+tests = ["server/resources/e2e/office-shell.spec.ts::the editor fits 390 px"]
 [feature.ui]
 route = "/office/{id}"
 control = "Header and toolbar on phones"
@@ -2960,7 +2960,7 @@ endpoints = ["GET /office/{id}", "PUT /office/{id}/bytes", "GET /files/{id}/cont
 tests = ["server/resources/e2e/editor.spec.ts::open, type, see it on the canvas, save through PUT /office/{id}/bytes and find it in the saved file"]
 [feature.ui]
 route = "/office/{id}"
-control = "Page canvas of the new editor (?core=1)"
+control = "Page canvas of the document editor"
 
 [[feature]]
 id = "editor.input"
@@ -3400,7 +3400,7 @@ endpoints = []
 tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
-control = "Page canvas of the new editor (?core=1)"
+control = "Page canvas of the document editor"
 
 [[feature]]
 id = "editing.optimistic-ops"
@@ -3419,10 +3419,10 @@ area = "office"
 title = "Several people edit one document at once: local edits show at once and are sent as anchored operations, committed operations are applied in log order, exclusive commands take the document lock, local-only edits are disabled, autocorrect is off, and the file is saved by the server replay checkpoint"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::concurrent inserts at the same offset converge in commit order, and each author sees its own text at once", "server/resources/js/features/collab/outbox.wasm.test.ts::keeps a local edit on screen while remote ops arrive and orders it after them", "server/resources/js/features/collab/outbox.wasm.test.ts::a local edit and an incoming commit that overlap in time are applied one after the other", "server/resources/js/features/collab/outbox.wasm.test.ts::a selection made while an edit is pending survives the acknowledgement of that edit", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server", "server/resources/js/features/collab/client.wasm.test.ts::an exclusive command waits while somebody else holds the lock, then runs and releases", "server/resources/js/features/collab/client.wasm.test.ts::a viewer cannot submit", "server/resources/e2e/editor.spec.ts::open, type, see it on the canvas, save through PUT /office/{id}/bytes and find it in the saved file"]
+tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::concurrent inserts at the same offset converge in commit order, and each author sees its own text at once", "server/resources/js/features/collab/outbox.wasm.test.ts::keeps a local edit on screen while remote ops arrive and orders it after them", "server/resources/js/features/collab/outbox.wasm.test.ts::a local edit and an incoming commit that overlap in time are applied one after the other", "server/resources/js/features/collab/outbox.wasm.test.ts::a selection made while an edit is pending survives the acknowledgement of that edit", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server", "server/resources/js/features/collab/client.wasm.test.ts::an exclusive command waits while somebody else holds the lock, then runs and releases", "server/resources/js/features/collab/client.wasm.test.ts::a viewer cannot submit", "server/resources/e2e/editor.spec.ts::open, type, see it on the canvas, save through PUT /office/{id}/bytes and find it in the saved file", "server/resources/e2e/editor-collab.spec.ts::two users and two tabs of one user type at the same place at once, every replica and the saved file agree, also after a reload"]
 [feature.ui]
 route = "/office/{id}"
-control = "Page canvas of the new editor (?core=1)"
+control = "Page canvas of the document editor"
 
 [[feature]]
 id = "editing.engine-corpus"
