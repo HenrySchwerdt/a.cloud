@@ -57,28 +57,35 @@ fn state_view(state: State) -> MailRecordState {
     }
 }
 
-fn published(domain: &Domain, hostname: &str) -> Vec<DnsRecord> {
+async fn published(cloud: &Cloud, domain: &Domain, hostname: &str) -> Result<Vec<DnsRecord>> {
+    let retired: Vec<(String, String)> = cloud
+        .mail
+        .retired_dkim(domain.id)
+        .await?
+        .into_iter()
+        .map(|old| (old.selector, old.public_key))
+        .collect();
     let public = domain
         .dkim_key_sealed
         .as_deref()
         .and_then(|sealed| vault::open(sealed).ok())
         .and_then(|pem| setup::public_key_of(&pem));
-    setup::records(
+    Ok(setup::records(
         &domain.name,
         hostname,
         domain.dkim_selector.as_deref(),
         public.as_deref(),
-    )
+        &retired,
+    ))
 }
 
-fn setup_view(domain: &Domain, hostname: &str) -> MailDomainSetup {
-    MailDomainSetup {
+async fn setup_view(cloud: &Cloud, domain: &Domain, hostname: &str) -> Result<MailDomainSetup> {
+    let records = published(cloud, domain, hostname).await?;
+
+    Ok(MailDomainSetup {
         domain: view(domain),
-        records: published(domain, hostname)
-            .iter()
-            .map(record_view)
-            .collect(),
-    }
+        records: records.iter().map(record_view).collect(),
+    })
 }
 
 #[laravel::query]
@@ -139,17 +146,22 @@ pub async fn generate_key(
     cloud: Inject<Cloud>,
     settings: Section<MailConfig>,
 ) -> Result<Json<MailDomainSetup>> {
-    cloud.mail.domain(id).await?;
+    let current = cloud.mail.domain(id).await?;
     let key = tokio::task::spawn_blocking(setup::generate_dkim)
         .await
         .map_err(|error| Error::invalid("dkim", error.to_string()))?
         .map_err(|error| Error::invalid("dkim", error))?;
+    retire_current(&cloud, &current).await?;
     let sealed = vault::seal(&key.pem)?;
-    let selector = format!("s{}", unix_now());
+    let mut stamp = unix_now();
+    if current.dkim_selector.as_deref() == Some(format!("s{stamp}").as_str()) {
+        stamp += 1;
+    }
+    let selector = format!("s{stamp}");
     cloud.mail.set_dkim(id, &selector, &sealed).await?;
     let domain = cloud.mail.domain(id).await?;
 
-    Ok(Json(setup_view(&domain, &settings.hostname)))
+    Ok(Json(setup_view(&cloud, &domain, &settings.hostname).await?))
 }
 
 pub async fn remove_key(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<StatusCode> {
@@ -165,7 +177,7 @@ pub async fn records(
 ) -> Result<Json<MailDomainSetup>> {
     let domain = cloud.mail.domain(id).await?;
 
-    Ok(Json(setup_view(&domain, &settings.hostname)))
+    Ok(Json(setup_view(&cloud, &domain, &settings.hostname).await?))
 }
 
 pub async fn check(
@@ -174,7 +186,7 @@ pub async fn check(
     settings: Section<MailConfig>,
 ) -> Result<Json<Vec<MailDnsCheckView>>> {
     let domain = cloud.mail.domain(id).await?;
-    let wanted = published(&domain, &settings.hostname);
+    let wanted = published(&cloud, &domain, &settings.hostname).await?;
     let dns = Dns::system().map_err(|error| Error::invalid("dns", error))?;
     let states = setup::check(&dns, &settings.hostname, &wanted).await;
     let checks = wanted
@@ -187,4 +199,18 @@ pub async fn check(
         .collect();
 
     Ok(Json(checks))
+}
+
+async fn retire_current(cloud: &Cloud, domain: &Domain) -> Result<()> {
+    let (Some(selector), Some(sealed)) = (&domain.dkim_selector, &domain.dkim_key_sealed) else {
+        return Ok(());
+    };
+    let public = vault::open(sealed)
+        .ok()
+        .and_then(|pem| setup::public_key_of(&pem));
+    if let Some(public) = public {
+        cloud.mail.retire_dkim(domain.id, selector, &public).await?;
+    }
+
+    Ok(())
 }

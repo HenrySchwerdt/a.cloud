@@ -157,3 +157,16 @@ pub struct FileComment {
 pub struct NewFileComment {
     pub body: String,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct FileActivity {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub actor: Option<String>,
+    pub kind: String,
+    pub detail: Option<String>,
+    #[ts(type = "number")]
+    pub created_at: i64,
+}

@@ -6,13 +6,14 @@ type Props = {
   onCommit: (text: string) => void
   readOnly?: boolean
   multiline?: boolean
+  wrap?: boolean
   placeholder?: string
   variant?: 'plain' | 'title'
   autoFocus?: boolean
   type?: 'text' | 'email' | 'tel' | 'url'
 }
 
-export function CommitInput({ label, value, onCommit, readOnly, multiline, placeholder = '\u2014', variant = 'plain', autoFocus, type }: Props) {
+export function CommitInput({ label, value, onCommit, readOnly, multiline, wrap, placeholder = '\u2014', variant = 'plain', autoFocus, type }: Props) {
   return (
     <InlineInput
       variant={variant}
@@ -22,7 +23,7 @@ export function CommitInput({ label, value, onCommit, readOnly, multiline, place
       defaultValue={value}
       key={value}
       readOnly={readOnly}
-      multiline={multiline}
+      multiline={multiline || wrap}
       autoFocus={autoFocus}
       inputProps={type ? { type } : undefined}
       onBlur={(event) => {
@@ -36,7 +37,7 @@ export function CommitInput({ label, value, onCommit, readOnly, multiline, place
           event.stopPropagation()
           field.value = value
           field.blur()
-        } else if (event.key === 'Enter' && (!multiline || event.metaKey || event.ctrlKey)) {
+        } else if (event.key === 'Enter' && (!multiline || wrap || event.metaKey || event.ctrlKey)) {
           event.preventDefault()
           field.blur()
         }

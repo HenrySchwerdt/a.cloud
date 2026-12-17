@@ -10,3 +10,15 @@ pub async fn refresh_feeds(cloud: Inject<Cloud>) -> laravel::Result<()> {
     }
     Ok(())
 }
+
+pub async fn remind_events(cloud: Inject<Cloud>) -> laravel::Result<()> {
+    let reminded = cloud
+        .calendars
+        .remind_due()
+        .await
+        .map_err(|error| laravel::Error::new(500, error))?;
+    if reminded > 0 {
+        tracing::info!(reminded, "calendar reminders sent");
+    }
+    Ok(())
+}

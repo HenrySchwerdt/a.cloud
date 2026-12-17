@@ -20,7 +20,6 @@ export type SuiteApp = {
   Nav: ComponentType
   Search?: ComponentType
   Contribute?: ComponentType
-  fab?: boolean
   Extras?: ComponentType
 }
 
@@ -49,21 +48,21 @@ export function suiteBottom(path: string, t: Translator, counts: { mail?: number
 
 export const APPS: readonly SuiteApp[] = [
   { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
-  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Contribute: NewMenu, fab: true, Extras: UploadCard },
-  { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot, fab: true },
+  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Contribute: NewMenu, Extras: UploadCard },
+  { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
   { id: 'chat', label: 'app.chat', home: '/chat', prefix: '/chat', adminOnly: false, Nav: NavSlot },
   { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, hidden: true, Nav: MeetNav },
-  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Contribute: ContactsContribute, fab: true },
-  { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Contribute: WikiCreate, fab: true },
+  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Contribute: ContactsContribute },
+  { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Contribute: WikiCreate },
   { id: 'mail', label: 'app.mail', home: '/mail', prefix: '/mail', adminOnly: false, Nav: NavSlot },
-  { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, fab: true },
+  { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot },
   { id: 'admin', label: 'app.admin', home: '/admin', prefix: '/admin', adminOnly: true, Nav: AdminNav },
   { id: 'search', label: 'search.page.title', home: '/search/results', prefix: '/search', adminOnly: false, hidden: true, Nav: NavSlot },
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]
 
-export function visibleApps(isAdmin: boolean, calls = false): readonly SuiteApp[] {
-  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
+export function visibleApps(isAdmin: boolean, calls = false, disabled: readonly string[] = []): readonly SuiteApp[] {
+  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls) && (isAdmin || !disabled.includes(app.id)))
 }
 
 export function appForPath(path: string): SuiteApp {

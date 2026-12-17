@@ -1,11 +1,21 @@
+import { enAdminHealth } from './adminHealth'
+import { enAdminUsers } from './adminUsers'
 import { enAdminMail } from './adminMail'
+import { enAdminStorage } from './adminStorage'
+import { enAdminSecurity } from './adminSecurity'
 import { enAdminSearch } from './adminSearch'
+import { enAdminSettings } from './adminSettings'
 import { enAudit } from './audit'
 import { enPermissions } from './permissions'
 
 export const enAdmin = {
+  ...enAdminHealth,
   ...enAdminMail,
+  ...enAdminUsers,
   ...enAdminSearch,
+  ...enAdminSecurity,
+  ...enAdminStorage,
+  ...enAdminSettings,
   ...enAudit,
   ...enPermissions,
   'common.copy': 'Copy',
@@ -211,6 +221,7 @@ export const enAdmin = {
   'admin.sso.steps': 'Steps of the provider setup',
   'admin.sso.dialogBody': 'Copy the redirect URI to the provider, then describe how to reach it, who may sign in and how its claims map to accounts.',
   'admin.twofactor.body': 'A second factor, such as an authenticator app or a passkey, protects accounts even when a password leaks. Choose who has to use one.',
-  'admin.groups.count': '{n} groups',
+  'admin.groups.count.one': '{n} group',
+  'admin.groups.count.other': '{n} groups',
   'admin.teams.count': '{n} team folders',
 } as const

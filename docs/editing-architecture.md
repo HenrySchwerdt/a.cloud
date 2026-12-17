@@ -1,17 +1,101 @@
-# Editing architecture
+# One editing architecture for every file type
 
-Status: the collaboration pipeline (sections 1 to 8) is built and tested. The engines, `crates/editor` and `EditorHost` are specified in the plan of the owner and arrive in their own steps; when the orchestrator's text for those sections lands, it goes above section 1 and this file stays the single document.
+Decision of the owner, 2026-12-17. It replaces the per-type editors in `crates/office` and
+`server/resources/js/features/office`, and the "evaluate and cherry-pick" approach of
+`docs/office-crates-spike.md`.
+
+## Why
+
+The ArtCraft repositories (github.com/storytold, all MIT OR Apache-2.0, no `unsafe`) already have,
+per file type, a headless editing engine with a command registry, sessions, undo, layout and
+rendering, and they build for wasm32. Their GUI (`ui-egui`) is a separate top layer that we do not
+use. We take the engines and write the parts that are ours exactly once: the web shell, the
+collaboration pipeline and the storage. A new editable type then means adding one engine adapter,
+not a new editor.
+
+| Type | Engine (headless) | Formats through |
+| --- | --- | --- |
+| Documents | `wordcraft/crates/engine` (+ `layout`, `render`, `docx`, `docbin`, `formats`) | craft-docx, craft-wordmodel, rtf, odt, doc, markdown |
+| Workbooks | `gridcraft/crates/engine` (+ `calc`, `formula`, `functions`, `numfmt`, `chart`) | gridcraft-xlsx, craft-xls, craft-ods, craft-csv |
+| Presentations | `deckcraft/crates/engine` (+ `model`, `text`, `render`, `anim`) | deckcraft-pptx, deckcraft-ppt |
+| PDF | `pdfcraft/crates/engine` (+ `edit`, `annot`, `forms`, `organize`, `redact`, `sign`) | pdfcraft `cos`, `model` |
+
+Not used: every `ui-egui`, `mcp`, `zotero`, `ocr`, `js` and desktop-platform crate.
+
+## Layers
+
+1. **Engines** (upstream, pinned git dependencies). One `rev` per repository and one craft-libs
+   `rev` for all of them, unified with `[patch]` when the app repositories pin different ones.
+   Recorded in `NOTICE` and `deny.toml` (`allow-git`). Updates come by changing the pins and
+   passing the gates below.
+2. **`crates/editor`** (ours, thin). One interface for every type:
+   `open(bytes, kind) -> Session`, `run(session, command_id, params) -> Change`,
+   `commands(session) -> [CommandSpec]` (id, label, shortcut, enabled),
+   `view(session, viewport) -> View` (raster tiles plus caret, selection and hit boxes),
+   `undo`, `redo`, `save(session, format) -> bytes`. One adapter per engine; nothing else.
+   It is built twice:
+   - **wasm** (`crates/editor/wasm`, outside the workspace like `crates/numfmt/wasm`, since
+     wasm-bindgen needs `unsafe`). The browser opens, edits, lays out and renders.
+   - **native** inside the sandboxed `acloud-office` child (`crates/sandbox`). The server uses it
+     only to write checkpoints and for conversions.
+3. **Web shell** (`server/resources/js/ui/editor`). One `EditorHost` for every type: it loads the
+   wasm of the kind lazily, draws `View` on a canvas, puts an input layer on top for caret,
+   selection and IME, and builds toolbars, menus and shortcuts from `commands()` with our shadcn
+   components. A type does not get its own editor; it gets at most a small panel config.
+4. **Collaboration, once for every type.** A change is a command: `{doc, base_seq, command,
+   params}`. Core keeps one sequencer per document (an ops table, SQL in `crates/core`). It assigns
+   `seq` and fans the ops out over the existing live channel. A client applies remote ops in
+   `seq` order and rebases its own pending ones (undo pending, apply remote, reapply pending). The
+   engines are deterministic, so every client converges. A pending op that no longer applies is
+   dropped with a notice. Presence (carets, selections) uses the same channel.
+5. **Storage.** The original file stays the source. Every N ops or after idle time the server
+   replays the log in the sandboxed child, writes the file with the engine's package-preserving
+   writer, stores a file version and truncates the log. A Nextcloud client syncs the file as
+   before.
+
+## Where computation runs
+
+Opening, editing, recalculation, layout and rendering all run in the browser. The browser is the
+sandbox for files the user opens there. The server only orders ops, stores them and writes
+checkpoints, and parses untrusted bytes only in the sandboxed child. Thumbnails and search
+extraction keep their sandboxed binaries until the engines replace them.
+
+## Gates for adoption and for every pin update
+
+- All tests in `crates/office`, `server/tests/office*` and the office e2e suite pass, or are
+  replaced by equal tests on the new path.
+- Round trip on our corpus: open and save keeps unknown parts (package preservation).
+- Collaboration tests: two clients and concurrent ops on every type converge to the same bytes.
+- The wasm size per kind is measured and reported. It is loaded lazily, only when the editor
+  opens.
+- CSP: `script-src` gets `'wasm-unsafe-eval'` and nothing broader.
+- `cargo xtask verify`, clippy and the web checks are green.
+
+## Order
+
+1. `crates/editor`, the wasm build, `EditorHost` and the collaboration pipeline, with documents
+   as the first type, end to end. Then delete the old document editor.
+2. Presentations, then workbooks. IronCalc goes away; German formula input is added in the
+   adapter or upstream.
+3. PDF editing.
+4. Thumbnails and text extraction move onto the engines where that removes code.
+
+Old code of a type is deleted in the same change that switches the type over.
+
+## Collaboration and the editor interface
+
+Status: the collaboration pipeline (sections 1 to 8 below) is built and tested.
 
 One editing architecture serves every file type. The engines (documents, sheets, slides, PDF) are deterministic command interpreters that run in the browser. Collaboration is generic: the server orders opaque commands, stores them, authorizes every request and fans them out. It never interprets a command.
 
-## 1. The model
+### 1. The model
 
 - An operation is an engine command: `{ doc, base_seq, command, params }`. `doc` is the file id in the path, `command` is a registry id such as `text.insert` (at most 128 characters of `[A-Za-z0-9._:-]`), `params` is JSON the server only measures (256 KiB, depth 64).
 - The server assigns a gap-free `seq` per document and epoch and stores the operation in `editing_ops`. Every client applies the operations in `seq` order. Engines are deterministic, so all clients converge on the replay of the log.
 - The file stays the source. The log is the tail after the last checkpoint: a client opens `file version + ops after base_seq`.
 - Epoch: the version of the file the log applies to. When the file is written outside the log (WebDAV, restore, copy over) its etag no longer equals `base_etag`; the next request or the 15 s tick bumps the epoch, clears the log and tells everyone with `reset`.
 
-## 2. Client protocol (rebase)
+### 2. Client protocol (rebase)
 
 `features/collab/rebase.ts` is a pure module over an abstract `EngineHost`:
 
@@ -33,7 +117,7 @@ type EngineHost = {
 
 Undo and redo of already acknowledged operations are the engine's own business (inverse commands); the collaboration layer only guarantees correct handling of pending ones. Open point for the `EditorHost` step.
 
-## 3. Wire protocol
+### 3. Wire protocol
 
 Types in `crates/api/src/editing.rs`, routes in `routes.toml`, generated TypeScript in `types/api.ts`.
 
@@ -48,7 +132,7 @@ Types in `crates/api/src/editing.rs`, routes in `routes.toml`, generated TypeScr
 
 Framework facts (laravel-rust 0.3.0 source, answering the open questions of the earlier design): `EventStream` sends custom event ids (`Event::id`), has no way to set `retry`, sends a comment every 15 s and an end event `</stream>` that we switch off with `without_end_event`. The browser `EventSource` cannot change `since` per reconnect, so the client reads the stream with `fetch` and reconnects with its own backoff (0.5 s to 15 s). Nothing depends on `retry` or `Last-Event-ID`; the query string carries the position.
 
-## 4. Server
+### 4. Server
 
 `crates/core/src/editing/` (all SQL lives there; migration `0960_editing.sql`).
 
@@ -62,7 +146,7 @@ Handlers: `editing_stream.rs`, `editing_ops.rs`, `editing_checkpoints.rs`; route
 
 Limits (defaults): params 256 KiB, depth 64, batch 100, 60 operations per second per user and file with a burst of 200 (429 with `Retry-After`), presence 10 per second, 8 streams per user, 64 participants per file, log 50 000 operations or 64 MiB since the last checkpoint (`log_full`, a checkpoint is due), operations before the base are kept 24 h for late reconnects.
 
-## 5. Authorization
+### 5. Authorization
 
 - Every request resolves the file through `Files::find`, which applies the existing share, group and team folder rules: no access gives 404, read gives view, update gives edit. Directories and trashed files are 404.
 - Viewers can open the stream and send presence but get 403 on operations, even with an open stream.
@@ -71,38 +155,38 @@ Limits (defaults): params 256 KiB, depth 64, batch 100, 60 operations per second
 - Public link guests have no editing route today (all editing routes require a session), so there is no guest presence yet. When link editing is added, guests join as view only with an anonymous label.
 - Payloads are never logged.
 
-## 6. Checkpoints
+### 6. Checkpoints
 
 The server only coordinates; the replay that produces a file happens later in the sandboxed child (`crates/editor`) and goes through the existing file save path.
 
 - Rule (`snapshot_due`): `head > base_seq` and either 200 operations since the base or 30 s idle. The stream sends `snapshot_due { upToSeq }` to one editor connection (the author of the last operation, else the first editor in the roster).
 - `PUT /editing/{id}/checkpoint` with the produced bytes: checks UPDATE, the revision against the node etag, claims the document (`begin_checkpoint`, 60 s window during which the version it writes is not mistaken for an external write), stores the bytes with `file_save::store` (the same path as `office_save`: quota, locks, version window, `is_checkpoint`), then `attach_checkpoint` moves `base_seq` and `base_etag` and trims old operations. A failed store aborts the claim.
 
-## 7. Web
+### 7. Web
 
 - `ui/PresenceStack.tsx`, `ui/editor/collab/`: avatar stack with participant colour rings (runtime data, the one allowed colour use), remote caret and selection overlays that take boxes from the engine view, status chip, view-only banner, revoked state and the reset dialog (same copy as the save conflict dialog). They take their strings as props because `ui/` imports nothing above it.
 - `features/collab/`: `Rebaser`, `CollabClient` (outbox with one request in flight, ack through the stream, reconnect with `since`, offline queue, role and reset handling), `useCollab` (a plain `useSyncExternalStore`), `CollabChrome` (strings and the components above). `http/collabStream.ts` holds the `fetch` reader and the checkpoint upload, `http/collabSse.ts` the parser.
 - States: connecting, live, offline (changes kept, count shown, reconnect now), view (banner with save as copy), revoked, reset.
 
-## 8. Tests and measurements
+### 8. Tests and measurements
 
 - Core (real PostgreSQL): `crates/core/tests/it/editing.rs` and `editing_more.rs`: unique ordered seqs under 50 concurrent submits, convergence on the server order, viewer and stranger, revocation signal, idempotent retries and catch-up, epoch reset on external write, limits, checkpoint, presence, two replicas (two `Editing` instances with their own listeners on one database).
 - Server (real binary): `server/tests/editing.rs`, `editing/more.rs`: two editors through the stream, strangers on every route, revoked share, downgrade, reconnect with `since`, 413, 422, 429, checkpoint.
 - Web: `rebase.test.ts` (property), `client.test.ts`, `collabSse.test.ts`.
 - Throughput (debug build, one file, local PostgreSQL, `measure_sequenced_ops_per_second`): about 250 operations per second for a single sequential client, 360 for eight clients with one operation per request and 2000 for eight clients with batches of 20. The per-file row lock serialises writers, which is the intended ceiling per document.
 
-## 9. Decisions and open points
+### 9. Decisions and open points
 
 - Operations are never rejected for a stale `base_seq`; only a `base_seq` beyond the head is. The total order plus client rebase gives convergence.
 - Rate limits and stream counts are per replica (in memory). Presence, the log and the signals are shared through PostgreSQL.
 - The log is not persisted on the client: a reload while offline loses unsent commands. A durable outbox (IndexedDB) is a follow-up.
 - Not wired yet: the replay in `crates/editor`, checkpoint scheduling on the server, and `EditorHost` calling `useCollab`.
 
-## 10. The editor interface and the document engine (spike, measured)
+### 10. The editor interface and the document engine (spike, measured)
 
 Source of truth for the interface: `docs/editor-session-interface.md`. Code: `crates/editor/host` (Rust interface and adapters), `crates/editor/wasm` (browser build), `server/resources/js/ui/editor/` (TypeScript session, canvas host, toolbar generated from `commands()`), `server/resources/js/features/office/engine/` (page behind `?core=1`), `PUT /office/{id}/bytes` (save).
 
-### The interface
+#### The interface
 
 ```rust
 pub trait Editor {
@@ -122,7 +206,7 @@ pub fn open(kind: Kind, name: &str, bytes: &[u8]) -> Result<Box<dyn Editor>, Edi
 
 One adapter per engine (`document.rs` for wordcraft is done; deckcraft, gridcraft, pdfcraft follow as `presentation.rs`, `spreadsheet.rs`, `pdf.rs` behind Cargo features, so each wasm build contains one engine). `view` and `tile` are engine specific JSON and pixels: documents return pages, caret and selection rectangles; a grid would return a window of cells and a slide editor a slide. The TypeScript side (`EngineSession`) is the same for every kind and satisfies `features/collab` `EngineHost` (`run`, `undo`, `redo`, `historyDepth`). The host policy (`policy.rs`) refuses file, macro, script, window and path commands before they reach the engine.
 
-### Measured (wordcraft rev 0d2bc69, Chromium and Node 22, debug server on localhost)
+#### Measured (wordcraft rev 0d2bc69, Chromium and Node 22, debug server on localhost)
 
 | Item | Result |
 | --- | --- |
@@ -136,7 +220,7 @@ One adapter per engine (`document.rs` for wordcraft is done; deckcraft, gridcraf
 
 The upstream claim of 1.4 ms incremental relayout on 188 pages is not reproduced in wasm: one typed character costs 130 to 220 ms on 53 pages. Native speed was not measured (disk). Typing is usable on the documents we measured; a 250 page document is not comfortable. Options if it matters: relayout only the changed section (upstream), run the engine in a worker so input never blocks (the interface is already message shaped), or lower the page tile cost with partial tiles.
 
-### Fidelity over the corpus (`crates/office/tests/corpus/docx`, 26 files)
+#### Fidelity over the corpus (`crates/office/tests/corpus/docx`, 26 files)
 
 Open, save as docx, reopen, compare:
 
@@ -148,21 +232,21 @@ Open, save as docx, reopen, compare:
 
 Risk: the engine writes a fresh package, so anything it does not model is lost or normalised (the loss list above is the measured part). Mitigation, decided here: the file stays package preserving on the server. A checkpoint merges the engine output into the ORIGINAL package in the sandboxed child: parts the engine models (document, styles, numbering, comments, headers, footers, footnotes, settings, media it references) are taken from the engine output; every other part (theme, printer settings, custom XML, VBA, `docProps/custom.xml`, unknown relationships and their targets) is copied from the original, with `[Content_Types].xml` and the relationship files reconciled. The merge is new code in `crates/office` (about 600 lines estimated) and needs the same corpus gate as above plus a comparison of the untouched parts byte for byte. Until it exists the browser engine must not write files that contain parts outside the measured set; the server already lists them in `kept` and can refuse the save (`cannot_keep`).
 
-### Security
+#### Security
 
 - Browser: the untrusted file is parsed by the engine inside the wasm sandbox (no file system, no network, memory limited by the tab). The engine reader limits (256 MiB per part, 512 MiB total, 20,000 entries) are too large for wasm32; the host adds a 96 MiB file limit and clamps tiles. A panic is not caught in wasm (`panic=abort`, no unwinding on `wasm32-unknown-unknown`): the instance traps and is unusable. `EngineSession.recover()` re-instantiates the module, reopens the original bytes and replays the local log; it is written, not yet tested against a real trap.
 - Server: never trusts the bytes. `PUT /office/{id}/bytes` writes them to a temporary file, opens them in the sandboxed `acloud-office` child (Landlock, rlimits, timeout, output cap), refuses anything the child rejects (422 `unreadable_file`), checks permission, lock and the revision (409) and only then stores a version through `file_save::store`. A stranger gets 404.
 - Commands: the host refuses `file.*`, `macro.*`, `automate.*`, `python.*` and path or URL parameters. Macros inside a file are not run.
 - CSP: only `'wasm-unsafe-eval'` is needed for script-src (already present in `csp.rs`).
 
-### Collaboration fit
+#### Collaboration fit
 
 - `commands()` carries `replayable` (the engine's `mutates`) and `localOnly`. 120 of the registry's commands change the document; caret, selection and view commands are local and never become operations.
 - Determinism: the same commands on the same bytes give the same document (test `the_same_commands_on_the_same_file_give_the_same_document`: two runs, saved and reopened, same text and formatting). Commands read the selection and the active story, so an operation must carry its selection: submit `caret.set` or `select.*` with the operation or make the operation self contained (position parameters). That is the main design rule for the editor host.
 - Two blockers in the engine for `features/collab` (see `docs/editor-session-interface.md`): consecutive typing joins into one history entry (measured: five `text.insert` calls, `undoDepth` +1), and there is no way to run a command without adding to the user's undo history. Both need a small upstream change (a flag on `Session::run`); until then the rebaser's "undo once per pending command" is wrong for typing.
 - Not replayable as they are: clipboard commands (`edit.paste` reads the system clipboard), time and user dependent commands (date fields, comment authors use `prefs.author`), spelling dictionaries, anything that uses `getrandom`. The list per command is `commands()` (`replayable` is necessary, not sufficient); a per command audit is part of the document gate.
 
-### Go or no go
+#### Go or no go
 
 | Piece | Verdict |
 | --- | --- |
@@ -172,10 +256,10 @@ Risk: the engine writes a fresh package, so anything it does not model is lost o
 | Collaboration on the engine's commands | go after the two engine changes above |
 | Replacing the old document editor | after: merge save, the two engine changes, input layer (IME, composition, clipboard, accessibility) finished, one more corpus pass with Word and LibreOffice rendering |
 
-### Size plan
+#### Size plan
 
 wasm loaded per kind, only when an editor of that kind opens; content hashed names, long immutable cache, brotli; `wasm-opt -Oz` in CI when binaryen is installed; a size budget file that fails CI only on more than 10 percent growth; fonts (Carlito, Liberation) from our own origin, loaded on demand. Sizes reported by the engines workspace: wordcraft 31.8 MB raw, 10.2 MB gzip, 6.7 MB brotli (without name section: 27.6 / 10.6 / 6.9 here), gridcraft 11.3 / 3.7 / 2.6, deckcraft 15.6 / 4.8 / 3.4, pdfcraft 23.0 / 7.5 / 5.5.
 
-### Migration of the old document editor
+#### Migration of the old document editor
 
 Delete in the same change that switches documents: `features/office/docs/**` (ProseMirror editor and model, about the size of the old docs feature), `crates/office/src/docx` read/write for the editor path (the converter keeps what thumbnails, extraction and conversion need until the child uses the engine), the `OfficeModel::Document` JSON, `PUT/PATCH /office/{id}` for documents and the `opaqueBlock` references. Order: merge save, engine changes, host input layer, switch behind a setting, then delete. Line counts are measured when the switch happens.

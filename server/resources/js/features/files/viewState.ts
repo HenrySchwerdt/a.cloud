@@ -5,10 +5,10 @@ export type Collection = (typeof COLLECTIONS)[number]
 export type ViewKind = 'my' | Collection
 export type SortKey = 'name' | 'modified' | 'size'
 export type SortDir = 'asc' | 'desc'
-export type Panel = 'details' | 'versions' | 'comments' | 'access'
+export type Panel = 'details' | 'versions' | 'comments' | 'activity' | 'access'
 
 export function isPanel(value: string): value is Panel {
-  return value === 'details' || value === 'versions' || value === 'comments' || value === 'access'
+  return value === 'details' || value === 'versions' || value === 'comments' || value === 'activity' || value === 'access'
 }
 
 export type ViewParams = {

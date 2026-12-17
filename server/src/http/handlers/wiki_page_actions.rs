@@ -249,6 +249,27 @@ pub async fn save_template(
     Ok(Redirect::back())
 }
 
+pub async fn update_template(
+    Authenticated(account): Authenticated<Account>,
+    Params((space, template)): Params<(i64, i64)>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<TemplateInput>,
+) -> Result<Redirect> {
+    cloud
+        .wiki
+        .update_template(
+            account.user.id,
+            space,
+            template,
+            &input.title,
+            input.description.as_deref().unwrap_or_default(),
+        )
+        .await
+        .map_err(|error| Failure::on_field(error, "title"))?;
+
+    Ok(Redirect::back())
+}
+
 pub async fn delete_template(
     Authenticated(account): Authenticated<Account>,
     Params((space, template)): Params<(i64, i64)>,

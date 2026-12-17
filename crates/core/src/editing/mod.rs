@@ -10,7 +10,9 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tokio::sync::OnceCell;
 
-use crate::files::{Entry, Files, Permissions};
+use crate::files::{Entry, Files};
+use crate::iam::catalogue::{OFFICE_EDIT, OFFICE_VIEW};
+use crate::iam::{Iam, Kind, Resource};
 use crate::{Error, Result};
 
 pub use docs::{Checkpointing, DocState};
@@ -28,12 +30,8 @@ pub enum Role {
 }
 
 impl Role {
-    pub const fn of(permissions: Permissions) -> Self {
-        if permissions.allows(Permissions::UPDATE) {
-            Self::Edit
-        } else {
-            Self::View
-        }
+    pub const fn of(can_edit: bool) -> Self {
+        if can_edit { Self::Edit } else { Self::View }
     }
 
     pub const fn can_edit(self) -> bool {
@@ -50,16 +48,18 @@ pub struct Access {
 pub struct Editing {
     db: PgPool,
     files: Files,
+    iam: Iam,
     limits: Limits,
     hub: Arc<OnceCell<hub::Hub>>,
     buckets: limits::Buckets,
 }
 
 impl Editing {
-    pub fn new(db: PgPool, files: Files) -> Self {
+    pub fn new(db: PgPool, files: Files, iam: Iam) -> Self {
         Self {
             db,
             files,
+            iam,
             limits: Limits::default(),
             hub: Arc::default(),
             buckets: limits::Buckets::default(),
@@ -81,8 +81,13 @@ impl Editing {
         if entry.node.is_dir || entry.node.trashed_at.is_some() {
             return Err(Error::NotFound);
         }
-        entry.permissions.require(Permissions::READ)?;
-        let role = Role::of(entry.permissions);
+        let node = Resource {
+            kind: Kind::Node,
+            id: entry.node.id,
+        };
+        self.iam.require(user_id, OFFICE_VIEW, node).await?;
+        let can_edit = self.iam.decide(user_id, OFFICE_EDIT, node).await?.allowed;
+        let role = Role::of(can_edit);
         Ok(Access { entry, role })
     }
 

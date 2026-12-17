@@ -62,7 +62,12 @@ async fn the_rate_per_user_and_the_log_length_are_limited(db: PgPool) {
         max_log_ops: 3,
         ..Limits::default()
     };
-    let editing = Editing::new(s.w.db.clone(), s.w.cloud.files.clone()).with_limits(limits);
+    let editing = Editing::new(
+        s.w.db.clone(),
+        s.w.cloud.files.clone(),
+        s.w.cloud.iam.clone(),
+    )
+    .with_limits(limits);
     let etag = etag(&s.w, s.ann, s.file).await;
     let epoch = editing.sync(s.file, &etag).await.unwrap().epoch;
     for n in 0..3 {
@@ -215,7 +220,11 @@ async fn presence_is_per_file_server_named_and_capped(db: PgPool) {
 #[sqlx::test]
 async fn two_replicas_deliver_the_same_ops(db: PgPool) {
     let s = setup(db).await;
-    let replica = Editing::new(s.w.db.clone(), s.w.cloud.files.clone());
+    let replica = Editing::new(
+        s.w.db.clone(),
+        s.w.cloud.files.clone(),
+        s.w.cloud.iam.clone(),
+    );
     let mut here = s.w.cloud.editing.subscribe().await.unwrap();
     let mut there = replica.subscribe().await.unwrap();
     let epoch = epoch(&s).await;
@@ -244,7 +253,12 @@ async fn measure_sequenced_ops_per_second(db: PgPool) {
         max_log_ops: i64::MAX,
         ..Limits::default()
     };
-    let editing = Editing::new(s.w.db.clone(), s.w.cloud.files.clone()).with_limits(limits);
+    let editing = Editing::new(
+        s.w.db.clone(),
+        s.w.cloud.files.clone(),
+        s.w.cloud.iam.clone(),
+    )
+    .with_limits(limits);
     let etag = etag(&s.w, s.ann, s.file).await;
     let epoch = editing.sync(s.file, &etag).await.unwrap().epoch;
     for (clients, batch) in [(1_usize, 1_usize), (8, 1), (8, 20)] {

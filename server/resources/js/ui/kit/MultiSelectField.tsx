@@ -6,8 +6,9 @@ import { cn } from '../shadcn/utils'
 
 export type MultiOption = { id: string; label: string }
 
-export function MultiSelectField({ label, options, value, onChange, name, disabled }: {
+export function MultiSelectField({ label, hideLabel, options, value, onChange, name, disabled }: {
   label: string
+  hideLabel?: boolean
   options: readonly MultiOption[]
   value: readonly string[]
   onChange: (value: string[]) => void
@@ -21,7 +22,7 @@ export function MultiSelectField({ label, options, value, onChange, name, disabl
   return (
     <div className="grid gap-1">
       {name ? <input type="hidden" name={name} value={value.join(',')} /> : null}
-      <span id={labelId} className="text-xs text-muted-foreground">{label}</span>
+      <span id={labelId} className={hideLabel ? 'sr-only' : 'text-xs text-muted-foreground'}>{label}</span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button

@@ -1,6 +1,8 @@
 use acloud_api as api;
 use acloud_core::Cloud;
-use acloud_core::files::{Entry, Permissions};
+use acloud_core::files::Entry;
+use acloud_core::iam::catalogue::{OFFICE_EDIT, OFFICE_VIEW};
+use acloud_core::iam::{Kind as IamKind, Resource};
 use acloud_office::OfficeKind;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -26,7 +28,13 @@ pub async fn show(
     let user_id = account.user.id;
     let entry = cloud.files.find(user_id, id).await?;
     let kind = shared::kind_of(&entry).ok_or_else(|| laravel::abort(404))?;
-    let permission = if entry.permissions.allows(Permissions::UPDATE) {
+    let node = Resource {
+        kind: IamKind::Node,
+        id,
+    };
+    cloud.iam.require(user_id, OFFICE_VIEW, node).await?;
+    let can_edit = cloud.iam.decide(user_id, OFFICE_EDIT, node).await?.allowed;
+    let permission = if can_edit {
         api::OfficePermission::Edit
     } else {
         api::OfficePermission::View

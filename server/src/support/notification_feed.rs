@@ -76,17 +76,36 @@ async fn pushed_items(cloud: &Cloud, user_id: i64) -> laravel::Result<Vec<Notifi
 }
 
 pub async fn feed(cloud: &Cloud, user_id: i64) -> laravel::Result<NotificationFeed> {
-    let unread = cloud
-        .identity
-        .notices
-        .unread(user_id)
+    let muted: Vec<String> = cloud
+        .notifications
+        .enabled_apps(user_id)
         .await
         .map_err(failed)?
-        + cloud.projects.unread(user_id).await.map_err(failed)?
-        + cloud.notifications.unread(user_id).await.map_err(failed)?;
+        .into_iter()
+        .filter_map(|(app, enabled)| (!enabled).then_some(app))
+        .collect();
     let mut items = account_items(cloud, user_id).await?;
-    items.extend(project_items(cloud, user_id).await?);
-    items.extend(pushed_items(cloud, user_id).await?);
+    if !muted.iter().any(|app| app == "projects") {
+        items.extend(project_items(cloud, user_id).await?);
+    }
+    items.extend(
+        pushed_items(cloud, user_id)
+            .await?
+            .into_iter()
+            .filter(|item| !muted.contains(&item.app)),
+    );
+    let unread = if muted.is_empty() {
+        cloud
+            .identity
+            .notices
+            .unread(user_id)
+            .await
+            .map_err(failed)?
+            + cloud.projects.unread(user_id).await.map_err(failed)?
+            + cloud.notifications.unread(user_id).await.map_err(failed)?
+    } else {
+        i64::try_from(items.iter().filter(|item| !item.read).count()).unwrap_or(0)
+    };
     items.sort_by_key(|item| std::cmp::Reverse(item.at));
     items.truncate(SHOWN);
 

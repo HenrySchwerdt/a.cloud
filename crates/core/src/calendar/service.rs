@@ -15,6 +15,8 @@ use crate::collections::{
 
 use crate::files::Condition;
 
+use crate::notifications::Notifications;
+
 use crate::secret::unix_now;
 
 use crate::{Error, Result};
@@ -27,6 +29,7 @@ const MAX_ANSWER_EVENTS: usize = 5_000;
 #[derive(Clone)]
 pub struct Calendars {
     pub(super) collections: Collections,
+    pub(super) notifications: Notifications,
 }
 
 #[derive(Clone, Debug)]
@@ -125,8 +128,11 @@ pub struct CalendarEntry {
 }
 
 impl Calendars {
-    pub const fn new(collections: Collections) -> Self {
-        Self { collections }
+    pub const fn new(collections: Collections, notifications: Notifications) -> Self {
+        Self {
+            collections,
+            notifications,
+        }
     }
 
     pub(super) async fn load(

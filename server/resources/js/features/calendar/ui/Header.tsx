@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { AppHeader } from '@/ui/AppHeader'
 import { Button, IconButton } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
 import { Menu } from '@/ui/Menu'
 import { SegmentedControl } from '@/ui/SegmentedControl'
+import { Combobox } from '@/ui/kit/Combobox'
 import { Select } from '@/ui/kit/Select'
 import { useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
@@ -30,6 +33,7 @@ const VIEW_KEYS: Partial<Record<ViewKind, string>> = { day: 'd', '4days': '4', w
 
 export function Header(props: Props) {
   const { t } = useEnv()
+  const [zoneOpen, setZoneOpen] = useState(false)
   const compact = useIsTablet()
   const views = VIEW_ORDER.map((view) => ({ id: view, label: t(`cal.view.${view}`), shortcut: VIEW_KEYS[view] }))
   return (
@@ -64,10 +68,21 @@ export function Header(props: Props) {
               { id: 'settings', label: t('cal.settings.open'), icon: SettingsIcon, onSelect: props.onSettings },
               { id: 'shortcuts', label: t('cal.shortcuts'), icon: KeyboardIcon, onSelect: props.onShortcuts },
               { kind: 'separator', id: 'separator' },
-              { kind: 'heading', id: 'zone', label: t('cal.zone.second') },
-              ...[null, ...props.zones].map((zone) => ({ id: zone ?? 'none', label: zone ?? t('cal.zone.none'), checked: props.secondZone === zone, onSelect: () => props.onSecondZone(zone) })),
+              { id: 'zone', label: `${t('cal.zone.second')}: ${props.secondZone ?? t('cal.zone.none')}`, onSelect: () => setZoneOpen(true) },
             ]}
           />
+          <Dialog open={zoneOpen} onOpenChange={setZoneOpen} title={t('cal.zone.second')} width={360}>
+            <Combobox
+              label={t('cal.zone.second')}
+              width={312}
+              value={props.secondZone ?? ''}
+              options={[{ value: '', label: t('cal.zone.none'), text: t('cal.zone.none') }, ...props.zones.map((zone) => ({ value: zone, label: zone, text: zone }))]}
+              onChange={(zone) => {
+                props.onSecondZone(zone === '' ? null : zone)
+                setZoneOpen(false)
+              }}
+            />
+          </Dialog>
         </>
       }
     >

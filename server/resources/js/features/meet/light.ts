@@ -1,6 +1,7 @@
 export { AddMeet } from './AddMeet'
 export { NewMeetingAction } from './NewMeetingAction'
 export { MeetNav } from './MeetNav'
+export { MeetUnavailable } from './MeetUnavailable'
 export type { StageLayout } from './layout'
 export { nextLayout } from './layout'
 export { Stage } from './Stage'

@@ -13,6 +13,9 @@ pub struct Me {
     pub is_admin: bool,
     pub usage: Usage,
     pub start_page: String,
+    pub time_zone: String,
+    #[ts(type = "number | null")]
+    pub avatar_version: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -82,6 +85,7 @@ pub struct AppTokenView {
     pub created_at: i64,
     #[ts(type = "number | null")]
     pub last_used_at: Option<i64>,
+    pub last_ip: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

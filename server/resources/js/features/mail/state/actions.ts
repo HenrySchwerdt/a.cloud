@@ -53,6 +53,11 @@ export function useMailActions(mailboxes: MailboxView[], list: MailListView, ope
     if (done) reload()
   }
 
+  const label = async (targets: Target[], name: string, value: boolean) => {
+    const done = await run(Promise.all(targets.map((target) => mailApi.label({ ...target, label: name, value }))))
+    if (done) reload()
+  }
+
   const open = async (row: MailRowView) => {
     if (row.unseen > 0 && !row.draft) await run(mailApi.flag({ ...rowTarget(row, list.folder), flag: 'seen', value: true }))
     go(mailUrl(place, row.threadId))
@@ -60,5 +65,5 @@ export function useMailActions(mailboxes: MailboxView[], list: MailListView, ope
 
   const archiveTo: MailDestination = role === 'archive' ? 'inbox' : 'archive'
   const removal: MailDestination = role === 'trash' || role === 'drafts' ? 'delete' : 'trash'
-  return { run, move, flag, open, leave, archiveTo, removal, role }
+  return { run, move, flag, label, open, leave, archiveTo, removal, role }
 }

@@ -1,16 +1,19 @@
 import { router, usePage } from '@inertiajs/react'
-import type { MailAddressView } from '@/types/api'
+import type { MailAddressView, ProfileView as Profile } from '@/types/api'
 import { useMailT } from '@/features/mail/light'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
-import { Avatar } from '@/ui/Avatar'
 import { Card } from '@/ui/Card'
 import { Meter } from '@/ui/Meter'
 import { Select, StatusChip, Properties, Property } from '@/ui/kit'
 import { AccountPage } from './AccountPage'
+import { DataCard } from './DataCard'
+import { IdentityCard } from './IdentityCard'
 import { ThemeChoice } from './ThemeChoice'
 
-export function ProfileView({ addresses = [] }: { addresses?: MailAddressView[] }) {
+const NO_PROFILE: Profile = { timeZone: '', avatarVersion: null, hasPassword: true, canEditIdentity: true }
+
+export function ProfileView({ profile = NO_PROFILE, addresses = [] }: { profile?: Profile; addresses?: MailAddressView[] }) {
   const t = useT()
   const m = useMailT()
   const format = useFormat()
@@ -20,15 +23,9 @@ export function ProfileView({ addresses = [] }: { addresses?: MailAddressView[] 
   const startPage = me.startPage === 'files' ? 'files' : 'home'
   return (
     <AccountPage title={t('account.profile.title')} lead={t('account.profile.lead')}>
-      <Card title={t('account.profile.basic')} description={t('account.profile.basicBody')}>
-        <div className="flex items-center gap-3">
-          <Avatar name={me.displayName} id={me.id} size={48} />
-          <div className="min-w-0">
-            <p className="truncate text-md font-semibold">{me.displayName}</p>
-            <p className="truncate text-sm text-muted-foreground">{me.email ?? t('account.profile.noEmail')}</p>
-          </div>
-        </div>
-        <Properties label={t('account.profile.basic')}>
+      <IdentityCard me={me} profile={profile} />
+      <Card title={t('account.profile.access')} description={t('account.profile.accessBody')}>
+        <Properties label={t('account.profile.access')}>
           <Property label={t('account.profile.username')}>{me.username}</Property>
           <Property label={t('account.profile.role')}>
             <StatusChip label={me.isAdmin ? t('account.profile.admin') : t('account.profile.member')} tone={me.isAdmin ? 'primary' : 'neutral'} />
@@ -77,6 +74,7 @@ export function ProfileView({ addresses = [] }: { addresses?: MailAddressView[] 
           </Property>
         </Properties>
       </Card>
+      <DataCard username={me.username} hasPassword={profile.hasPassword} />
     </AccountPage>
   )
 }

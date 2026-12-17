@@ -14,7 +14,7 @@ export function NotificationsView({ apps }: { apps: NotificationPreference[] }) 
     return known ? t(known.label) : app
   }
   return (
-    <AccountPage title={t('account.notifications.title')} lead={t('account.notifications.lead')}>
+    <AccountPage title={t('account.notifications.title')} lead={t('account.notifications.body')}>
       <Card label={t('account.notifications.title')}>
         <div className="px-4">
           <RowList label={t('account.notifications.title')}>
@@ -28,7 +28,7 @@ export function NotificationsView({ apps }: { apps: NotificationPreference[] }) 
           </RowList>
         </div>
       </Card>
-      <p className="text-sm text-muted-foreground">{t('account.notifications.others')}</p>
+      <p className="text-sm text-muted-foreground">{t('account.notifications.always')}</p>
     </AccountPage>
   )
 }
