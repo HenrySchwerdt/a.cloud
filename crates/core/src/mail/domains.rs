@@ -170,6 +170,17 @@ impl Mail {
         .await?)
     }
 
+    pub async fn addresses(&self, user_id: Option<i64>) -> Result<Vec<MailAddress>> {
+        Ok(sqlx::query_as(&format!(
+            "SELECT {ADDRESS_COLUMNS} FROM mail_addresses a JOIN mail_domains d ON d.id = a.domain_id \
+             WHERE ($1::bigint IS NULL OR a.user_id = $1) AND NOT a.is_catch_all \
+             ORDER BY d.name, a.local_part"
+        ))
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await?)
+    }
+
     pub async fn remove_address(&self, id: i64) -> Result<()> {
         let done = sqlx::query("DELETE FROM mail_addresses WHERE id = $1")
             .bind(id)

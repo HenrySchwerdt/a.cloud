@@ -16,7 +16,7 @@
 "GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
 "GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
 "GET /s/{token}/folders/{id}" = { page = "public/Share", props = "share: PublicShare, view: FolderView", access = "public" }
-"GET /account" = { page = "account/Profile", props = "", access = "session" }
+"GET /account" = { page = "account/Profile", props = "addresses: MailAddressView[]", access = "session" }
 "GET /account/security" = { page = "account/Security", props = "security: SecurityOverview", access = "session" }
 "GET /login/challenge" = { page = "auth/Challenge", props = "challenge: ChallengeView", access = "guest" }
 "GET /account/sessions" = { page = "account/Sessions", props = "sessions: SessionView[], apps: ConnectedAppView[]", access = "session" }
@@ -44,7 +44,7 @@
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
 "GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[]; ?q=&offset=", access = "admin" }
 "GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[]", access = "admin" }
-"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[]", access = "admin" }
+"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[], addresses: MailAddressView[], people: Person[], focus: number | null; ?user=", access = "admin" }
 "GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
 "GET /admin/search" = { page = "admin/Search", props = "settings: SearchSettings", access = "admin" }
 "GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
@@ -186,6 +186,9 @@ me = "Me | null"
 "POST /account/security/confirm/passkey" = { input = "PasskeyAssertion", output = "204", access = "session" }
 "POST /account/security/passkeys/options" = { output = "PasskeyCreationOptions", access = "session" }
 "POST /account/agents" = { input = "CreateAgentTokenRequest", output = "CreatedAgentToken", access = "session" }
+"GET /admin/mail/addresses" = { output = "MailAddressView[]; ?user= narrows to one person", access = "admin" }
+"POST /admin/mail/addresses" = { input = "CreateMailAddressRequest", output = "MailAddressView; 201; 422 when the address exists or the person already has a primary address", access = "admin" }
+"DELETE /admin/mail/addresses/{id}" = { output = "204", access = "admin" }
 "POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin" }
 "PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin" }
 "DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin" }

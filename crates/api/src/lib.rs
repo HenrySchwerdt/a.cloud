@@ -15,6 +15,7 @@ mod home;
 mod iam;
 mod identity;
 mod mail;
+mod mail_admin;
 mod mail_web;
 mod notifications;
 mod office;
@@ -100,6 +101,7 @@ pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_admin::*;
 pub use mail_web::*;
 pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
 pub use office::*;

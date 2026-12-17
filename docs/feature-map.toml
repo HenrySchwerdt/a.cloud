@@ -2051,6 +2051,17 @@ route = "/mail"
 control = "Keyboard shortcuts in the mail app"
 
 [[feature]]
+id = "mail.admin.addresses"
+area = "mail"
+title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
+status = "done"
+endpoints = ["GET /admin/mail/addresses", "POST /admin/mail/addresses", "DELETE /admin/mail/addresses/{id}", "GET /account"]
+tests = ["server/tests/mail_addresses.rs::only_administrators_manage_addresses", "server/tests/mail_addresses.rs::each_person_sees_only_their_own_addresses_in_the_account_profile"]
+[feature.ui]
+route = "/admin/mail"
+control = "Addresses table with the add dialog, the person's menu entry in Users and the Mail addresses card in the account profile"
+
+[[feature]]
 id = "search.open-file-hit"
 area = "search"
 title = "A file hit opens its parent folder with the file selected and scrolled into view; the folder page starts at the entry when it is not on the first page"
