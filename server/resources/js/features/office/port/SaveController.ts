@@ -35,6 +35,21 @@ export class SaveController<Model, Change> {
     return this.revision
   }
 
+  adopt(revision: string): void {
+    this.revision = revision
+  }
+
+  whenSettled(): Promise<SaveStatus> {
+    if (this.status.kind !== 'dirty' && this.status.kind !== 'saving' && this.status.kind !== 'retrying') return Promise.resolve(this.status)
+    return new Promise((resolve) => {
+      const off = this.subscribe(() => {
+        if (this.status.kind === 'dirty' || this.status.kind === 'saving' || this.status.kind === 'retrying') return
+        off()
+        resolve(this.status)
+      })
+    })
+  }
+
   unsaved(): Change | null {
     if (this.inFlight !== null && this.pending !== null) return this.options.merge(this.inFlight, this.pending)
     return this.inFlight ?? this.pending

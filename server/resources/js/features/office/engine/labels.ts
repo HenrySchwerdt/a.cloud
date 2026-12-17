@@ -41,5 +41,6 @@ function editorLabels(t: Translator): EditorLabels {
     more: t('editor.more'),
     trapped: t('editor.trapped'),
     recover: t('editor.recover'),
+    undoShared: t('editor.undoShared'),
   }
 }

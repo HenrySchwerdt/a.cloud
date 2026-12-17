@@ -8,7 +8,7 @@ import { useEngineSession } from '@/ui/hooks/useEngineSession'
 import { useRunWhen } from '@/ui/hooks/useRunWhen'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { collabRoute, useCollab } from '@/features/collab/light'
+import { useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
@@ -25,6 +25,7 @@ import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
 import { useEditorLabels } from './labels'
 import { focusOf, marksOf } from './presence'
+import { useSharedMode } from './useSharedMode'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
@@ -79,12 +80,9 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const setPalette = (open: boolean) => patch({ palette: open })
   const setDialog = (next: Dialog) => patch({ dialog: next })
   const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
-  const live = collab.status === 'live'
-  const closed = collab.status === 'revoked' || collab.status === 'reset' || collab.status === 'view'
-  useRunWhen(live, () => {
-    void session.setAutocorrect(false)
-    session.routeThrough(collabRoute(collab, (by) => patch({ waiting: by })))
-  })
+  const phase = useSharedMode({ session, controller, collab, autocorrect: editor.kind === 'document' ? autocorrectPreferred() : null, onWaiting: (by) => patch({ waiting: by }) })
+  const live = phase === 'shared'
+  const closed = collab.status === 'revoked' || collab.status === 'view' || (live && collab.status === 'reset')
   useRunWhen(closed, () => {
     session.routeThrough(null)
   })
@@ -93,7 +91,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   const you = collab.you?.connection ?? null
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
+    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-mode={phase} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
       <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}

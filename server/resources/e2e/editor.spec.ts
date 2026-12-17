@@ -209,8 +209,11 @@ test.describe.serial('the editor on the document engine', () => {
     }
     await page.getByRole('tab', { name: 'View', exact: true }).click()
     const toggle = page.getByRole('button', { name: 'Autocorrect' })
-    await expect(toggle).toBeDisabled()
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await toggle.click()
   })
 
   test('the editor follows the german locale: tabs, commands, status with plurals and the app header', async ({ browser, page: english }) => {

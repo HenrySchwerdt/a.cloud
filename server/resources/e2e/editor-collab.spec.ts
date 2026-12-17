@@ -49,8 +49,7 @@ async function settle(pages: readonly Page[]): Promise<void> {
     .toBe(true)
 }
 
-test('two users and two tabs of one user type at the same place at once, every replica and the saved file agree, also after a reload', async ({ browser, page }) => {
-  test.setTimeout(240_000)
+async function shared(page: Page): Promise<{ id: number; login: string }> {
   await signIn(page)
   const root = await rootFolderId(page)
   const name = `${unique('collab')}.docx`
@@ -64,6 +63,12 @@ test('two users and two tabs of one user type at the same place at once, every r
   if (!bob) throw new Error('second user not found')
   await api(page, 'post', `/files/${id}/shares`, { grantee: { kind: 'user', id: bob.id }, role: 'editor', expiresAt: null, password: null })
 
+  return { id, login }
+}
+
+test('two users and two tabs of one user type at the same place at once, every replica and the saved file agree, also after a reload', async ({ browser, page }) => {
+  test.setTimeout(240_000)
+  const { id, login } = await shared(page)
   const second = await page.context().newPage()
   const guest = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const third = await guest.newPage()
@@ -93,4 +98,51 @@ test('two users and two tabs of one user type at the same place at once, every r
   expect(await words(second)).toBe(together)
   expect(await words(third)).toBe(together)
   await guest.close()
+})
+
+async function type(page: Page, text: string): Promise<void> {
+  const frame = await page.getByTestId('engine-page').first().boundingBox()
+  if (!frame) throw new Error('no page frame')
+  await page.mouse.click(frame.x + 100, frame.y + 110)
+  await page.keyboard.type(text, { delay: 40 })
+}
+
+const mode = (page: Page) => page.getByTestId('engine-root')
+
+test('alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again', async ({ browser, page }) => {
+  test.setTimeout(300_000)
+  const { id, login } = await shared(page)
+  await open(page, id)
+  await expect(mode(page)).toHaveAttribute('data-mode', 'direct')
+  const base = await words(page)
+  await type(page, 'solo ')
+  await expect.poll(() => words(page)).toBe(base + 1)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => words(page)).toBe(base)
+  await page.keyboard.type('kept ', { delay: 40 })
+  await expect.poll(() => savedText(page, id), { timeout: 60_000 }).toContain('kept')
+  await expect(mode(page)).toHaveAttribute('data-mode', 'direct')
+
+  const guest = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const other = await guest.newPage()
+  await signIn(other, login, PASSWORD)
+  await open(other, id)
+  await expect(mode(page)).toHaveAttribute('data-mode', 'shared', { timeout: 30_000 })
+  await expect(mode(other)).toHaveAttribute('data-mode', 'shared', { timeout: 30_000 })
+  await Promise.all([type(page, 'alice one alice two '), type(other, 'bob one bob two ')])
+  await settle([page, other])
+  const together = await words(page)
+
+  await guest.close()
+  await expect(mode(page)).toHaveAttribute('data-mode', 'direct', { timeout: 60_000 })
+  await page.keyboard.type('omega ', { delay: 40 })
+  await expect.poll(() => words(page)).toBe(together + 1)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => words(page)).toBe(together)
+  await expect.poll(async () => {
+    const found = await savedText(page, id)
+    return ['kept', 'alice', 'bob'].every((word) => found.includes(word)) && !found.includes('omega')
+  }, { timeout: 60_000 }).toBe(true)
+  await open(page, id)
+  expect(await words(page)).toBe(together)
 })

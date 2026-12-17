@@ -1,3 +1,4 @@
+import { postFocus } from './focus'
 import { later } from '@/ui/timers'
 import { HttpFailure } from '@/http/client'
 import type { CollabEvent, Focus, SubmitOp } from '@/types/api'
@@ -30,7 +31,8 @@ const realTimers: Timers = { later }
 export class CollabClient {
   private readonly rebaser: Outbox
   private inbound: Promise<void> = Promise.resolve()
-  private revision: string
+  revision: string
+  private rebased = ''
   private cancelCheckpoint: (() => void) | null = null
   private checkpointing = false
   private readonly timers: Timers
@@ -73,10 +75,7 @@ export class CollabClient {
 
   stop(): void {
     this.stopped = true
-    this.control?.abort()
-    this.cancelRetry?.()
-    this.cancelFocus?.()
-    this.cancelCheckpoint?.()
+    for (const stop of [() => this.control?.abort(), this.cancelRetry, this.cancelFocus, this.cancelCheckpoint]) stop?.()
   }
 
   async checkpoint(): Promise<boolean> {
@@ -96,7 +95,7 @@ export class CollabClient {
   }
 
   private leads(): boolean {
-    const first = [...this.state.roster].map((participant) => participant.connection).sort()[0]
+    const first = this.state.roster.map((participant) => participant.connection).sort()[0]
     return first === undefined || first === this.connection
   }
 
@@ -106,8 +105,20 @@ export class CollabClient {
     this.cancelCheckpoint = this.timers.later(() => void this.checkpoint(), CHECKPOINT_MS)
   }
 
+  rebase(revision: string): void {
+    if (this.stopped || (this.state.status === 'reset' && this.rebased === revision)) return
+    this.rebased = revision
+    this.revision = revision
+    this.epoch = null
+    this.publish({ status: 'connecting' })
+    this.reconnect()
+  }
+
   reconnectNow(): void {
-    if (this.stopped || this.state.status === 'live' || this.isTerminal()) return
+    if (!this.stopped && this.state.status !== 'live' && !this.isTerminal()) this.reconnect()
+  }
+
+  private reconnect(): void {
     this.cancelRetry?.()
     this.attempts = 0
     void this.connect()
@@ -125,10 +136,10 @@ export class CollabClient {
   submitExclusive(command: string, params: unknown, waiting: (by: string | null) => void): Promise<boolean> {
     const lock = this.options.transport.lock
     if (!lock) return this.submit(command, params)
-    return withLock({ lock, fileId: this.options.fileId, connection: this.connection, timers: this.timers, waiting, run: () => this.submit(command, params), drained: () => this.drained() })
+    return withLock({ lock, fileId: this.options.fileId, connection: this.connection, timers: this.timers, waiting, run: () => this.submit(command, params), drained: () => this.drain() })
   }
 
-  private async drained(): Promise<void> {
+  async drain(): Promise<void> {
     for (let wait = 0; wait < DRAIN_STEPS && (this.inflight || this.rebaser.unsent(1).length > 0); wait += 1) {
       await new Promise<void>((resolve) => this.timers.later(resolve, DRAIN_MS))
     }
@@ -137,13 +148,7 @@ export class CollabClient {
   setFocus(focus: Focus | null): void {
     this.cancelFocus?.()
     this.cancelFocus = this.timers.later(() => {
-      if (this.state.status !== 'live' && this.state.status !== 'view') return
-      void this.options.transport
-        .post(`/editing/${this.options.fileId}/presence`, {
-          connection: this.connection,
-          focus,
-        })
-        .catch(() => undefined)
+      if (this.state.status === 'live' || this.state.status === 'view') postFocus(this.options.transport, this.options.fileId, this.connection, focus)
     }, FOCUS_MS)
   }
 
@@ -164,7 +169,7 @@ export class CollabClient {
 
   private url(): string {
     const base = `/editing/${this.options.fileId}/stream`
-    if (this.epoch === null) return `${base}?revision=${encodeURIComponent(this.options.revision)}`
+    if (this.epoch === null) return `${base}?revision=${encodeURIComponent(this.revision)}`
     return `${base}?since=${this.rebaser.lastSeq}&epoch=${this.epoch}`
   }
 

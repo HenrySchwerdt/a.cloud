@@ -3544,3 +3544,14 @@ tests = ["crates/editor/host/tests/ported_features.rs::a_new_list_keeps_its_star
 [feature.ui]
 route = "/office/{id}"
 control = "Format menu: Numbering"
+
+[[feature]]
+id = "editor.alone-shared"
+area = "office"
+title = "Alone a user edits directly with working undo and saves bytes; when somebody else joins the editor flushes and edits through the shared log with undo off and a hint, and when the last other person leaves it checkpoints and returns to direct edits"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again", "server/resources/js/features/collab/client.wasm.test.ts::rebasing after a save of one own reconnects on the saved revision and an edit made meanwhile is sent exactly once"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: edit alone, then share the document with a second person"
