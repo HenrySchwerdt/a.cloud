@@ -47,10 +47,8 @@ pub struct MoveInput {
     #[validate(max_items(500))]
     uids: Vec<i64>,
     thread_id: Option<i64>,
-    #[validate(
-        required,
-        one_of("inbox", "archive", "junk", "trash", "delete", "folder")
-    )]
+    #[validate(required)]
+    #[validate(one_of("inbox", "archive", "junk", "trash", "delete", "folder"))]
     to: String,
     target_id: Option<i64>,
 }
