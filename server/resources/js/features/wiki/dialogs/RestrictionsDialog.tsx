@@ -19,11 +19,12 @@ function split(rows: readonly WikiRestriction[], kind: string): Grantee[] {
 
 export function RestrictionsDialog({ pageId, onClose }: Props) {
   const t = useT()
-  const loaded = useAsyncResult<WikiRestriction[] | null>('load', () => wikiApi.restrictions(pageId), null, 0)
+  const loaded = useAsyncResult<WikiRestriction[] | 'failed' | null>('load', () => wikiApi.restrictions(pageId).catch(() => 'failed' as const), null, 0)
+  const rows = loaded === 'failed' ? null : loaded
   const [view, setView] = useState<Grantee[] | null>(null)
   const [edit, setEdit] = useState<Grantee[] | null>(null)
-  const viewers = view ?? (loaded ? split(loaded, 'view') : null)
-  const editors = edit ?? (loaded ? split(loaded, 'edit') : null)
+  const viewers = view ?? (rows ? split(rows, 'view') : null)
+  const editors = edit ?? (rows ? split(rows, 'edit') : null)
   const ref = (grantee: Grantee) => ({ userId: grantee.userId, groupId: grantee.groupId })
   const save = () => send('put', `/wiki/pages/${pageId}/restrictions`, { view: (viewers ?? []).map(ref), edit: (editors ?? []).map(ref) }, { onSuccess: onClose })
   return (
@@ -45,7 +46,11 @@ export function RestrictionsDialog({ pageId, onClose }: Props) {
         </>
       }
     >
-      {viewers === null || editors === null ? (
+      {loaded === 'failed' ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t('wiki.load.failed')}
+        </p>
+      ) : viewers === null || editors === null ? (
         <Skeleton rows={4} />
       ) : (
         <div className="grid gap-6 pt-1">
