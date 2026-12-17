@@ -8,6 +8,7 @@ import { ToolbarButton } from '@/ui/kit'
 import { Button } from '@/ui/Button'
 import { FileButton } from '@/ui/FileButton'
 import { cn } from '@/ui/shadcn/utils'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { devicePixelRatio } from '@/ui/hooks/usePageRaster'
 import { bytesToBase64 } from './files'
 import { goToPage, useCurrentPage, usePdfView } from './usePdfView'
@@ -41,6 +42,7 @@ function Thumb({ session, page, w, h, revision }: { session: EngineSession; page
 
 export function Rail({ session, readOnly }: AdapterContext) {
   const t = useT()
+  const phone = useIsPhone()
   const view = usePdfView(session)
   const here = useCurrentPage(session) - 1
   const [dragging, setDragging] = useState<number | null>(null)
@@ -57,6 +59,7 @@ export function Rail({ session, readOnly }: AdapterContext) {
     runCommand(session, 'page.insertFrom', { bytes: bytesToBase64(new Uint8Array(await picked.arrayBuffer())), name: picked.name, at: Math.max(-1, ...selected) + 1 })
   }
   const busy = readOnly || view.pages.length === 0
+  if (phone) return null
   return (
     <nav aria-label={t('office.pdf.pages')} data-testid="pdf-rail" className="flex w-52 shrink-0 flex-col border-r border-border bg-sidebar">
       <div className="flex h-dense items-center gap-1 border-b border-border px-2">
@@ -66,7 +69,7 @@ export function Rail({ session, readOnly }: AdapterContext) {
         <FileButton icon={FileInputIcon} label={t('office.pdf.insertFile')} disabled={busy} onPick={(picked) => void insert(picked)} />
         <ToolbarButton label={t('office.pdf.deletePage')} icon={<Trash2Icon className="size-4" />} disabled={busy || view.pages.length < 2} onClick={() => runCommand(session, 'page.delete', { pages: selected })} />
       </div>
-      <ol className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
+      <ol className="min-h-0 flex-1 list-none space-y-2 overflow-y-auto p-2">
         {view.pages.map((page, index) => (
           <li
             key={index}
@@ -78,8 +81,8 @@ export function Rail({ session, readOnly }: AdapterContext) {
               setDragging(null)
             }}
           >
-            <Button variant="quiet" data-testid={`pdf-thumb-${index}`} aria-current={index === here} aria-pressed={selected.includes(index)} aria-label={t('office.pdf.pageN', { n: index + 1 })} className={cn('h-auto w-full flex-col items-center gap-1 p-1', selected.includes(index) && 'bg-selected')} onClick={() => pick(index)}>
-              <span className={cn('overflow-hidden rounded-sm border bg-background', index === here ? 'border-primary' : 'border-border')}>
+            <Button variant="quiet" data-testid={`pdf-thumb-${index}`} aria-current={index === here} aria-pressed={selected.includes(index)} aria-label={t('office.pdf.pageN', { n: index + 1 })} className={cn('h-auto! w-full flex-col items-center gap-1 p-1', selected.includes(index) && 'bg-selected')} onClick={() => pick(index)}>
+              <span className={cn('shrink-0 overflow-hidden rounded-sm border bg-background', index === here ? 'border-primary' : 'border-border')}>
                 <Thumb session={session} page={index} w={page.w} h={page.h} revision={view.revision} />
               </span>
               <span className="text-xs text-muted-foreground">{page.label || index + 1}</span>

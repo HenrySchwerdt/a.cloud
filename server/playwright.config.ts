@@ -18,6 +18,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'en-US',
     viewport: { width: 1440, height: 900 },
+    launchOptions: process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM, args: ['--no-sandbox'] } : {},
   },
   projects: [
     { name: 'setup', testMatch: /00-setup\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },

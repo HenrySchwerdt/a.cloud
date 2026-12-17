@@ -18,7 +18,7 @@ export function FindBar({ session, view, onClose }: Props) {
       <div className="w-72 max-w-full">
         <SearchField label={t('office.pdf.find')} placeholder={t('office.pdf.findPlaceholder')} inputProps={{ autoFocus: true }} onChange={(text) => runCommand(session, 'find.search', { query: text })} onSubmit={() => runCommand(session, 'find.next', {})} onClear={() => runCommand(session, 'find.clear', {})} />
       </div>
-      <span data-testid="pdf-find-count" className="text-sm text-muted-foreground">{view.matchCount > 0 ? t('office.pdf.matchOf', { n: view.matchIndex + 1, total: view.matchCount }) : t('office.pdf.noMatch')}</span>
+      <span data-testid="pdf-find-count" className="text-sm whitespace-nowrap text-muted-foreground">{view.matchCount > 0 ? t('office.pdf.matchOf', { n: view.matchIndex + 1, total: view.matchCount }) : t('office.pdf.noMatch')}</span>
       <ToolbarButton label={t('office.pdf.findPrevious')} icon={<ChevronUpIcon className="size-4" />} disabled={view.matchCount === 0} onClick={() => runCommand(session, 'find.previous', {})} />
       <ToolbarButton label={t('office.pdf.findNext')} icon={<ChevronDownIcon className="size-4" />} disabled={view.matchCount === 0} onClick={() => runCommand(session, 'find.next', {})} />
       <span className="flex-1" />

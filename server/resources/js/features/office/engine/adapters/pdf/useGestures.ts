@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { runCommand } from '@/ui/editor/model/run'
 import type { PageLayout } from '@/ui/editor/viewport/layout'
@@ -44,7 +44,7 @@ export function useGestures({ session, layout, css, tool, readOnly, disarm, ask 
     current.current = next
     setDraft(next)
   }
-  const locate = (event: PointerEvent<HTMLElement>, page?: number) => {
+  const locate = (event: PointerEvent<HTMLElement> | MouseEvent<HTMLElement>, page?: number) => {
     const rect = event.currentTarget.getBoundingClientRect()
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
@@ -59,8 +59,7 @@ export function useGestures({ session, layout, css, tool, readOnly, disarm, ask 
     if (!hit) return
     event.currentTarget.setPointerCapture(event.pointerId)
     if (tool === null) {
-      if (event.detail >= 2) runCommand(session, 'select.word', { page: hit.page, x: hit.at[0], y: hit.at[1] })
-      else put({ kind: 'select', page: hit.page, from: hit.at, to: hit.at })
+      put({ kind: 'select', page: hit.page, from: hit.at, to: hit.at })
       return
     }
     if (readOnly) return
@@ -69,6 +68,10 @@ export function useGestures({ session, layout, css, tool, readOnly, disarm, ask 
       disarm()
     } else if (tool === 'ink') put({ kind: 'ink', page: hit.page, points: [hit.at] })
     else put({ kind: tool === 'line' ? 'line' : 'rect', page: hit.page, from: hit.at, to: hit.at })
+  }
+  const word = (event: MouseEvent<HTMLElement>) => {
+    const hit = tool === null ? locate(event) : null
+    if (hit) runCommand(session, 'select.word', { page: hit.page, x: hit.at[0], y: hit.at[1] })
   }
   const move = (event: PointerEvent<HTMLElement>) => {
     const open = current.current
@@ -98,5 +101,5 @@ export function useGestures({ session, layout, css, tool, readOnly, disarm, ask 
     if (tool && moved(open)) finishShape(session, tool, open, ask)
     if (tool !== 'freetext') disarm()
   }
-  return { draft, handlers: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } }
+  return { draft, handlers: { onDoubleClick: word, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } }
 }

@@ -14,7 +14,7 @@ export const pdfAdapter: EditorAdapter = {
     { id: 'edit.redo', icon: Redo2Icon },
   ],
   icons: ICONS,
-  zoom: { min: 0.5, max: 3, steps: [0.5, 0.75, 1, 1.25, 1.5, 2, 3], initial: 1, phone: 0.75 },
+  zoom: { min: 0.4, max: 3, steps: [0.4, 0.5, 0.75, 1, 1.25, 1.5, 2, 3], initial: 1, phone: 0.4 },
   checked: () => undefined,
   panelCommands: {
     'find.search': 'find',
