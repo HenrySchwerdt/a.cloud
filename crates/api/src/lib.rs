@@ -48,9 +48,10 @@ pub use calendar::{
     ParticipationStatus, Privacy, RecurrenceOverride, RecurrenceRule, Weekday,
 };
 pub use calendar_requests::{
-    CalendarKind, CalendarRights, CalendarView, CreateCalendarRequest, CreateEventRequest,
-    EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
-    UpdateEventRequest, export_calendar_types,
+    CalendarFeed, CalendarImportResult, CalendarKind, CalendarRights, CalendarSettings,
+    CalendarView, CreateCalendarRequest, CreateEventRequest, EventChange, EventChanges, EventRange,
+    Occurrence, Scope, SubscribeCalendarRequest, UpdateCalendarRequest, UpdateEventRequest,
+    export_calendar_types,
 };
 pub use calls::{
     AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
@@ -74,9 +75,10 @@ pub use contacts::{
     LabeledValue,
 };
 pub use contacts_requests::{
-    AddressBookName, AddressBookRights, AddressBookView, BookDuplicates, ContactChange,
-    ContactChanges, ContactCounts, ContactList, CreateContactRequest, ImportResult, MergeRequest,
-    RelabelRequest, UpdateContactRequest, export_contact_types,
+    AddressBookName, AddressBookRights, AddressBookView, BirthdayRange, BirthdayView,
+    BookDuplicates, ContactChange, ContactChanges, ContactCounts, ContactList,
+    CreateContactRequest, ImportResult, MergeRequest, RelabelRequest, UpdateContactRequest,
+    export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;

@@ -17,7 +17,7 @@ type Params = {
   centre: () => { x: number; y: number }
 }
 
-const VIEW_KEYS: Record<string, ViewKind> = { d: 'day', '4': '4days', w: 'week', '5': 'workweek', m: 'month', a: 'agenda' }
+const VIEW_KEYS: Record<string, ViewKind> = { d: 'day', '4': '4days', w: 'week', '5': 'workweek', m: 'month', y: 'year', a: 'agenda' }
 
 export function usePageKeys({ env, view, dispatch, model, actions, registry, centre }: Params) {
   const modalOpen = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.shortcuts

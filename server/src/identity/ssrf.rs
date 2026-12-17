@@ -64,10 +64,14 @@ impl NetworkPolicy {
     }
 
     pub fn client(self) -> Client {
+        self.client_named("a.cloud-oidc")
+    }
+
+    pub fn client_named(self, agent: &str) -> Client {
         Client::new()
             .timeout(10.seconds())
             .connect_timeout(5.seconds())
-            .user_agent("a.cloud-oidc")
+            .user_agent(agent)
             .configure_transport(move |transport| {
                 transport
                     .redirect(reqwest::redirect::Policy::none())

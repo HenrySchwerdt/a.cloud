@@ -36,6 +36,10 @@ export type AuditSettings = { retentionDays: number, };
 
 export type BacklogView = { issues: Array<IssueRowView>, epics: Array<IssueRowView>, sprints: Array<SprintView>, };
 
+export type BirthdayRange = { birthdays: Array<BirthdayView>, };
+
+export type BirthdayView = { id: string, uid: string, addressBookId: string, name: string, date: string, age: number | null, };
+
 export type BoardColumnView = { id: number, name: string, position: number, wipLimit: number | null, statusIds: number[], };
 
 export type BoardView = { columns: Array<BoardColumnView>, issues: Array<IssueRowView>, sprint: SprintView | null, };
@@ -58,6 +62,10 @@ export type BusyStatus = "busy" | "tentative";
 
 export type CalendarEventView = { id: string, uid: string, calendarId: string, recurrenceRules: Array<RecurrenceRule>, excludedRecurrenceRules: Array<RecurrenceRule>, recurrenceOverrides: { [key in string]: RecurrenceOverride }, sequence: number, updated: string, title: string, description: string, location: string, start: string, timeZone: string | null, duration: string, showWithoutTime: boolean, status: EventStatus, freeBusyStatus: FreeBusyStatus, privacy: Privacy, color: string | null, participants: { [key in string]: Participant }, links: { [key in string]: Link }, alerts: Array<AlertOffset>, kind: EventKind, bufferBefore: number, bufferAfter: number, };
 
+export type CalendarFeed = { url: string, refreshSeconds: number, lastFetchedMs: number | null, error: string | null, };
+
+export type CalendarImportResult = { added: number, updated: number, removed: number, skipped: number, };
+
 export type CalendarKind = "personal" | "team" | "resource" | "holidays" | "person" | "external";
 
 export type CalendarRights = { mayReadFreeBusy: boolean, mayReadItems: boolean, mayWriteAll: boolean, mayWriteOwn: boolean, mayUpdatePrivate: boolean, mayRSVP: boolean, mayAdmin: boolean, mayDelete: boolean, };
@@ -66,7 +74,9 @@ export type CalendarSearchAnswer = { hits: Array<CalendarSearchHit>, };
 
 export type CalendarSearchHit = { event: CalendarEventView, occurrence: Occurrence, isPast: boolean, };
 
-export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, };
+export type CalendarSettings = { weekStart: number, showWeekends: boolean, showWeekNumbers: boolean, workStart: number, workEnd: number, workDays: Array<number>, secondZone: string | null, defaultReminder: number | null, defaultView: string, };
+
+export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, subscription: CalendarFeed | null, };
 
 export type CallToken = { token: string, url: string, identity: string, name: string, expiresAt: number, };
 
@@ -736,6 +746,8 @@ export type StartPageRequest = { page: string, };
 
 export type StartSprintRequest = { name?: string, goal: string, startsAt: number, endsAt: number, };
 
+export type SubscribeCalendarRequest = { name: string, color: string, url: string, refreshSeconds: number | null, };
+
 export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: number, by: Person | null, };
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
@@ -766,7 +778,7 @@ export type TransitionView = { id: number, name: string, fromStatusId: number | 
 
 export type TypingChatRoom = { typing: boolean, };
 
-export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, };
+export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, refreshSeconds?: number, };
 
 export type UpdateChatRoom = { name: string | null, topic: string | null, avatarId: string | null, };
 

@@ -5,6 +5,8 @@ mod body_limits;
 #[cfg(test)]
 mod caldav;
 #[cfg(test)]
+mod caldav_feeds;
+#[cfg(test)]
 mod caldav_reports;
 mod caldav_scheduling;
 mod caldav_sharing;

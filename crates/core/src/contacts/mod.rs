@@ -1,3 +1,4 @@
+mod birthdays;
 mod books;
 mod card;
 mod checks;
@@ -10,6 +11,7 @@ mod service;
 mod tools;
 mod write;
 
+pub use birthdays::{Birthday, MAX_BIRTHDAY_DAYS};
 pub use books::BookEntry;
 pub use card::FAVORITES_LABEL;
 pub use import::ImportReport;

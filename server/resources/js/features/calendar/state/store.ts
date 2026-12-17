@@ -81,7 +81,8 @@ export class CalendarStore {
 
   setCalendars(calendars: readonly Omit<CalendarInfo, 'isVisible'>[]): void {
     const known = new Map(this.state.calendars.map((calendar) => [calendar.id, calendar.isVisible]))
-    this.set({ calendars: calendars.map((calendar) => ({ ...calendar, isVisible: known.get(calendar.id) ?? true })) })
+    const virtual = this.state.calendars.filter((calendar) => calendar.virtual)
+    this.set({ calendars: [...calendars.map((calendar) => ({ ...calendar, isVisible: known.get(calendar.id) ?? true })), ...virtual] })
   }
 
   clearFailure(): void {
@@ -92,6 +93,10 @@ export class CalendarStore {
     const next = new Map(this.state.events)
     for (const event of events) next.set(event.id, event)
     this.set({ events: next })
+  }
+
+  dropCalendar(calendarId: string): void {
+    this.set({ events: new Map([...this.state.events].filter(([, event]) => event.calendarId !== calendarId)) })
   }
 
   commit(label: string, changes: readonly EntityChange[], intent: Intent): void {

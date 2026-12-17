@@ -3,6 +3,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { InlineInput, Properties, Property, Select, Surface } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { calendarLabel } from './calendarNames'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import type { CalendarInfo, RecurrenceRule } from '../engine/model'
 import type { QuickParse } from '../nlp/parse'
@@ -35,10 +36,11 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null)
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
+  const phone = useIsPhone()
   return (
     <>
       <span ref={setAnchor} className="pointer-events-none fixed size-0" style={{ top: quick.y, left: quick.x }} />
-      <Surface open anchor={anchor} onClose={onClose} placement={quick.side === 'left' ? 'left-start' : 'right-start'} padding={0} restoreFocus={false} label={t('cal.add.title')}>
+      <Surface open anchor={anchor} onClose={onClose} placement={phone ? 'bottom-start' : quick.side === 'left' ? 'left-start' : 'right-start'} padding={0} restoreFocus={false} label={t('cal.add.title')}>
         <form
           className="w-104 max-w-full p-4"
           onSubmit={(event) => {

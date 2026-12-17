@@ -1,4 +1,4 @@
-import { useReducer, useRef } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { router, usePage } from '@inertiajs/react'
 import { useLocale, useT } from '@/i18n'
@@ -12,10 +12,15 @@ import { CalendarEnvContext, type CalendarEnv, type ContextSlots } from '../stat
 import { initialViewState, reduceView } from '../state/viewState'
 import { stepAnchor, isGridView, type ViewKind } from '../state/range'
 import type { CalendarStore } from '../state/store'
+import type { CalendarSettings } from '@/types/api'
+import type { CalendarPrefs } from '../state/prefs'
+import { SettingsDialog } from '../ui/SettingsDialog'
+import { BIRTHDAYS_ID, rememberBirthdays } from '../data/birthdays'
+import { useReminders } from './useReminders'
 import type { BusyInterval, Person } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { loadParser, useParser } from '../nlp/loader'
-import { FindTimePanel } from '../ui/FindTimePanel'
+import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
 import { makeFormatter } from '../ui/format'
 import { DEFAULT_COLOR } from '../ui/palette'
 import { Sidebar } from '../ui/Sidebar'
@@ -25,6 +30,8 @@ import { MonthView } from './MonthView'
 import { createActions, derivedInterval } from './pageActions'
 import { PageDialogs } from './PageDialogs'
 import { TimeGrid } from './TimeGrid'
+import { YearView } from './YearView'
+import { ymdOfDay } from '../engine/time'
 import { useCalendarModel } from './useCalendarModel'
 import { usePageKeys } from './usePageKeys'
 import { CalendarPlusIcon } from 'lucide-react'
@@ -39,10 +46,15 @@ export type CalendarPageProps = {
   slots: ContextSlots
   weekStart: number
   isSample: boolean
+  onBusy?: (ids: string[], fromMs: number, toMs: number) => void
   onRange?: (range: { fromMs: number; toMs: number }) => void
   zones: readonly string[]
   initialView?: ViewKind
   initialDay?: number
+  settings: CalendarSettings
+  prefs: CalendarPrefs
+  reloadKey: number
+  onReload: () => void
 }
 
 export function CalendarPage(props: CalendarPageProps) {
@@ -52,15 +64,20 @@ export function CalendarPage(props: CalendarPageProps) {
   const now = useMinuteClock()
   const t = calendarTranslator(locale)
   const fmt = makeFormatter(locale, props.displayZone)
-  const env: CalendarEnv = { store: props.store, displayZone: props.displayZone, myEmail: props.myEmail, myAddresses: props.myAddresses, people: props.people, busy: props.busy, slots: props.slots, weekStart: props.weekStart, locale, t, fmt, now, isSample: props.isSample }
+  const env: CalendarEnv = { store: props.store, displayZone: props.displayZone, myEmail: props.myEmail, myAddresses: props.myAddresses, people: props.people, busy: props.busy, slots: props.slots, weekStart: props.weekStart, locale, t, fmt, now, isSample: props.isSample, prefs: props.prefs, reloadEvents: props.onReload }
   const todayNow = Math.floor(zoneTable(props.displayZone).instantToLocal(now) / MS_DAY)
-  const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(props.initialDay ?? todayNow, props.initialView ?? (phone ? 'day' : 'week')))
+  const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(props.initialDay ?? todayNow, props.initialView ?? (phone ? 'day' : 'week'), props.settings.secondZone))
   const model = useCalendarModel(env, view)
   const table = zoneTable(props.displayZone)
-  useLoadOnChange(`${model.range.fromDay}:${model.range.toDay}:${props.displayZone}`, () =>
+  useLoadOnChange(`${model.range.fromDay}:${model.range.toDay}:${props.displayZone}:${props.reloadKey}`, () =>
     props.onRange?.({ fromMs: table.localToInstant((model.range.fromDay - 7) * MS_DAY), toMs: table.localToInstant((model.range.toDay + 7) * MS_DAY) }),
   )
+  useLoadOnChange(`${view.findTime.open}:${view.findTime.people.join(',')}`, () => {
+    if (view.findTime.open) props.onBusy?.(view.findTime.people, Math.floor(now / MS_DAY) * MS_DAY, Math.floor(now / MS_DAY) * MS_DAY + FIND_WINDOW_MS + MS_DAY)
+  })
   const parser = useParser()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  useReminders(env)
   const registry = useRef(new Map<string, HTMLElement>())
   const mainRef = useRef<HTMLDivElement>(null)
   const centre = () => {
@@ -88,7 +105,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const parsedQuick = view.quick && parser && view.quick.title ? parser.parseQuick(view.quick.title, nowLocal, locale) : null
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const editing = view.editor?.occurrenceId ? model.occurrenceMap.get(view.editor.occurrenceId) : undefined
-  const title = phone ? fmt.monthShort(view.anchorDay) : view.view === 'day' ? fmt.dayLong(view.anchorDay) : view.view === 'month' ? fmt.monthYear(view.anchorDay) : fmt.rangeTitle(model.range.fromDay, model.range.toDay - 1)
+  const title = view.view === 'year' ? String(ymdOfDay(view.anchorDay).year) : phone ? fmt.monthShort(view.anchorDay) : view.view === 'day' ? fmt.dayLong(view.anchorDay) : view.view === 'month' ? fmt.monthYear(view.anchorDay) : fmt.rangeTitle(model.range.fromDay, model.range.toDay - 1)
   const openCreate = () => {
     loadParser()
     const start = Math.ceil((env.now + MS_MINUTE) / (30 * MS_MINUTE)) * 30 * MS_MINUTE
@@ -140,7 +157,7 @@ export function CalendarPage(props: CalendarPageProps) {
       onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })}
       onEventKey={keys.onEventKey}
       register={register}
-      showWeek={view.view === 'week' || view.view === 'workweek'}
+      showWeek={props.prefs.showWeekNumbers && (view.view === 'week' || view.view === 'workweek')}
     />
   ) : view.view === 'month' ? (
     <div className="flex h-full flex-col">
@@ -162,12 +179,14 @@ export function CalendarPage(props: CalendarPageProps) {
       </div>
       {phone ? (
         <div className="min-h-0 flex-1 border-t border-border">
-          <AgendaView fromDay={view.anchorDay} toDay={view.anchorDay + 1} today={model.today} occurrences={model.occurrences} colors={model.colors} onOpen={(id, at) => actions.handleEmit({ kind: 'click-event', id }, at)} emptyText={t('cal.noEventsDay')} />
+          <AgendaView fromDay={view.anchorDay} toDay={view.anchorDay + 1} today={model.today} occurrences={model.occurrences} colors={model.colors} onOpen={(id, at) => actions.handleEmit({ kind: 'click-event', id }, at)} onRsvp={actions.rsvp} emptyText={t('cal.noEventsDay')} />
         </div>
       ) : null}
     </div>
+  ) : view.view === 'year' ? (
+    <YearView anchorDay={view.anchorDay} today={model.today} occurrences={model.occurrences} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
   ) : (
-    <AgendaView fromDay={model.range.fromDay} toDay={model.range.toDay} today={model.today} occurrences={model.occurrences} colors={model.colors} onOpen={(id, at) => actions.handleEmit({ kind: 'click-event', id }, at)} emptyText={t('cal.agenda.empty')} />
+    <AgendaView fromDay={model.range.fromDay} toDay={model.range.toDay} today={model.today} occurrences={model.occurrences} colors={model.colors} onOpen={(id, at) => actions.handleEmit({ kind: 'click-event', id }, at)} onRsvp={actions.rsvp} emptyText={t('cal.agenda.empty')} />
   )
 
   const sidebar = (
@@ -180,7 +199,10 @@ export function CalendarPage(props: CalendarPageProps) {
       onFindTime={() => dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })}
       onPick={(day) => dispatch({ type: 'goto', day })}
       onMonth={(day) => dispatch({ type: 'goto', day })}
-      onToggle={(id, visible) => store.setCalendarVisible(id, visible)}
+      onToggle={(id, visible) => {
+        store.setCalendarVisible(id, visible)
+        if (id === BIRTHDAYS_ID) rememberBirthdays(visible)
+      }}
     />
   )
 
@@ -203,7 +225,9 @@ export function CalendarPage(props: CalendarPageProps) {
           onRedo={() => store.redo()}
           onSecondZone={(zone) => dispatch({ type: 'secondZone', value: zone })}
           onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
+          onSettings={() => setSettingsOpen(true)}
         />
+        {settingsOpen ? <SettingsDialog settings={props.settings} zones={props.zones} onClose={() => setSettingsOpen(false)} /> : null}
         <div className="flex min-h-0 flex-1">
           <div ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             {main}

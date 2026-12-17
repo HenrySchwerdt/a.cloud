@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { signIn, unique } from './helpers'
 
 test.skip(process.env.E2E_REAL !== '1', 'needs the real server')
-test.use({ locale: 'en-US', timezoneId: 'Europe/Berlin' })
+test.use({ locale: 'en-US', timezoneId: 'Europe/Berlin', storageState: 'resources/e2e/.auth/admin.json' })
 
 const HOUR_HEIGHT = 48
 
@@ -114,7 +114,7 @@ test('create by dragging, then reload keeps it and a second browser sees it', as
 })
 
 async function seenBySecondBrowser(browser: Browser, baseURL: string, title: string): Promise<void> {
-  const context = await browser.newContext({ baseURL, locale: 'en-US', timezoneId: 'Europe/Berlin' })
+  const context = await browser.newContext({ baseURL, locale: 'en-US', timezoneId: 'Europe/Berlin', storageState: 'resources/e2e/.auth/admin.json' })
   const other = await context.newPage()
   await other.goto('/files')
   await expect(other).toHaveURL(/\/files/)
@@ -170,7 +170,7 @@ test('an undo is refused when somebody else changed the event meanwhile', async 
   await openCalendar(page)
   await dragEvent(page, title, 1, 1)
   await expect.poll(async () => (await stored(page, title))[0]?.sequence).toBeGreaterThan(0)
-  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, locale: 'en-US', timezoneId: 'Europe/Berlin' })
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin, locale: 'en-US', timezoneId: 'Europe/Berlin', storageState: 'resources/e2e/.auth/admin.json' })
   const other = await context.newPage()
   await other.goto('/files')
   await expect(other).toHaveURL(/\/files/)
@@ -199,9 +199,8 @@ test('quick creation preserves details in the full page editor and after reload'
   await quick.fill(`${title} tomorrow 1pm at Cafe Nord`)
   await expect(page.getByText('Cafe Nord', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'More options' }).click()
-  const editor = page.locator('[data-full-page-editor]')
+  const editor = page.getByRole('dialog', { name: 'Details' })
   await expect(editor).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(editor.getByLabel('Add title', { exact: true })).toHaveValue(title)
   await expect(editor.getByLabel('Location')).toHaveValue('Cafe Nord')
   const tomorrow = await page.evaluate(() => {
