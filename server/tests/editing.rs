@@ -8,6 +8,8 @@ mod corpus;
 mod more;
 #[path = "editing/replay.rs"]
 mod replay;
+#[path = "editing/replay_kinds.rs"]
+mod replay_kinds;
 #[path = "binary_http/running.rs"]
 mod running;
 #[path = "editing/saves.rs"]

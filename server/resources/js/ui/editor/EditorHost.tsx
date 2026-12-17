@@ -1,83 +1,106 @@
-import { useRef, useSyncExternalStore, type PointerEvent } from 'react'
-import { cn } from '@/ui/shadcn/utils'
+import { useReducer, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
+import { useSubscription } from '@/ui/hooks/useSubscription'
+import { useHotkeys } from '@/ui/hooks/useHotkeys'
+import { useScrollBox } from '@/ui/hooks/useScrollBox'
+import { useEditorControllers } from '@/ui/hooks/useEditorControllers'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { isApplePlatform } from '@/ui/hooks/platform'
+import type { EditorAdapter } from './adapter'
+import { EditorContextMenu } from './chrome/EditorContextMenu'
+import { EditorPalette } from './chrome/EditorPalette'
+import { EditorRibbon } from './chrome/EditorRibbon'
+import { StatusBar } from './chrome/StatusBar'
 import type { EngineSession } from './engine/session'
-import { useVisiblePages } from '@/ui/hooks/useVisiblePages'
-import { PageCanvas, PX_PER_PT } from './PageCanvas'
-import { useEditorInput } from './useEditorInput'
+import { isPaletteKey } from './input/keyboard'
+import type { EditorLabels } from './labels'
+import type { Runner } from './model/commandModel'
+import { runCommand } from './model/run'
+import { PX_PER_PT, layoutPages, pageAtOffset } from './viewport/layout'
+import { PageViewport } from './viewport/PageViewport'
+import type { RemoteMark } from './viewport/types'
 
-type Props = { session: EngineSession; zoom: number; readOnly: boolean; label: string }
-
-function pointOnPage(event: PointerEvent, css: number): { page: number; x: number; y: number } | null {
-  const stage = event.target instanceof Element ? event.target.closest('[data-page-frame]') : null
-  if (!stage) return null
-  const box = stage.getBoundingClientRect()
-  return { page: Number(stage.getAttribute('data-page-frame')), x: (event.clientX - box.left) / css, y: (event.clientY - box.top) / css }
+export type EditorHostProps = {
+  session: EngineSession
+  adapter: EditorAdapter
+  readOnly: boolean
+  label: string
+  labels: EditorLabels
+  actions?: ReactNode
+  paletteOpen: boolean
+  onPaletteOpenChange: (open: boolean) => void
+  statusExtra?: ReactNode
+  remotes?: readonly RemoteMark[]
 }
 
-export function EditorHost({ session, zoom, readOnly, label }: Props) {
+type UiState = { zoom: number | null; panel: string | null }
+
+function merge(state: UiState, change: Partial<UiState>): UiState {
+  return { ...state, ...change }
+}
+
+function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
+  const apple = isApplePlatform()
+  const phone = useIsPhone()
+  const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
+  const formatState = useSyncExternalStore(format.subscribe, format.get)
   const view = useSyncExternalStore(session.subscribe, session.view)
   const state = useSyncExternalStore(session.subscribe, session.state)
-  const input = useEditorInput(session, readOnly)
-  const area = useRef<HTMLTextAreaElement>(null)
-  const dragging = useRef(false)
-  const [visible, observe] = useVisiblePages(view.pages.length)
+  const scroller = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const box = useScrollBox(scroller)
+  const [ui, patch] = useReducer(merge, { zoom: null, panel: null })
+  const setZoom = (zoom: number) => patch({ zoom })
+  const setPalette = onPaletteOpenChange
+  const setPanel = (panel: string | null) => patch({ panel })
+  const palette = paletteOpen
+  const { panel } = ui
+  const zoom = ui.zoom ?? (phone ? adapter.zoom.phone : adapter.zoom.initial)
+  useSubscription(session.subscribe, () => input.prefetch())
+  const trapped = useSyncExternalStore(session.subscribe, () => session.trapped)
+  useHotkeys((event) => {
+    if (isPaletteKey(event)) {
+      event.preventDefault()
+      setPalette(true)
+    }
+  })
+  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels }
   const css = PX_PER_PT * zoom
-
-  const press = (event: PointerEvent) => {
-    const at = pointOnPage(event, css)
-    area.current?.focus()
-    if (!at) return
-    dragging.current = true
-    event.currentTarget.setPointerCapture(event.pointerId)
-    session.run('caret.set', { page: at.page, x: at.x, y: at.y, extend: event.shiftKey })
-  }
-  const move = (event: PointerEvent) => {
-    const at = dragging.current ? pointOnPage(event, css) : null
-    if (at) session.run('caret.set', { page: at.page, x: at.x, y: at.y, extend: true })
-  }
-
+  const layout = layoutPages(view.pages, css, box.width)
+  const page = pageAtOffset(layout, box.top + box.height / 3) + 1
+  const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
   return (
-    <div
-      className="relative flex min-h-0 flex-1 flex-col items-center gap-4 overflow-auto bg-muted/40 p-4"
-      onMouseDown={(event) => {
-        event.preventDefault()
-        area.current?.focus()
-      }}
-      onPointerDown={press}
-      onPointerMove={move}
-      onPointerUp={() => (dragging.current = false)}
-      data-testid="engine-pages"
-    >
-      <textarea
-        ref={area}
-        {...input}
-        aria-label={label}
-        readOnly={readOnly}
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        className="pointer-events-none fixed top-0 left-0 size-px resize-none opacity-0"
-      />
-      {view.pages.map((page, index) => (
-        <div
-          key={index}
-          ref={(node) => observe(node, index)}
-          className="relative shrink-0 bg-white shadow-sm ring-1 ring-border"
-          style={{ width: page.w * css, height: page.h * css }}
-        >
-          <PageCanvas session={session} index={index} page={page} zoom={zoom} revision={state.revision} visible={visible.has(index)} />
-          {view.selection.filter((box) => box.page === index).map((box, n) => (
-            <div key={n} className="pointer-events-none absolute bg-primary/25" style={{ left: box.x * css, top: box.y * css, width: box.w * css, height: box.h * css }} />
-          ))}
-          {view.caret?.page === index ? (
-            <div
-              data-testid="engine-caret"
-              className={cn('pointer-events-none absolute bg-foreground', readOnly && 'hidden')}
-              style={{ left: view.caret.x * css, top: view.caret.top * css, height: view.caret.height * css, width: Math.max(1, view.caret.width * css) }}
-            />
-          ) : null}
+    <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
+      {trapped ? (
+        <div className="flex items-center gap-3 px-3 py-2">
+          <div className="min-w-0 flex-1"><Callout tone="warning">{labels.trapped}</Callout></div>
+          <Button variant="filled" compact onClick={() => void session.recover()}>{labels.recover}</Button>
         </div>
-      ))}
+      ) : null}
+      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={actions} />
+      {adapter.Header ? <adapter.Header {...context} /> : null}
+      <div className="flex min-h-0 flex-1">
+        {adapter.Rail ? <adapter.Rail {...context} /> : null}
+        {adapter.Canvas ? (
+          <div data-testid="engine-canvas" aria-label={labels.context} className="flex min-w-0 flex-1 flex-col">
+            <adapter.Canvas {...context} />
+          </div>
+        ) : (
+          <EditorContextMenu session={session} runner={runner} input={input} apple={apple}>
+            <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="min-w-0 flex-1 overflow-auto bg-muted/40">
+              <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} onPalette={() => setPalette(true)} />
+            </div>
+          </EditorContextMenu>
+        )}
+        {panel && adapter.Panel ? <adapter.Panel {...context} panel={panel} onClose={() => { setPanel(null); inputRef.current?.focus() }} /> : null}
+      </div>
+      <StatusBar labels={labels} page={page} pages={view.pages.length} words={state.words} zoom={zoom} min={adapter.zoom.min} max={adapter.zoom.max} steps={adapter.zoom.steps} onZoom={setZoom} extra={statusExtra} summary={adapter.Status ? <adapter.Status {...context} /> : undefined} />
+      <EditorPalette session={session} runner={runner} labels={labels} apple={apple} open={palette} onOpenChange={(next) => { setPalette(next); if (!next) inputRef.current?.focus() }} />
     </div>
   )
+}
+
+export function EditorHost(props: EditorHostProps) {
+  return <Editor key={props.readOnly ? 'view' : 'edit'} {...props} />
 }

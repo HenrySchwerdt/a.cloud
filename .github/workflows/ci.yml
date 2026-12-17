@@ -92,9 +92,12 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: server/pnpm-lock.yaml
-      - name: Build the editor glue
-        run: sh crates/editor/wasm/build.sh "$PWD/server/resources/js/generated/editor"
-      - name: Engine tests in the browser module (real wasm)
+      - name: Build the editor wasm module of every kind
+        run: |
+          for kind in document spreadsheet presentation; do
+            KIND=$kind sh crates/editor/wasm/build.sh "$PWD/server/resources/js/generated/editor"
+          done
+      - name: Engine tests in the browser modules (real wasm)
         run: |
           pnpm --dir server install --frozen-lockfile
           pnpm --dir server run test:wasm

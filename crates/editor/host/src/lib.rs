@@ -1,6 +1,8 @@
 #[cfg(feature = "document")]
 mod anchor;
 mod classify;
+#[cfg(any(feature = "spreadsheet", feature = "presentation"))]
+mod command_text;
 #[cfg(feature = "document")]
 mod committed;
 #[cfg(feature = "document")]
@@ -14,6 +16,18 @@ mod rels;
 
 #[cfg(feature = "document")]
 mod document;
+#[cfg(feature = "presentation")]
+mod presentation;
+#[cfg(feature = "presentation")]
+mod presentation_collab;
+#[cfg(feature = "presentation")]
+mod presentation_view;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet_collab;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet_view;
 
 pub use classify::collab_class;
 pub use error::EditorError;
@@ -26,8 +40,22 @@ pub use policy::{Refusal, refusal};
 pub use anchor::Anchor;
 #[cfg(feature = "document")]
 pub use document::DocumentEditor;
+#[cfg(feature = "presentation")]
+pub use presentation::PresentationEditor;
+#[cfg(feature = "spreadsheet")]
+pub use spreadsheet::SpreadsheetEditor;
 
-#[cfg(feature = "document")]
+#[cfg(any(feature = "document", feature = "presentation"))]
 pub fn add_font(bytes: Vec<u8>) -> usize {
-    wordcraft_fonts::FontDb::global().add_font(bytes)
+    let mut added = 0;
+    #[cfg(feature = "document")]
+    {
+        added += wordcraft_fonts::FontDb::global().add_font(bytes.clone());
+    }
+    #[cfg(feature = "presentation")]
+    {
+        added += deckcraft_fonts::FontDb::global().add_font(bytes.clone());
+    }
+    let _ = &bytes;
+    added
 }

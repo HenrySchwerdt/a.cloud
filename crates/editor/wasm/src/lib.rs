@@ -143,6 +143,7 @@ impl Session {
     }
 }
 
+#[cfg(any(feature = "document", feature = "presentation"))]
 #[wasm_bindgen(js_name = addFont)]
 pub fn add_font(bytes: Vec<u8>) -> usize {
     acloud_editor::add_font(bytes)
