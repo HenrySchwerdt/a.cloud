@@ -45,7 +45,10 @@ pub async fn show(
     Ok(inertia::render("admin/Health", props! { checks }))
 }
 
-fn binary<E: std::fmt::Display>(id: &'static str, program: std::result::Result<std::path::PathBuf, E>) -> Check {
+fn binary<E: std::fmt::Display>(
+    id: &'static str,
+    program: std::result::Result<std::path::PathBuf, E>,
+) -> Check {
     match program {
         Ok(path) => probes::binary(id, &path),
         Err(error) => Check::new(id, Status::Error, vec![("error", error.to_string())]),

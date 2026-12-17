@@ -15,11 +15,12 @@ pub mod groups;
 pub mod health;
 pub mod home;
 pub mod iam;
-pub mod instance;
 pub mod identity;
+pub mod instance;
 pub mod jobs;
 pub mod locks;
 pub mod mail;
+pub mod notifications;
 mod passwords;
 mod pipeline;
 pub mod projects;
@@ -62,6 +63,7 @@ use contacts::Contacts;
 use files::Files;
 use groups::Groups;
 use iam::Iam;
+use identity::Audit;
 use identity::Identity;
 use jobs::Jobs;
 use locks::Locks;
@@ -95,6 +97,7 @@ pub struct Cloud {
     pub jobs: Jobs,
     pub locks: Locks,
     pub mail: Mail,
+    pub notifications: notifications::Notifications,
     pub projects: projects::Projects,
     pub properties: Properties,
     pub search: search::Search,
@@ -140,16 +143,16 @@ impl Cloud {
     pub fn with_pool(db: PgPool, data: &Path) -> Result<Self> {
         std::fs::create_dir_all(data)?;
         let blobs = Arc::new(Blobs::open(data)?.with_registry(db.clone()));
-        let files = Files::new(db.clone(), Arc::clone(&blobs));
+        let settings = Settings::new(db.clone());
+        let iam = Iam::new(db.clone(), Audit::new(db.clone(), settings.clone()));
+        let files = Files::new(db.clone(), Arc::clone(&blobs), iam.clone());
         let backups = Backups::new(db.clone(), Arc::clone(&blobs), data.to_path_buf());
         let chat = Chat::new(db.clone(), Arc::clone(&blobs));
         let users = Users::new(db.clone(), files.gate().clone());
         auth_events::listen(db.clone(), users.clone());
 
-        let settings = Settings::new(db.clone());
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
-        let iam = Iam::new(db.clone(), identity.audit.clone());
         let wiki = Wiki::new(
             db.clone(),
             identity.notices.clone(),
@@ -166,16 +169,16 @@ impl Cloud {
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
-            calendars: Calendars::new(Collections::new(db.clone())),
+            calendars: Calendars::new(Collections::new(db.clone(), iam.clone())),
             chat,
             calls: Calls::new(db.clone()),
-            collections: Collections::new(db.clone()),
-            contacts: Contacts::new(Collections::new(db.clone())),
+            collections: Collections::new(db.clone(), iam.clone()),
+            contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
             groups: Groups::new(db.clone()),
             home: home::Home::new(
                 db.clone(),
                 files.clone(),
-                Calendars::new(Collections::new(db.clone())),
+                Calendars::new(Collections::new(db.clone(), iam.clone())),
                 identity.notices.clone(),
                 wiki.clone(),
                 users.clone(),
@@ -192,6 +195,7 @@ impl Cloud {
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
+            notifications: notifications::Notifications::new(db.clone()),
             projects: projects::Projects::new(db.clone(), files.clone(), iam.clone()),
             properties: Properties::new(db.clone()),
             search,

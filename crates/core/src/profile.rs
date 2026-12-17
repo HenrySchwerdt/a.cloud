@@ -101,11 +101,13 @@ impl Profiles {
     }
 
     pub async fn time_zone(&self, user: i64) -> Result<String> {
-        Ok(sqlx::query_scalar("SELECT time_zone FROM users WHERE id = $1")
-            .bind(user)
-            .fetch_optional(&self.db)
-            .await?
-            .unwrap_or_default())
+        Ok(
+            sqlx::query_scalar("SELECT time_zone FROM users WHERE id = $1")
+                .bind(user)
+                .fetch_optional(&self.db)
+                .await?
+                .unwrap_or_default(),
+        )
     }
 
     pub async fn set_time_zone(&self, user: i64, zone: &str) -> Result<()> {
@@ -124,7 +126,12 @@ impl Profiles {
         Ok(())
     }
 
-    pub async fn set_identity(&self, user: i64, display_name: &str, email: Option<&str>) -> Result<()> {
+    pub async fn set_identity(
+        &self,
+        user: i64,
+        display_name: &str,
+        email: Option<&str>,
+    ) -> Result<()> {
         let name = display_name.trim();
         if name.is_empty() || name.chars().count() > 128 {
             return Err(Error::invalid("displayName", "use 1 to 128 characters"));

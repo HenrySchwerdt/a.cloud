@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react'
+import { router } from '@inertiajs/react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
@@ -45,4 +46,15 @@ export function setThemePreference(next: ThemePreference): void {
 
 export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribeTheme, () => preference, () => 'system')
+}
+
+export function chooseTheme(next: ThemePreference): void {
+  setThemePreference(next)
+  router.put('/account/theme', { theme: next }, { preserveScroll: true, preserveState: true, only: ['preferences'] })
+}
+
+export function useAccountTheme(stored: string | undefined): void {
+  useEffect(() => {
+    if ((stored === 'system' || stored === 'light' || stored === 'dark') && stored !== preference) setThemePreference(stored)
+  }, [stored])
 }

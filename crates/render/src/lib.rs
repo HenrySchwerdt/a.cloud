@@ -5,7 +5,7 @@ mod text;
 use std::io::Read;
 
 pub use pdf::render_pdf;
-pub use sandbox::{child_program, render_in_child, render_with};
+pub use sandbox::{available, child_program, render_in_child, render_with};
 pub use text::pdf_from_text;
 
 pub const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;

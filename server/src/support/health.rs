@@ -13,29 +13,56 @@ pub fn binary(id: &'static str, program: &Path) -> Check {
         Ok(found) if found.is_file() && found.permissions().mode() & 0o111 != 0 => {
             Check::new(id, Status::Ok, vec![("path", path)])
         }
-        Ok(_) => Check::new(id, Status::Error, vec![("path", path), ("error", "not executable".to_owned())]),
-        Err(error) => Check::new(id, Status::Error, vec![("path", path), ("error", error.to_string())]),
+        Ok(_) => Check::new(
+            id,
+            Status::Error,
+            vec![("path", path), ("error", "not executable".to_owned())],
+        ),
+        Err(error) => Check::new(
+            id,
+            Status::Error,
+            vec![("path", path), ("error", error.to_string())],
+        ),
     }
 }
 
 pub fn address_of(url: &str) -> Option<String> {
     let (scheme, rest) = url.split_once("://")?;
-    let host = rest.split(['/', '?']).next().filter(|host| !host.is_empty())?;
+    let host = rest
+        .split(['/', '?'])
+        .next()
+        .filter(|host| !host.is_empty())?;
     if host.contains(':') {
         return Some(host.to_owned());
     }
-    let port = if matches!(scheme, "wss" | "https") { 443 } else { 80 };
+    let port = if matches!(scheme, "wss" | "https") {
+        443
+    } else {
+        80
+    };
     Some(format!("{host}:{port}"))
 }
 
 pub async fn reachable(id: &'static str, url: &str) -> Check {
     let Some(address) = address_of(url) else {
-        return Check::new(id, Status::Error, vec![("error", "the address is not a valid URL".to_owned())]);
+        return Check::new(
+            id,
+            Status::Error,
+            vec![("error", "the address is not a valid URL".to_owned())],
+        );
     };
     match tokio::time::timeout(PROBE_TIMEOUT, TcpStream::connect(&address)).await {
         Ok(Ok(_)) => Check::new(id, Status::Ok, vec![("address", address)]),
-        Ok(Err(error)) => Check::new(id, Status::Error, vec![("address", address), ("error", error.to_string())]),
-        Err(_) => Check::new(id, Status::Error, vec![("address", address), ("error", "timeout".to_owned())]),
+        Ok(Err(error)) => Check::new(
+            id,
+            Status::Error,
+            vec![("address", address), ("error", error.to_string())],
+        ),
+        Err(_) => Check::new(
+            id,
+            Status::Error,
+            vec![("address", address), ("error", "timeout".to_owned())],
+        ),
     }
 }
 
@@ -48,7 +75,10 @@ pub fn version() -> Check {
     Check::new(
         "version",
         Status::Ok,
-        vec![("version", env!("CARGO_PKG_VERSION").to_owned()), ("uptimeSeconds", started.to_string())],
+        vec![
+            ("version", env!("CARGO_PKG_VERSION").to_owned()),
+            ("uptimeSeconds", started.to_string()),
+        ],
     )
 }
 
@@ -60,7 +90,12 @@ mod tests {
     fn a_missing_binary_is_an_error_naming_the_path() {
         let check = binary("renderer", Path::new("/nonexistent/acloud-render"));
         assert_eq!(check.status, Status::Error);
-        assert!(check.facts.iter().any(|(key, value)| *key == "path" && value.contains("acloud-render")));
+        assert!(
+            check
+                .facts
+                .iter()
+                .any(|(key, value)| *key == "path" && value.contains("acloud-render"))
+        );
     }
 
     #[test]
@@ -75,7 +110,10 @@ mod tests {
 
     #[test]
     fn addresses_get_default_ports() {
-        assert_eq!(address_of("wss://live.example.org").as_deref(), Some("live.example.org:443"));
+        assert_eq!(
+            address_of("wss://live.example.org").as_deref(),
+            Some("live.example.org:443")
+        );
         assert_eq!(address_of("ws://live:7880/x").as_deref(), Some("live:7880"));
         assert_eq!(address_of("nonsense"), None);
     }

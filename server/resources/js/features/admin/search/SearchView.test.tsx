@@ -9,7 +9,7 @@ import { draftOf, needsConfirmation, requestOf, startingKinds } from './model'
 import { BacklogCard } from './BacklogCard'
 
 const OFF: SearchSettings = {
-  embeddings: { enabled: false, remote: false, endpoint: '', model: '', confirmedBy: null, kinds: [] },
+  embeddings: { enabled: false, remote: false, endpoint: '', model: '', confirmedBy: null, kinds: [], rerank: false },
   backlog: { pending: 12, claimed: 2, dead: 1 },
   vectorsAvailable: true,
   embedderAvailable: true,

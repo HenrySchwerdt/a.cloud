@@ -87,6 +87,20 @@ async function openContact(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
 }
 
+test('opening a contact right after typing in search is not undone by the pending search', async ({ page }) => {
+  const name = `Aaa Racer ${Date.now().toString(36)}`
+  const uid = `race-${Date.now().toString(36)}`
+  expect((await dav(page, uid, 'PUT', card(uid, name, ''))).ok()).toBe(true)
+  await page.goto('/contacts')
+  await expect(page.getByRole('link', { name })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search contacts' }).pressSequentially('zz')
+  await page.getByRole('link', { name }).click()
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
+  await page.waitForTimeout(600)
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('q')).toBeNull()
+})
+
 test('a card written by a phone with unknown properties is edited in the web and keeps them', async ({ page }) => {
   const name = unique('Phone Davperson')
   const uid = `dav-${Date.now().toString(36)}`
@@ -116,7 +130,7 @@ test('undo through the snackbar and with the keyboard restores edits and deletio
   await page.getByLabel('Phone', { exact: true }).fill('222')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('222')).toBeVisible()
-  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('region', { name: /Notifications/ }).getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('111')).toBeVisible()
   await page.getByRole('button', { name: `More actions for ${name}` }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
@@ -174,7 +188,7 @@ test('selecting several contacts applies, renames and deletes a label with undo'
   await page.getByRole('menuitem', { name: 'Delete label' }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(nav.getByRole('link', { name: new RegExp(`Team ${tag}`) })).toHaveCount(0)
-  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('region', { name: /Notifications/ }).getByRole('button', { name: 'Undo' }).click()
   await expect(nav.getByRole('link', { name: `Team ${tag} 2` })).toBeVisible()
 })
 
@@ -188,7 +202,7 @@ test('merge suggestions show the cards side by side, merge as one undoable step'
   await group.getByRole('button', { name: 'Merge', exact: true }).click()
   await expect(page.getByText('Contacts merged')).toBeVisible()
   await expect(group).toHaveCount(0)
-  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('region', { name: /Notifications/ }).getByRole('button', { name: 'Undo' }).click()
   await expect(group).toHaveCount(1)
   await page.goto('/contacts')
   await search(page).fill(tag)

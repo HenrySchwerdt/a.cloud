@@ -100,10 +100,12 @@ impl Groups {
 
     pub async fn set_for_user(&self, user_id: i64, group_ids: &[i64]) -> Result<()> {
         let mut tx = self.db.begin().await?;
-        sqlx::query_scalar::<_, i64>("SELECT id FROM users WHERE id = $1 AND NOT is_team FOR UPDATE")
-            .bind(user_id)
-            .fetch_one(&mut *tx)
-            .await?;
+        sqlx::query_scalar::<_, i64>(
+            "SELECT id FROM users WHERE id = $1 AND NOT is_team FOR UPDATE",
+        )
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
         sqlx::query("DELETE FROM group_members WHERE user_id = $1")
             .bind(user_id)
             .execute(&mut *tx)

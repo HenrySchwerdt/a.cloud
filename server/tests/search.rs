@@ -185,6 +185,24 @@ async fn instant_search_is_titles_only_and_strangers_and_guests_get_nothing(app:
         .json();
     assert_eq!(instant["groups"][0]["hits"][0]["title"], "Planung 2026.txt");
     assert_eq!(instant["files"], json!([]));
+    let quick = app
+        .get("/search/instant?q=planu")
+        .with_cookies_from(&alice)
+        .await
+        .json();
+    let open = quick["groups"][0]["hits"][0]["open"]
+        .as_str()
+        .expect("open");
+    assert!(
+        open.starts_with("/files/folders/") && open.contains("?select="),
+        "{open}"
+    );
+    let nothing = app
+        .get("/search/instant?q=planu")
+        .with_cookies_from(&bob)
+        .await
+        .json();
+    assert_eq!(nothing["groups"], json!([]));
     app.get("/search/full?q=planung")
         .header("accept", "application/json")
         .await

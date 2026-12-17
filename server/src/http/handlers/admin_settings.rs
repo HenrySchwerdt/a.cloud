@@ -34,7 +34,10 @@ fn view(found: InstanceSettings) -> InstanceSettingsView {
         language: found.language,
         start_page: found.start_page,
         disabled_apps: found.disabled_apps,
-        switchable_apps: SWITCHABLE_APPS.iter().map(|app| (*app).to_owned()).collect(),
+        switchable_apps: SWITCHABLE_APPS
+            .iter()
+            .map(|app| (*app).to_owned())
+            .collect(),
         links_enabled: found.links_enabled,
         link_expiry_days: found.link_expiry_days,
         link_password_required: found.link_password_required,

@@ -118,7 +118,12 @@ impl Shares {
         )
         .fetch_all(&self.db)
         .await?;
-        let value = |key: &str| stored.iter().find(|(name, _)| name == key).map(|(_, v)| v.as_str());
+        let value = |key: &str| {
+            stored
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, v)| v.as_str())
+        };
         let days = value("links.expiry_days")
             .and_then(|text| text.parse::<i64>().ok())
             .unwrap_or(0);
@@ -127,7 +132,10 @@ impl Shares {
         }
         let has_password = matches!(&terms.password, PasswordChange::Set(text) if !text.is_empty());
         if value("links.password_required") == Some("true") && !has_password {
-            return Err(Error::invalid("password", "links need a password on this server"));
+            return Err(Error::invalid(
+                "password",
+                "links need a password on this server",
+            ));
         }
         Ok(terms)
     }

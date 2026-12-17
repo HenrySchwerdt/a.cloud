@@ -18,6 +18,7 @@ mod iam;
 mod identity;
 mod instance;
 mod mail;
+mod mail_admin;
 mod mail_web;
 mod notifications;
 mod office;
@@ -28,6 +29,7 @@ mod projects_requests;
 mod search;
 mod sharing;
 mod start;
+mod suite;
 mod teams;
 mod wiki;
 mod wiki_requests;
@@ -90,12 +92,8 @@ pub use files::{
     CreateFolderRequest, Crumb, EntryPage, FileEntry, FileList, FilePlace, FileVersion, FolderView,
     PlaceKind, RelocateRequest, SelectedIds, StarRequest,
 };
+pub use health::{HealthCheckView, HealthFact, HealthStatus, export_health_types};
 pub use home::{FilesHome, Suggestion, SuggestionReason};
-pub use instance::{
-    DeleteAccountRequest, InstanceInfo, InstanceSettingsView, NotificationPreferenceRequest,
-    NotificationPreferenceView, ProfileView, UpdateInstanceSettings, UpdateProfileRequest,
-    export_instance_types,
-};
 pub use iam::{
     IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
     IamDecisionView, IamHoldingView, IamPrincipalView, IamResourceOption, IamResourceRef,
@@ -110,12 +108,20 @@ pub use identity::{
     SecurityOverview, SessionView, SsoButton, SsoConfirmView, SsoSettings, TotpSetup,
     export_identity_types,
 };
+pub use instance::{
+    DeleteAccountRequest, InstanceInfo, InstanceSettingsView, NotificationPreferenceRequest,
+    NotificationPreferenceView, ProfileView, UpdateInstanceSettings, UpdateProfileRequest,
+    export_instance_types,
+};
 pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,
     MailRecordState, UpdateMailDomainRequest, export_mail_types,
 };
+pub use mail_admin::*;
 pub use mail_web::*;
-pub use notifications::{NotificationFeed, NotificationItem, export_notification_types};
+pub use notifications::{
+    NotificationFeed, NotificationItem, ReadNotificationsRequest, export_notification_types,
+};
 pub use office::*;
 pub use projects::*;
 pub use projects_issue_requests::*;
@@ -135,6 +141,10 @@ pub use start::{
     AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
     export_start_types,
 };
+pub use suite::{
+    HomeChat, HomeChatRoom, HomeMail, HomeMailRow, Preferences, SuiteBadges, ThemeRequest,
+    export_suite_types,
+};
 pub use teams::{
     CreateTeamFolderRequest, SetTeamGroupRequest, TeamFolderView, TeamGroupView, TeamRole,
     UpdateTeamFolderRequest,
@@ -152,4 +162,3 @@ pub use wiki_requests::{
     WikiRestrictionsRequest, WikiSaved, WikiSpaceRequest, WikiStarter, WikiStateRequest,
     WikiTemplateRequest, WikiToggleRequest,
 };
-pub use health::{HealthCheckView, HealthFact, HealthStatus, export_health_types};

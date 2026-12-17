@@ -3,7 +3,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
 use crate::config::{CallsConfig, CloudConfig};
-use crate::support::{Account, notification_feed, views};
+use crate::support::{Account, notification_feed, suite, views};
 
 pub struct HandleInertiaRequests;
 
@@ -26,6 +26,27 @@ impl inertia::Middleware for HandleInertiaRequests {
                 }
             },
         );
+        let badges_cloud = cloud.clone();
+        let badges = inertia::defer(
+            async move || -> laravel::Result<Option<acloud_api::SuiteBadges>> {
+                match signed_in {
+                    Some(user_id) => Ok(Some(suite::badges(&badges_cloud, user_id).await)),
+                    None => Ok(None),
+                }
+            },
+        );
+
+        let preferences_cloud = cloud.clone();
+        let preferences = inertia::lazy(
+            async move || -> laravel::Result<Option<acloud_api::Preferences>> {
+                match signed_in {
+                    Some(user_id) => Ok(Some(acloud_api::Preferences {
+                        theme: preferences_cloud.home.theme(user_id).await?,
+                    })),
+                    None => Ok(None),
+                }
+            },
+        );
         let me = inertia::lazy(async move || -> laravel::Result<Option<acloud_api::Me>> {
             let Some(account) = account else {
                 return Ok(None);
@@ -41,7 +62,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let password_min_length = acloud_core::users::MIN_PASSWORD_LENGTH;
 
         Ok(
-            props! { product, calls, instance, passwordMinLength => password_min_length, me => me, notifications => notifications },
+            props! { product, calls, instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
         )
     }
 

@@ -9,6 +9,8 @@ export const enAdminSearch = {
   'admin.search.cardBody': 'Turn it on, then choose whether the numbers are computed on this server or by a service you name.',
   'admin.search.noVectors': 'The vector extension is missing',
   'admin.search.noVectorsBody': 'The database has no pgvector extension, so meaning search cannot be turned on. Use a PostgreSQL image with pgvector and restart the server.',
+  'admin.search.rerank': 'Reorder the best matches',
+  'admin.search.rerankBody': 'Before showing results, a second model reorders the top 30 matches by how well they answer the question. It never adds results and is skipped when it takes longer than 1.5 seconds.',
   'admin.search.enable': 'Search by meaning',
   'admin.search.enableBody': 'Off by default. When it is on, new and changed items are indexed in the background.',
   'admin.search.on': 'On',

@@ -603,7 +603,7 @@ area = "contacts"
 title = "Find, edit, label, merge, import and export contacts in the web, with undo"
 status = "done"
 endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
-tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out", "server/tests/contacts_page.rs::the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_props", "server/tests/contacts_page.rs::thousands_of_contacts_stay_fast_and_the_list_prop_carries_only_one_page", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: the list is one page of 100 rows with a pager that reaches the end", "server/resources/js/features/contacts/model/route.test.ts::round trips every view through its address"]
+tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::opening a contact right after typing in search is not undone by the pending search", "server/resources/js/ui/hooks/debounce.test.ts::a cancelled call never runs, so leaving the screen cannot replay a pending search", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out", "server/tests/contacts_page.rs::the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_props", "server/tests/contacts_page.rs::thousands_of_contacts_stay_fast_and_the_list_prop_carries_only_one_page", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: the list is one page of 100 rows with a pager that reaches the end", "server/resources/js/features/contacts/model/route.test.ts::round trips every view through its address"]
 [feature.ui]
 route = "/contacts"
 control = "Contact list, detail and edit pages, label sidebar, merge suggestions, import and export"
@@ -761,6 +761,17 @@ tests = ["server/tests/home.rs::the_start_page_has_every_part_and_none_for_other
 [feature.ui]
 route = "/home"
 control = "Today page"
+
+[[feature]]
+id = "files.archive"
+area = "files"
+title = "A selection of files and folders downloads as one zip, and nobody can download another person's files"
+status = "done"
+endpoints = ["GET /files/archive"]
+tests = ["server/tests/archive.rs::files_and_folders_download_as_one_zip", "server/tests/archive.rs::nobody_downloads_another_persons_files_as_a_zip"]
+[feature.ui]
+route = "/files"
+control = "Download in the selection bar"
 
 [[feature]]
 id = "files.paging"
@@ -1472,7 +1483,7 @@ area = "projects"
 title = "Issues in the global search of the start page"
 status = "done"
 endpoints = ["GET /search"]
-tests = ["server/tests/projects_surfaces.rs::global_search_finds_issues_only_in_projects_the_user_can_see"]
+tests = ["crates/core/tests/search/permissions.rs::project_members_see_issues_and_others_do_not"]
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
@@ -1779,7 +1790,7 @@ id = "search.instant-latency"
 area = "search"
 title = "Instant title search answers with a p95 below 40 ms over twenty thousand indexed documents"
 status = "done"
-endpoints = ["GET /search"]
+endpoints = ["GET /search", "GET /search/instant"]
 tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
 [feature.ui]
 route = "/home"
@@ -1813,7 +1824,7 @@ area = "admin"
 title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
 status = "done"
 endpoints = ["GET /admin/permissions", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
-tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http", "server/resources/js/features/admin/permissions/PermissionsView.test.tsx::the permissions page explains roles, lists the rules, and answers can-do and who-can"]
+tests = ["crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http", "server/resources/js/features/admin/permissions/PermissionsView.test.tsx::the permissions page explains roles, lists the rules, and answers can-do and who-can", "crates/core/tests/iam/files.rs::a_rule_can_remove_one_file_permission_from_a_group_even_for_the_owner", "crates/core/tests/iam/collections.rs::a_rule_can_take_writing_away_from_a_calendar_editor_and_the_explainer_says_so", "crates/core/tests/iam/comments.rs::moderating_other_peoples_comments_is_an_action_a_rule_can_deny"]
 [feature.ui]
 route = "/admin/permissions"
 control = "Rules list and rule editor"
@@ -1924,7 +1935,7 @@ area = "search"
 title = "Full search page with type facets, snippets with marks and paging, reached from the palette"
 status = "done"
 endpoints = ["GET /search/results", "GET /search/full"]
-tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between"]
+tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between", "server/resources/js/features/search/route.test.ts::a person is added to the query once and can be taken out again", "server/src/support/search_views.rs::people_mail_and_chat_open_in_their_own_app"]
 [feature.ui]
 route = "/search/results"
 control = "Show all results in the command palette"
@@ -2023,7 +2034,7 @@ area = "mail"
 title = "Save drafts, reopen them and replace them when saved again or sent"
 status = "done"
 endpoints = ["POST /mail/drafts"]
-tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving", "server/resources/e2e/mail.spec.ts::a draft is saved while typing and replaced by later saves, then opens again from Drafts"]
 [feature.ui]
 route = "/mail"
 control = "Drafts mailbox and the save on close of the compose window"
@@ -2049,3 +2060,112 @@ tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step thro
 [feature.ui]
 route = "/mail"
 control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "mail.admin.addresses"
+area = "mail"
+title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
+status = "done"
+endpoints = ["GET /admin/mail/addresses", "POST /admin/mail/addresses", "DELETE /admin/mail/addresses/{id}", "GET /account"]
+tests = ["server/tests/mail_addresses.rs::only_administrators_manage_addresses", "server/tests/mail_addresses.rs::each_person_sees_only_their_own_addresses_in_the_account_profile"]
+[feature.ui]
+route = "/admin/mail"
+control = "Addresses table with the add dialog, the person's menu entry in Users and the Mail addresses card in the account profile"
+
+[[feature]]
+id = "search.open-file-hit"
+area = "search"
+title = "A file hit opens its parent folder with the file selected and scrolled into view; the folder page starts at the entry when it is not on the first page"
+status = "done"
+endpoints = ["GET /files/folders/{id}"]
+tests = ["crates/core/tests/it/paging.rs::a_page_can_start_at_a_chosen_entry_when_it_is_not_on_the_first_page", "server/resources/js/features/files/selectParam.test.ts::reads the entry id of a search hit from the url"]
+[feature.ui]
+route = "/files/folders/{id}"
+control = "File list, selected row"
+
+[[feature]]
+id = "search.rerank"
+area = "search"
+title = "An optional cross-encoder reranks the top 30 verified hits of the full search; off by default, switched on by the administrator, never adds a hit and skips mail and chat for remote endpoints unless allowed"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits_only_when_the_administrator_switched_it_on", "crates/core/tests/search/rerank.rs::reranking_never_adds_or_reveals_anything_and_instant_mode_skips_it", "crates/embed/tests/client.rs::scores_come_back_aligned_with_the_documents"]
+[feature.ui]
+route = "/home"
+control = "Administration, Search, to be built"
+
+
+[[feature]]
+id = "search.hit-targets"
+area = "search"
+title = "Hits of files, issues, mail and chat carry an open target that is read only after the owning domain verified the hit: the file in its folder, the issue by project key, the mail thread in a mailbox of the person, the chat room"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/targets.rs::issue_and_file_hits_name_where_to_open_them", "crates/core/tests/search/targets.rs::mail_hits_open_the_thread_in_a_mailbox_of_the_owner", "crates/core/tests/search/targets.rs::chat_hits_name_their_room_and_only_for_members", "server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.freshness"
+area = "search"
+title = "A renamed, moved, unshared, trashed or deleted item disappears from the results within one outbox cycle, and a backfill command queues all existing files, pages, issues, events, contacts, mail and chat messages in small steps"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/freshness.rs::renamed_moved_unshared_and_deleted_items_leave_the_old_results_within_one_cycle", "crates/core/tests/search/freshness.rs::wiki_issue_event_and_contact_edits_and_deletes_follow_within_one_cycle", "crates/core/tests/search/freshness.rs::the_backfill_queues_existing_data_once_and_the_worker_indexes_it", "crates/core/tests/search/freshness.rs::the_backfill_walks_its_sources_in_small_steps"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.language"
+area = "search"
+title = "German and English stemming with umlauts and sharp s folded, compounds found by title substring, typos tolerated in titles for a missing, extra or swapped letter"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/language.rs::german_stemming_folds_plurals_umlauts_and_verb_forms", "crates/core/tests/search/language.rs::english_stemming_folds_plurals_and_endings", "crates/core/tests/search/language.rs::german_compounds_are_found_through_the_title_lane_not_by_splitting", "crates/core/tests/search/language.rs::typos_in_titles_are_tolerated_for_a_missing_extra_and_swapped_letter", "crates/core/tests/search/language.rs::very_short_queries_stay_exact_and_cheap"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+[[feature]]
+id = "projects.releases"
+area = "projects"
+title = "Versions with start and release dates, a description, released and archived states, and a releases page with the progress of their issues"
+status = "done"
+endpoints = ["GET /projects/{project}/releases", "POST /projects/{project}/config"]
+tests = ["server/tests/projects_releases.rs::releases_track_progress_dates_and_archiving_and_stay_inside_the_project"]
+[feature.ui]
+route = "/projects/{project}/releases"
+control = "Releases"
+[[feature]]
+id = "shell.notification-centre"
+area = "shell"
+title = "The bell groups notices by app, marks one, a group or everything read, opens the target and takes pushes from any app through one core call"
+status = "done"
+endpoints = ["POST /notifications/read"]
+tests = ["crates/core/tests/it/home.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read"]
+[feature.ui]
+route = "/home"
+control = "Bell in the header"
+
+[[feature]]
+id = "shell.theme"
+area = "shell"
+title = "Light, dark or system theme chosen in the avatar menu or the account page, kept on the account and applied on every device"
+status = "done"
+endpoints = ["PUT /account/theme"]
+tests = ["crates/core/tests/it/home.rs::the_theme_is_kept_per_person_and_checked", "server/tests/home.rs::the_theme_is_saved_for_the_signed_in_person_only"]
+[feature.ui]
+route = "/home"
+control = "Theme in the avatar menu"
+
+[[feature]]
+id = "home.mail-chat"
+area = "home"
+title = "Home shows the inbox (unread count, latest conversations) and the chat rooms with unread messages, and the launcher shows unread badges"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries_unread_badges"]
+[feature.ui]
+route = "/home"
+control = "Mail and Chat sections, badges in the app launcher"

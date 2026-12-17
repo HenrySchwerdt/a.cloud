@@ -3,10 +3,10 @@ import type { SearchEmbeddingSettings, SearchKind, UpdateSearchEmbeddings } from
 export const SAFE_KINDS: readonly SearchKind[] = ['file', 'wiki', 'issue', 'event', 'contact', 'person']
 export const SENSITIVE_KINDS: readonly SearchKind[] = ['mail', 'chat']
 
-export type Draft = { enabled: boolean; remote: boolean; endpoint: string; model: string }
+export type Draft = { enabled: boolean; remote: boolean; endpoint: string; model: string; rerank: boolean }
 
 export function draftOf(saved: SearchEmbeddingSettings): Draft {
-  return { enabled: saved.enabled, remote: saved.remote, endpoint: saved.endpoint, model: saved.model }
+  return { enabled: saved.enabled, remote: saved.remote, endpoint: saved.endpoint, model: saved.model, rerank: saved.rerank }
 }
 
 export function needsConfirmation(saved: SearchEmbeddingSettings, draft: Draft): boolean {
@@ -25,6 +25,7 @@ export function requestOf(draft: Draft, confirmRemote: boolean, kinds: SearchKin
     remote,
     endpoint: remote ? draft.endpoint.trim() : '',
     model: remote ? draft.model.trim() : '',
+    rerank: draft.enabled && draft.rerank,
     confirmRemote,
     kinds,
   }

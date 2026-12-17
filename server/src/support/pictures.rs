@@ -39,7 +39,8 @@ fn png(image: &DynamicImage, field: &'static str) -> Result<Vec<u8>> {
 }
 
 pub fn square_avatar(bytes: &[u8]) -> Result<Vec<u8>> {
-    let image = decode(bytes, "avatar")?.resize_to_fill(AVATAR_SIDE, AVATAR_SIDE, FilterType::Lanczos3);
+    let image =
+        decode(bytes, "avatar")?.resize_to_fill(AVATAR_SIDE, AVATAR_SIDE, FilterType::Lanczos3);
     png(&image, "avatar")
 }
 

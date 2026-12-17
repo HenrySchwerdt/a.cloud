@@ -11,7 +11,12 @@ pub struct UserFilter {
 }
 
 impl Users {
-    pub async fn filtered(&self, filter: &UserFilter, limit: i64, offset: i64) -> Result<Vec<User>> {
+    pub async fn filtered(
+        &self,
+        filter: &UserFilter,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<User>> {
         Ok(sqlx::query_as(
             "SELECT * FROM users u
              WHERE NOT is_team AND deleted_at IS NULL

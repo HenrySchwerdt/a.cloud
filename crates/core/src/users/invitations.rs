@@ -100,7 +100,12 @@ impl Users {
         .ok_or(Error::NotFound)
     }
 
-    pub async fn accept_invitation(&self, token: &str, username: &str, password: &str) -> Result<User> {
+    pub async fn accept_invitation(
+        &self,
+        token: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<User> {
         super::validate_username(username)?;
         let hashed = crate::passwords::hash_password(password.to_owned()).await?;
         let mut tx = self.db.begin().await?;
@@ -124,7 +129,13 @@ impl Users {
         };
         let user = super::insert(&mut tx, &new, &hashed)
             .await
-            .map_err(|error| if error.is_unique_violation() { Error::AlreadyExists(username.to_owned()) } else { error })?;
+            .map_err(|error| {
+                if error.is_unique_violation() {
+                    Error::AlreadyExists(username.to_owned())
+                } else {
+                    error
+                }
+            })?;
         sqlx::query("INSERT INTO group_members (group_id, user_id) SELECT id, $1 FROM groups WHERE id = ANY($2)")
             .bind(user.id)
             .bind(&invitation.group_ids)

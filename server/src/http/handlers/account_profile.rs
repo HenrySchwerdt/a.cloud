@@ -9,8 +9,8 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
-use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
+use zip::write::SimpleFileOptions;
 
 use crate::http::{Failure, Result};
 use crate::identity::audit::{self, Actor, Object};
@@ -121,7 +121,12 @@ pub async fn avatar_show(
     Ok(response)
 }
 
-fn archive(account: &Account, zone: &str, export: &acloud_core::profile::Export, preferences: &[acloud_core::profile::Preference]) -> std::result::Result<Vec<u8>, laravel::Error> {
+fn archive(
+    account: &Account,
+    zone: &str,
+    export: &acloud_core::profile::Export,
+    preferences: &[acloud_core::profile::Preference],
+) -> std::result::Result<Vec<u8>, laravel::Error> {
     let failed = |error: &dyn std::fmt::Display| laravel::Error::msg(error.to_string());
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default();
@@ -135,21 +140,37 @@ fn archive(account: &Account, zone: &str, export: &acloud_core::profile::Export,
         "createdAt": user.created_at,
         "notifications": preferences.iter().map(|p| (p.app, p.enabled)).collect::<std::collections::BTreeMap<_, _>>(),
     });
-    zip.start_file("profile.json", options).map_err(|e| failed(&e))?;
-    zip.write_all(profile.to_string().as_bytes()).map_err(|e| failed(&e))?;
+    zip.start_file("profile.json", options)
+        .map_err(|e| failed(&e))?;
+    zip.write_all(profile.to_string().as_bytes())
+        .map_err(|e| failed(&e))?;
     let files: Vec<_> = export
         .files
         .iter()
         .map(|file| serde_json::json!({"id": file.id, "parentId": file.parent_id, "name": file.name, "isFolder": file.is_dir, "size": file.size, "modifiedAt": file.mtime}))
         .collect();
-    zip.start_file("files.json", options).map_err(|e| failed(&e))?;
-    zip.write_all(serde_json::Value::Array(files).to_string().as_bytes()).map_err(|e| failed(&e))?;
+    zip.start_file("files.json", options)
+        .map_err(|e| failed(&e))?;
+    zip.write_all(serde_json::Value::Array(files).to_string().as_bytes())
+        .map_err(|e| failed(&e))?;
     for (index, collection) in export.collections.iter().enumerate() {
-        let extension = if collection.kind == "calendar" { "ics" } else { "vcf" };
-        let folder = if collection.kind == "calendar" { "calendars" } else { "contacts" };
-        zip.start_file(format!("{folder}/{}-{index}.{extension}", slug(&collection.name)), options)
+        let extension = if collection.kind == "calendar" {
+            "ics"
+        } else {
+            "vcf"
+        };
+        let folder = if collection.kind == "calendar" {
+            "calendars"
+        } else {
+            "contacts"
+        };
+        zip.start_file(
+            format!("{folder}/{}-{index}.{extension}", slug(&collection.name)),
+            options,
+        )
+        .map_err(|e| failed(&e))?;
+        zip.write_all(collection.body.as_bytes())
             .map_err(|e| failed(&e))?;
-        zip.write_all(collection.body.as_bytes()).map_err(|e| failed(&e))?;
     }
     Ok(zip.finish().map_err(|e| failed(&e))?.into_inner())
 }
@@ -157,10 +178,20 @@ fn archive(account: &Account, zone: &str, export: &acloud_core::profile::Export,
 fn slug(name: &str) -> String {
     let text: String = name
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
         .collect();
     let trimmed = text.trim_matches('-');
-    if trimmed.is_empty() { "collection".to_owned() } else { trimmed.chars().take(40).collect() }
+    if trimmed.is_empty() {
+        "collection".to_owned()
+    } else {
+        trimmed.chars().take(40).collect()
+    }
 }
 
 pub async fn export(
@@ -184,8 +215,14 @@ pub async fn export(
     )
     .await;
     let response = Response::builder()
-        .header(header::CONTENT_TYPE, HeaderValue::from_static("application/zip"))
-        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"my-data.zip\"")
+        .header(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/zip"),
+        )
+        .header(
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"my-data.zip\"",
+        )
         .header(header::CACHE_CONTROL, "no-store")
         .body(Body::from(data))
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
@@ -205,9 +242,15 @@ pub async fn destroy(
             .password
             .as_ref()
             .ok_or_else(|| Failure::invalid("password", "required"))?;
-        match cloud.users.verify_password(&user.username, password.as_str()).await {
+        match cloud
+            .users
+            .verify_password(&user.username, password.as_str())
+            .await
+        {
             Ok(_) => {}
-            Err(Error::Unauthorized) => return Err(Failure::invalid("password", "password_incorrect")),
+            Err(Error::Unauthorized) => {
+                return Err(Failure::invalid("password", "password_incorrect"));
+            }
             Err(error) => return Err(error.into()),
         }
     } else if input.username.as_deref() != Some(user.username.as_str()) {

@@ -75,7 +75,15 @@ impl Instance {
     }
 
     pub async fn read(&self) -> Result<InstanceSettings> {
-        let keys = [NAME, LANGUAGE, START_PAGE, APPS_OFF, LINKS_ON, LINK_EXPIRY, LINK_PASSWORD];
+        let keys = [
+            NAME,
+            LANGUAGE,
+            START_PAGE,
+            APPS_OFF,
+            LINKS_ON,
+            LINK_EXPIRY,
+            LINK_PASSWORD,
+        ];
         let stored: Vec<(String, String)> =
             sqlx::query_as("SELECT key, value FROM settings WHERE key = ANY($1)")
                 .bind(&keys[..])
@@ -122,7 +130,10 @@ impl Instance {
             .iter()
             .find(|app| !SWITCHABLE_APPS.contains(&app.as_str()))
         {
-            return Err(Error::invalid("disabledApps", format!("{app} cannot be turned off")));
+            return Err(Error::invalid(
+                "disabledApps",
+                format!("{app} cannot be turned off"),
+            ));
         }
         if !(0..=MAX_EXPIRY_DAYS).contains(&change.link_expiry_days) {
             return Err(Error::invalid("linkExpiryDays", "use 0 to 3650 days"));
@@ -130,15 +141,31 @@ impl Instance {
         self.settings.set(NAME, name).await?;
         self.settings.set(LANGUAGE, &change.language).await?;
         self.settings.set(START_PAGE, &change.start_page).await?;
-        self.settings.set(APPS_OFF, &change.disabled_apps.join(",")).await?;
         self.settings
-            .set(LINKS_ON, if change.links_enabled { "true" } else { "false" })
+            .set(APPS_OFF, &change.disabled_apps.join(","))
+            .await?;
+        self.settings
+            .set(
+                LINKS_ON,
+                if change.links_enabled {
+                    "true"
+                } else {
+                    "false"
+                },
+            )
             .await?;
         self.settings
             .set(LINK_EXPIRY, &change.link_expiry_days.to_string())
             .await?;
         self.settings
-            .set(LINK_PASSWORD, if change.link_password_required { "true" } else { "false" })
+            .set(
+                LINK_PASSWORD,
+                if change.link_password_required {
+                    "true"
+                } else {
+                    "false"
+                },
+            )
             .await?;
         self.apply_links_rule(actor, change.links_enabled).await?;
         self.record(actor, "instance.settings.update", name).await;
@@ -203,7 +230,10 @@ impl Instance {
             .require(actor, crate::iam::catalogue::MANAGE, Resource::SYSTEM)
             .await?;
         if bytes.is_empty() || bytes.len() > MAX_LOGO_BYTES {
-            return Err(Error::invalid("logo", "the logo must be smaller than 256 KB"));
+            return Err(Error::invalid(
+                "logo",
+                "the logo must be smaller than 256 KB",
+            ));
         }
         sqlx::query(
             "INSERT INTO instance_logo (id, mime, bytes, updated_at) VALUES (1, $1, $2, $3)

@@ -56,7 +56,10 @@ pub fn parse(text: &str) -> Result<Vec<Row>> {
         return Err(Error::invalid("csv", "the file is empty"));
     };
     let Some(username) = column(header, &["username", "user", "login"]) else {
-        return Err(Error::invalid("csv", "the first line needs a username column"));
+        return Err(Error::invalid(
+            "csv",
+            "the first line needs a username column",
+        ));
     };
     if body.len() > MAX_ROWS {
         return Err(Error::invalid("csv", "at most 1000 people per import"));
@@ -97,7 +100,9 @@ pub fn parse(text: &str) -> Result<Vec<Row>> {
                         let bytes = (gb * BYTES_PER_GB as f64) as i64;
                         parsed.quota_bytes = Some(bytes);
                     }
-                    _ => parsed.problems.push(problem("quota", "invalid_quota", quota_text)),
+                    _ => parsed
+                        .problems
+                        .push(problem("quota", "invalid_quota", quota_text)),
                 }
             }
             parsed
@@ -107,47 +112,68 @@ pub fn parse(text: &str) -> Result<Vec<Row>> {
 
 fn is_email(value: &str) -> bool {
     value.len() <= 254
-        && value
-            .split_once('@')
-            .is_some_and(|(local, domain)| !local.is_empty() && domain.contains('.') && !value.contains(' '))
+        && value.split_once('@').is_some_and(|(local, domain)| {
+            !local.is_empty() && domain.contains('.') && !value.contains(' ')
+        })
 }
 
 impl Users {
     async fn check(&self, rows: &mut [Row]) -> Result<Vec<(String, i64)>> {
-        let known: Vec<(String, i64)> =
-            sqlx::query_as("SELECT lower(name), id FROM groups").fetch_all(&self.db).await?;
-        let taken: HashSet<String> = sqlx::query_scalar::<_, String>(
-            "SELECT lower(username) FROM users",
-        )
-        .fetch_all(&self.db)
-        .await?
-        .into_iter()
-        .collect();
+        let known: Vec<(String, i64)> = sqlx::query_as("SELECT lower(name), id FROM groups")
+            .fetch_all(&self.db)
+            .await?;
+        let taken: HashSet<String> =
+            sqlx::query_scalar::<_, String>("SELECT lower(username) FROM users")
+                .fetch_all(&self.db)
+                .await?
+                .into_iter()
+                .collect();
         let mut seen = HashSet::new();
         for row in rows.iter_mut() {
             if validate_username(&row.username).is_err() {
-                row.problems.push(problem("username", "invalid_username", row.username.clone()));
+                row.problems.push(problem(
+                    "username",
+                    "invalid_username",
+                    row.username.clone(),
+                ));
             } else if taken.contains(&row.username.to_lowercase()) {
-                row.problems.push(problem("username", "exists", row.username.clone()));
+                row.problems
+                    .push(problem("username", "exists", row.username.clone()));
             } else if !seen.insert(row.username.to_lowercase()) {
-                row.problems.push(problem("username", "duplicate", row.username.clone()));
+                row.problems
+                    .push(problem("username", "duplicate", row.username.clone()));
             }
             if row.email.as_deref().is_some_and(|email| !is_email(email)) {
-                row.problems.push(problem("email", "invalid_email", row.email.clone().unwrap_or_default()));
+                row.problems.push(problem(
+                    "email",
+                    "invalid_email",
+                    row.email.clone().unwrap_or_default(),
+                ));
             }
-            if row.password.as_deref().is_some_and(|p| p.chars().count() < MIN_PASSWORD_LENGTH || p.len() > 72) {
-                row.problems.push(problem("password", "invalid_password", String::new()));
+            if row
+                .password
+                .as_deref()
+                .is_some_and(|p| p.chars().count() < MIN_PASSWORD_LENGTH || p.len() > 72)
+            {
+                row.problems
+                    .push(problem("password", "invalid_password", String::new()));
             }
             for group in &row.groups {
                 if !known.iter().any(|(name, _)| *name == group.to_lowercase()) {
-                    row.problems.push(problem("groups", "unknown_group", group.clone()));
+                    row.problems
+                        .push(problem("groups", "unknown_group", group.clone()));
                 }
             }
         }
         Ok(known)
     }
 
-    pub async fn import(&self, mut rows: Vec<Row>, dry_run: bool, all_or_nothing: bool) -> Result<Vec<Outcome>> {
+    pub async fn import(
+        &self,
+        mut rows: Vec<Row>,
+        dry_run: bool,
+        all_or_nothing: bool,
+    ) -> Result<Vec<Outcome>> {
         let known = self.check(&mut rows).await?;
         let blocked = all_or_nothing && rows.iter().any(|row| !row.problems.is_empty());
         let mut outcomes = Vec::with_capacity(rows.len());
@@ -162,7 +188,10 @@ impl Users {
                 continue;
             }
             let row = &outcome.row;
-            let password = row.password.clone().unwrap_or_else(|| random_token(GENERATED_PASSWORD_LENGTH));
+            let password = row
+                .password
+                .clone()
+                .unwrap_or_else(|| random_token(GENERATED_PASSWORD_LENGTH));
             let created = self
                 .create(NewUser {
                     username: row.username.clone(),
@@ -178,7 +207,9 @@ impl Users {
                     let ids: Vec<i64> = row
                         .groups
                         .iter()
-                        .filter_map(|group| known.iter().find(|(name, _)| *name == group.to_lowercase()))
+                        .filter_map(|group| {
+                            known.iter().find(|(name, _)| *name == group.to_lowercase())
+                        })
                         .map(|(_, id)| *id)
                         .collect();
                     sqlx::query("INSERT INTO group_members (group_id, user_id) SELECT id, $1 FROM groups WHERE id = ANY($2) ON CONFLICT DO NOTHING")
@@ -189,8 +220,15 @@ impl Users {
                     outcome.created = true;
                     outcome.generated_password = row.password.is_none().then_some(password);
                 }
-                Err(Error::Invalid { field, reason }) => outcome.row.problems.push(problem(field, "rejected", reason)),
-                Err(error) if error.is_unique_violation() => outcome.row.problems.push(problem("username", "exists", outcome.row.username.clone())),
+                Err(Error::Invalid { field, reason }) => outcome
+                    .row
+                    .problems
+                    .push(problem(field, "rejected", reason)),
+                Err(error) if error.is_unique_violation() => outcome.row.problems.push(problem(
+                    "username",
+                    "exists",
+                    outcome.row.username.clone(),
+                )),
                 Err(error) => return Err(error),
             }
             outcomes.push(outcome);

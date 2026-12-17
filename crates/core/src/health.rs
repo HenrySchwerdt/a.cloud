@@ -43,15 +43,17 @@ pub async fn checks(cloud: &Cloud, data_dir: &Path) -> Vec<Check> {
 
 async fn database(cloud: &Cloud) -> Check {
     let started = Instant::now();
-    let reached = tokio::time::timeout(PROBE_TIMEOUT, sqlx::query("SELECT 1").execute(&cloud.db)).await;
+    let reached =
+        tokio::time::timeout(PROBE_TIMEOUT, sqlx::query("SELECT 1").execute(&cloud.db)).await;
     let latency = started.elapsed();
     let millis = latency.as_millis().to_string();
     match reached {
         Ok(Ok(_)) => {
-            let applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
-                .fetch_one(&cloud.db)
-                .await
-                .unwrap_or(0);
+            let applied: i64 =
+                sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
+                    .fetch_one(&cloud.db)
+                    .await
+                    .unwrap_or(0);
             let expected = i64::try_from(sqlx::migrate!().migrations.len()).unwrap_or(i64::MAX);
             let behind = applied < expected;
             let status = if behind {
@@ -71,8 +73,16 @@ async fn database(cloud: &Cloud) -> Check {
                 ],
             )
         }
-        Ok(Err(error)) => Check::new("database", Status::Error, vec![("error", error.to_string())]),
-        Err(_) => Check::new("database", Status::Error, vec![("error", "timeout".to_owned())]),
+        Ok(Err(error)) => Check::new(
+            "database",
+            Status::Error,
+            vec![("error", error.to_string())],
+        ),
+        Err(_) => Check::new(
+            "database",
+            Status::Error,
+            vec![("error", "timeout".to_owned())],
+        ),
     }
 }
 
@@ -86,7 +96,11 @@ async fn blob_store(data_dir: &Path) -> Check {
     match probed {
         Ok(Ok(Ok((free, total)))) => {
             let status = space_status(free, total);
-            let used = if total == 0 { 0 } else { (total - free.min(total)) * 100 / total };
+            let used = if total == 0 {
+                0
+            } else {
+                (total - free.min(total)) * 100 / total
+            };
             Check::new(
                 "blobs",
                 status,
@@ -97,8 +111,14 @@ async fn blob_store(data_dir: &Path) -> Check {
                 ],
             )
         }
-        Ok(Ok(Err(error))) => Check::new("blobs", Status::Error, vec![("error", error.to_string())]),
-        _ => Check::new("blobs", Status::Error, vec![("error", "timeout".to_owned())]),
+        Ok(Ok(Err(error))) => {
+            Check::new("blobs", Status::Error, vec![("error", error.to_string())])
+        }
+        _ => Check::new(
+            "blobs",
+            Status::Error,
+            vec![("error", "timeout".to_owned())],
+        ),
     }
 }
 
@@ -119,7 +139,10 @@ fn probe_directory(directory: &Path) -> std::io::Result<(u64, u64)> {
     std::fs::remove_file(&probe)?;
     let stat = rustix::fs::statvfs(directory)?;
     let unit = stat.f_frsize;
-    Ok((stat.f_bavail.saturating_mul(unit), stat.f_blocks.saturating_mul(unit)))
+    Ok((
+        stat.f_bavail.saturating_mul(unit),
+        stat.f_blocks.saturating_mul(unit),
+    ))
 }
 
 async fn search_outbox(cloud: &Cloud) -> Check {
@@ -163,10 +186,17 @@ async fn mail_queue(cloud: &Cloud) -> Check {
             Check::new(
                 "mailQueue",
                 status,
-                vec![("depth", depth.to_string()), ("oldestSeconds", age.to_string())],
+                vec![
+                    ("depth", depth.to_string()),
+                    ("oldestSeconds", age.to_string()),
+                ],
             )
         }
-        Err(error) => Check::new("mailQueue", Status::Error, vec![("error", error.to_string())]),
+        Err(error) => Check::new(
+            "mailQueue",
+            Status::Error,
+            vec![("error", error.to_string())],
+        ),
     }
 }
 

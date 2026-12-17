@@ -25,25 +25,25 @@ it moves. **open** is not handled yet.
 | wiki | Page role: space role, unpublished drafts hidden from others, view and edit restrictions inherited down the tree, space admins exempt | `migrations/0700_wiki.sql:173` `wiki_page_role` | iam (grant source) |
 | wiki | `require_space`, `require_page`, `require_editable` check the role against the needed level | `crates/core/src/wiki/access.rs:36-80` | iam (`wiki.page.*`, `wiki.space.manage`) |
 | wiki | Who may set page restrictions: edit rights | `crates/core/src/wiki/restrictions.rs:21-30` | iam, `wiki.page.restrict`, default rule: space admins only |
-| wiki | Delete or edit a comment: author, or space admin | `crates/core/src/wiki/comments.rs:118,136,148` | mapped |
+| wiki | Delete a comment: author, or `wiki.comment.moderate`; resolve: `wiki.page.comment` | `crates/core/src/wiki/comments.rs` | iam (editing stays author only: it is identity, not a permission) |
 | wiki | Space grants, settings, archive, delete need admin | `crates/core/src/wiki/spaces.rs:148-221` via `require_space` | iam (`wiki.space.manage`) |
 | projects | Project role viewer 1 < member 2 < administrator 3 | `migrations/0750_projects.sql:36` `project_role` | iam (grant source) |
 | projects | `require` and `issue_access` | `crates/core/src/projects/access.rs:14-30` | iam (`projects.project.view`, `projects.issue.edit`, `projects.project.administer`) |
-| projects | Delete a comment: author or administrator | `crates/core/src/projects/comments.rs:69,89` | mapped |
-| projects | HTTP policy `view`, `edit`, `administer` | `server/src/policies/project.rs:14-37` | mapped, derives from the same role |
-| files | Permission bits READ, WRITE, SHARE, DELETE on a node, effective rights from ownership, shares and team folders | `crates/core/src/files/mod.rs:60-82`, `migrations/0004_effective_rights.sql` | mapped |
+| projects | Delete a comment: author, or `projects.comment.moderate` | `crates/core/src/projects/comments.rs` | iam |
+| projects | HTTP policy `view`, `edit`, `administer` | `server/src/policies/project.rs` | iam: `ProjectAccess` holds three decisions from core |
+| files | Permission bits READ, UPDATE, CREATE, DELETE, SHARE on a node, effective rights from ownership, shares and team folders | `crates/core/src/files/mod.rs:60-82`, `migrations/0004_effective_rights.sql` | iam for every locked write path (`files::txn::begin_locked`, `granted`); listings still show the raw bits |
 | files | Move, copy and trash need rights on both sides | `crates/core/src/files/relocate.rs:67,143`, `files/trash.rs:69,130` | mapped |
 | files | A share cannot exceed the permissions its creator holds | `crates/core/src/shares/write.rs:36-42`, `shares/prune.rs:28` | mapped (ceiling stays: it is what stops privilege escalation) |
 | files | Create a public link | `crates/core/src/shares/write.rs` `create` | iam (`files.share.link`, rules for "external sharing off", "guests may not share outside") |
-| files | Team folders: purge needs the account to be deleted | `crates/core/src/teams/write.rs:249` | open |
+| files | Team folders: access is shares to groups, so it is the file bits above; purge needs the account to be deleted | `crates/core/src/teams/write.rs:249` | iam through the file bits; the purge condition is a lifecycle rule, not a permission |
 | files | Locks held by someone else | `crates/core/src/locks.rs:276` | open, not a permission |
-| calendar, contacts | Collection role busy < view < edit < manage < owner | `crates/core/src/collections/roles.rs:6-70` | mapped |
-| calendar, contacts | Sharing: who may grant what | `crates/core/src/collections/sharing.rs:190,225,334-379` | mapped |
+| calendar, contacts | Collection role busy < view < edit < manage < owner | `crates/core/src/collections/roles.rs` | iam (`collections.items.read`, `collections.items.write`, `collections.sharing.manage`) through `Access.grants` and `Target.grants`; listings and DAV still read the role |
+| calendar, contacts | Sharing: who may grant what | `crates/core/src/collections/sharing.rs` | iam for the right to manage; the hierarchy between roles (nobody grants more than they hold) stays as the ceiling |
 | calendar | Masked events refuse writing, scheduling guard | `crates/core/src/calendar/service.rs:144`, `calendar/schedule/guard.rs:9`, `calendar/edit.rs:228`, `calendar/admin.rs:38` | open |
 | contacts | Address book owner only | `crates/core/src/contacts/books.rs:79` | open |
-| chat | Room membership view (joined, invited, outside) and power levels | `crates/core/src/chat/room.rs:50`, `chat/state.rs:74,122`, `chat/receipts.rs:35,144` | open; Matrix owns its model |
-| calls | Room owner | `crates/core/src/calls/rooms.rs:74` | open |
-| mail | Mailbox access per account | `crates/mail` | open |
+| chat | Room membership view (joined, invited, outside) and power levels | `crates/core/src/chat/room.rs:50`, `chat/state.rs:74,122`, `chat/receipts.rs:35,144` | actions and roles in the catalogue (`chat.room.*`), the session building chat calls `Iam::require_held` |
+| calls | Room owner | `crates/core/src/calls/rooms.rs:74` | actions and roles in the catalogue (`calls.room.*`) |
+| mail | Mailbox access per account | `crates/mail` | actions and roles in the catalogue (`mail.mailbox.*`) |
 
 ## 2. Model
 
@@ -55,6 +55,9 @@ it moves. **open** is not handled yet.
 | Kind | App | Notes |
 | --- | --- | --- |
 | `system` | site | The whole cloud. Holds site-wide actions such as creating links and managing rules |
+| `collection` | calendars, contacts | One calendar or address book (`dav_collections.id`) |
+| `node` | files | One file or folder. A rule applies to the app, not to one node |
+| `room`, `call`, `mailbox` | chat, calls, mail | Reserved; the app resolves the grant itself and passes it with `require_held` |
 | `space`, `page` | wiki | A page lies in a space. A rule scoped to a space applies to its pages |
 | `project` | projects | |
 
@@ -73,6 +76,11 @@ with a plain sentence for the dashboard. `grantable = false` marks actions a rul
 | site | `user`, `admin` |
 | wiki | `view`, `comment`, `edit`, `admin` |
 | projects | `viewer`, `member`, `admin` |
+| collections | `busy`, `view`, `edit`, `manage`, `owner` |
+| files | `viewer`, `editor`, `full` (named from the permission bits; the bits themselves decide) |
+| chat | `member`, `moderator` |
+| calls | `participant`, `host` |
+| mail | `reader`, `sender`, `owner` |
 
 A person holds a role on a resource because a grant says so; the grant tables are unchanged. Custom roles
 are not part of this step; the catalogue is code so the dashboard can explain it and a release cannot
@@ -104,7 +112,8 @@ Examples of the same shape:
 | `wiki_space_role` rank 1-4 and `wiki_page_role` | Held wiki role `view`, `comment`, `edit`, `admin`; rank 0 is "no access" and answers not found, as before |
 | `project_role` level 1-3 | Held project role `viewer`, `member`, `admin`; 0 is not found |
 | `users.is_admin` | Site role `admin`, otherwise `user` |
-| File permission bits, collection roles, shares | Open. They get a ladder when their check moves; the file ceiling rule stays |
+| File permission bits (own 31, or `share_bits`) | Each bit is an action; the role name is only a label. Rules remove bits (deny) or add them (allow) after the SQL has computed the effective bits; a node with no bits stays not found |
+| Collection role `busy`..`owner` | Held collection role 1-5 |
 
 The role bundles are written so that each existing minimum is the same as before: `need >= view` is
 `wiki.page.view`, `need >= comment` is `wiki.page.comment`, `need >= edit` is `wiki.page.edit`, `need = admin`
@@ -172,11 +181,14 @@ Uses the existing append-only `audit_events` (migration 0102), same retention an
 
 ## 8. Open
 
-* File permission bits, calendar and contact collection roles, team folders, chat, calls and mail still check
-  their own tables. Next step: a ladder and `Held` per app, then replace the check, one app per change, the
-  existing tests as the guard.
-* Wiki and project comment ownership checks (author or admin).
-* The HTTP project policy should read an `Iam` decision instead of comparing a role.
+* Listings and DAV still show and filter by the raw file bits and collection roles. Enforcement of writes
+  goes through IAM; the permission flags the UI reads do not yet include rules.
+* A rule cannot be scoped to a single file or folder, because a folder rule would have to cover everything
+  below it.
+* Chat, calls and mail still check their own tables; their actions and roles are in the catalogue and
+  `Iam::require_held` takes the grant they resolve.
+* Wiki comment editing and the sharing role hierarchy stay as they are: one is identity, the other is the
+  ceiling that stops escalation.
 * Custom roles (stored bundles) and rules on groups of resources.
 * Decision caching per request, if profiling asks for it.
 * The dashboard UI.

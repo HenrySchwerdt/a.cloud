@@ -1,5 +1,5 @@
 use acloud_api::{
-    MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView, MailRecordState,
+    MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView, MailRecordState, Person,
 };
 use acloud_core::mail::Domain;
 use acloud_core::secret::unix_now;
@@ -11,6 +11,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::config::MailConfig;
+use crate::http::handlers::admin_mail_addresses::views;
 use crate::http::{Failure, Result};
 use crate::identity::vault;
 
@@ -80,10 +81,31 @@ fn setup_view(domain: &Domain, hostname: &str) -> MailDomainSetup {
     }
 }
 
-pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
-    let domains: Vec<MailDomainView> = cloud.mail.domains().await?.iter().map(view).collect();
+#[laravel::query]
+pub struct Focus {
+    user: Option<i64>,
+}
 
-    Ok(inertia::render("admin/Mail", props! { domains }))
+pub async fn index(Query(focus): Query<Focus>, cloud: Inject<Cloud>) -> Result<Page> {
+    let domains: Vec<MailDomainView> = cloud.mail.domains().await?.iter().map(view).collect();
+    let found = cloud.mail.addresses(None).await?;
+    let addresses = views(&cloud, &found).await?;
+    let people: Vec<Person> = cloud
+        .users
+        .list("", 500, 0)
+        .await?
+        .iter()
+        .map(|user| Person {
+            id: user.id,
+            username: user.username.clone(),
+            display_name: user.display_name.clone(),
+        })
+        .collect();
+
+    Ok(inertia::render(
+        "admin/Mail",
+        props! { domains, addresses, people, focus => focus.user },
+    ))
 }
 
 pub async fn store(cloud: Inject<Cloud>, Valid(input): Valid<NewDomain>) -> Result<Response> {
