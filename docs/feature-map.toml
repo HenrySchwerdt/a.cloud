@@ -2432,3 +2432,322 @@ tests = ["crates/mail/tests/web/main.rs::text_markup_becomes_safe_html_with_a_pl
 [feature.ui]
 route = "/mail"
 control = "Formatting bar above the message body in the compose window"
+
+[[feature]]
+id = "office.docs-headers-footers"
+area = "office"
+title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["crates/office/tests/features.rs::headers_and_footers_can_be_created_with_page_numbers_edited_and_removed", "server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Header, Footer, Page number"
+
+[[feature]]
+id = "office.docs-comments"
+area = "office"
+title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["crates/office/tests/comments.rs::comments_replies_and_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/office/tests/comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/office/tests/comments.rs::comment_anchors_of_a_file_report_their_comment_id", "server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Comment; View menu: Comments"
+
+[[feature]]
+id = "office.docs-find-replace"
+area = "office"
+title = "Find and replace in a document with match case, whole word and replace all"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["server/resources/js/features/office/docs/find/search.test.ts::skips matches inside longer words and keeps umlauts as letters", "server/resources/js/features/office/docs/find/search.test.ts::finds matches across formatting boundaries"]
+[feature.ui]
+route = "/office/{id}"
+control = "Find and replace bar (Ctrl+H)"
+
+[[feature]]
+id = "office.docs-structure"
+area = "office"
+title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "crates/office/tests/features.rs::images_report_their_wrapping_and_can_be_floated_and_put_back_inline", "crates/office/tests/features.rs::a_page_break_block_is_saved_as_a_page_break_paragraph_and_read_back_as_one", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Table, Image; Tools menu: Word count; View menu: Outline"
+
+[[feature]]
+id = "office.sheet-tabs"
+area = "office"
+title = "Add, rename, delete, duplicate, reorder, colour, hide and unhide sheets from the tab bar with undo, saved to the XLSX with formulas following renames"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/sheetOps.test.ts::rename updates formulas and defined names, refuses bad names and undoes", "server/resources/js/features/office/sheets/engine/sheetOps.test.ts::merged changes cancel an added then deleted sheet and keep re-added content", "crates/office/tests/sheets_features.rs::tab_names_order_colour_and_hidden_state_survive_a_save"]
+[feature.ui]
+route = "/office/{id}"
+control = "Sheet tab bar: plus, all sheets menu, tab context menu and chevron"
+
+[[feature]]
+id = "office.sheet-merge"
+area = "office"
+title = "Merge and unmerge cells from the Format menu with undo"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/merge.test.ts::merge keeps the top left value, is sent as a merge list and unmerge and undo restore it"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu, Merge cells"
+
+[[feature]]
+id = "office.slides-open-save"
+area = "office"
+title = "Open a presentation in the slide editor, edit it and save it back as PPTX"
+status = "done"
+endpoints = ["GET /office/{id}","GET /office/{id}/model","PUT /office/{id}"]
+tests = ["server/tests/office/slides.rs::an_edited_presentation_saves_reopens_and_maps_new_slide_ids", "crates/office/tests/slides_editor.rs::an_edited_deck_with_a_new_two_column_slide_shapes_background_and_notes_saves_and_reopens"]
+[feature.ui]
+route = "/office/{id}"
+control = "File list, open a .pptx; slide editor with filmstrip, canvas and toolbar"
+
+[[feature]]
+id = "office.slides-filmstrip"
+area = "office"
+title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::duplicates, deletes and moves slides but keeps the last slide", "server/resources/js/features/office/slides/ops/ops.test.ts::adds a slide after another with placeholders of the layout", "crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
+[feature.ui]
+route = "/office/{id}"
+control = "Filmstrip, New slide button and slide context menu"
+
+[[feature]]
+id = "office.slides-shapes"
+area = "office"
+title = "Insert text boxes, rectangles, ellipses, lines, arrows and images; move, resize, rotate with handles, snap to guides and grid"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::builds rect, ellipse, text box, line and arrow in the middle of the slide", "server/resources/js/features/office/slides/edit/gestures.test.ts::snaps a moving box centre to the slide centre", "server/resources/js/features/office/slides/edit/gestures.test.ts::resizes from the north west corner and keeps a minimum size", "server/resources/js/features/office/slides/edit/gestures.test.ts::rotates by the pointer angle and snaps to 15 degrees"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu and toolbar; selection handles on the canvas"
+
+[[feature]]
+id = "office.slides-text"
+area = "office"
+title = "Edit text in boxes: bold, italic, underline, size, colour, alignment and bullet lists"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::describes a body for the editable box with sizes in pixels", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::turns parsed paragraphs back into runs in points and keeps paragraph properties", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns and bullets paragraphs", "server/resources/js/features/office/slides/ops/ops.test.ts::styles every run of the selected shapes and reports the toggle state"]
+[feature.ui]
+route = "/office/{id}"
+control = "Double click a text box; Format menu and toolbar"
+
+[[feature]]
+id = "office.slides-layout"
+area = "office"
+title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::applies a layout, keeps filled placeholders and drops empty ones that no longer exist", "server/resources/js/features/office/slides/ops/ops.test.ts::sets background and notes", "crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide menu, Layout and Background; notes pane under the canvas"
+
+[[feature]]
+id = "office.slides-history"
+area = "office"
+title = "Undo and redo of slide edits, one drag is one step, ids of new slides map to the saved file"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::undoes and redoes whole edits and reports each edit as one change", "server/resources/js/features/office/slides/ops/ops.test.ts::merges a drag gesture into a single undo step", "server/resources/js/features/office/slides/ops/ops.test.ts::maps client ids to the ids of the saved file in the model and in history"]
+[feature.ui]
+route = "/office/{id}"
+control = "Undo and Redo in the toolbar and Edit menu"
+
+[[feature]]
+id = "office.slides-present"
+area = "office"
+title = "Present mode in full screen with arrow keys, space, page keys, escape and a slide counter; read-only phone view with swipe"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::maps arrow keys, space, page keys, home and end to slides"]
+[feature.ui]
+route = "/office/{id}"
+control = "View menu, Present from start; toolbar present button"
+
+[[feature]]
+id = "office.slides-access"
+area = "office"
+title = "A viewer cannot save a presentation and a stranger cannot open it"
+status = "done"
+endpoints = ["PUT /office/{id}","GET /office/{id}/model"]
+tests = ["server/tests/office/slides.rs::a_viewer_cannot_save_a_presentation_and_a_stranger_cannot_open_it"]
+[feature.ui]
+route = "/office/{id}"
+control = "Share dialog roles"
+
+[[feature]]
+id = "office.slides-tables"
+area = "office"
+title = "New tables are written as PowerPoint tables and shown on the slide"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::a_new_table_is_written_as_a_graphic_frame_and_reopens_with_its_cells"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-move-media"
+area = "office"
+title = "A picture or linked shape moved to another slide keeps its image part and relationship"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::a_picture_moves_to_another_slide_and_keeps_its_image_part"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-master-text"
+area = "office"
+title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::takes sizes from the master styles and the layout override of the placeholder"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-links-fonts"
+area = "office"
+title = "Hyperlinks and font family on selected text in a slide, only web and mail addresses accepted"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::accepts web and mail links and rejects scripts", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::keeps a link on the run when editing"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-libreoffice"
+area = "office"
+title = "Decks saved by the editor open in LibreOffice with their text, table, shapes and two column layout"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/libreoffice_slides.rs::libreoffice_opens_a_deck_with_editor_shapes_a_table_and_the_two_column_layout"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.csp-nonce"
+area = "office"
+title = "Dialogs and toasts do not violate the style content security policy"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerNonce.test.ts::the installed sonner injects its stylesheet with the page nonce", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Any dialog of the editors"
+
+[[feature]]
+id = "office.shortcuts-dialog"
+area = "office"
+title = "Keyboard shortcuts dialog from Ctrl+/ and the Help menu"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/shell/ShortcutsDialog.test.ts::lists only commands with a handler and a shortcut, split into general and editor groups", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Help menu, Keyboard shortcuts"
+
+[[feature]]
+id = "office.menubar-keys"
+area = "office"
+title = "F10 and Alt reach the menu bar, Escape returns to the editor"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/menuBarKeys.test.ts::F10 alone reaches the menu bar", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Menu bar"
+
+[[feature]]
+id = "office.versions-dialog"
+area = "office"
+title = "Version history with loading, error, empty states and confirmed restore"
+status = "done"
+endpoints = ["GET /files/{id}/versions", "POST /versions/{id}/restore"]
+tests = ["server/resources/e2e/office-shell.spec.ts::the version history shows its load error with a retry, and an empty history"]
+[feature.ui]
+route = "/office/{id}"
+control = "Header, Version history"
+
+[[feature]]
+id = "office.phone-shell"
+area = "office"
+title = "Editor shell fits a 390 px phone and opens in view mode"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/office-shell.spec.ts::the shell fits 390 px and opens in view mode"]
+[feature.ui]
+route = "/office/{id}"
+control = "Header and toolbar on phones"
+
+[[feature]]
+id = "office.sheet-filter"
+area = "office"
+title = "Filter columns of a data range with a values checklist and conditions, hidden rows and criteria saved to the XLSX autoFilter"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::creating a filter finds the data region; value and condition filters hide rows and undo restores them", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back"]
+[feature.ui]
+route = "/office/{id}"
+control = "Data menu, Create a filter, filter buttons in the header row"
+
+[[feature]]
+id = "office.sheet-conditional"
+area = "office"
+title = "Highlight cells with greater, less, equal, between, text contains and duplicate rules, saved to the XLSX with dxf styles"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::cell rules, text rules and duplicates colour the right cells and are sent as formats", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back", "crates/office/tests/sheets_features.rs::existing_conditional_formats_and_filters_are_read_and_unsupported_rules_stay"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu, Conditional formatting"
+
+[[feature]]
+id = "office.sheet-charts"
+area = "office"
+title = "Insert a column or line chart from the selection, drawn over the grid and saved as drawing and chart parts of the XLSX"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::a chart is built from the region, reads its values, and delete and undo work", "crates/office/tests/sheets_features.rs::a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed", "crates/office/tests/sheets_features.rs::charts_from_other_programs_are_read_and_kept"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu, Insert chart and Line chart"
+
+[[feature]]
+id = "office.sheet-header-menus"
+area = "office"
+title = "Insert, delete, hide, show, sort and freeze from the context menu of row and column headers"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/structure.test.ts::insert shifts references at or below the new row; insert inside a range grows it; deleting rows shrinks ranges and breaks references to deleted cells; columns work the same and whole rows ignore column deletes; formulas change only references to the edited sheet", "crates/office/tests/sheets_features.rs::deleting_the_first_row_and_formatting_in_one_batch_keeps_rows_together"]
+[feature.ui]
+route = "/office/{id}"
+control = "Right click on a row or column header"
+
+[[feature]]
+id = "office.sheet-custom-format"
+area = "office"
+title = "Enter a custom number format code with a preview from the number format dropdown"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::examples render in the locale; currency follows the locale; decimal buttons change the code"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar, More formats, Custom format"

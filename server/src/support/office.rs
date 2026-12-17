@@ -23,7 +23,11 @@ pub const fn limits() -> api::OfficeLimits {
     }
 }
 
-pub const ENABLED: [OfficeKind; 2] = [OfficeKind::Document, OfficeKind::Spreadsheet];
+pub const ENABLED: [OfficeKind; 3] = [
+    OfficeKind::Document,
+    OfficeKind::Spreadsheet,
+    OfficeKind::Presentation,
+];
 
 pub fn kind_of(entry: &Entry) -> Option<OfficeKind> {
     if entry.node.is_dir {

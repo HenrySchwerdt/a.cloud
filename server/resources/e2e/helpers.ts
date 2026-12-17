@@ -36,12 +36,12 @@ export async function loginForm(page: Page, login = ADMIN.login, password = ADMI
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 
-type PageData = { props: { view?: { folder: { id: number } } } }
+type PageData = { props: { folder?: { id: number } } }
 
 export async function rootFolderId(page: Page): Promise<number> {
   await page.goto('/files')
   const data: PageData = await page.evaluate(() => JSON.parse(document.querySelector('script[data-page="app"]')?.textContent ?? '{}'))
-  const id = data.props.view?.folder.id
+  const id = data.props.folder?.id
   if (id === undefined) throw new Error('root folder id missing')
   return id
 }

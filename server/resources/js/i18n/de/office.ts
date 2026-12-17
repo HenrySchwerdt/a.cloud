@@ -1,8 +1,14 @@
 import { deOfficeCommands } from './officeCommands'
+import { deOfficeShell } from './officeShell'
+import { deOfficeDocs } from './officeDocs'
+import { deOfficeSlides } from './officeSlides'
 import type { enOffice } from '../en/office'
 
 export const deOffice: Record<keyof typeof enOffice, string> = {
   ...deOfficeCommands,
+  ...deOfficeShell,
+  ...deOfficeDocs,
+  ...deOfficeSlides,
   'office.untitled.docs': 'Unbenanntes Dokument',
   'office.untitled.sheets': 'Unbenannte Tabelle',
   'office.untitled.slides': 'Unbenannte Präsentation',

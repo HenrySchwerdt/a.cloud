@@ -21,4 +21,4 @@ export type OfficeEditorProps = {
   parentId?: number
 }
 
-export type SavedOfficeWire = { file: FileEntry; revision: string; kept: { part: string; feature: string; count: number }[]; ids?: Record<string, string> }
+export type SavedOfficeWire = { file: FileEntry; revision: string; kept: { part: string; feature: string; count: number }[]; ids?: Record<string, string>; idMap?: Record<string, string>; reload?: boolean }

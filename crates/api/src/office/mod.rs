@@ -9,11 +9,13 @@ use crate::files::FileEntry;
 mod document;
 mod patch;
 mod sheet;
+mod sheet_extras;
 mod slides;
 
 pub use document::*;
 pub use patch::*;
 pub use sheet::*;
+pub use sheet_extras::*;
 pub use slides::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

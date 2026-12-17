@@ -27,6 +27,7 @@ export function openDocument(session: OfficeSession<DocsModel, DocsChange>, mode
     lang,
     onChange: () => session.controller.change({ build: () => engine.model() }),
   })
+  engine.extras.author = session.user.name
   const ready: Opened = { ok: true, engine }
   opened.set(session, ready)
   return ready

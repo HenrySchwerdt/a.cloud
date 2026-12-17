@@ -57,10 +57,9 @@ pub fn build_shape(writer: &mut Writer<'_>, shape: &Shape) -> Result<Element> {
         } => build_line(writer, &head, start_end, tail)?,
         Shape::Group { children, .. } => build_group(writer, &head, children)?,
         Shape::Opaque { reference, .. } => build_opaque(writer, &head, reference)?,
-        Shape::Table { .. } => {
-            return Err(OfficeError::Model(
-                "a new table cannot be built from a model yet".into(),
-            ));
+        Shape::Table { columns, rows, .. } => {
+            let frame = (head.number, head.name.as_str(), head.descr.as_str());
+            super::shape_table::build_table(writer, frame, columns, rows)?
         }
     };
     finish_new(writer, &mut element, shape);

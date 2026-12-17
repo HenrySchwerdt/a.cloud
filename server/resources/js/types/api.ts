@@ -34,6 +34,10 @@ export type AuditPage = { events: Array<AuditEventView>, hasMore: boolean, };
 
 export type AuditSettings = { retentionDays: number, };
 
+export type AutoFilter = { range: string, columns: Array<FilterColumn>, };
+
+export type AutoFilterPatch = { filter: AutoFilter | null, };
+
 export type BacklogView = { issues: Array<IssueRowView>, epics: Array<IssueRowView>, sprints: Array<SprintView>, };
 
 export type BirthdayRange = { birthdays: Array<BirthdayView>, };
@@ -92,9 +96,19 @@ export type CellRef = { row: string, col: string, };
 
 export type CellStyle = { numFmt: string | null, font: CellFont | null, fill: string | null, border: CellBorder | null, align: CellAlign | null, };
 
+export type CfRule = { kind: string, operator?: string, formulas?: Array<string>, text?: string, style: CfStyle, };
+
+export type CfStyle = { fill?: string, color?: string, bold?: boolean, };
+
 export type ChallengeView = { hasTotp: boolean, hasPasskey: boolean, };
 
 export type ChangePasswordRequest = { currentPassword: string, newPassword: string, };
+
+export type Chart = { id: string, kind: string, title?: string, categories?: string, series: Array<ChartSeries>, from: ChartAnchor, to: ChartAnchor, };
+
+export type ChartAnchor = { col: number, row: number, };
+
+export type ChartSeries = { name?: string, values: string, };
 
 export type ChatCallJoin = { url: string, token: string, identity: string, room: string, };
 
@@ -145,6 +159,8 @@ export type CommentRequest = { body: DocNode, };
 export type CompleteSprintRequest = { moveTo?: number, };
 
 export type ComponentView = { id: number, name: string, };
+
+export type ConditionalFormat = { range: string, rules: Array<CfRule>, };
 
 export type ConfirmationRequest = { currentPassword: string | null, code: string | null, };
 
@@ -226,7 +242,7 @@ export type DeletionMode = "keep" | "user" | "team";
 
 export type DeletionPlanView = { files: number, folders: number, bytes: number, trashedBytes: number, versionBytes: number, links: number, sharedWithOthers: number, appTokens: number, retentionDays: number, };
 
-export type DocComment = { id: string, author: string, date: string | null, doc: DocNode, };
+export type DocComment = { id: string, author: string, date: string | null, doc: DocNode, parent?: string, resolved: boolean, paraId?: string, };
 
 export type DocDefaults = { fontFamily: string, fontSize: number, paragraph: ParagraphFormat, };
 
@@ -274,7 +290,11 @@ export type FileVersion = { id: number, size: number, modifiedAt: number, };
 
 export type FilesHome = { folders: Array<FileEntry>, files: Array<Suggestion>, };
 
-export type Fill = { "type": "none" } | { "type": "solid", color: string, theme?: string, } | { "type": "opaque", label: string, ref: string, };
+export type Fill = { "type": "none" } | { "type": "solid", color: string, theme?: string, } | { "type": "opaque", label: string, ref: string, color?: string, };
+
+export type FilterColumn = { col: number, values?: Array<string>, conditions?: Array<FilterCondition>, all: boolean, };
+
+export type FilterCondition = { op: string, value: string, };
 
 export type FlowPoint = { at: number, todo: number, progress: number, done: number, };
 
@@ -572,7 +592,7 @@ export type PlaceKind = "root" | "folder" | "team" | "shared";
 
 export type Placeholder = { type: string, idx: number | null, };
 
-export type PlaceholderBox = { type: string, idx: number | null, geometry: Geometry | null, prompt: string | null, };
+export type PlaceholderBox = { type: string, idx: number | null, geometry: Geometry | null, prompt: string | null, level?: TextLevel, };
 
 export type Point = { x: number, y: number, };
 
@@ -720,9 +740,9 @@ export type ShareTargets = { people: Array<Person>, groups: Array<GroupView>, };
 
 export type ShareView = { id: number, nodeId: number, grantee: ShareGrantee, role: Role, expiresAt: number | null, };
 
-export type Sheet = { id: string, name: string, state: string, tabColor?: string, rowIds: Array<string>, colIds: Array<string>, cells: { [key in string]: Cell }, rows: { [key in string]: RowInfo }, cols: { [key in string]: ColInfo }, merges: Array<Merge>, frozen: Frozen, showGrid: boolean, defaultRowHeight: number, defaultColWidth: number, };
+export type Sheet = { id: string, name: string, state: string, tabColor?: string, rowIds: Array<string>, colIds: Array<string>, cells: { [key in string]: Cell }, rows: { [key in string]: RowInfo }, cols: { [key in string]: ColInfo }, merges: Array<Merge>, frozen: Frozen, showGrid: boolean, defaultRowHeight: number, defaultColWidth: number, autoFilter?: AutoFilter, conditionalFormats?: Array<ConditionalFormat>, charts?: Array<Chart>, };
 
-export type SheetPatch = { id: string, name: string | null, state: string | null, rowIds: Array<string> | null, colIds: Array<string> | null, cells: { [key in string]: Cell | null }, rows: { [key in string]: RowInfo | null }, cols: { [key in string]: ColInfo | null }, merges: Array<Merge> | null, frozen: Frozen | null, };
+export type SheetPatch = { id: string, name: string | null, state: string | null, tabColor: string | null, rowIds: Array<string> | null, colIds: Array<string> | null, cells: { [key in string]: Cell | null }, rows: { [key in string]: RowInfo | null }, cols: { [key in string]: ColInfo | null }, merges: Array<Merge> | null, frozen: Frozen | null, autoFilter: AutoFilterPatch | null, conditionalFormats: Array<ConditionalFormat> | null, charts: Array<Chart> | null, };
 
 export type Slide = { id: string, layoutId: string, hidden: boolean, hasTransition: boolean, background: Fill | null, shapes: Array<Shape>, notes: TextBody | null, };
 
@@ -774,7 +794,9 @@ export type TeamRole = "viewer" | "editor" | "manager" | "custom";
 
 export type TextBody = { paragraphs: Array<SlideParagraph>, anchor?: string, wrap?: boolean, autofit?: string, };
 
-export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, };
+export type TextLevel = { size?: number, align?: string, bold?: boolean, bullet?: boolean, };
+
+export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, textStyles: { [style: string]: Array<TextLevel> }, };
 
 export type ThemeRequest = { theme: string, };
 

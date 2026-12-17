@@ -2,10 +2,15 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::cell_write::build_cell;
 use super::cells::position_of;
+use super::features::{Dxfs, conditional_edits};
+use super::filters::auto_filter_edit;
 use super::refs::cell_name;
 use super::sheet_read::SheetBase;
 use super::strings::SharedStrings;
-use super::view::{cols_edit, dimension_edit, merges_edit, view_edit};
+use super::view::{
+    cols_edit, dimension_edit, insertion_point, merges_edit, replace_or_insert, tab_color_edit,
+    view_edit,
+};
 use crate::error::Result;
 use crate::limits::Limits;
 use crate::model::{Cell, Sheet};
@@ -51,6 +56,7 @@ pub struct Patch<'a> {
     pub base: &'a SheetBase,
     pub strings: &'a mut SharedStrings,
     pub limits: &'a Limits,
+    pub dxfs: &'a mut Dxfs,
 }
 
 fn forced_keys(base: &SheetBase, new: &Sheet) -> HashSet<String> {
@@ -213,6 +219,23 @@ pub fn patch_sheet(patch: &mut Patch<'_>, new: &Sheet) -> Result<String> {
     edits.extend(cols_edit(&xml, &root, patch.base, new, patch.limits)?);
     edits.extend(merges_edit(&root, patch.base, new));
     edits.extend(view_edit(&xml, &root, patch.base, new, patch.limits)?);
+    edits.extend(tab_color_edit(&xml, &root, patch.base, new, patch.limits)?);
+    edits.extend(auto_filter_edit(
+        &root,
+        &patch.base.model,
+        new,
+        replace_or_insert,
+    ));
+    let at = insertion_point(&root, "conditionalFormatting");
+    edits.extend(conditional_edits(
+        &xml,
+        &root,
+        &patch.base.model,
+        new,
+        patch.dxfs,
+        at,
+        patch.limits,
+    )?);
     edits.extend(dimension_edit(&root, new));
     Ok(splice(&xml, &mut edits))
 }
@@ -237,5 +260,8 @@ pub fn empty_sheet(id: &str, name: &str) -> Sheet {
         show_grid: true,
         default_row_height: 15.0,
         default_col_width: 8.43,
+        auto_filter: None,
+        conditional_formats: Vec::new(),
+        charts: Vec::new(),
     }
 }

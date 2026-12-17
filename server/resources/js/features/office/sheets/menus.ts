@@ -9,7 +9,7 @@ export const SHEETS_MENUS: readonly MenuSpec[] = [
     label: 'office.menu.view',
     entries: [sub('office.cmd.freeze', ...cmds('freezeNone', 'freezeRow', 'freezeCol')), SEP, ...cmds('gridlines', 'formulaBar'), SEP, cmd('fullscreen'), sub('office.cmd.zoom', ...cmds('zoomIn', 'zoomOut'))],
   },
-  { id: 'insert', label: 'office.menu.insert', entries: [...cmds('rowAbove', 'rowBelow', 'colLeft', 'colRight'), SEP, ...cmds('chart', 'image', 'link', 'comment'), SEP, cmd('newSheet')] },
+  { id: 'insert', label: 'office.menu.insert', entries: [...cmds('rowAbove', 'rowBelow', 'colLeft', 'colRight'), SEP, ...cmds('chart', 'chartLine', 'image', 'link', 'comment'), SEP, cmd('newSheet')] },
   {
     id: 'format',
     label: 'office.menu.format',
@@ -21,6 +21,7 @@ export const SHEETS_MENUS: readonly MenuSpec[] = [
       SEP,
       ...cmds('merge', 'unmerge'),
       cmd('borders'),
+      cmd('conditional'),
       SEP,
       cmd('clearFormat'),
     ],

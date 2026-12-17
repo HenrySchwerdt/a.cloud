@@ -6,15 +6,7 @@ import inertia from '@inertiajs/vite'
 import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
-
-const sonnerStylesheet = {
-  name: 'sonner-stylesheet',
-  enforce: 'pre' as const,
-  transform(code: string, id: string) {
-    if (!/node_modules[\\/]sonner[\\/]dist[\\/]index\.mjs/.test(id)) return null
-    return code.replace("if (!code || typeof document == 'undefined') return", 'return')
-  },
-}
+import { sonnerStylesheet } from './scripts/sonnerStylesheet.ts'
 
 export default defineConfig({
   plugins: process.env.VITEST
@@ -22,7 +14,7 @@ export default defineConfig({
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
-        sonnerStylesheet,
+        sonnerStylesheet(),
         tailwindcss(),
         react(),
         babel({ presets: [reactCompilerPreset()] }),

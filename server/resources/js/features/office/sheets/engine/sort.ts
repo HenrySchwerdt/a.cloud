@@ -71,9 +71,13 @@ export function sortSelection(store: SheetStore, ascending: boolean) {
   const single = selected.top === selected.bottom && selected.left === selected.right
   const base = single ? currentRegion(store, store.state.selection.active) : clampRange(selected, { rows: data.rowCount, cols: data.colCount })
   const skip = Math.max(0, data.frozen.rows - base.top) || (looksLikeHeader(store, base) ? 1 : 0)
-  const range: Range = { ...base, top: base.top + skip }
-  if (range.bottom <= range.top) return
   const byCol = Math.min(Math.max(store.state.selection.active.col, base.left), base.right)
+  sortRange(store, { ...base, top: base.top + skip }, byCol, ascending)
+}
+
+export function sortRange(store: SheetStore, range: Range, byCol: number, ascending: boolean) {
+  const data = store.sheet()
+  if (range.bottom <= range.top) return
   const rows = Array.from({ length: range.bottom - range.top + 1 }, (_, index) => range.top + index)
   const sorted = [...rows].sort((a, b) => compareValues(store.valueAt(a, byCol), store.valueAt(b, byCol), ascending) || a - b)
   const cells = new Map(data.cells)

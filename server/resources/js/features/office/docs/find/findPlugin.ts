@@ -3,13 +3,13 @@ import { Decoration, DecorationSet } from 'prosemirror-view'
 import styles from '../docs.module.css'
 import { findMatches, type Match } from './search'
 
-export type FindState = { query: string; matchCase: boolean; matches: readonly Match[]; current: number }
+export type FindState = { query: string; matchCase: boolean; wholeWord: boolean; matches: readonly Match[]; current: number }
 
-export const EMPTY_FIND: FindState = { query: '', matchCase: false, matches: [], current: 0 }
+export const EMPTY_FIND: FindState = { query: '', matchCase: false, wholeWord: false, matches: [], current: 0 }
 
 export const findKey = new PluginKey<FindState>('find')
 
-export type FindMeta = { query: string; matchCase: boolean; current?: number }
+export type FindMeta = { query: string; matchCase: boolean; wholeWord?: boolean; current?: number }
 
 export const findPlugin = new Plugin<FindState>({
   key: findKey,
@@ -20,9 +20,10 @@ export const findPlugin = new Plugin<FindState>({
       if (!meta && !(tr.docChanged && value.query.length > 0)) return value
       const query = meta?.query ?? value.query
       const matchCase = meta?.matchCase ?? value.matchCase
-      const matches = findMatches(tr.doc, query, matchCase)
+      const wholeWord = meta?.wholeWord ?? value.wholeWord
+      const matches = findMatches(tr.doc, query, matchCase, wholeWord)
       const wanted = meta?.current ?? value.current
-      return { query, matchCase, matches, current: matches.length === 0 ? 0 : Math.min(Math.max(wanted, 0), matches.length - 1) }
+      return { query, matchCase, wholeWord, matches, current: matches.length === 0 ? 0 : Math.min(Math.max(wanted, 0), matches.length - 1) }
     },
   },
   props: {

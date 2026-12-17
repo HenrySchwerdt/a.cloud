@@ -72,6 +72,10 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 
 The signal helpers in `ui/theme/signal` are `signalOf`, `LABEL_SIGNALS`, `AVATAR_SIGNALS` and `APP_SIGNALS`.
 
+## Content security policy
+
+Pages run with `style-src 'self' 'nonce-…'`. A library that injects `<style>` elements gets the nonce from `ui/hooks/csp.ts` (`__webpack_nonce__`, read by Radix scroll lock) or from a build plugin (`scripts/sonnerNonce.ts`). Never add `'unsafe-inline'` to `style-src`; `e2e/office-shell.spec.ts` fails on CSP errors.
+
 ## Material UI
 
 Material UI and Emotion are gone: no `@mui` or `@emotion` package, no MUI theme, no Emotion cache and no `mui` cascade layer. ESLint rejects any import of them in every folder (`no-restricted-imports`, run by `cargo xtask verify`). The layer order is `theme, base, components, utilities`.

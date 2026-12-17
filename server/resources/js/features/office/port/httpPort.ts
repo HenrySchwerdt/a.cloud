@@ -14,13 +14,14 @@ function outcomeOf(cause: unknown): SaveOutcome {
   return { kind: 'failed' }
 }
 
-export function createHttpPort<Model, Change>(fileId: number, body: (change: Change) => unknown, patch = false): OfficePort<Model, Change> {
+export function createHttpPort<Model, Change>(fileId: number, body: (change: Change) => unknown, patch = false, onSaved?: (saved: SavedOfficeWire) => void): OfficePort<Model, Change> {
   return {
     loadModel: () => call<Model>('get', `/office/${fileId}/model`),
     save: async ({ revision, change, isCheckpoint }) => {
       try {
         const encoded = await encodeBody({ revision, isCheckpoint, ...(patch ? { patch: body(change) } : { model: body(change) }) })
         const saved = await call<SavedOfficeWire>(patch ? 'patch' : 'put', `/office/${fileId}`, encoded.data, undefined, encoded.headers)
+        onSaved?.(saved)
         return { kind: 'saved', revision: saved.revision }
       } catch (cause) {
         return outcomeOf(cause)
