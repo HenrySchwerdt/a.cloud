@@ -58,3 +58,62 @@ async fn queue_statistics_count_open_deferred_due_and_unreported_failures(db: Pg
         0
     );
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_retired_dkim_key_is_listed_until_its_overlap_ends(db: PgPool) {
+    let w = world(db.clone());
+    let domain = w.cloud.mail.add_domain("here.example").await.unwrap();
+    w.cloud
+        .mail
+        .retire_dkim(domain.id, "s1", "AAAA")
+        .await
+        .unwrap();
+    let listed = w.cloud.mail.retired_dkim(domain.id).await.unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(
+        listed[0].delete_after - listed[0].retired_at,
+        acloud_core::mail::DKIM_OVERLAP_SECONDS
+    );
+    assert!(w.cloud.mail.retire_dkim(domain.id, "s2", "").await.is_err());
+    sqlx::query("UPDATE mail_dkim_retired SET delete_after = 0")
+        .execute(&db)
+        .await
+        .unwrap();
+    assert!(
+        w.cloud
+            .mail
+            .retired_dkim(domain.id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(w.cloud.mail.purge_retired_dkim().await.unwrap(), 1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_released_failure_notice_is_claimed_again(db: PgPool) {
+    let w = world(db);
+    let owner = user(&w, "owner").await;
+    let id = w
+        .cloud
+        .mail
+        .enqueue(NewQueued {
+            user_id: Some(owner),
+            envelope_from: "ann@sender.example".into(),
+            recipients: vec!["a@far.example".into()],
+            raw: simple("release"),
+            dsn_needed: true,
+        })
+        .await
+        .unwrap();
+    w.cloud.mail.claim_due(10).await.unwrap();
+    w.cloud
+        .mail
+        .mark_permanent_failure(id, "a@far.example", "no such user")
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.mail.claim_dsn_due(10).await.unwrap().len(), 1);
+    assert!(w.cloud.mail.claim_dsn_due(10).await.unwrap().is_empty());
+    w.cloud.mail.release_dsn(id).await.unwrap();
+    assert_eq!(w.cloud.mail.claim_dsn_due(10).await.unwrap().len(), 1);
+}

@@ -1362,7 +1362,18 @@ area = "mail"
 title = "The outbound queue reports how many messages are open, deferred, due and failed without a notice, and the age of the oldest, for the administration health page"
 status = "done"
 endpoints = []
-tests = ["crates/core/tests/mail/mail_rates.rs::queue_statistics_count_open_deferred_due_and_unreported_failures"]
+tests = ["crates/core/tests/mail/mail_rates.rs::queue_statistics_count_open_deferred_due_and_unreported_failures", "crates/core/tests/mail/mail_rates.rs::a_released_failure_notice_is_claimed_again"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.setup.dkim-rotation"
+area = "mail"
+title = "A new DKIM key replaces the old one for signing while the old public key stays published for seven days, shown and checked as a retired record, then is dropped"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_domains.rs::a_second_key_retires_the_first_which_stays_published_during_the_overlap", "crates/mail/tests/smtp/smtp_setup.rs::a_retired_key_stays_published_and_checked_beside_the_new_one", "crates/core/tests/mail/mail_rates.rs::a_retired_dkim_key_is_listed_until_its_overlap_ends"]
 [feature.ui]
 route = "/admin"
 control = "Mail domains and DNS records"
