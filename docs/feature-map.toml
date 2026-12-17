@@ -3034,7 +3034,7 @@ area = "editing"
 title = "A document opens and is edited in the browser by the wordcraft engine through one command interface, behind ?core=1"
 status = "done"
 endpoints = ["PUT /office/{id}/bytes"]
-tests = ["crates/editor/host/tests/document.rs::typing_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/document.rs::the_same_commands_on_the_same_file_give_the_same_document", "crates/editor/host/tests/document.rs::refuses_file_and_path_commands", "server/resources/js/ui/editor/engine/session.test.ts::typing, undo and redo go through run and keep the history depth"]
+tests = ["crates/editor/host/tests/document.rs::typing_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/document.rs::the_same_commands_on_the_same_file_give_the_same_document", "crates/editor/host/tests/document.rs::refuses_file_and_path_commands", "server/resources/js/ui/editor/engine/session.wasm.test.ts::typing, undo and redo go through run and keep the history depth"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor canvas, menus and toolbar generated from the command list"
@@ -3357,3 +3357,14 @@ tests = ["crates/editor/host/tests/document.rs::every_command_has_a_collaboratio
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"
+
+[[feature]]
+id = "editing.optimistic-ops"
+area = "editing"
+title = "Unacknowledged local edits are applied on top of committed state and rewound and re-applied around concurrent commits"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/collab.rs::a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica", "crates/editor/host/tests/collab.rs::three_pending_edits_survive_repeated_rewinds_and_match_the_committed_replica", "crates/editor/host/tests/collab.rs::rewinding_with_nothing_pending_changes_nothing", "server/resources/js/features/office/engine/worker.wasm.test.ts::pending edits are rewound for a concurrent commit and re-applied, and a rewind with nothing pending is a no-op"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, used by the editor while the author types"

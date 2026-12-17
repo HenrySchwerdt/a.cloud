@@ -84,6 +84,20 @@ jobs:
           sudo apt-get install --yes --no-install-recommends binaryen
       - name: cargo xtask ci --only-engines
         run: cargo xtask ci --only-engines
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.6.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - name: Build the editor glue
+        run: sh crates/editor/wasm/build.sh "$PWD/server/resources/js/generated/editor"
+      - name: Engine tests in the browser module (real wasm)
+        run: |
+          pnpm --dir server install --frozen-lockfile
+          pnpm --dir server run test:wasm
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
