@@ -53,7 +53,7 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, ch
         <BarEnd>
           {me ? <BarActions /> : null}
           {me && !phone && app.id !== 'calendar' ? <IconButton icon={SettingsIcon} label={t('app.settings')} onClick={() => router.visit('/account')} /> : null}
-          {me ? <AppSwitcher apps={apps} current={app.id} /> : null}
+          {me ? <AppSwitcher apps={apps} current={app.id} counts={{ mail: props.badges?.mail ?? 0, chat: props.badges?.chat ?? 0 }} /> : null}
           {me ? <UserMenu me={me} /> : null}
         </BarEnd>
       </TopBar>

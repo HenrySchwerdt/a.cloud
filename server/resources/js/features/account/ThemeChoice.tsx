@@ -1,6 +1,6 @@
 import { useT } from '@/i18n'
 import { Segmented } from '@/ui/Segmented'
-import { setThemePreference, useThemePreference, type ThemePreference } from '@/ui/hooks/theme'
+import { chooseTheme, useThemePreference, type ThemePreference } from '@/ui/hooks/theme'
 import { ContrastIcon, MoonIcon, SunIcon } from 'lucide-react'
 
 export function ThemeChoice() {
@@ -9,7 +9,7 @@ export function ThemeChoice() {
     <Segmented<ThemePreference>
       label={t('account.appearance.theme')}
       value={useThemePreference()}
-      onChange={setThemePreference}
+      onChange={chooseTheme}
       options={[
         { id: 'system', icon: ContrastIcon, label: t('theme.system') },
         { id: 'light', icon: SunIcon, label: t('theme.light') },

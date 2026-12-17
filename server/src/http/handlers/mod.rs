@@ -61,6 +61,7 @@ pub mod meet_rooms;
 pub mod meet_tokens;
 pub mod nextcloud;
 pub mod notice_reads;
+pub mod notifications;
 pub mod office_copies;
 pub mod office_creations;
 pub mod office_editors;

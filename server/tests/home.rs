@@ -79,3 +79,86 @@ async fn the_front_door_follows_the_personal_start_page(app: Application) {
         .assert_unprocessable();
     app.get("/").await.assert_redirect_to("/login");
 }
+
+#[laravel::test(app = support::app)]
+async fn the_theme_is_saved_for_the_signed_in_person_only(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+
+    app.put("/account/theme")
+        .acting_as(&alice)
+        .from("/home")
+        .json(json!({"theme": "dark"}))
+        .await
+        .assert_redirect_back();
+    app.put("/account/theme")
+        .acting_as(&alice)
+        .from("/home")
+        .json(json!({"theme": "neon"}))
+        .await
+        .assert_unprocessable();
+    assert_eq!(
+        cloud.home.theme(alice.user.id).await.expect("alice"),
+        "dark"
+    );
+    assert_eq!(cloud.home.theme(bob.user.id).await.expect("bob"), "system");
+}
+
+#[laravel::test(app = support::app)]
+async fn a_person_can_only_mark_their_own_notifications_read(app: Application) {
+    use acloud_core::notifications::NewNotification;
+
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let note = |title| NewNotification {
+        app: "files",
+        kind: "note",
+        title,
+        details: Default::default(),
+        href: Some("/files"),
+    };
+    let first = cloud
+        .notifications
+        .push(alice.user.id, note("for alice"))
+        .await
+        .expect("push");
+
+    app.post("/notifications/read")
+        .acting_as(&bob)
+        .from("/home")
+        .json(json!({"id": format!("suite-{first}")}))
+        .await
+        .assert_redirect_back();
+    assert_eq!(
+        cloud
+            .notifications
+            .unread(alice.user.id)
+            .await
+            .expect("unread"),
+        1
+    );
+
+    app.post("/notifications/read")
+        .acting_as(&alice)
+        .from("/home")
+        .json(json!({"id": format!("suite-{first}")}))
+        .await
+        .assert_redirect_back();
+    assert_eq!(
+        cloud
+            .notifications
+            .unread(alice.user.id)
+            .await
+            .expect("unread"),
+        0
+    );
+
+    app.post("/notifications/read")
+        .acting_as(&alice)
+        .from("/home")
+        .json(json!({"id": "bogus"}))
+        .await
+        .assert_unprocessable();
+}
