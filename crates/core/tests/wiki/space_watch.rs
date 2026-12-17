@@ -6,13 +6,13 @@ use crate::kit::*;
 
 async fn kinds(w: &World, user: i64) -> Vec<(String, String)> {
     w.cloud
-        .identity
-        .notices
+        .notifications
         .list(user, 20)
         .await
-        .expect("notices")
+        .expect("notifications")
         .into_iter()
-        .map(|notice| (notice.kind, notice.message))
+        .filter(|notification| notification.app == "wiki")
+        .map(|notification| (notification.kind, notification.title))
         .collect()
 }
 
@@ -80,7 +80,7 @@ async fn space_watchers_hear_of_new_and_changed_pages_they_may_see_but_not_their
     assert!(
         ben_seen
             .iter()
-            .any(|(k, m)| k == "wiki_page" && m.contains("Roadmap"))
+            .any(|(k, m)| k == "page" && m.contains("Roadmap"))
     );
     assert!(!ben_seen.iter().any(|(_, m)| m.contains("Salaries")));
     assert_eq!(ben_seen.len(), 1);
