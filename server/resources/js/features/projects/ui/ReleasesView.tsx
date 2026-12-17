@@ -34,7 +34,7 @@ export function ReleasesView({ releases }: { releases: ReleaseView[] }) {
   const issuesUrl = (release: ReleaseView) => withParam(`/projects/${project.key}/issues`, 'q', `fixVersion = "${release.name.replaceAll('"', '')}"`)
   const create = admin ? <Button variant="filled" compact icon={PlusIcon} onClick={() => setEditing({ release: null })}>{t('prj.release.new')}</Button> : null
   return (
-    <div className="grid max-w-225 gap-4 px-6 py-4">
+    <div className="grid gap-4 px-6 py-4">
       <div className="flex items-center gap-3">
         <span className="flex-1" />
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
