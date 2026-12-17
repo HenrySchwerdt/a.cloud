@@ -154,7 +154,6 @@ impl Cloud {
         let chat = Chat::new(db.clone(), Arc::clone(&blobs));
         let users = Users::new(db.clone(), files.gate().clone());
         auth_events::listen(db.clone(), users.clone());
-
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
         let notifications = notifications::Notifications::new(db.clone());
@@ -174,13 +173,13 @@ impl Cloud {
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
-            calendars: Calendars::new(Collections::new(db.clone(), iam.clone())),
+            calendars: calendars_of(&db, &iam, &notifications),
             chat,
             calls: Calls::new(db.clone()),
             collections: Collections::new(db.clone(), iam.clone()),
             contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
             groups: Groups::new(db.clone()),
-            home: home_of(&db, &files, &iam, &identity, &wiki, &users),
+            home: home_of(&db, &files, &iam, &identity, &wiki, &users, &notifications),
             instance: instance::Instance::new(
                 db.clone(),
                 settings.clone(),
@@ -218,13 +217,21 @@ fn home_of(
     identity: &Identity,
     wiki: &Wiki,
     users: &Users,
+    notifications: &notifications::Notifications,
 ) -> home::Home {
     home::Home::new(
         db.clone(),
         files.clone(),
-        Calendars::new(Collections::new(db.clone(), iam.clone())),
+        calendars_of(db, iam, notifications),
         identity.notices.clone(),
         wiki.clone(),
         users.clone(),
+    )
+}
+
+fn calendars_of(db: &PgPool, iam: &Iam, notifications: &notifications::Notifications) -> Calendars {
+    Calendars::new(
+        Collections::new(db.clone(), iam.clone()),
+        notifications.clone(),
     )
 }
