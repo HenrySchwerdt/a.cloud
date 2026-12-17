@@ -139,6 +139,13 @@ impl Resource {
         }
     }
 
+    pub const fn call(id: i64) -> Self {
+        Self {
+            kind: Kind::Call,
+            id,
+        }
+    }
+
     pub const fn project(id: i64) -> Self {
         Self {
             kind: Kind::Project,

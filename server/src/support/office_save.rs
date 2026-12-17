@@ -1,5 +1,7 @@
 use acloud_api as api;
-use acloud_core::files::{Entry, Permissions, Session};
+use acloud_core::files::{Entry, Session};
+use acloud_core::iam::catalogue::OFFICE_EDIT;
+use acloud_core::iam::{Kind as IamKind, Resource};
 use acloud_core::{Cloud, Error};
 use acloud_office::{OfficeKind, OfficeModel, align_ids};
 use bytes::Bytes;
@@ -22,7 +24,18 @@ pub fn conflict() -> laravel::Error {
 }
 
 pub async fn require_editable(saving: &Saving<'_>, entry: &Entry, kind: OfficeKind) -> Result<()> {
-    entry.permissions.require(Permissions::UPDATE)?;
+    saving
+        .cloud
+        .iam
+        .require(
+            saving.user_id,
+            OFFICE_EDIT,
+            Resource {
+                kind: IamKind::Node,
+                id: entry.node.id,
+            },
+        )
+        .await?;
     let blob = entry.node.blob.as_deref().ok_or(Error::NotFound)?;
     if entry.node.size == 0 {
         return Ok(());

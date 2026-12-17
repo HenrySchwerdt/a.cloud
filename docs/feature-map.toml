@@ -2961,3 +2961,36 @@ tests = ["server/tests/admin_security.rs::only_administrators_change_the_securit
 [feature.ui]
 route = "/admin/sso"
 control = "Password policy, sessions and app token cards"
+
+[[feature]]
+id = "iam.external-sharing"
+area = "admin"
+title = "External sharing, guests and federation as rules, enforced when creating and when opening a link"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/guests.rs::turning_external_sharing_off_also_closes_the_links_that_already_exist", "crates/core/tests/iam/guests.rs::call_rooms_start_and_guest_admission_follow_rules", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::federated_and_link_shares_over_ocs_follow_the_rules"]
+[feature.ui]
+route = "/admin/permissions"
+control = "Rules list: external sharing, guests, federation"
+
+[[feature]]
+id = "iam.performance"
+area = "admin"
+title = "A permission check is cheap: no per-entry check in a listing, rules cached"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/performance.rs::listing_two_thousand_entries_makes_no_per_entry_check_and_one_write_makes_few", "crates/core/tests/iam/performance.rs::one_check_costs_one_held_lookup_however_many_rules_exist"]
+[feature.ui]
+route = "/admin/permissions"
+control = "Rules list"
+
+[[feature]]
+id = "iam.coverage"
+area = "admin"
+title = "The explainer covers files, office, calendars, contacts, calls, wiki and projects and matches the real check"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/coverage.rs::file_and_office_explanations_match_the_real_checks", "crates/core/tests/iam/coverage.rs::calendar_and_call_explanations_match_the_real_checks", "crates/core/tests/iam/explainer.rs::the_explanation_matches_what_each_operation_really_does"]
+[feature.ui]
+route = "/admin/permissions"
+control = "Can X do Y on Z, Who can access Z"
