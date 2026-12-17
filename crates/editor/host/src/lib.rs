@@ -16,6 +16,18 @@ mod rels;
 
 #[cfg(feature = "document")]
 mod document;
+#[cfg(feature = "pdf")]
+mod pdf;
+#[cfg(feature = "pdf")]
+mod pdf_commands;
+#[cfg(feature = "pdf")]
+mod pdf_exec;
+#[cfg(feature = "pdf")]
+mod pdf_pages;
+#[cfg(feature = "pdf")]
+mod pdf_text;
+#[cfg(feature = "pdf")]
+mod pdf_view;
 #[cfg(feature = "presentation")]
 mod presentation;
 #[cfg(feature = "presentation")]
@@ -40,6 +52,8 @@ pub use policy::{Refusal, refusal};
 pub use anchor::Anchor;
 #[cfg(feature = "document")]
 pub use document::DocumentEditor;
+#[cfg(feature = "pdf")]
+pub use pdf::PdfEditor;
 #[cfg(feature = "presentation")]
 pub use presentation::PresentationEditor;
 #[cfg(feature = "spreadsheet")]

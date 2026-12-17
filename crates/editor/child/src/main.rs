@@ -66,6 +66,9 @@ fn checkpoint(kind: Kind) -> Result<Vec<u8>, Failure> {
     let produced = editor
         .save(extension(kind))
         .map_err(|e| editor_failure(&e))?;
+    if kind == Kind::Pdf {
+        return Ok(produced);
+    }
     merge_package(original, &produced).map_err(|e| editor_failure(&e))
 }
 

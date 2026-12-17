@@ -94,7 +94,7 @@ jobs:
           cache-dependency-path: server/pnpm-lock.yaml
       - name: Build the editor wasm module of every kind
         run: |
-          for kind in document spreadsheet; do
+          for kind in document spreadsheet pdf; do
             KIND=$kind sh crates/editor/wasm/build.sh "$PWD/server/resources/js/generated/editor"
           done
       - name: Run the web tests on the real wasm modules
