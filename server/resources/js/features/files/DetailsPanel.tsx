@@ -19,6 +19,7 @@ import { notify } from '@/ui/hooks/snackbar'
 import { ActivityTab } from './ActivityTab'
 import { CommentsTab } from './CommentsTab'
 import { isPanel, type Panel } from './viewState'
+import { Thumbnail } from '@/ui/Thumbnail'
 
 type Props = {
   entry: FileEntry
@@ -38,7 +39,7 @@ function DetailsTab({ entry }: { entry: FileEntry }) {
     <>
       <div className="mb-4 grid h-40 place-items-center overflow-hidden rounded-lg bg-muted">
         {entry.hasThumbnail && !entry.isDir && !broken ? (
-          <img src={urls.thumbnail(entry, 1024)} alt="" onError={() => setBroken(true)} className="size-full object-cover" />
+          <Thumbnail src={urls.thumbnail(entry, 1024)} onError={() => setBroken(true)} />
         ) : (
           <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} size={72} shared={entry.isShared} />
         )}
