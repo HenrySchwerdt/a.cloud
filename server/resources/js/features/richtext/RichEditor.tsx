@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { LinkDialog, TableControls, insertImageBlock, setLink } from '@/features/office'
 import { cn } from '@/ui/shadcn/utils'
+import { later } from '@/ui/timers'
 import { FilePicker } from '@/ui/FilePicker'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useT } from '@/i18n'
@@ -8,7 +9,9 @@ import { FormatBar } from './FormatBar'
 import { StatusDialog } from './StatusDialog'
 import { Toolbar } from './Toolbar'
 import { TriggerMenus } from './TriggerMenus'
-import { insertPageLink, insertStatus, typeText } from './blocks'
+import { insertDue, insertEmbed, insertPageLink, insertStatus, typeText } from './blocks'
+import { DueDialog } from './DueDialog'
+import { EmbedDialog } from './EmbedDialog'
 import type { RichEngine } from './engine'
 import type { SlashActions } from './slash'
 import styles from './richtext.module.css'
@@ -22,7 +25,7 @@ type Props = {
   attach?: (file: File) => Promise<{ url: string; name: string; mime: string }>
 }
 
-type Dialog = 'link' | 'status' | null
+type Dialog = 'link' | 'status' | 'due' | 'file' | 'issue' | null
 
 export function RichEditor({ rich, editable, compact = false, mentions = true, onComment, attach }: Props) {
   const t = useT()
@@ -30,7 +33,7 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
   const { engine, triggers } = rich
   const [dialog, setDialog] = useState<Dialog>(null)
   const state = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
-  const actions: SlashActions = { status: () => setDialog('status'), mention: () => void engine.exec(typeText('@')), page: () => void engine.exec(typeText('[[')), attach: attach ? () => picker.current?.click() : undefined }
+  const actions: SlashActions = { status: () => setDialog('status'), mention: () => void engine.exec(typeText('@')), page: () => void engine.exec(typeText('[[')), due: () => setDialog('due'), file: () => setDialog('file'), issue: () => setDialog('issue'), attach: attach ? () => picker.current?.click() : undefined }
   const upload = (files: FileList) => {
     const file = files[0]
     if (!file || !attach) return
@@ -47,6 +50,10 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
       },
       () => notifyError(t('wiki.attach.failed')),
     )
+  }
+  const closeDialog = () => {
+    setDialog(null)
+    later(() => engine.getView()?.focus(), 80)
   }
   const comment = () => {
     const view = engine.getView()
@@ -76,22 +83,41 @@ export function RichEditor({ rich, editable, compact = false, mentions = true, o
           canRemove={state.link !== null}
           onApply={(href) => {
             engine.exec(setLink(href))
-            setDialog(null)
+            closeDialog()
           }}
           onRemove={() => {
             engine.exec(setLink(null))
-            setDialog(null)
+            closeDialog()
           }}
-          onClose={() => setDialog(null)}
+          onClose={() => closeDialog()}
+        />
+      ) : null}
+      {dialog === 'due' ? (
+        <DueDialog
+          onApply={(date) => {
+            engine.exec(insertDue(date))
+            closeDialog()
+          }}
+          onClose={() => closeDialog()}
+        />
+      ) : null}
+      {dialog === 'file' || dialog === 'issue' ? (
+        <EmbedDialog
+          kind={dialog}
+          onPick={(embed) => {
+            engine.exec(insertEmbed(embed.name, embed.attrs))
+            closeDialog()
+          }}
+          onClose={() => closeDialog()}
         />
       ) : null}
       {dialog === 'status' ? (
         <StatusDialog
           onApply={(text, color) => {
             engine.exec(insertStatus(text, color, null))
-            setDialog(null)
+            closeDialog()
           }}
-          onClose={() => setDialog(null)}
+          onClose={() => closeDialog()}
         />
       ) : null}
     </div>

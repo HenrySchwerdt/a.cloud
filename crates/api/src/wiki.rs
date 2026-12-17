@@ -39,6 +39,7 @@ pub struct WikiSpaceView {
     pub home_page_id: Option<i64>,
     pub role: WikiRole,
     pub starred: bool,
+    pub watching: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -3,6 +3,7 @@ mod attachments;
 mod comments;
 mod content;
 mod copy;
+mod export;
 mod model;
 mod pages;
 mod restrictions;
@@ -25,6 +26,7 @@ use crate::blobs::Blobs;
 use crate::notifications::{NewNotification, Notifications};
 
 pub use attachments::{MAX_ATTACHMENT_BYTES, is_inline_image};
+pub use export::{ExportPage, MAX_EXPORT_PAGES};
 pub use model::{
     Attachment, Comment, DraftState, GrantView, Grantee, Hit, HitFilter, NewComment, PageNode,
     PageView, PersonRef, Reaction, RecentPage, Restriction, RestrictionSet, Role, Space,

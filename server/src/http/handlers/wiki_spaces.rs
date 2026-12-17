@@ -84,6 +84,20 @@ pub async fn star(
     Ok(Redirect::back())
 }
 
+pub async fn watch(
+    Authenticated(account): Authenticated<Account>,
+    Params(id): Params<i64>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<ToggleInput>,
+) -> Result<Redirect> {
+    cloud
+        .wiki
+        .watch_space(account.user.id, id, input.on)
+        .await?;
+
+    Ok(Redirect::back())
+}
+
 pub async fn grant(
     Authenticated(account): Authenticated<Account>,
     Params(id): Params<i64>,

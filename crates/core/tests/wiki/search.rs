@@ -182,3 +182,35 @@ async fn search_filters_by_space_label_author_and_date_and_ignores_trash_and_dra
         1
     );
 }
+
+#[sqlx::test]
+async fn embedded_issues_and_files_are_searchable_by_their_names(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let space = space(&w, ann, "S").await;
+    let page = w
+        .cloud
+        .wiki
+        .create_page(ann, space.id, None, "Release plan", None, "en")
+        .await
+        .unwrap();
+    let mut model = doc_with("");
+    model["doc"]["content"] = serde_json::json!([
+        {"type": "issueEmbed", "attrs": {"key": "WEB-12", "title": "Login fails", "href": "/projects/WEB/issues/WEB-12"}},
+        {"type": "fileEmbed", "attrs": {"name": "roadmap.pdf", "href": "/files/1"}}
+    ]);
+    w.cloud
+        .wiki
+        .publish(ann, page, None, Some(model), None, "")
+        .await
+        .unwrap();
+    for needle in ["login", "roadmap"] {
+        let hits = w
+            .cloud
+            .wiki
+            .search(ann, needle, &HitFilter::default(), 10)
+            .await
+            .unwrap();
+        assert_eq!(hits.len(), 1, "{needle}");
+    }
+}
