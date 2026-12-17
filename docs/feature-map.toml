@@ -1546,10 +1546,10 @@ control = "Issue list"
 [[feature]]
 id = "projects.search"
 area = "projects"
-title = "Search issues across projects with a query language, saved and shared filters"
+title = "Search issues across projects with a query language, suggestions while typing, saved filters that the owner renames and shares with people and groups"
 status = "done"
 endpoints = ["GET /projects/search", "GET /projects/quick", "POST /projects/filter", "PUT /projects/filter/{id}", "DELETE /projects/filter/{id}", "GET /projects/filter/{id}/shares", "POST /projects/filter/{id}/shares", "DELETE /projects/filter/{id}/shares/{share}"]
-tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "crates/core/tests/projects_work/queries.rs::saved_filters_can_be_shared_with_people_and_run", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists"]
+tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "crates/core/tests/projects_work/queries.rs::saved_filters_can_be_shared_with_people_and_run", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects.rs::viewers_cannot_edit_and_strangers_never_learn_that_a_project_exists", "server/tests/projects_surfaces.rs::a_saved_filter_is_renamed_shared_and_unshared_only_by_its_owner"]
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
@@ -3038,3 +3038,14 @@ tests = ["server/resources/e2e/calendar-views.spec.ts::find a time reaches peopl
 [feature.ui]
 route = "/calendar"
 control = "Find a time panel, People search"
+
+[[feature]]
+id = "projects.worklog"
+area = "projects"
+title = "Log work on an issue with a date and a note, see the time spent and the work log, logged time lowers the remaining estimate"
+status = "done"
+endpoints = ["POST /projects/issue/{id}/worklogs", "DELETE /projects/worklog/{id}"]
+tests = ["server/tests/projects_sprints.rs::logged_work_adds_up_lowers_the_remaining_estimate_and_is_deleted_by_its_author"]
+[feature.ui]
+route = "/projects/{project}/issues/{key}"
+control = "Work log"

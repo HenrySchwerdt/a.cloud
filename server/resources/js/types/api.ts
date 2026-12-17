@@ -428,7 +428,7 @@ export type IssueCommentView = { id: number, authorId: number | null, authorName
 
 export type IssueCreated = { key: string, id: number, };
 
-export type IssueDetailView = { issue: IssueRowView, description: DocNode | null, resolution: string | null, originalEstimate: number | null, remainingEstimate: number | null, componentIds: number[], versionIds: number[], values: Record<string, JsonValue>, links: Array<IssueLinkView>, watchers: Array<IssuePerson>, watching: boolean, attachments: Array<IssueAttachmentView>, subtasks: Array<IssueRowView>, comments: Array<IssueCommentView>, activity: Array<IssueActivityView>, transitions: Array<TransitionView>, mayEdit: boolean, reporterName: string | null, };
+export type IssueDetailView = { issue: IssueRowView, description: DocNode | null, resolution: string | null, originalEstimate: number | null, remainingEstimate: number | null, timeSpent: number, worklogs: Array<WorklogView>, componentIds: number[], versionIds: number[], values: Record<string, JsonValue>, links: Array<IssueLinkView>, watchers: Array<IssuePerson>, watching: boolean, attachments: Array<IssueAttachmentView>, subtasks: Array<IssueRowView>, comments: Array<IssueCommentView>, activity: Array<IssueActivityView>, transitions: Array<TransitionView>, mayEdit: boolean, reporterName: string | null, };
 
 export type IssueFilterShareView = { id: number, userId: number | null, groupId: number | null, name: string, };
 
@@ -991,3 +991,7 @@ export type WikiVersionContent = { version: WikiVersionView, model: JsonValue, }
 export type WikiVersionView = { number: number, title: string, author: WikiPerson | null, createdAt: number, summary: string, };
 
 export type WorkflowStatusView = { id: number, name: string, category: string, position: number, };
+
+export type WorklogRequest = { minutes: number, workedOn?: string, note: string, };
+
+export type WorklogView = { id: number, userId: number | null, userName: string | null, minutes: number, workedOn: string, note: string, };

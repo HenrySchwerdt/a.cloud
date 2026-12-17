@@ -276,6 +276,8 @@ instance = "InstanceInfo"
 "GET /projects/{project}/candidates" = { output = "MemberCandidates; ?q=", access = "session" }
 "POST /projects/dashboard/gadgets" = { input = "NewGadgetRequest", output = "GadgetView; 201", access = "session" }
 "DELETE /projects/dashboard/gadgets/{id}" = { output = "204", access = "session" }
+"POST /projects/issue/{id}/worklogs" = { input = "WorklogRequest", output = "201", access = "session" }
+"DELETE /projects/worklog/{id}" = { output = "204", access = "session" }
 "POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
 "POST /mail/messages/flags" = { input = "MailFlagRequest", output = "204; 404 for a mailbox of another person", access = "session" }
 "POST /mail/messages/move" = { input = "MailMoveRequest", output = "204; destination folder needs targetId; delete or trash from the trash removes for good; 404 for a mailbox of another person", access = "session" }
