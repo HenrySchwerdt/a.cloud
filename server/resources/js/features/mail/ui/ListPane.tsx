@@ -72,7 +72,7 @@ export function ListPane({ mailboxes, list, openThread, actions, searchRef, hide
             <ThreadRow
               key={`${row.message.mailboxId}:${row.message.uid}`}
               row={row}
-              selected={!row.draft && row.threadId === openThread}
+              selected={row.threadId === openThread}
               archiveLabel={actions.archiveTo === 'inbox' ? t('mail.moveToInbox') : t('mail.archive')}
               removeLabel={actions.removal === 'delete' ? t('mail.deleteForever') : t('mail.delete')}
               onOpen={() => void actions.open(row)}

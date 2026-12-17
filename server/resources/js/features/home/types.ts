@@ -1,1 +1,1 @@
-export type { AdminNote, HomeEvent, HomeEvents, HomeView, WaitingItem } from '@/types/api'
+export type { AdminNote, HomeChat, HomeEvent, HomeEvents, HomeMail, HomeView, WaitingItem } from '@/types/api'

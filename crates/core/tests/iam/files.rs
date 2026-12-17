@@ -1,0 +1,50 @@
+use acloud_core::Error;
+use acloud_core::files::Permissions;
+use acloud_core::iam::Principal;
+
+use sqlx::PgPool;
+
+use crate::common::*;
+
+#[sqlx::test]
+async fn a_rule_can_remove_one_file_permission_from_a_group_even_for_the_owner(db: PgPool) {
+    let w = world(db);
+    let root = user(&w, "root").await;
+    sqlx::query("UPDATE users SET is_admin = TRUE WHERE id = $1")
+        .bind(root)
+        .execute(&w.db)
+        .await
+        .expect("admin");
+    let ann = user(&w, "ann").await;
+    let ben = user(&w, "ben").await;
+    let keepers = w.cloud.groups.create("keepers").await.expect("group");
+    w.cloud
+        .groups
+        .set_members(keepers.id, &[ann, ben])
+        .await
+        .expect("members");
+    let ann_root = root_id(&w, ann).await;
+    let folder = dir(&w, ann, ann_root, "shared").await.node.id;
+    let note = file(&w, ann, folder, "n.txt", "x").await.node.id;
+    share_with(&w, ann, folder, ben, Permissions::ALL).await;
+    let fields = crate::deny("Keepers may not delete", &["files.node.delete"]);
+    let fields = acloud_core::iam::RuleFields {
+        principal: Some(Principal::Group(keepers.id)),
+        ..fields
+    };
+    let made = crate::rule(&w.cloud, root, &fields).await;
+    assert!(matches!(
+        w.cloud.files.trash(ann, note).await,
+        Err(Error::Forbidden)
+    ));
+    assert!(matches!(
+        w.cloud.files.trash(ben, note).await,
+        Err(Error::Forbidden)
+    ));
+    w.cloud
+        .iam
+        .delete_rule(root, made.id)
+        .await
+        .expect("delete rule");
+    w.cloud.files.trash(ben, note).await.expect("allowed again");
+}

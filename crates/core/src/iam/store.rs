@@ -177,6 +177,7 @@ impl Iam {
             "groups" => "SELECT EXISTS (SELECT 1 FROM groups WHERE id = $1)",
             "wiki_spaces" => "SELECT EXISTS (SELECT 1 FROM wiki_spaces WHERE id = $1)",
             "wiki_pages" => "SELECT EXISTS (SELECT 1 FROM wiki_pages WHERE id = $1)",
+            "dav_collections" => "SELECT EXISTS (SELECT 1 FROM dav_collections WHERE id = $1)",
             _ => "SELECT EXISTS (SELECT 1 FROM projects WHERE id = $1)",
         };
         Ok(sqlx::query_scalar(sql).bind(id).fetch_one(&self.db).await?)

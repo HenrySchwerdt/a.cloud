@@ -1,9 +1,8 @@
-use super::{Collection, Collections, Kind};
+use super::{Access, Collection, Collections, Kind};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
-use super::roles::{Role, Target, home_uri, split_home_uri};
-const ROLES: &str = include_str!("../../sql/sharing/roles.sql");
+use super::roles::{Role, home_uri};
 const SHARED_WITH: &str = include_str!("../../sql/sharing/shared_with.sql");
 const OF_COLLECTION: &str = include_str!("../../sql/sharing/of_collection.sql");
 const UPSERT_USER: &str = include_str!("../../sql/sharing/upsert_user.sql");
@@ -15,14 +14,6 @@ const USER_BY_NAME: &str = include_str!("../../sql/sharing/user_by_name.sql");
 const USER_ACTIVE: &str = include_str!("../../sql/sharing/user_active.sql");
 const GROUP_EXISTS: &str = include_str!("../../sql/sharing/group_exists.sql");
 const MAX_SHARES: usize = 200;
-
-#[derive(Clone, Debug)]
-pub struct Access {
-    pub owner_id: i64,
-    pub collection: Collection,
-    pub role: Role,
-    pub home_uri: String,
-}
 
 #[derive(sqlx::FromRow)]
 struct SharedRow {
@@ -80,80 +71,7 @@ struct ShareRow {
     user_id: Option<i64>,
 }
 
-fn best(roles: &[String]) -> Option<Role> {
-    roles.iter().filter_map(|text| Role::parse(text)).max()
-}
-
 impl Collections {
-    pub(super) async fn role_on_collection(
-        &self,
-        collection_id: i64,
-        user: i64,
-    ) -> Result<Option<Role>> {
-        self.role_on(collection_id, user).await
-    }
-
-    async fn role_on(&self, collection_id: i64, user: i64) -> Result<Option<Role>> {
-        let rows: Vec<String> = sqlx::query_scalar(ROLES)
-            .bind(collection_id)
-            .bind(user)
-            .fetch_all(self.pool())
-            .await?;
-        Ok(best(&rows))
-    }
-
-    pub async fn role_of(&self, user: i64, collection: &Collection) -> Result<Option<Role>> {
-        if collection.owner_id == user {
-            return Ok(Some(Role::Owner));
-        }
-        self.role_on(collection.id, user).await
-    }
-
-    pub async fn access(&self, actor: i64, kind: Kind, home: &str) -> Result<Access> {
-        let Some((uri, owner_name)) = split_home_uri(home) else {
-            let collection = self.find(actor, kind, home).await?;
-            return Ok(Access {
-                owner_id: actor,
-                collection,
-                role: Role::Owner,
-                home_uri: home.to_owned(),
-            });
-        };
-        let owner: Option<i64> = sqlx::query_scalar(
-            "SELECT id FROM users WHERE lower(username) = lower($1) AND NOT is_disabled",
-        )
-        .bind(owner_name)
-        .fetch_optional(self.pool())
-        .await?;
-        let owner = owner.filter(|id| *id != actor).ok_or(Error::NotFound)?;
-        let collection = self.find(owner, kind, uri).await?;
-        let role = self
-            .role_on(collection.id, actor)
-            .await?
-            .ok_or(Error::NotFound)?;
-        if kind == Kind::AddressBook && role == Role::Busy {
-            return Err(Error::NotFound);
-        }
-        Ok(Access {
-            owner_id: owner,
-            collection,
-            role,
-            home_uri: home.to_owned(),
-        })
-    }
-
-    pub async fn target(&self, user: i64, kind: Kind, home: &str) -> Result<Target> {
-        let access = self.access(user, kind, home).await?;
-        let owner_name = split_home_uri(home).map(|(_, name)| name.to_owned());
-        Ok(Target {
-            owner: access.owner_id,
-            owner_name,
-            uri: access.collection.uri,
-            role: access.role,
-            home: home.to_owned(),
-        })
-    }
-
     pub async fn shared_with(&self, actor: i64, kind: Kind) -> Result<Vec<SharedWith>> {
         let rows: Vec<SharedRow> = sqlx::query_as(SHARED_WITH)
             .bind(actor)
@@ -186,7 +104,7 @@ impl Collections {
 
     pub async fn shares_of(&self, actor: i64, kind: Kind, home: &str) -> Result<Vec<ShareEntry>> {
         let access = self.access(actor, kind, home).await?;
-        if !access.role.can_manage() {
+        if !access.grants.manage {
             return Err(Error::Forbidden);
         }
         let rows: Vec<EntryRow> = sqlx::query_as(OF_COLLECTION)
@@ -219,7 +137,7 @@ impl Collections {
 
     fn may_grant(access: &Access, role: Role) -> Result<()> {
         if role == Role::Owner
-            || !access.role.can_manage()
+            || !access.grants.manage
             || (role == Role::Manage && access.role != Role::Owner)
         {
             return Err(Error::Forbidden);

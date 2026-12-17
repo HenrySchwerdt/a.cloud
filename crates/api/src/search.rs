@@ -5,7 +5,6 @@ use crate::account::Person;
 use crate::calendar::CalendarEventView;
 use crate::calendar_requests::Occurrence;
 use crate::files::FileEntry;
-use crate::projects_more::IssueHitView;
 use crate::wiki::WikiPageHit;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -32,12 +31,12 @@ pub struct SearchAnswer {
     pub people: Vec<Person>,
     pub events: Vec<CalendarSearchHit>,
     pub pages: Vec<WikiPageHit>,
-    pub issues: Vec<IssueHitView>,
     pub late: Vec<String>,
     pub groups: Vec<SearchGroup>,
     pub facets: SearchFacets,
     pub parsed: Vec<SearchChip>,
     pub semantic: bool,
+    pub reranked: bool,
     #[ts(type = "number")]
     pub took_ms: u64,
     pub next_cursor: Option<String>,
@@ -145,6 +144,7 @@ pub struct SearchEmbeddingSettings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     #[ts(type = "number | null")]
     pub confirmed_by: Option<i64>,
     pub kinds: Vec<SearchKind>,
@@ -180,6 +180,7 @@ pub struct UpdateSearchEmbeddings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     pub confirm_remote: bool,
     pub kinds: Option<Vec<SearchKind>>,
 }

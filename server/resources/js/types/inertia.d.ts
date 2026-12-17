@@ -1,5 +1,5 @@
 import '@inertiajs/core'
-import type { Me, NotificationFeed } from './api'
+import type { Me, NotificationFeed, Preferences, SuiteBadges } from './api'
 
 declare module '@inertiajs/core' {
   export interface InertiaConfig {
@@ -8,6 +8,8 @@ declare module '@inertiajs/core' {
       calls: boolean
       me: Me | null
       notifications?: NotificationFeed | null
+      badges?: SuiteBadges | null
+      preferences?: Preferences | null
     }
     flashDataType: {
       toast?: string

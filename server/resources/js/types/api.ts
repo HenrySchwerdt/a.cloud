@@ -172,6 +172,8 @@ export type CreateGroupRequest = { name: string, };
 
 export type CreateIssueRequest = { typeId: number, summary: string, description?: DocNode, priority?: number, assigneeId?: number, parentId?: number, sprintId?: number, statusId?: number, labels: Array<string>, dueDate?: string, points?: number, componentIds: number[], versionIds: number[], };
 
+export type CreateMailAddressRequest = { domainId: number, localPart: string, userId: number, kind: string, };
+
 export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
@@ -284,6 +286,10 @@ export type GuestRequestView = { id: number, name: string, requestedAt: number, 
 
 export type HeaderFooter = { id: string, kind: string, variant: string, doc: DocNode, };
 
+export type HomeChat = { unread: number, rooms: Array<HomeChatRoom>, };
+
+export type HomeChatRoom = { id: string, name: string, unread: number, preview: string, latestAt: number, };
+
 export type HomeDay = "today" | "tomorrow";
 
 export type HomeEvent = { id: string, title: string, startMs: number, endMs: number, allDay: boolean, location: string, joinUrl: string | null, color: string, finished: boolean, };
@@ -291,6 +297,10 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
 export type HomeIssue = { key: string, projectKey: string, summary: string, priority: number, dueDate: string | null, };
+
+export type HomeMail = { unseen: number, latest: Array<HomeMailRow>, };
+
+export type HomeMailRow = { threadId: number, mailboxId: number, subject: string, from: string, sentAt: number, unseen: number, };
 
 export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, wiki: Array<WikiRecent> | null, notes: Array<AdminNote> | null, issues: Array<HomeIssue>, startPage: string, };
 
@@ -398,6 +408,8 @@ export type LoginOptions = { sso: Array<SsoButton>, ssoOnly: boolean, error: str
 
 export type LoginRequest = { login: string, password: string, remember: boolean, };
 
+export type MailAddressView = { id: number, address: string, localPart: string, domain: string, userId: number, userName: string, kind: string, };
+
 export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
 
 export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], draft: MailRef | null, };
@@ -474,7 +486,7 @@ export type NoticeView = { id: number, kind: string, details: { [key in string]:
 
 export type NotificationFeed = { unread: number, items: Array<NotificationItem>, };
 
-export type NotificationItem = { id: string, source: string, kind: string, details: { [key in string]: string }, at: number, read: boolean, };
+export type NotificationItem = { id: string, app: string, kind: string, title: string, href: string | null, details: { [key in string]: string }, at: number, read: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
@@ -532,11 +544,13 @@ export type PlaceholderBox = { type: string, idx: number | null, geometry: Geome
 
 export type Point = { x: number, y: number, };
 
+export type Preferences = { theme: string, };
+
 export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts: Array<SlideLayout>, theme: ThemeInfo, };
 
 export type Privacy = "public" | "private" | "secret";
 
-export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
+export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "updateVersion", id: number, name: string, startDate?: string, releaseDate?: string, description: string, } | { "action": "archiveVersion", id: number, archived: boolean, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
 
 export type ProjectConfigView = { types: Array<IssueTypeView>, statuses: Array<WorkflowStatusView>, transitions: Array<TransitionView>, columns: Array<BoardColumnView>, components: Array<ComponentView>, versions: Array<VersionView>, fields: Array<CustomFieldView>, members: Array<ProjectMemberView>, sprints: Array<SprintView>, };
 
@@ -566,6 +580,8 @@ export type ReactChatMessage = { key: string, };
 
 export type ReadChatRoom = { eventId: string, };
 
+export type ReadNotificationsRequest = { id: string | null, app: string | null, };
+
 export type ReadOnlyCode = "viewer" | "locked" | "cannot_keep" | "too_large";
 
 export type ReadOnlyReason = { code: ReadOnlyCode, message: string, };
@@ -577,6 +593,8 @@ export type RecurrenceOverride = { excluded?: boolean, title?: string, descripti
 export type RecurrenceRule = { frequency: Frequency, interval?: number, firstDayOfWeek?: Weekday, byDay?: Array<NDay>, byMonthDay?: Array<number>, byMonth?: Array<string>, byYearDay?: Array<number>, byWeekNo?: Array<number>, byHour?: Array<number>, byMinute?: Array<number>, bySetPosition?: Array<number>, count?: number, until?: string, };
 
 export type RelabelRequest = { uids: Array<string>, add: Array<string>, remove: Array<string>, };
+
+export type ReleaseView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, total: number, done: number, };
 
 export type RelocateRequest = { parentId: number, name: string, };
 
@@ -604,7 +622,7 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, issues: Array<IssueHitView>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, reranked: boolean, tookMs: number, nextCursor: string | null, };
 
 export type SearchBacklog = { pending: number, claimed: number, dead: number, };
 
@@ -612,7 +630,7 @@ export type SearchChip = { operator: string, value: string, };
 
 export type SearchDateCount = { label: string, count: number, };
 
-export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmedBy: number | null, kinds: Array<SearchKind>, };
+export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmedBy: number | null, kinds: Array<SearchKind>, };
 
 export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
 
@@ -696,6 +714,8 @@ export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: numbe
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
 
+export type SuiteBadges = { mail: number, chat: number, };
+
 export type SystemStats = { users: number, files: number, storedBytes: number, admins: number, groups: number, teamFolders: number, sessions: number, mailDomains: number, providers: number, eventsToday: number, failuresToday: number, version: string, };
 
 export type TableCell = { text: TextBody, colspan: number, rowspan: number, merged: boolean, fill: Fill | null, };
@@ -711,6 +731,8 @@ export type TeamRole = "viewer" | "editor" | "manager" | "custom";
 export type TextBody = { paragraphs: Array<SlideParagraph>, anchor?: string, wrap?: boolean, autofit?: string, };
 
 export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, };
+
+export type ThemeRequest = { theme: string, };
 
 export type TotpSetup = { secret: string, otpauthUrl: string, qrDataUri: string, };
 
@@ -730,7 +752,7 @@ export type UpdateMailDomainRequest = { isEnabled: boolean, };
 
 export type UpdateProjectRequest = { name?: string, description?: string, color?: string, leadId?: number, archived?: boolean, };
 
-export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
+export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
 
 export type UpdateShareRequest = { role: Role, expiresAt: number | null, password: PasswordUpdate, };
 
@@ -744,7 +766,7 @@ export type Usage = { used: number, trashed: number, quota: number | null, };
 
 export type VelocityBar = { sprint: string, committed: number, completed: number, };
 
-export type VersionView = { id: number, name: string, releaseDate: string | null, released: boolean, };
+export type VersionView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, };
 
 export type WaitingItem = { "kind": "invitation", id: string, eventId: string, calendarId: string, uid: string, title: string, startMs: number, organizer: string, } | { "kind": "shared", id: string, fileId: number, name: string, by: string, at: number, isDir: boolean, } | { "kind": "notice", id: string, noticeKind: string, details: { [key in string]: string }, at: number, } | { "kind": "storage", id: string, usedBytes: number, quotaBytes: number, };
 

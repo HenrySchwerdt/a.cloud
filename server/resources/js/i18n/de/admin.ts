@@ -1,9 +1,11 @@
 import { deAdminMail } from './adminMail'
+import { deAdminSearch } from './adminSearch'
 import { deAudit } from './audit'
 import { dePermissions } from './permissions'
 
 export const deAdmin = {
   ...deAdminMail,
+  ...deAdminSearch,
   ...deAudit,
   ...dePermissions,
   'common.copy': 'Kopieren',

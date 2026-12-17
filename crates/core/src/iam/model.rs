@@ -5,16 +5,35 @@ pub enum Ladder {
     Site,
     Wiki,
     Projects,
+    Chat,
+    Calls,
+    Mail,
+    Collections,
+    Files,
 }
 
 impl Ladder {
-    pub const ALL: [Self; 3] = [Self::Site, Self::Wiki, Self::Projects];
+    pub const ALL: [Self; 8] = [
+        Self::Site,
+        Self::Wiki,
+        Self::Projects,
+        Self::Chat,
+        Self::Calls,
+        Self::Mail,
+        Self::Collections,
+        Self::Files,
+    ];
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Site => "site",
             Self::Wiki => "wiki",
             Self::Projects => "projects",
+            Self::Chat => "chat",
+            Self::Calls => "calls",
+            Self::Mail => "mail",
+            Self::Collections => "collections",
+            Self::Files => "files",
         }
     }
 
@@ -23,6 +42,11 @@ impl Ladder {
             Self::Site => "Site",
             Self::Wiki => "Wiki",
             Self::Projects => "Projects",
+            Self::Chat => "Chat",
+            Self::Calls => "Calls",
+            Self::Mail => "Mail",
+            Self::Collections => "Calendars and contacts",
+            Self::Files => "Files",
         }
     }
 
@@ -37,10 +61,25 @@ pub enum Kind {
     Space,
     Page,
     Project,
+    Room,
+    Call,
+    Mailbox,
+    Collection,
+    Node,
 }
 
 impl Kind {
-    pub const ALL: [Self; 4] = [Self::System, Self::Space, Self::Page, Self::Project];
+    pub const ALL: [Self; 9] = [
+        Self::System,
+        Self::Space,
+        Self::Page,
+        Self::Project,
+        Self::Room,
+        Self::Call,
+        Self::Mailbox,
+        Self::Collection,
+        Self::Node,
+    ];
 
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -48,6 +87,11 @@ impl Kind {
             Self::Space => "space",
             Self::Page => "page",
             Self::Project => "project",
+            Self::Room => "room",
+            Self::Call => "call",
+            Self::Mailbox => "mailbox",
+            Self::Collection => "collection",
+            Self::Node => "node",
         }
     }
 
@@ -56,6 +100,11 @@ impl Kind {
             Self::System => Ladder::Site,
             Self::Space | Self::Page => Ladder::Wiki,
             Self::Project => Ladder::Projects,
+            Self::Room => Ladder::Chat,
+            Self::Call => Ladder::Calls,
+            Self::Mailbox => Ladder::Mail,
+            Self::Collection => Ladder::Collections,
+            Self::Node => Ladder::Files,
         }
     }
 
