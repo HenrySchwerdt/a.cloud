@@ -2093,3 +2093,25 @@ tests = ["server/tests/mail_web/folders.rs::folders_are_created_nested_renamed_a
 [feature.ui]
 route = "/mail"
 control = "Folders section of the mail sidebar with the plus button, the folder menu and drop targets"
+
+[[feature]]
+id = "mail.web.signature"
+area = "mail"
+title = "A signature kept per person is added to new messages, replies and forwards"
+status = "done"
+endpoints = ["PUT /mail/settings"]
+tests = ["server/tests/mail_web/settings.rs::the_signature_is_kept_per_person_and_comes_with_the_page", "server/resources/js/features/mail/model/compose.test.ts::the signature sits above the quote of a reply and alone in a new message", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Mail settings dialog in the sidebar"
+
+[[feature]]
+id = "mail.web.suggestions"
+area = "mail"
+title = "Recipients are suggested from the person's contacts and earlier mail while typing"
+status = "done"
+endpoints = ["GET /mail/suggestions"]
+tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_history_only", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Suggestion list under the To, Cc and Bcc fields"

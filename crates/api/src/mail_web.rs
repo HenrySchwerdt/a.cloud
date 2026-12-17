@@ -199,6 +199,22 @@ pub struct MailDraftSaved {
     pub draft: MailRef,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSettingsView {
+    pub signature: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSuggestion {
+    pub name: String,
+    pub address: String,
+    pub source: String,
+}
+
 pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailboxView::export_all(config)?;
     MailPerson::export_all(config)?;
@@ -216,5 +232,7 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailSenderView::export_all(config)?;
     MailComposeFields::export_all(config)?;
     MailDraftSaved::export_all(config)?;
+    MailSettingsView::export_all(config)?;
+    MailSuggestion::export_all(config)?;
     Ok(())
 }

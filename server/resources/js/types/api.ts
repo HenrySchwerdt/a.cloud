@@ -440,6 +440,10 @@ export type MailRowView = { message: MailRef, threadId: number, subject: string,
 
 export type MailSenderView = { name: string, address: string, };
 
+export type MailSettingsView = { signature: string, };
+
+export type MailSuggestion = { name: string, address: string, source: string, };
+
 export type MailThreadView = { threadId: number, subject: string, messages: Array<MailMessageView>, };
 
 export type MailboxView = { id: number, name: string, role: string | null, total: number, unseen: number, };

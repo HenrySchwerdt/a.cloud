@@ -23,9 +23,9 @@
 "GET /admin/audit" = { page = "admin/Audit", props = "page: AuditPage, settings: AuditSettings; ?actor=&action=&object=&outcome=&q=&from=&to=&before=", access = "admin" }
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
-"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
-"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
-"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
+"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
+"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
+"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -246,6 +246,8 @@ me = "Me | null"
 "POST /mail/folders" = { input = "MailFolderRequest", output = "MailboxView; 201; the name may nest with a slash; 422 when it exists", access = "session" }
 "PUT /mail/folders/{id}" = { input = "MailFolderRequest", output = "MailboxView; children follow the new name; 404 for a mailbox of another person; 422 for a special mailbox", access = "session" }
 "DELETE /mail/folders/{id}" = { output = "204; only empty custom mailboxes without children; 404 for a mailbox of another person", access = "session" }
+"PUT /mail/settings" = { input = "MailSettingsView", output = "MailSettingsView", access = "session" }
+"GET /mail/suggestions" = { output = "MailSuggestion[]; ?q= matches contacts of the person and earlier recipients, at most 8", access = "session" }
 "POST /mail/send" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "204; 422 for a bad address, a sender that is not the person's own or an undeliverable local recipient; 429 over the hourly limit", access = "session" }
 "POST /mail/drafts" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "MailDraftSaved", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }

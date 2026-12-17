@@ -131,3 +131,27 @@ test('folders are created, nested, filled by dragging a conversation, renamed an
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('link', { name: sub })).toHaveCount(0)
 })
+
+test('the signature is added to new messages and recipients are suggested from earlier mail', async ({ page }) => {
+  sql(`INSERT INTO mail_domains (name, created_at) VALUES ('keys.example', 0) ON CONFLICT DO NOTHING`)
+  sql(
+    `INSERT INTO mail_addresses (domain_id, local_part, user_id, kind, created_at) SELECT d.id, 'me', u.id, 'alias', 0 FROM mail_domains d, users u WHERE d.name = 'keys.example' AND u.username = '${login}' ON CONFLICT DO NOTHING`,
+  )
+  await loginForm(page, login, password)
+  await page.waitForURL(/\/(files|home)/)
+  await page.goto('/mail')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Mail settings' }).click()
+  await page.getByLabel('Signature').fill('Warm regards, the keyboard')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Settings saved')).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await page.keyboard.press('c')
+  const composer = page.getByRole('dialog', { name: 'Compose' })
+  await expect(composer.getByLabel('Message')).toHaveValue(/Warm regards, the keyboard/)
+  await composer.getByLabel('To', { exact: true }).fill('keys.exa')
+  await page.getByRole('option', { name: /me@keys\.example/ }).click()
+  await expect(composer.getByLabel('To', { exact: true })).toHaveValue(/me@keys\.example, $/)
+})
