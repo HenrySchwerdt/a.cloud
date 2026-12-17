@@ -8,12 +8,13 @@ import type { IamWhatCanView } from '@/types/api'
 import type { Data } from './model'
 import { PersonPick } from './pickers'
 import { useAsk } from './useAsk'
+import { actionSummary } from './catalogueText'
 
 export function WhatCan({ data }: { data: Data }) {
   const t = useT()
   const [person, setPerson] = useState('')
   const { result, error, busy, ask, reset } = useAsk<IamWhatCanView>()
-  const summary = (id: string) => data.catalogue.actions.find((action) => action.id === id)?.summary ?? id
+  const summary = (id: string) => actionSummary(t, id, data.catalogue.actions.find((action) => action.id === id)?.summary ?? id)
   function pick(value: string): void {
     setPerson(value)
     if (!value) return reset()
