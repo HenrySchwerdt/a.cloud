@@ -41,6 +41,13 @@ fn inline(node: &Value, out: &mut Vec<Value>, depth: usize) {
                 .unwrap_or_default();
             out.push(text_node(&format!("[{}]", text.to_uppercase())));
         }
+        "due" => {
+            let date = node
+                .pointer("/attrs/date")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            out.push(text_node(&format!("[{date}]")));
+        }
         "mention" => {
             let label = node
                 .pointer("/attrs/label")
@@ -108,6 +115,8 @@ fn block(node: &Value, out: &mut Vec<Value>, depth: usize) {
             }
         }
         "expandTitle" => out.push(paragraph(inlines(node))),
+        "fileEmbed" => out.push(embed_link(node, "name", "")),
+        "issueEmbed" => out.push(embed_link(node, "title", "key")),
         "table" => out.push(table(node, depth)),
         "toc" | "childList" | "horizontalRule" | "opaqueBlock" => {}
         _ => {
@@ -116,6 +125,22 @@ fn block(node: &Value, out: &mut Vec<Value>, depth: usize) {
             }
         }
     }
+}
+
+fn embed_link(node: &Value, title: &str, prefix: &str) -> Value {
+    let read = |name: &str| {
+        node.pointer(&format!("/attrs/{name}"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    };
+    let label = if prefix.is_empty() {
+        read(title).to_owned()
+    } else {
+        format!("{} {}", read(prefix), read(title))
+    };
+    let mut link = text_node(label.trim());
+    link["marks"] = json!([{"type": "link", "attrs": {"href": read("href")}}]);
+    paragraph(vec![link])
 }
 
 fn blocks(node: &Value, depth: usize) -> Vec<Value> {

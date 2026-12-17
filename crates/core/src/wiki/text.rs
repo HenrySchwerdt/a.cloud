@@ -42,6 +42,19 @@ fn page_id_of(href: &str) -> Option<i64> {
     digits.parse().ok()
 }
 
+fn embed_text(node: &Value, out: &mut Extract) {
+    for name in ["key", "name", "title"] {
+        if let Some(text) = node
+            .get("attrs")
+            .and_then(|attrs| attrs.get(name))
+            .and_then(Value::as_str)
+        {
+            out.text.push_str(text);
+            out.text.push(' ');
+        }
+    }
+}
+
 fn walk(node: &Value, out: &mut Extract) {
     let kind = node.get("type").and_then(Value::as_str).unwrap_or_default();
     if kind == "text" {
@@ -86,6 +99,9 @@ fn walk(node: &Value, out: &mut Extract) {
             out.text.push_str(label);
         }
     }
+    if matches!(kind, "fileEmbed" | "issueEmbed") {
+        embed_text(node, out);
+    }
     for child in node
         .get("content")
         .and_then(Value::as_array)
@@ -127,6 +143,11 @@ mod tests {
         assert_eq!(found.links, vec![42]);
         assert_eq!(found.mentions, vec![7]);
         assert!(is_valid_document(&model));
+        let embeds = json!({"doc": {"type": "doc", "content": [
+            {"type": "issueEmbed", "attrs": {"key": "WEB-12", "title": "Login fails", "href": "/projects/WEB/issues/WEB-12"}},
+            {"type": "fileEmbed", "attrs": {"name": "plan.pdf", "href": "/files/1"}}
+        ]}});
+        assert_eq!(extract(&embeds).text, "WEB-12 Login fails plan.pdf");
         assert!(!is_valid_document(&json!({"doc": {"type": "x"}})));
     }
 }
