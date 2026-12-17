@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useT } from '@/i18n'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { Textarea } from '@/ui/shadcn/input'
@@ -7,8 +7,9 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
+import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
 import { EMPTY_DECK } from './empty'
-import type { DeckShape, DeckView, Point } from './types'
+import { isDeckView, type DeckShape, type Point } from './types'
 
 type Drag = { shape: DeckShape; from: Point; now: Point } | null
 
@@ -18,8 +19,7 @@ function reduceDrag(_: Drag, next: Drag): Drag {
 
 export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
+  const view = useEngineWindow(session, {}, isDeckView) ?? EMPTY_DECK
   const frame = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)

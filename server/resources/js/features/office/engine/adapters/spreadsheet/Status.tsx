@@ -1,13 +1,12 @@
-import { useSyncExternalStore } from 'react'
+import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
 import { useT } from '@/i18n'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { EMPTY_GRID } from './empty'
-import type { GridView } from './types'
+import { isGridView } from './types'
 
 export function Status({ session }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  const view = session.window<GridView>({ rows: 1, cols: 1 }, tick) ?? EMPTY_GRID
+  const view = useEngineWindow(session, { rows: 1, cols: 1 }, isGridView) ?? EMPTY_GRID
   const stats = view.stats
   const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 })
   return (

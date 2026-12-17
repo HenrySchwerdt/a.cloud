@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import { CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
@@ -8,15 +7,15 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { thumbScale } from './model'
+import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
 import { EMPTY_DECK } from './empty'
-import type { DeckView } from './types'
+import { isDeckView } from './types'
 
 const WIDTH = 168
 
 export function SlideRail({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
+  const view = useEngineWindow(session, {}, isDeckView) ?? EMPTY_DECK
   const scale = thumbScale(WIDTH, view.slideSize)
   return (
     <nav aria-label={t('office.deck.slides')} data-testid="slide-rail" className="flex w-52 shrink-0 flex-col border-r border-border bg-sidebar">

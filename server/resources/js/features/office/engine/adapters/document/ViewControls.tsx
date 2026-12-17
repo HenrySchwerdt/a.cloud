@@ -10,7 +10,7 @@ export function autocorrectPreferred(): boolean {
   return readStored(AUTOCORRECT_KEY) !== 'off'
 }
 
-export function ViewControls({ session, readOnly }: AdapterContext) {
+export function ViewControls({ session, readOnly, collab }: AdapterContext) {
   const t = useT()
   const on = useStoredValue(AUTOCORRECT_KEY, 'on') !== 'off'
   return (
@@ -18,8 +18,8 @@ export function ViewControls({ session, readOnly }: AdapterContext) {
       label={t('editor.autocorrect')}
       text={t('editor.autocorrect')}
       icon={<SpellCheckIcon className="size-4" />}
-      pressed={on}
-      disabled={readOnly}
+      pressed={on && !collab}
+      disabled={readOnly || collab}
       onClick={() => {
         writeStored(AUTOCORRECT_KEY, on ? 'off' : 'on')
         session.setAutocorrect(!on)

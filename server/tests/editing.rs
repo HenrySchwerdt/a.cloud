@@ -2,6 +2,8 @@
 
 #[path = "binary_http/client.rs"]
 mod client;
+#[path = "editing/corpus.rs"]
+mod corpus;
 #[path = "editing/more.rs"]
 mod more;
 #[path = "editing/replay.rs"]

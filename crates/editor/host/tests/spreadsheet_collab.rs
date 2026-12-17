@@ -214,3 +214,33 @@ fn the_local_edit_acknowledged_through_the_log_matches_a_remote_replica() -> Che
     assert_eq!(text_at(&mut local, 4, 0)?, text_at(&mut remote, 4, 0)?);
     Ok(())
 }
+
+#[test]
+fn a_pending_edit_is_applied_rewound_and_replayed_after_a_remote_edit() -> Check {
+    let mut me = replica("me")?;
+    let other = replica("other")?;
+    me.run("selection.set", json!({"range": "A6"}))?;
+    let mine = acloud_editor::PendingOp {
+        base_seq: 0,
+        author: "me".into(),
+        command: "cell.set".into(),
+        params: me.anchored_params(json!({"input": "pending"})),
+    };
+    me.apply_pending(&mine)?;
+    assert_eq!(text_at(&mut me, 5, 0)?, "pending");
+    me.rewind_pending()?;
+    assert_eq!(text_at(&mut me, 5, 0)?, "");
+    let theirs = authored(
+        &other,
+        1,
+        0,
+        "other",
+        "cell.set",
+        json!({"cell": "A9", "input": "remote"}),
+    );
+    me.apply_committed(&theirs)?;
+    me.apply_pending(&mine)?;
+    assert_eq!(text_at(&mut me, 8, 0)?, "remote");
+    assert_eq!(text_at(&mut me, 5, 0)?, "pending");
+    Ok(())
+}

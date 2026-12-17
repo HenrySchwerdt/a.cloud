@@ -2957,7 +2957,7 @@ area = "editing"
 title = "Live editing stream per file with catch-up from a sequence number and fan-out across replicas"
 status = "done"
 endpoints = ["GET /editing/{id}/stream"]
-tests = ["server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit", "server/tests/editing/more.rs::reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets", "crates/core/tests/it/editing_more.rs::two_replicas_deliver_the_same_ops", "server/resources/js/features/collab/client.test.ts::keeps changes while offline and sends them after reconnecting with since"]
+tests = ["server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit", "server/tests/editing/more.rs::reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets", "crates/core/tests/it/editing_more.rs::two_replicas_deliver_the_same_ops", "server/resources/js/features/collab/client.wasm.test.ts::keeps changes while offline and sends them after reconnecting with since"]
 [feature.ui]
 route = "/office/{id}"
 control = "Connection status chip"
@@ -2979,7 +2979,7 @@ area = "editing"
 title = "Who is in a file: avatars, server-set name and colour, focus ranges, expiry"
 status = "done"
 endpoints = ["POST /editing/{id}/presence"]
-tests = ["crates/core/tests/it/editing_more.rs::presence_is_per_file_server_named_and_capped", "server/resources/js/features/collab/client.test.ts::converges two clients through the server"]
+tests = ["crates/core/tests/it/editing_more.rs::presence_is_per_file_server_named_and_capped", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server"]
 [feature.ui]
 route = "/office/{id}"
 control = "Presence avatar stack"
@@ -3001,7 +3001,7 @@ area = "editing"
 title = "Clients undo pending commands, apply remote ones and reapply, and converge under any interleaving"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/collab/rebase.test.ts::converges to the serial replay of the log under random interleavings", "server/resources/js/features/collab/client.test.ts::refuses edits when the role is view and shows revocation", "server/resources/js/features/collab/client.test.ts::reports a reset and stops reconnecting"]
+tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::converges to the serial replay of the log under random interleavings", "server/resources/js/features/collab/client.wasm.test.ts::refuses edits when the role is view and shows revocation", "server/resources/js/features/collab/client.wasm.test.ts::reports a reset and stops reconnecting"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor canvas"
@@ -3045,7 +3045,7 @@ area = "office"
 title = "Typing, IME composition with the preedit shown at the caret, keyboard shortcuts from the engine commands, copy, cut and paste of text and HTML, read-only refusal"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy and paste move it, cut removes it, undo and redo walk the history"]
+tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy gives text and html, cut removes it and paste inserts text and html"]
 [feature.ui]
 route = "/office/{id}"
 control = "Hidden text input of the page canvas"
@@ -3078,7 +3078,7 @@ area = "office"
 title = "Only the visible strips of the visible pages are rendered, repainted caret strip first after a change, with zoom, page indicator, word count and fast typing on long documents"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.wasm.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.wasm.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a window query is fetched once, cached for synchronous reads and refreshed after every change", "server/resources/js/ui/editor/engine/session.wasm.test.ts::prepare rewrites the parameters of local commands before they run", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
 control = "Status bar of the new editor"
@@ -3375,7 +3375,7 @@ area = "editing"
 title = "Spreadsheets open on the gridcraft engine in the browser: cell grid with sheet tabs, formula bar and name box, selection and keyboard, typing into cells, fill handle, freeze panes, number formats and the engine's commands in menus and palette"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.wasm.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid", "server/resources/js/features/office/engine/adapters/spreadsheet/Status.wasm.test.tsx::shows the sheet, the selection and count, sum and average of the numbers in it", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.wasm.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid", "server/resources/js/features/office/engine/adapters/spreadsheet/Status.wasm.test.tsx::shows the sheet, the selection and count, sum and average of the numbers in it", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::the name box jumps to a cell and to a range", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::accept writes the edited text into the active cell and cancel leaves it as it was", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::the function picker starts a formula or continues the one being typed", "crates/editor/host/tests/fixture.rs::the_budget_fixture_is_generated_and_opens_with_its_formatting", "crates/editor/host/tests/spreadsheet_collab.rs::a_pending_edit_is_applied_rewound_and_replayed_after_a_remote_edit", "server/resources/e2e/editor-sheet-real.spec.ts::the budget opens with its formatting and a frozen header, the formula row edits and the function picker inserts", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
 [feature.ui]
 route = "/office/{id}"
 control = "Cell grid, formula bar and sheet tabs of the spreadsheet editor"
@@ -3478,3 +3478,25 @@ tests = ["crates/editor/host/tests/collab.rs::a_pending_edit_is_rewound_for_a_co
 [feature.ui]
 route = "/office/{id}"
 control = "No control, used by the editor while the author types"
+
+[[feature]]
+id = "editor.collab"
+area = "office"
+title = "Several people edit one document at once: local edits show at once and are sent as anchored operations, committed operations are applied in log order, exclusive commands take the document lock, local-only edits are disabled, autocorrect is off, and the file is saved by the server replay checkpoint"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::concurrent inserts at the same offset converge in commit order, and each author sees its own text at once", "server/resources/js/features/collab/outbox.wasm.test.ts::keeps a local edit on screen while remote ops arrive and orders it after them", "server/resources/js/features/collab/outbox.wasm.test.ts::a local edit and an incoming commit that overlap in time are applied one after the other", "server/resources/js/features/collab/outbox.wasm.test.ts::a selection made while an edit is pending survives the acknowledgement of that edit", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server", "server/resources/js/features/collab/client.wasm.test.ts::an exclusive command waits while somebody else holds the lock, then runs and releases", "server/resources/js/features/collab/client.wasm.test.ts::a viewer cannot submit", "server/resources/e2e/editor.spec.ts::open, type, see it on the canvas, save through PUT /office/{id}/bytes and find it in the saved file"]
+[feature.ui]
+route = "/office/{id}"
+control = "Page canvas of the new editor (?core=1)"
+
+[[feature]]
+id = "editing.engine-corpus"
+area = "editing"
+title = "Every corpus document opens, takes an edit and is saved through the engine and the merge save with its package, media, tables, headers, comments and page setup intact, and hostile files are refused"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable", "server/tests/editing/corpus.rs::every_corpus_document_replays_through_the_child_and_the_converter_still_reads_it"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, the guarantee behind every save of a document"

@@ -40,9 +40,8 @@ export async function openKind(kind: EngineKind, name: string, bytes: Uint8Array
 }
 
 export async function windowOf<T>(session: EngineSession, query: unknown): Promise<T> {
-  session.window<T>(query)
-  await session.settled()
-  const found = session.window<T>(query)
-  if (found === null) throw new Error('the engine gave no view')
-  return found
+  const found = await session.window(query)
+  const text = JSON.stringify(found)
+  const typed: T = JSON.parse(text)
+  return typed
 }

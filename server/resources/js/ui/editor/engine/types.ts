@@ -26,6 +26,8 @@ export type Outcome = {
   dirtyFromPage: number | null
 }
 
+export type PendingOp = { baseSeq: number; author: string; command: string; params: unknown }
+
 export type CommittedOp = { seq: number; baseSeq: number; author: string; command: string; params: unknown }
 
 export type HistoryMode = 'coalesce' | 'perRun'
@@ -78,6 +80,8 @@ export type EngineBackend = {
   setAuthor: (author: string) => Maybe<void>
   anchoredParams: (params: string) => Maybe<string>
   applyCommitted: (op: string) => Maybe<string>
+  applyPending: (op: string) => Maybe<string>
+  rewindPending: () => Maybe<string>
   setAutocorrect: (on: boolean) => Maybe<void>
   recover?: () => Maybe<{ replayed: number }>
 }

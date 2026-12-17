@@ -9,7 +9,7 @@ import { labelsFor } from './labels'
 
 describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft engine', () => {
   let session: EngineSession
-  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en') })
+  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en'), collab: false })
   beforeAll(async () => {
     session = await openDeck()
   })

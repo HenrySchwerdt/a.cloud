@@ -28,6 +28,7 @@ export type EditorHostProps = {
   label: string
   labels: EditorLabels
   actions?: ReactNode
+  collab: boolean
   paletteOpen: boolean
   onPaletteOpenChange: (open: boolean) => void
   statusExtra?: ReactNode
@@ -40,7 +41,7 @@ function merge(state: UiState, change: Partial<UiState>): UiState {
   return { ...state, ...change }
 }
 
-function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
+function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, collab, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
   const apple = isApplePlatform()
   const phone = useIsPhone()
   const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
@@ -65,11 +66,11 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
       setPalette(true)
     }
   })
-  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels }
+  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels, collab }
   const css = PX_PER_PT * zoom
   const layout = layoutPages(view.pages, css, box.width)
   const page = pageAtOffset(layout, box.top + box.height / 3) + 1
-  const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
+  const context = { session, readOnly, collab, format: formatState, viewport: { zoom, css, box, page }, panel, setPanel }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
       {trapped ? (

@@ -1,4 +1,4 @@
-import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ClipboardPasteIcon, CopyIcon, ItalicIcon, MergeIcon, PercentIcon, Redo2Icon, ScissorsIcon, StrikethroughIcon, Undo2Icon, UnderlineIcon, WrapTextIcon, type LucideIcon } from 'lucide-react'
+import { AArrowDownIcon, AArrowUpIcon, AlignCenterIcon, AlignVerticalJustifyCenterIcon, AlignVerticalJustifyEndIcon, AlignVerticalJustifyStartIcon, BetweenHorizontalStartIcon, BetweenVerticalStartIcon, Columns3Icon, DecimalsArrowLeftIcon, DecimalsArrowRightIcon, IndentDecreaseIcon, IndentIncreaseIcon, PaintbrushIcon, Rows3Icon, TextCursorInputIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, ClipboardPasteIcon, CopyIcon, ItalicIcon, MergeIcon, PercentIcon, Redo2Icon, ScissorsIcon, StrikethroughIcon, Undo2Icon, UnderlineIcon, WrapTextIcon, type LucideIcon } from 'lucide-react'
 
 export const ICONS: Readonly<Record<string, LucideIcon>> = {
   'edit.undo': Undo2Icon,
@@ -16,4 +16,19 @@ export const ICONS: Readonly<Record<string, LucideIcon>> = {
   'home.wrapText': WrapTextIcon,
   'home.mergeCenter': MergeIcon,
   'home.percent': PercentIcon,
+  'edit.formatPainter': PaintbrushIcon,
+  'home.increaseFontSize': AArrowUpIcon,
+  'home.decreaseFontSize': AArrowDownIcon,
+  'home.alignTop': AlignVerticalJustifyStartIcon,
+  'home.alignMiddle': AlignVerticalJustifyCenterIcon,
+  'home.alignBottom': AlignVerticalJustifyEndIcon,
+  'home.increaseIndent': IndentIncreaseIcon,
+  'home.decreaseIndent': IndentDecreaseIcon,
+  'home.increaseDecimal': DecimalsArrowRightIcon,
+  'home.decreaseDecimal': DecimalsArrowLeftIcon,
+  'home.insertRows': BetweenHorizontalStartIcon,
+  'home.insertColumns': BetweenVerticalStartIcon,
+  'home.deleteRows': Rows3Icon,
+  'home.deleteColumns': Columns3Icon,
+  'home.unmergeCells': TextCursorInputIcon,
 }

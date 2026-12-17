@@ -38,6 +38,7 @@ function Harness({ locale }: { locale: Locale }) {
         session={session}
         adapter={deck(name) ? presentationAdapter : spreadsheetAdapter}
         readOnly={false}
+        collab={false}
         label={name}
         labels={labelsFor(locale)}
         paletteOpen={palette}

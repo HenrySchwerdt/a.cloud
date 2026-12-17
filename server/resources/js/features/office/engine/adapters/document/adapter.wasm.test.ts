@@ -29,6 +29,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
       ran.push(`panel:${panel}`)
     },
     labels: ENGLISH,
+    collab: false,
   })
   beforeAll(async () => {
     session = await openCorpus()

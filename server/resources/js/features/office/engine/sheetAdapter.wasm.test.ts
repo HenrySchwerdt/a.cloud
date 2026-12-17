@@ -19,6 +19,7 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
     adapter: spreadsheetAdapter,
     openPanel: () => undefined,
     labels: labelsFor('en'),
+    collab: false,
   })
   beforeAll(async () => {
     session = await openSheet()
@@ -39,7 +40,7 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
   test('the tabs come from the engine, Home with its Font group holding Bold', () => {
     ran = []
     const tabs = menuTabs(session.commands(), spreadsheetAdapter)
-    expect(tabs.map((tab) => tab.name)).toEqual(['Edit', 'Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'])
+    expect(tabs.map((tab) => tab.name)).toEqual(['Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'])
     const home = tabs.find((tab) => tab.name === 'Home')
     const bold = home?.groups.find((group) => group.name === 'Font')?.commands.find((command) => command.id === 'home.bold')
     if (!bold) throw new Error('no Bold')

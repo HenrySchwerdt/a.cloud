@@ -21,4 +21,5 @@ export const EMPTY_GRID: GridView = {
   cells: [],
   stats: { count: 0, numeric: 0, sum: 0, average: null },
   sheetName: '',
+  names: [],
 }

@@ -45,7 +45,7 @@ fn office_binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_acloud")).with_file_name("acloud-office")
 }
 
-async fn docx_world() -> World {
+pub(super) async fn docx_world() -> World {
     world("notes.docx", docx()).await
 }
 
