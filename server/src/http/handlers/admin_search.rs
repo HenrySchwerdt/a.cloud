@@ -1,4 +1,4 @@
-use acloud_api::{SearchBacklog, SearchEmbeddingSettings, SearchSettings};
+use acloud_api::{SearchBackfill, SearchBacklog, SearchEmbeddingSettings, SearchSettings};
 use acloud_core::Cloud;
 use acloud_core::search::{EmbeddingChange, EmbeddingSettings, Kind};
 use laravel::inertia::{self, Page, props};
@@ -41,10 +41,22 @@ fn settings_view(found: &EmbeddingSettings) -> SearchEmbeddingSettings {
     }
 }
 
+fn backfill_view(found: &acloud_core::search::backfill::Progress) -> SearchBackfill {
+    SearchBackfill {
+        running: found.running,
+        queued: found.queued,
+        total: found.total,
+        source: found.source.clone(),
+        started_at: found.started_at,
+        finished_at: found.finished_at,
+    }
+}
+
 async fn view(cloud: &Cloud) -> Result<SearchSettings> {
     let backlog = cloud.search.backlog().await?;
     Ok(SearchSettings {
         embeddings: settings_view(&cloud.search.embedding_settings().await?),
+        backfill: backfill_view(&cloud.search.backfill_progress().await?),
         backlog: SearchBacklog {
             pending: backlog.pending,
             claimed: backlog.claimed,
@@ -87,6 +99,12 @@ pub async fn update(
             },
         )
         .await?;
+
+    Ok(Json(view(&cloud).await?))
+}
+
+pub async fn backfill(cloud: Inject<Cloud>) -> Result<Json<SearchSettings>> {
+    cloud.search.backfill_start().await?;
 
     Ok(Json(view(&cloud).await?))
 }
