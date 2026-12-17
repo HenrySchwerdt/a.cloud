@@ -1,10 +1,8 @@
-import { useRef } from 'react'
-import { later } from '../timers'
+import { useEffect, useState } from 'react'
+import { debounced } from './debounce'
 
 export function useDebouncedCallback<Args extends unknown[]>(run: (...args: Args) => void, ms: number): (...args: Args) => void {
-  const cancel = useRef<(() => void) | null>(null)
-  return (...args: Args) => {
-    cancel.current?.()
-    cancel.current = later(() => run(...args), ms)
-  }
+  const [timer] = useState(() => debounced((pending: () => void) => pending(), ms))
+  useEffect(() => timer.cancel, [timer])
+  return (...args) => timer.call(() => run(...args))
 }

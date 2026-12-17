@@ -18,6 +18,20 @@ export type Draft = {
 
 export const APP_LABELS: Record<string, MessageKey | undefined> = { site: 'admin.permissions.app.site', wiki: 'admin.permissions.app.wiki', projects: 'admin.permissions.app.projects' }
 
+export const ACTION_LABELS: Record<string, MessageKey | undefined> = {
+  'files.share.link': 'admin.permissions.action.files.share.link',
+  'iam.manage': 'admin.permissions.action.iam.manage',
+  'wiki.space.view': 'admin.permissions.action.wiki.space.view',
+  'wiki.page.view': 'admin.permissions.action.wiki.page.view',
+  'wiki.page.comment': 'admin.permissions.action.wiki.page.comment',
+  'wiki.page.edit': 'admin.permissions.action.wiki.page.edit',
+  'wiki.page.restrict': 'admin.permissions.action.wiki.page.restrict',
+  'wiki.space.manage': 'admin.permissions.action.wiki.space.manage',
+  'projects.project.view': 'admin.permissions.action.projects.project.view',
+  'projects.issue.edit': 'admin.permissions.action.projects.issue.edit',
+  'projects.project.administer': 'admin.permissions.action.projects.project.administer',
+}
+
 export function appOfAction(catalogue: IamCatalogueView, action: string): string | null {
   return catalogue.actions.find((entry) => entry.id === action)?.app ?? null
 }

@@ -73,6 +73,7 @@ const VECTORS: &str = "SELECT c.doc_id, d.kind, d.ref_id, v.chunk_id
     FROM search_chunk_vec v JOIN search_chunk c ON c.id = v.chunk_id
     JOIN search_doc d ON d.id = c.doc_id
     WHERE v.locators && $1 AND v.model = $8 AND {filter}
+      AND v.emb <=> $9::text::halfvec < 0.85
     ORDER BY v.emb <=> $9::text::halfvec LIMIT $2";
 
 pub fn prefix_query(words: &str) -> String {

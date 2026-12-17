@@ -7,6 +7,8 @@ use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 use super::sql::assemble;
 use super::{Node, Permissions};
+use crate::iam::catalogue::{NODE_CREATE, NODE_DELETE, NODE_READ, NODE_SHARE, NODE_UPDATE};
+use crate::iam::{Held as IamHeld, Iam, Kind as IamKind, Resource};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -24,11 +26,13 @@ pub(crate) struct Held {
     pub bits: i32,
     pub is_reachable: bool,
     pub is_mount: bool,
+    #[sqlx(skip)]
+    pub granted: i32,
 }
 
 impl Held {
     pub(crate) const fn permissions(&self) -> Permissions {
-        Permissions::from_bits(self.bits)
+        Permissions::from_bits(self.granted)
     }
 
     pub(crate) fn require(&self, needed: Permissions) -> Result<()> {
@@ -81,6 +85,7 @@ impl Locked {
 pub(crate) async fn begin_locked(
     db: &PgPool,
     gate: &Gate,
+    iam: &Iam,
     user_id: i64,
     ids: &[i64],
 ) -> Result<Locked> {
@@ -96,7 +101,7 @@ pub(crate) async fn begin_locked(
         .bind(ids)
         .fetch_all(&mut *tx)
         .await?;
-    let held: Vec<Held> = sqlx::query_as(LOAD.as_str())
+    let mut held: Vec<Held> = sqlx::query_as(LOAD.as_str())
         .bind(user_id)
         .bind(unix_now())
         .bind(ids)
@@ -109,6 +114,9 @@ pub(crate) async fn begin_locked(
     }) {
         return Err(Error::Changed);
     }
+    for found in &mut held {
+        found.granted = granted(iam, user_id, found).await?;
+    }
     Ok(Locked {
         tx,
         held: held
@@ -117,6 +125,32 @@ pub(crate) async fn begin_locked(
             .collect(),
         _turn: turn,
     })
+}
+
+const FILE_ACTIONS: [(&str, Permissions); 5] = [
+    (NODE_READ, Permissions::READ),
+    (NODE_UPDATE, Permissions::UPDATE),
+    (NODE_CREATE, Permissions::CREATE),
+    (NODE_DELETE, Permissions::DELETE),
+    (NODE_SHARE, Permissions::SHARE),
+];
+
+async fn granted(iam: &Iam, user: i64, found: &Held) -> Result<i32> {
+    if found.bits == 0 {
+        return Ok(0);
+    }
+    let resource = Resource {
+        kind: IamKind::Node,
+        id: found.node.id,
+    };
+    let held = IamHeld::files(found.bits);
+    let actions = FILE_ACTIONS.map(|(action, _)| action);
+    let decisions = iam.decide_held(user, &actions, resource, &held).await?;
+    Ok(decisions
+        .iter()
+        .zip(FILE_ACTIONS)
+        .filter(|(decision, _)| decision.allowed)
+        .fold(0, |bits, (_, (_, permission))| bits | permission.bits()))
 }
 
 pub(crate) async fn bump(conn: &mut PgConnection, from_node: i64, size_delta: i64) -> Result<()> {

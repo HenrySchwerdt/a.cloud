@@ -44,8 +44,10 @@ fn open(hit: &Hit) -> String {
         }
         (_, Kind::Wiki) => format!("/wiki/pages/{}", hit.id),
         (_, Kind::Event) => "/calendar".to_owned(),
-        (_, Kind::Contact) => "/contacts".to_owned(),
-        _ => "/home".to_owned(),
+        (_, Kind::Contact | Kind::Person) => format!("/contacts?q={title}"),
+        (_, Kind::Mail) => format!("/mail/search?q={title}"),
+        (_, Kind::Chat) => "/chat".to_owned(),
+        (_, Kind::File | Kind::Issue) => "/home".to_owned(),
     }
 }
 
@@ -93,7 +95,6 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         people: Vec::new(),
         events: Vec::new(),
         pages: Vec::new(),
-        issues: Vec::new(),
         late: found.late.iter().map(|k| k.name().to_owned()).collect(),
         groups: found.groups.iter().map(group).collect(),
         facets: SearchFacets {
@@ -131,5 +132,36 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         reranked: found.reranked,
         took_ms: found.took_ms,
         next_cursor: found.next_offset.map(cursor),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(kind: Kind, title: &str) -> Hit {
+        Hit {
+            kind,
+            id: 7,
+            title: title.to_owned(),
+            path: String::new(),
+            snippet: None,
+            author_id: None,
+            author_name: None,
+            modified_at: 0,
+            score: 0.0,
+            target: Target::None,
+        }
+    }
+
+    #[test]
+    fn people_mail_and_chat_open_in_their_own_app() {
+        assert_eq!(
+            open(&found(Kind::Person, "Anna Weber")),
+            "/contacts?q=Anna%20Weber"
+        );
+        assert_eq!(open(&found(Kind::Contact, "Anna")), "/contacts?q=Anna");
+        assert_eq!(open(&found(Kind::Mail, "Offer")), "/mail/search?q=Offer");
+        assert_eq!(open(&found(Kind::Chat, "hi")), "/chat");
     }
 }
