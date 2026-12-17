@@ -21,6 +21,10 @@ import { slidesToolbar } from './toolbar'
 import { BackgroundDialog } from './ui/BackgroundDialog'
 import { Canvas } from './ui/Canvas'
 import { Filmstrip } from './ui/Filmstrip'
+import { PrintDeck } from './ui/PrintDeck'
+import { SlideSorter } from './ui/SlideSorter'
+import { insertTableOf } from './engine/tableActions'
+import { GridPicker } from '@/ui/kit'
 import { ImageInsert } from './ImageInsert'
 import { LinkDialog } from './ui/LinkDialog'
 import { NotesPane } from './ui/NotesPane'
@@ -60,19 +64,24 @@ function Workspace({ session, initial }: Props & { initial: SlidesModel }) {
   const toolbar = slidesToolbar(context, store, state, { zoom, onZoom: setZoom })
   return (
     <EditorShell file={session.file} user={session.user} mark={PresentationIcon} markLabel={t('office.header.back')} homeHref="/files"
-      menus={SLIDES_MENUS} commands={commands} toolbar={toolbar} status={status} readOnly={!writable} showHistory={false}
+      menus={SLIDES_MENUS} commands={commands} custom={{ tableGrid: (close) => <GridPicker columns={8} rows={6} caption={(rows, columns) => t('office.table.size', { rows, cols: columns })} onPick={(rows, columns) => { close(); insertTableOf(store, rows, columns, t('slides.table.label')) }} /> }} toolbar={toolbar} status={status} readOnly={!writable} showHistory={false}
       mode={mode} onModeChange={(next) => { actions.commitEditing(store); setMode(next) }}
       onRename={session.actions.rename} onToggleStar={session.actions.toggleStar} onMove={session.actions.move}
       onShare={session.actions.share} onHistory={session.actions.showHistory}>
       {phone ? <PhoneView model={state.model} mediaUrl={session.mediaUrl} /> : (
-        <div className="flex min-h-0 flex-1" onKeyDown={(event) => handleKey(store, event)} role="presentation">
-          <Filmstrip store={store} mediaUrl={session.mediaUrl} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Canvas store={store} mediaUrl={session.mediaUrl} zoom={zoom} />
-            <NotesPane store={store} />
-          </div>
+        <div className="flex min-h-0 flex-1 print:hidden" onKeyDown={(event) => handleKey(store, event)} role="presentation">
+          {state.sorter ? <SlideSorter store={store} mediaUrl={session.mediaUrl} /> : (
+            <>
+              <Filmstrip store={store} mediaUrl={session.mediaUrl} />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Canvas store={store} mediaUrl={session.mediaUrl} zoom={zoom} />
+                <NotesPane store={store} />
+              </div>
+            </>
+          )}
         </div>
       )}
+      <PrintDeck model={state.model} mediaUrl={session.mediaUrl} />
       {state.present ? <PresentMode model={state.model} start={state.presentIndex} mediaUrl={session.mediaUrl} onClose={() => store.set({ present: false })} /> : null}
       {dialog === 'image' ? <ImageInsert onClose={() => setDialog(null)} onPick={(image) => { setDialog(null); actions.addImageOf(store, image.src, image.alt, image.width, image.height) }} /> : null}
       {dialog === 'link' ? <LinkDialog onClose={() => setDialog(null)} onPick={(href) => actions.formatLink(store, href)} /> : null}
@@ -83,6 +92,6 @@ function Workspace({ session, initial }: Props & { initial: SlidesModel }) {
 }
 
 function readOnly(handlers: CommandHandlers): CommandHandlers {
-  const keep = ['present', 'presentCurrent', 'copy', 'selectAll', 'zoomIn', 'zoomOut', 'snapGrid']
+  const keep = ['present', 'presentCurrent', 'copy', 'selectAll', 'zoomIn', 'zoomOut', 'snapGrid', 'viewSorter']
   return Object.fromEntries(Object.entries(handlers).filter(([id]) => keep.includes(id)))
 }

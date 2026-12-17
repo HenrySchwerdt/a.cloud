@@ -8,8 +8,18 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/api` | JSON types and `routes.toml`, the contract between server and web | nothing of ours |
 | `crates/dav` | WebDAV under `/remote.php` | `core` |
 | `crates/render` | Thumbnails of PDF and text in a sandboxed child process: the renderer binary and the code that runs it | `sandbox` |
+| `crates/pdf` | The protocol and job runner for PDF tools in a sandboxed child process. No HTTP, no database. | `sandbox` |
+| `crates/engines` | The pins of the ArtCraft engines (wordcraft, gridcraft, deckcraft, pdfcraft) and the one craft-libs revision, in a workspace of its own with its own `Cargo.lock`, `[patch]` and `deny.toml`, so the root lock keeps its versions. Docs: `docs/office-crates-spike.md`. | nothing of ours |
+| `crates/engines/word` | wasm size and build probe for the wordcraft engine | nothing of ours |
+| `crates/engines/grid` | wasm size and build probe for the gridcraft engine | nothing of ours |
+| `crates/engines/deck` | wasm size and build probe for the deckcraft engine | nothing of ours |
+| `crates/engines/pdf` | wasm size and build probe for the pdfcraft engine | nothing of ours |
 | `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox` |
 | `crates/sandbox` | Landlock confinement, resource limits and running a child process with a timeout and an output cap, shared by `render` and `office`. No HTTP, no database. | nothing of ours |
+| `crates/editor` | One editing interface for every file type (open, run command, commands, view, undo, save) with one adapter per ArtCraft engine, and in `wasm` its browser build outside the workspace (the bindgen output needs unsafe). No HTTP, no database. | `api`, `sandbox`, `host` |
+| `crates/editor/host` | The native side of the editor interface: the engine adapters and the command surface the sandboxed child and the wasm build share. No HTTP, no database. | `api`, `sandbox` |
+| `crates/editor/wasm` | The browser build of the editor interface, outside the workspace because the bindgen output needs unsafe. | `host` |
+| `crates/pdf/worker` | The PDF worker binary, in a workspace of its own because pdfcraft cannot join the root lock. | `pdf`, `sandbox` |
 | `crates/extract` | Plain text from PDF, DOCX, XLSX and PPTX for the search index: the extractor binary that runs on untrusted files in a sandboxed child process and the code that runs it. No HTTP, no database. | `sandbox` |
 | `crates/embed` | Text embeddings for the search index: the client for an `embed` service or any OpenAI-compatible endpoint, and with the feature `onnx` the `acloud-embed` service binary that runs a local ONNX model. Speaks HTTP to a configured endpoint only. No SQL. | `core` |
 | `crates/mcp` | Model Context Protocol server for agents at `/mcp` | `core` |

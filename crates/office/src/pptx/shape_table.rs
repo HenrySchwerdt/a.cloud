@@ -72,6 +72,17 @@ pub(super) fn patch_table(
         );
         return Ok(());
     }
+    patch_in_place(writer, table, columns, rows, old_rows);
+    Ok(())
+}
+
+fn patch_in_place(
+    writer: &mut Writer<'_>,
+    table: &mut Element,
+    columns: &[i64],
+    rows: &[TableRow],
+    old_rows: &[TableRow],
+) {
     set_grid(table, columns);
     let table_rows: Vec<&mut Element> = table
         .children
@@ -97,7 +108,6 @@ pub(super) fn patch_table(
             patch_cell(writer, cell, old_cell, new_cell);
         }
     }
-    Ok(())
 }
 
 pub(super) fn patch_cell(

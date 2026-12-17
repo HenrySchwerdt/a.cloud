@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use acloud_sandbox::{Budget, Job, UNCONFINED_NOTICE};
+use acloud_sandbox::{Budget, Job};
 
 use crate::engine::split_saved;
 use crate::error::{OfficeError, Result};
@@ -30,15 +30,9 @@ pub async fn run(program: &Path, job: Job<'_>) -> Result<Vec<u8>> {
 }
 
 fn failure(errors: &str, status: &str) -> OfficeError {
-    let line = errors
-        .lines()
-        .find(|l| !l.starts_with(UNCONFINED_NOTICE))
-        .unwrap_or_default();
-    match line.split_once(": ") {
-        Some((code, message)) if code.chars().all(|c| c.is_ascii_lowercase()) => {
-            OfficeError::from_code(code, message)
-        }
-        _ => OfficeError::Child(format!("{status} {line}")),
+    match acloud_sandbox::parse_failure(errors) {
+        Some((code, message)) => OfficeError::from_code(code, message),
+        None => OfficeError::Child(format!("{status} {}", acloud_sandbox::first_line(errors))),
     }
 }
 

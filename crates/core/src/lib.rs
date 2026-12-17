@@ -9,6 +9,7 @@ pub mod calls;
 pub mod chat;
 pub mod collections;
 pub mod contacts;
+pub mod editing;
 mod error;
 pub mod files;
 pub mod groups;
@@ -57,6 +58,7 @@ use calls::Calls;
 use chat::Chat;
 use collections::Collections;
 use contacts::Contacts;
+use editing::Editing;
 use files::Files;
 use groups::Groups;
 use iam::Iam;
@@ -84,6 +86,7 @@ pub struct Cloud {
     pub calls: Calls,
     pub collections: Collections,
     pub contacts: Contacts,
+    pub editing: Editing,
     pub files: Files,
     pub groups: Groups,
     pub home: home::Home,
@@ -141,12 +144,10 @@ impl Cloud {
         let settings = Settings::new(db.clone());
         let iam = Iam::new(db.clone(), Audit::new(db.clone(), settings.clone()));
         let files = Files::new(db.clone(), Arc::clone(&blobs), iam.clone());
-        let backups = Backups::new(db.clone(), Arc::clone(&blobs), data.to_path_buf());
-        let chat = Chat::new(db.clone(), Arc::clone(&blobs));
         let users = Users::new(db.clone(), files.gate().clone());
         auth_events::listen(db.clone(), users.clone());
-
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
+        let collections = Collections::new(db.clone(), iam.clone());
 
         let notifications = notifications::Notifications::new(db.clone());
         let wiki = Wiki::new(
@@ -164,17 +165,17 @@ impl Cloud {
 
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
-            backups,
-            calendars: Calendars::new(Collections::new(db.clone(), iam.clone())),
-            chat,
+            backups: Backups::new(db.clone(), Arc::clone(&blobs), data.to_path_buf()),
+            calendars: Calendars::new(collections.clone()),
+            chat: Chat::new(db.clone(), Arc::clone(&blobs)),
             calls: Calls::new(db.clone()),
-            collections: Collections::new(db.clone(), iam.clone()),
-            contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
+            contacts: Contacts::new(collections.clone()),
+            collections: collections.clone(),
             groups: Groups::new(db.clone()),
             home: home::Home::new(
                 db.clone(),
                 files.clone(),
-                Calendars::new(Collections::new(db.clone(), iam.clone())),
+                Calendars::new(collections),
                 identity.notices.clone(),
                 wiki.clone(),
                 users.clone(),
@@ -194,6 +195,7 @@ impl Cloud {
             transfers: transfers::Transfers::default(),
             tokens: Tokens::new(db.clone(), users.clone()),
             uploads: Uploads::open(data.join("uploads"), blobs)?,
+            editing: Editing::new(db.clone(), files.clone()),
             files,
             users,
             wiki,

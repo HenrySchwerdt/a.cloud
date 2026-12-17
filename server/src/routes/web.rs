@@ -10,9 +10,9 @@ use crate::http::handlers::{
     contacts_page, file_archive, file_comments, file_content, file_copies, file_relocations,
     file_restores, file_selections, file_shares, file_stars, file_suggestions, file_thumbnails,
     file_trash, file_versions, files, files_home, folder_children, folders, global_search,
-    group_members, groups, home, iam, login_flows, notifications, office_copies, office_creations,
-    office_editors, office_media, office_models, office_patches, office_saves, profile,
-    project_dashboard, project_issues, project_pages, project_rules, project_transfer,
+    group_members, groups, home, iam, login_flows, notifications, office_bytes, office_copies,
+    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
+    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
@@ -20,7 +20,7 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
-use crate::routes::{chat, identity, mail, meet, wiki};
+use crate::routes::{chat, editing, identity, mail, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -29,6 +29,7 @@ pub fn routes(route: &mut Router) {
     public(route);
     meet::routes(route);
     chat::routes(route);
+    editing::routes(route);
     route
         .middleware((Authenticate, bound_session))
         .group(|route| {
@@ -143,6 +144,9 @@ fn office(route: &mut Router) {
         .middleware(LimitBody::megabytes(96));
     route
         .patch("/office/{id}", office_patches::update)
+        .middleware(LimitBody::megabytes(96));
+    route
+        .put("/office/{id}/bytes", office_bytes::update)
         .middleware(LimitBody::megabytes(96));
     route.get("/office/{id}/model", office_models::show);
     route.get("/office/{id}/media", office_media::show);

@@ -54,7 +54,7 @@ fn confined_child() -> ! {
     );
     let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
     let address = listener.local_addr().expect("address");
-    if let Confinement::Unavailable(_) = confine() {
+    if let Confinement::Unavailable(_) = confine(&[]) {
         std::process::exit(UNSUPPORTED_EXIT);
     }
     let opened = ["/etc/hostname", "/proc/self/status", "/tmp", "/"]
@@ -67,4 +67,41 @@ fn confined_child() -> ! {
         std::process::exit(CONNECTED_EXIT);
     }
     std::process::exit(0);
+}
+
+const SCRATCH_MARKER: &str = "ACLOUD_SCRATCH_CHILD";
+
+#[test]
+fn a_scratch_folder_stays_writable_and_nothing_else_does() {
+    if let Some(folder) = std::env::var_os(SCRATCH_MARKER) {
+        scratch_child(std::path::Path::new(&folder));
+    }
+    let folder = std::env::temp_dir().join(format!("acloud-scratch-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("folder");
+    let status = std::process::Command::new(std::env::current_exe().expect("test binary"))
+        .args([
+            "--exact",
+            "a_scratch_folder_stays_writable_and_nothing_else_does",
+            "--nocapture",
+        ])
+        .env(SCRATCH_MARKER, &folder)
+        .status()
+        .expect("child");
+    let _ = std::fs::remove_dir_all(&folder);
+    match status.code() {
+        Some(0) => {}
+        Some(UNSUPPORTED_EXIT) => eprintln!("skipped: this kernel has no Landlock"),
+        other => panic!("the confined child ended with {other:?}"),
+    }
+}
+
+fn scratch_child(folder: &std::path::Path) -> ! {
+    if let Confinement::Unavailable(_) = confine(&[folder]) {
+        std::process::exit(UNSUPPORTED_EXIT);
+    }
+    let inside = std::fs::write(folder.join("a.txt"), b"x").is_ok()
+        && std::fs::read(folder.join("a.txt")).is_ok();
+    let outside = std::fs::write(folder.with_extension("other"), b"x").is_ok()
+        || std::fs::File::open("/etc/hostname").is_ok();
+    std::process::exit(if inside && !outside { 0 } else { OPENED_EXIT });
 }

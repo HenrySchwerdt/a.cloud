@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "server", "xtask"]
+exclude = ["crates/editor", "crates/engines"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,6 +20,7 @@ acloud-mail = { path = "crates/mail" }
 acloud-matrix = { path = "crates/matrix" }
 acloud-mcp = { path = "crates/mcp" }
 acloud-office = { path = "crates/office" }
+acloud-pdf = { path = "crates/pdf" }
 acloud-render = { path = "crates/render" }
 acloud-sandbox = { path = "crates/sandbox" }
 axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio", "query", "json"] }

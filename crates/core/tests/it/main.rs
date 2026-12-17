@@ -25,6 +25,8 @@ mod contacts_fields;
 mod contacts_tools;
 mod credentials;
 mod drafts;
+mod editing;
+mod editing_more;
 mod files_tree;
 mod files_tree_2;
 mod files_tree_3;

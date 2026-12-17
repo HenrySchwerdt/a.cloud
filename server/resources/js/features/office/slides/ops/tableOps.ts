@@ -7,7 +7,8 @@ export type TableShape = Extract<Shape, { kind: 'table' }>
 
 const EMU_PER_INCH = 914400
 const ROW_EMU = 370840
-const BAND = ['#E9EBF5', '#CFD5EA']
+const HEADER = '#D9E2F3'
+const BAND = ['#FFFFFF', '#F3F5FA']
 const MIN_COLUMN = 182880
 
 export function isTable(shape: Shape | undefined): shape is TableShape {
@@ -15,7 +16,7 @@ export function isTable(shape: Shape | undefined): shape is TableShape {
 }
 
 export function columnIdsOf(shape: TableShape): string[] {
-  return shape.columnIds?.length === shape.columns.length ? shape.columnIds : shape.columns.map((_, index) => `${shape.id}.c${index}`)
+  return shape.columnIds?.length === shape.columns.length ? [...shape.columnIds] : shape.columns.map((_, index) => `${shape.id}.c${index}`)
 }
 
 export function isPlain(shape: TableShape): boolean {
@@ -38,11 +39,10 @@ export function buildTable(model: SlidesModel, slide: Slide, rows: number, colum
   const id = nextShapeId(slide)
   const cx = Math.round(model.size.cx * 0.7)
   const width = Math.round(cx / columns)
-  const accent = model.theme.colors.accent1 ?? '#4472C4'
   const built: TableRow[] = Array.from({ length: rows }, (_, row) => ({
     id: freshSlideId(),
     height: ROW_EMU,
-    cells: Array.from({ length: columns }, () => cellOf(row === 0 ? solid(accent) : solid(BAND[(row - 1) % 2] ?? '#E9EBF5'), row === 0 ? headerBody() : emptyBody())),
+    cells: Array.from({ length: columns }, () => cellOf(row === 0 ? solid(HEADER) : solid(BAND[(row - 1) % 2] ?? '#FFFFFF'), row === 0 ? headerBody() : emptyBody())),
   }))
   const cy = ROW_EMU * rows
   return {
@@ -75,8 +75,11 @@ export function insertColumn(shape: TableShape, at: number, after: boolean): Tab
   const width = shape.columns[at]
   if (width === undefined) return shape
   const position = after ? at + 1 : at
-  const columns = [...shape.columns]
-  columns.splice(position, 0, width)
+  const total = shape.columns.reduce((sum, value) => sum + value, 0)
+  const widened = [...shape.columns]
+  widened.splice(position, 0, width)
+  const factor = total / widened.reduce((sum, value) => sum + value, 0)
+  const columns = widened.map((value) => Math.max(MIN_COLUMN, Math.round(value * factor)))
   const ids = columnIdsOf(shape)
   ids.splice(position, 0, freshSlideId())
   const rows = shape.rows.map((row) => {

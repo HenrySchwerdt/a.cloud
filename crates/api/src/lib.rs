@@ -9,6 +9,7 @@ mod collection_sharing;
 mod contacts;
 mod contacts_requests;
 mod deletion;
+mod editing;
 mod error;
 mod files;
 mod home;
@@ -81,6 +82,10 @@ pub use contacts_requests::{
     export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
+pub use editing::{
+    Ack, CheckpointStored, CollabEvent, CollabParticipant, Focus, PresenceUpdate, ResetReason,
+    SubmitOp, SubmitOps, Submitted, export_editing_types,
+};
 pub use error::ApiError;
 pub use files::{
     CreateFolderRequest, Crumb, EntryPage, FileComment, FileEntry, FileList, FilePlace,

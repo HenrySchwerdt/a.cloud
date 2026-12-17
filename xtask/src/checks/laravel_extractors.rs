@@ -8,6 +8,21 @@ const BYPASS_EXTRACTORS: &[&str] = &["Bytes", "Json", "Form", "Query"];
 
 pub const EXTRACTOR_ALLOWLIST: &[(&str, &str, &str)] = &[
     (
+        "server/src/http/handlers/editing_ops.rs",
+        "Bytes",
+        "The params of an editing command are opaque engine JSON whose strings are the typed text itself: a space typed at the end of a run and an empty string are content. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would change the text that every collaborator replays, and the nested tree has no paths that except() could name. SubmitOps and PresenceUpdate live in crates/api, which must not depend on the framework, so they cannot derive FromInput. The body is read with serde from the raw bytes; CSRF, session and the 2 MiB body limit still run, and acloud-core validates sizes, depth, command names and the batch and tests assert the 422, 413 and 429 answers.",
+    ),
+    (
+        "server/src/http/handlers/office_bytes.rs",
+        "Bytes",
+        "The body is the edited file itself (a DOCX, XLSX or PPTX package written by an editor engine), raw bytes with no JSON to validate, exactly like the content upload of a file. The revision and checkpoint flag are validated through Query<Stored>; CSRF, session, the body limit and the file permission check (UPDATE) still run, the revision is compared with the stored etag, and the bytes are validated by the sandboxed converter child before they become a version.",
+    ),
+    (
+        "server/src/http/handlers/editing_checkpoints.rs",
+        "Bytes",
+        "The body is the produced file itself (a DOCX, XLSX or PPTX package), raw bytes with no JSON to validate, exactly like the content upload of a file. The path, epoch, upToSeq and revision are validated through Query<Position>; CSRF, session, the 96 MiB body limit and the file permission check (UPDATE) still run, and the bytes go through the ordinary file save path with its quota and lock checks.",
+    ),
+    (
         "server/src/http/handlers/project_issues.rs",
         "Bytes",
         "Issue descriptions and comments are rich-text documents whose text runs such as \"Hallo \" and empty paragraphs are content, and patches tell an absent field from an explicit null so that a due date or an assignee can be cleared. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would strip the spaces of text runs, and the nested document tree has no paths that except() could name. The body is read with serde from the raw bytes, the CSRF, session and rate-limit middleware still run, and the validation lives in acloud-core with tests that assert the 422 codes.",

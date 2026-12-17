@@ -239,6 +239,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-pdf"
+version = "0.1.0"
+dependencies = [
+ "acloud-sandbox",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
 name = "acloud-render"
 version = "0.1.0"
 dependencies = [
@@ -8974,6 +8986,8 @@ dependencies = [
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "brotli 9.1.6",
+ "flate2",
  "proc-macro2",
  "regex",
  "serde",

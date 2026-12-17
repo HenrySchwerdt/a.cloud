@@ -1,0 +1,24 @@
+[package]
+name = "acloud-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "acloud_editor"
+
+[features]
+default = ["document"]
+document = ["dep:wordcraft-engine", "dep:wordcraft-geom", "dep:wordcraft-fonts"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+wordcraft-engine = { workspace = true, optional = true }
+wordcraft-geom = { workspace = true, optional = true }
+wordcraft-fonts = { workspace = true, optional = true }
+
+[lints]
+workspace = true

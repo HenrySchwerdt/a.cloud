@@ -1,4 +1,5 @@
 pub mod chat;
+pub mod editing;
 pub mod identity;
 pub mod mail;
 pub mod meet;

@@ -13,11 +13,17 @@
 - Phone (390 px): the sheet opens read-only (the editor shell switches to view mode and the store stops being writable).
 - Print: the grid is not printed as a canvas; a table of the used range with the displayed values is rendered when the print media query matches.
 
+- Row and column inserts and deletes move filters (with their column criteria), conditional formats, data validations, chart anchors and series references (also from other sheets), merges and frozen panes; one undo step.
+- Charts: drag the body to move, drag a corner to resize (anchors snap to cells), Delete removes the selected chart, double click or Edit chart sets title and axis titles (written to the chart part, read back).
+- Data validation: Data > Data validation (list of items, list from a range, whole number, number, text length with conditions); a dropdown button in list cells; invalid input is rejected with a notice or, for warning rules, accepted with the notice. Saved as `dataValidations`.
+
 ## Not done, and why
 
-- Filters and conditional formats do not move when rows or columns are inserted or deleted above or left of them (ranges are stored as A1 text).
 - A filter keeps its criteria when cells change; re-applying it needs opening the menu and pressing OK.
 - Filter types other than value lists and custom conditions (colour, top ten, dynamic dates) are not shown; if a file has them, only the supported columns are read, and creating a new filter replaces the old one.
 - Conditional format rules apply the first matching rule only and the editor has no rule reordering, colour pickers or formula rules.
-- Charts: only clustered column and line with a shared category range; no axis titles, legends settings, secondary axes, stacked or pie charts, no drag to move or resize. A chart on a sheet that is added in the same save is written with the next save.
+- Charts: only clustered column and line with a shared category range; no legend settings, secondary axes, stacked or pie charts. A chart on a sheet that is added in the same save is written with the next save.
 - The in-grid chart is drawn with SVG and the series colours follow the theme; the exported file uses fixed series colours.
+- Find and replace, cell comments and notes, a borders toolbar menu, vertical alignment, named range display and paste of HTML tables from other apps are not built (the commands stay hidden until they have handlers).
+- Data validation: custom formula and date rules are kept in files and enforced as always allowed; they cannot be created in the dialog. Charts are cleared when a sheet is duplicated.
+- The gridcraft crates were evaluated for XLSX, chart and validation parts; not adopted here because our model keys rows and columns by id and patches them, which gridcraft-xlsx does not share, so adopting it would need a mapping layer larger than the code it replaces.

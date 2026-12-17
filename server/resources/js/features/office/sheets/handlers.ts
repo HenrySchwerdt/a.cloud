@@ -61,6 +61,7 @@ export function sheetHandlers(store: SheetStore): CommandHandlers {
     filter: () => toggleFilter(store),
     chart: () => { insertChart(store, 'bar') },
     chartLine: () => { insertChart(store, 'line') },
+    dataValidation: () => store.set({ panel: 'validation' }),
     conditional: () => store.set({ panel: 'conditional' }),
     merge: () => mergeSelection(store, 'all'),
     unmerge: () => unmergeSelection(store),

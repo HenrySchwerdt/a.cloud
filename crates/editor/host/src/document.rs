@@ -1,0 +1,187 @@
+use crate::host::{CommandDescriptor, Editor, Outcome, Raster};
+use crate::{EditorError, refusal};
+use serde_json::{Value, json};
+use wordcraft_engine::Session;
+use wordcraft_engine::render::{RenderOptions, render_area};
+use wordcraft_geom::Rect;
+
+const MAX_OPEN_BYTES: usize = 96 * 1024 * 1024;
+const MAX_TILE_POINTS: f32 = 4000.0;
+
+pub struct DocumentEditor {
+    session: Session,
+    name: String,
+    revision: u64,
+}
+
+fn command_error(e: impl std::fmt::Display) -> EditorError {
+    EditorError::Command(e.to_string())
+}
+
+fn clamp_scale(query: &Value) -> f32 {
+    let scale = query.get("scale").and_then(Value::as_f64).unwrap_or(1.0) as f32;
+    if scale.is_finite() {
+        scale.clamp(0.25, 4.0)
+    } else {
+        1.0
+    }
+}
+
+fn num(query: &Value, key: &str) -> f32 {
+    query
+        .get(key)
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0) as f32
+}
+
+impl DocumentEditor {
+    pub fn open(name: &str, bytes: &[u8]) -> Result<Self, EditorError> {
+        if bytes.len() > MAX_OPEN_BYTES {
+            return Err(EditorError::Open(format!(
+                "the file is {} bytes, over the {MAX_OPEN_BYTES} byte limit",
+                bytes.len()
+            )));
+        }
+        let doc = wordcraft_engine::io::open_bytes(name, bytes).map_err(EditorError::Open)?;
+        Ok(Self {
+            session: Session::new(doc),
+            name: name.to_string(),
+            revision: 1,
+        })
+    }
+
+    fn outcome(&mut self, result: Value, before: (u64, wordcraft_engine::Selection)) -> Outcome {
+        let changed = self.session.rev() != before.0;
+        if changed {
+            self.revision += 1;
+        }
+        Outcome {
+            result,
+            revision: self.revision,
+            changed,
+            selection_changed: self.session.sel != before.1,
+            dirty: self.session.dirty,
+            can_undo: self.session.undo_depth() > 0,
+            can_redo: self.session.can_redo(),
+        }
+    }
+
+    fn mark(&self) -> (u64, wordcraft_engine::Selection) {
+        (self.session.rev(), self.session.sel.clone())
+    }
+}
+
+impl Editor for DocumentEditor {
+    fn kind(&self) -> &'static str {
+        "document"
+    }
+
+    fn run(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError> {
+        if let Some(r) = refusal(id, &params) {
+            return Err(EditorError::Refused(r.0));
+        }
+        let before = self.mark();
+        let result = self.session.run(id, &params).map_err(command_error)?;
+        Ok(self.outcome(result, before))
+    }
+
+    fn commands(&self) -> Vec<CommandDescriptor> {
+        let registry = self.session.registry.clone();
+        registry
+            .all()
+            .iter()
+            .filter(|c| refusal(c.id, &Value::Null).is_none())
+            .map(|c| {
+                let reason = (c.enabled)(&self.session);
+                CommandDescriptor {
+                    id: c.id.into(),
+                    label: c.label.into(),
+                    location: c.location.into(),
+                    shortcut: c.shortcut.into(),
+                    params: c.params.into(),
+                    enabled: reason.is_none(),
+                    disabled_reason: reason.map(str::to_string),
+                    replayable: c.mutates,
+                    local_only: !c.mutates,
+                }
+            })
+            .collect()
+    }
+
+    fn view(&mut self, _query: &Value) -> Result<Value, EditorError> {
+        let layout = self.session.layout();
+        let sel = self.session.sel.clone();
+        let hint = self.session.page_hint;
+        let pages: Vec<Value> = layout
+            .pages
+            .iter()
+            .map(|p| json!({"w": p.w, "h": p.h, "number": p.number}))
+            .collect();
+        let caret = layout.caret_on(&sel.focus, hint).map(|c| json!({"page": c.page, "x": c.x, "top": c.top, "height": c.height, "width": c.width}));
+        let rects: Vec<Value> = if sel.is_collapsed() {
+            Vec::new()
+        } else {
+            layout
+                .selection_rects(&self.session.doc, &sel.anchor, &sel.focus, hint)
+                .into_iter()
+                .map(|(page, r)| json!({"page": page, "x": r.x, "y": r.y, "w": r.w, "h": r.h}))
+                .collect()
+        };
+        Ok(
+            json!({"revision": self.revision, "pages": pages, "caret": caret, "selection": rects, "layoutMs": layout.ms}),
+        )
+    }
+
+    fn tile(&mut self, query: &Value) -> Result<Raster, EditorError> {
+        let layout = self.session.layout();
+        let page_index = query.get("page").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let page = layout
+            .pages
+            .get(page_index)
+            .ok_or_else(|| EditorError::Query(format!("no page {page_index}")))?;
+        let rect = Rect::new(
+            num(query, "x"),
+            num(query, "y"),
+            num(query, "w").clamp(1.0, MAX_TILE_POINTS),
+            num(query, "h").clamp(1.0, MAX_TILE_POINTS),
+        );
+        let rendered = render_area(
+            &self.session.doc,
+            page,
+            rect,
+            clamp_scale(query),
+            &RenderOptions::default(),
+        );
+        Ok(Raster {
+            width: rendered.width,
+            height: rendered.height,
+            rgba: rendered.to_straight(),
+        })
+    }
+
+    fn state(&self) -> Value {
+        json!({
+            "kind": "document", "title": self.name, "revision": self.revision, "dirty": self.session.dirty,
+            "canUndo": self.session.undo_depth() > 0, "canRedo": self.session.can_redo(), "undoDepth": self.session.undo_depth(),
+            "words": self.session.word_count(), "selectedText": self.session.selected_text(),
+        })
+    }
+
+    fn save(&mut self, format: &str) -> Result<Vec<u8>, EditorError> {
+        let name = format!("document.{format}");
+        wordcraft_engine::io::save_bytes(&name, &self.session.doc).map_err(EditorError::Save)
+    }
+
+    fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn undo(&mut self) -> Result<Outcome, EditorError> {
+        self.run("edit.undo", json!({}))
+    }
+
+    fn redo(&mut self) -> Result<Outcome, EditorError> {
+        self.run("edit.redo", json!({}))
+    }
+}

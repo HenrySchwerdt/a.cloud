@@ -103,6 +103,7 @@ impl Shares {
         .await?;
         let id = insert(&mut locked.tx, user_id, node_id, grantee, &terms, password).await?;
         let share = fetch(&mut locked.tx, id).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(share)
     }
@@ -135,6 +136,7 @@ impl Shares {
             .await?;
         prune_after(&mut locked.tx, &current).await?;
         let share = fetch(&mut locked.tx, share_id).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(share)
     }
@@ -157,6 +159,7 @@ impl Shares {
             .fetch_all(&mut *locked.tx)
             .await?;
         prune_after(&mut locked.tx, &current).await?;
+        crate::editing::announce_permissions(&mut locked.tx).await?;
         locked.tx.commit().await?;
         Ok(())
     }

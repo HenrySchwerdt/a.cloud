@@ -1,10 +1,13 @@
 import type { SlidesState } from './engine/state'
 import { shapeOf, slideOf } from './model'
+import { hasShadow } from './ops/arrangeOps'
 import { shapesHave } from './ops/shapeOps'
 
 export function slideToggles(state: SlidesState): ReadonlySet<string> {
   const on = new Set<string>()
   if (state.grid) on.add('snapGrid')
+  if (state.sorter) on.add('viewSorter')
+  if (hasShadow(state.model, state.currentId, state.selection)) on.add('shadow')
   for (const key of ['bold', 'italic', 'underline'] as const) {
     const active = state.editor ? state.editor.state(key) : shapesHave(state.model, state.currentId, state.selection, key)
     if (active) on.add(key)

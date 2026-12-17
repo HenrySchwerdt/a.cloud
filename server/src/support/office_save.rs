@@ -1,12 +1,12 @@
 use acloud_api as api;
-use acloud_core::files::{Entry, Permissions, Session};
+use acloud_core::files::{Entry, Permissions};
 use acloud_core::{Cloud, Error};
 use acloud_office::{OfficeKind, OfficeModel, align_ids};
-use bytes::Bytes;
 
 use crate::http::Result;
 use crate::services::Office;
 use crate::services::office::Remembered;
+use crate::support::file_save::{self, Storing};
 use crate::support::office as shared;
 use crate::support::views;
 
@@ -17,9 +17,7 @@ pub struct Saving<'a> {
     pub client: String,
 }
 
-pub fn conflict() -> laravel::Error {
-    laravel::abort_with(409, "revision_conflict")
-}
+pub use super::file_save::conflict;
 
 pub async fn require_editable(saving: &Saving<'_>, entry: &Entry, kind: OfficeKind) -> Result<()> {
     entry.permissions.require(Permissions::UPDATE)?;
@@ -103,34 +101,12 @@ async fn store(
     bytes: Vec<u8>,
     is_checkpoint: bool,
 ) -> Result<Entry> {
-    let node_id = entry.node.id;
-    let _transfer = saving
-        .cloud
-        .transfers
-        .acquire(Some(saving.user_id), &saving.client)?;
-    let limit = saving
-        .cloud
-        .files
-        .upload_limit(saving.user_id, node_id)
-        .await?;
-    let stream = futures_util::stream::iter([Ok::<_, std::io::Error>(Bytes::from(bytes))]);
-    let blob = match saving.cloud.files.blobs().store(stream, limit).await {
-        Ok(blob) => blob,
-        Err(error) => return Err(saving.cloud.files.name_quota(node_id, error).await.into()),
+    let storing = Storing {
+        cloud: saving.cloud,
+        user_id: saving.user_id,
+        client: saving.client.clone(),
     };
-    let session = Session {
-        is_checkpoint,
-        window_seconds: shared::RUNNING_WINDOW_SECONDS,
-    };
-    match saving
-        .cloud
-        .files
-        .save_node(saving.user_id, node_id, blob, revision, session)
-        .await
-    {
-        Err(Error::Changed) => Err(conflict().into()),
-        other => Ok(other?.entry),
-    }
+    file_save::store(&storing, entry, revision, bytes, is_checkpoint).await
 }
 
 async fn describe(

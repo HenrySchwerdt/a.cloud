@@ -101,10 +101,8 @@ fn grid_columns(bytes: &[u8]) -> (usize, Vec<usize>) {
     (grid, cells)
 }
 
-#[test]
-fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
-    let first = blank_with_table();
-    let mut model = deck(&first);
+fn insert_step(first: &[u8]) -> Vec<u8> {
+    let mut model = deck(first);
     let Shape::Table {
         base,
         columns,
@@ -145,9 +143,11 @@ fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
         .shapes
         .retain(|s| !matches!(s, Shape::Table { .. }));
     model.slides[0].shapes.push(edited);
-    let second = store(&first, model);
+    store(first, model)
+}
 
-    let reopened = deck(&second);
+fn check_inserted(second: &[u8]) -> Shape {
+    let reopened = deck(second);
     let shape = table_of(&reopened);
     assert_eq!(
         texts(&shape),
@@ -158,7 +158,7 @@ fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
             vec!["A3", "new", "B3", "C3"],
         ]
     );
-    let (grid, per_row) = grid_columns(&second);
+    let (grid, per_row) = grid_columns(second);
     assert_eq!(grid, 4);
     assert_eq!(per_row, vec![4, 4, 4, 4]);
     let Shape::Table { columns, rows, .. } = &shape else {
@@ -170,8 +170,11 @@ fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
         matches!(&rows[0].cells[0].fill, Some(acloud_office::Fill::Solid { color, .. }) if color == "#4472C4")
     );
     assert!(rows[2].cells[0].fill.is_none());
+    shape
+}
 
-    let mut model = reopened;
+fn delete_step(second: &[u8], shape: Shape) -> Vec<u8> {
+    let mut model = deck(second);
     let Shape::Table {
         base,
         columns,
@@ -199,7 +202,15 @@ fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
         column_ids: Some(ids),
         rows,
     });
-    let third = store(&second, model);
+    store(second, model)
+}
+
+#[test]
+fn rows_and_columns_can_be_inserted_in_the_middle_and_deleted() {
+    let first = blank_with_table();
+    let second = insert_step(&first);
+    let shape = check_inserted(&second);
+    let third = delete_step(&second, shape);
     let shape = table_of(&deck(&third));
     assert_eq!(
         texts(&shape),

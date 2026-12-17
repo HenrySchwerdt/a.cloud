@@ -5,6 +5,7 @@ import { emptyChange, sheetChange, type SheetsChange, type SheetsModel } from '.
 import { keyCol, keyRow } from './addr'
 import { loadSheet, setCells, wireKey, type SheetData } from './sheetData'
 import { single, type Selection } from './selection'
+import { initialState } from './initialState'
 import type { CellEdit, EditState, HistoryEntry, SheetsState, TabSnapshot, Value } from './state'
 import { installTabs } from './tabsInstall'
 import { receiveValues } from './receiveValues'
@@ -12,6 +13,7 @@ import type { Locale } from './formula'
 import { valueOf, isEmptyValue } from './values'
 import { styleKey } from './styles'
 import { diffSheet, isEmptyPatch } from './diff'
+import { later } from '@/ui/timers'
 import { CellMap } from './CellMap'
 import { toInput } from './calcInput'
 
@@ -34,13 +36,7 @@ export class SheetStore {
   constructor(model: SheetsModel, private options: StoreOptions) {
     this.definedNames = model.definedNames
     const data = new Map(model.sheets.map((sheet) => [sheet.id, loadSheet(sheet)]))
-    const first = model.sheets.find((sheet) => sheet.id === model.activeSheet && sheet.state === 'visible') ?? model.sheets.find((sheet) => sheet.state === 'visible') ?? model.sheets[0]
-    this.state = {
-      locale: options.locale, styles: model.styles,
-      sheets: model.sheets.map((sheet) => ({ id: sheet.id, name: sheet.name, state: sheet.state, ...(sheet.tabColor ? { tabColor: sheet.tabColor } : {}) })),
-      data, computed: new Map(), activeId: first?.id ?? '', selection: single({ row: 0, col: 0 }), scroll: { x: 0, y: 0 }, viewport: { width: 800, height: 600 },
-      edit: null, marching: null, zoom: 1, fillPreview: null, filterMenu: null, chartMenu: null, panel: null, ready: false, writable: options.writable, canUndo: false, canRedo: false,
-    }
+    this.state = initialState(model, data, options)
     model.styles.forEach((style, index) => { if (!this.styleIds.has(styleKey(style))) this.styleIds.set(styleKey(style), index) })
     if (options.spawn) this.startCalc(options.spawn)
   }
@@ -80,9 +76,7 @@ export class SheetStore {
     this.paintListeners.forEach((listener) => listener())
   }
 
-  registerEditor(element: HTMLElement | null) {
-    this.editorElement = element
-  }
+  registerEditor = (element: HTMLElement | null) => { this.editorElement = element }
 
   focusGrid() {
     this.editorElement?.getElementsByTagName('textarea')[0]?.focus({ preventScroll: true })
@@ -260,9 +254,7 @@ export class SheetStore {
     this.calc?.send(message)
   }
 
-  hasCalc(): boolean {
-    return this.options.spawn !== null
-  }
+  hasCalc = (): boolean => this.options.spawn !== null
 
   activate(id: string) {
     if (id === this.state.activeId || !this.state.data.has(id)) return
@@ -279,7 +271,12 @@ export class SheetStore {
 
   setSelection(selection: Selection) {
     this.tabStart = null
-    this.set({ selection })
+    this.set({ selection, selectedChart: null })
+  }
+
+  notify(message: string) {
+    this.set({ notice: message })
+    later(() => { if (this.state.notice === message) this.set({ notice: null }) }, 4000)
   }
 
   setEdit(edit: EditState | null) {

@@ -1,5 +1,6 @@
 import { MAX_COLUMNS, MAX_ROWS } from './addr'
 import { beginEdit, cancelEdit, commitEdit, currentSuggestions, cycleReference, dismissSuggestions, insertLineBreak, moveSuggestion, takeSuggestion, toggleEditMode } from './editing'
+import { removeChart } from './charts'
 import { clearContents, fillSelection } from './editOps'
 import { navigate, selectEverything } from './navigation'
 import { lastRange, selectColumns, selectRows } from './selection'
@@ -42,6 +43,9 @@ export function editKeyDown(store: SheetStore, event: KeyInfo): 'handled' | 'def
 export function gridKeyDown(store: SheetStore, event: KeyInfo): 'handled' | 'default' {
   const mod = event.ctrlKey || event.metaKey
   const key = event.key
+  const chart = store.state.selectedChart
+  if (chart && (key === 'Delete' || key === 'Backspace')) { removeChart(store, chart); store.set({ selectedChart: null }); return 'handled' }
+  if (chart && key === 'Escape') { store.set({ selectedChart: null }); return 'handled' }
   if (key === 'Escape') {
     store.set({ marching: null }, true)
     return 'handled'

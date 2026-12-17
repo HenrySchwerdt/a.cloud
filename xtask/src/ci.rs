@@ -40,6 +40,102 @@ pub const STEPS: &[Step] = &[
         needs: None,
     },
     Step {
+        name: "editor fmt",
+        program: "cargo",
+        args: &[
+            "fmt",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--all",
+            "--check",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor clippy",
+        program: "cargo",
+        args: &[
+            "clippy",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor test",
+        program: "cargo",
+        args: &[
+            "test",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "--no-fail-fast",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "editor deny",
+        program: "cargo",
+        args: &[
+            "deny",
+            "--manifest-path",
+            "crates/editor/Cargo.toml",
+            "check",
+        ],
+        needs: Some("crates/editor/Cargo.toml"),
+    },
+    Step {
+        name: "engines fmt",
+        program: "cargo",
+        args: &[
+            "fmt",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--all",
+            "--check",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines clippy",
+        program: "cargo",
+        args: &[
+            "clippy",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines test",
+        program: "cargo",
+        args: &[
+            "test",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "--no-fail-fast",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines deny",
+        program: "cargo",
+        args: &[
+            "deny",
+            "--manifest-path",
+            "crates/engines/Cargo.toml",
+            "check",
+        ],
+        needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
         name: "deny",
         program: "cargo",
         args: &["deny", "check"],
@@ -85,9 +181,17 @@ pub const STEPS: &[Step] = &[
     },
 ];
 
-pub fn run(root: &Path, out: &mut impl Write) -> Result<bool> {
+pub fn run(root: &Path, skip_wasm_size: bool, out: &mut impl Write) -> Result<bool> {
     let repo = Repo::new(root);
     let mut results = run_steps(STEPS, root, &repo, out)?;
+    if skip_wasm_size {
+        writeln!(out, "SKIPPED wasm size: --skip-wasm-size")?;
+    } else {
+        writeln!(out, "==> wasm size")?;
+        let started = Instant::now();
+        let ok = crate::wasm_budget::run_budget(root, out)?;
+        results.push(("wasm size", ok, started.elapsed().as_secs_f32()));
+    }
     let options = verify::Options {
         only: None,
         strict: false,
@@ -116,6 +220,14 @@ pub fn run_steps(
             )?;
             continue;
         }
+        if step.args.first() == Some(&"deny") && !cargo_deny_installed() {
+            writeln!(
+                out,
+                "SKIPPED {}: cargo-deny is not installed (cargo install cargo-deny --locked)",
+                step.name
+            )?;
+            continue;
+        }
         writeln!(out, "==> {}", step.name)?;
         let started = Instant::now();
         let status = Command::new(step.program)
@@ -130,6 +242,13 @@ pub fn run_steps(
         results.push((step.name, ok, started.elapsed().as_secs_f32()));
     }
     Ok(results)
+}
+
+fn cargo_deny_installed() -> bool {
+    Command::new("cargo")
+        .args(["deny", "--version"])
+        .output()
+        .is_ok_and(|o| o.status.success())
 }
 
 fn summarize(results: &[(&'static str, bool, f32)], out: &mut impl Write) -> Result<bool> {

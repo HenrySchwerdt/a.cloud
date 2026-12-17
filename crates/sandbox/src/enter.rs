@@ -10,8 +10,15 @@ pub struct Limits {
 }
 
 pub fn enter(limits: Limits) -> Result<Option<String>, String> {
+    enter_with_scratch(limits, &[])
+}
+
+pub fn enter_with_scratch(
+    limits: Limits,
+    scratch: &[&std::path::Path],
+) -> Result<Option<String>, String> {
     limit_resources(limits);
-    decide(confine(), allow_unconfined())
+    decide(confine(scratch), allow_unconfined())
 }
 
 pub(crate) fn allow_unconfined() -> bool {
