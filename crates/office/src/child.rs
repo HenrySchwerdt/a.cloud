@@ -92,22 +92,3 @@ pub async fn blank_in_child(program: &Path, kind: OfficeKind) -> Result<Vec<u8>>
     )
     .await
 }
-
-pub async fn part_in_child(
-    program: &Path,
-    kind: OfficeKind,
-    input: &Path,
-    part: &str,
-) -> Result<Vec<u8>> {
-    let mut arguments = kind_args("part", kind);
-    arguments.push(part.to_owned());
-    run(
-        program,
-        Job {
-            arguments,
-            prefix: Vec::new(),
-            input: Some(input),
-        },
-    )
-    .await
-}

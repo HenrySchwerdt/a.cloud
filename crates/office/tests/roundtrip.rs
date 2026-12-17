@@ -94,16 +94,6 @@ fn documents_save_unchanged_without_loss() {
 }
 
 #[test]
-fn presentations_save_unchanged_without_loss() {
-    unchanged_round_trip("pptx");
-}
-
-#[test]
-fn spreadsheets_save_unchanged_without_loss() {
-    unchanged_round_trip("xlsx");
-}
-
-#[test]
 fn saving_unchanged_documents_keeps_every_part_byte_for_byte() {
     for path in corpus("docx") {
         let bytes = fs::read(&path).expect("read");

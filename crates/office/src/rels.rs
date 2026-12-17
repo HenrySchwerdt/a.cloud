@@ -97,13 +97,6 @@ impl Rels {
         self.add(kind, target, true)
     }
 
-    pub fn find_internal(&self, kind: &str, target: &str) -> Option<String> {
-        self.items
-            .iter()
-            .find(|rel| !rel.external && rel.kind == kind && rel.target == target)
-            .map(|rel| rel.id.clone())
-    }
-
     pub fn internal_id(&mut self, kind: &str, target: &str) -> String {
         self.add(kind, target, false)
     }

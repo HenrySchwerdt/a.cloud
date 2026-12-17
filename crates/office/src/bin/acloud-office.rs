@@ -1,8 +1,6 @@
 use std::process::ExitCode;
 
-use acloud_office::{
-    Limits, OfficeError, OfficeKind, Package, frame_open, frame_saved, open, save,
-};
+use acloud_office::{Limits, OfficeError, OfficeKind, frame_open, frame_saved, open, save};
 use acloud_sandbox::{Failure, serve};
 
 const SANDBOX: acloud_sandbox::Limits = acloud_sandbox::Limits {
@@ -29,9 +27,9 @@ fn reopen(kind: OfficeKind, file: &[u8], limits: &Limits) -> Option<Vec<u8>> {
 
 fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
     let limits = Limits::STANDARD;
-    let [command, kind, rest @ ..] = arguments else {
+    let [command, kind] = arguments else {
         return Err(OfficeError::Model(
-            "usage: acloud-office <open|save|blank|part> <kind>".into(),
+            "usage: acloud-office <open|save|blank> <kind>".into(),
         ));
     };
     let kind =
@@ -64,13 +62,6 @@ fn run(arguments: &[String]) -> Result<Vec<u8>, OfficeError> {
             Ok(frame_saved(&file, opened.as_deref()))
         }
         "blank" => acloud_office::blank_file(kind),
-        "part" => {
-            let [name] = rest else {
-                return Err(OfficeError::Model("part name".into()));
-            };
-            let mut package = Package::open(read_all(limits.max_source_bytes)?, limits)?;
-            acloud_office::raster_part(&mut package, name)
-        }
         _ => Err(OfficeError::Model("unknown command".into())),
     }
 }

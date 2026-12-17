@@ -13,9 +13,6 @@ pub struct Span {
 
 #[derive(Clone, Debug)]
 pub struct Container {
-    pub name: String,
-    pub tag_start: usize,
-    pub empty: bool,
     pub content_start: usize,
     pub content_end: usize,
     pub children: Vec<Span>,
@@ -86,11 +83,8 @@ pub fn container(xml: &str, path: &[&str]) -> Result<Container> {
     Err(OfficeError::Missing(path.join("/")))
 }
 
-fn open_container(name: String, before: usize, after: usize) -> Container {
+fn open_container(_name: String, _before: usize, after: usize) -> Container {
     Container {
-        name,
-        tag_start: before,
-        empty: false,
         content_start: after,
         content_end: after,
         children: Vec::new(),
@@ -142,40 +136,10 @@ fn empty_container(
         && matched + 1 == path.len()
     {
         return Some(Container {
-            name,
-            tag_start: before,
-            empty: true,
             content_start: after,
             content_end: after,
             children: Vec::new(),
         });
     }
     None
-}
-
-pub fn splice(xml: &str, edits: &mut [(usize, usize, String)]) -> String {
-    edits.sort_by_key(|edit| (edit.0, edit.1));
-    let mut out = String::with_capacity(xml.len());
-    let mut cursor = 0;
-    for (start, end, replacement) in edits.iter() {
-        out.push_str(&xml[cursor..*start]);
-        out.push_str(replacement);
-        cursor = *end;
-    }
-    out.push_str(&xml[cursor..]);
-    out
-}
-
-impl Container {
-    pub fn replace_content(&self, content: String) -> (usize, usize, String) {
-        if self.empty {
-            (
-                self.tag_start,
-                self.content_end,
-                format!("<{0}>{1}</{0}>", self.name, content),
-            )
-        } else {
-            (self.content_start, self.content_end, content)
-        }
-    }
 }

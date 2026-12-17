@@ -1,4 +1,4 @@
-use super::replay::{part_names, replay_url, revision, world};
+use super::replay::{package_text, part_names, replay_url, revision, world};
 use super::*;
 
 fn xlsx() -> Vec<u8> {
@@ -26,7 +26,6 @@ fn slide_op(id: &str, command: &str, params: Value) -> Value {
 struct Replayed {
     original: Vec<u8>,
     stored: Vec<u8>,
-    model: String,
 }
 
 async fn submit(server: &mut Running, file: i64, epoch: Option<i64>, op: Value) -> i64 {
@@ -55,11 +54,9 @@ async fn replay_two_authors(name: &str, content: Vec<u8>, first: Value, second: 
         .send(Request::post(&replay_url(file, epoch, 2, &revision)))
         .await;
     assert_eq!(status, 200, "{stored}");
-    let model = Request::get(&format!("/office/{file}/model")).header("accept", "application/json");
     Replayed {
         original,
         stored: w.server.send_reply(Request::get(&url)).await.bytes,
-        model: w.server.send_reply(model).await.body,
     }
 }
 
@@ -83,7 +80,8 @@ async fn a_workbook_checkpoint_replays_both_authors_on_the_original_package() {
     )
     .await;
     keeps_every_part(&done);
-    assert!(done.model.contains("alpha-cell") && done.model.contains("beta-cell"));
+    let cells = package_text(&done.stored, "xl/");
+    assert!(cells.contains("alpha-cell") && cells.contains("beta-cell"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -96,9 +94,10 @@ async fn a_deck_checkpoint_replays_both_authors_on_the_original_package() {
     )
     .await;
     keeps_every_part(&done);
-    let slides = json_of(&done.model)["slides"]
-        .as_array()
-        .map_or(0, Vec::len);
+    let slides = part_names(&done.stored)
+        .iter()
+        .filter(|name| name.starts_with("ppt/slides/slide") && name.ends_with(".xml"))
+        .count();
     assert_eq!(
         slides, 2,
         "the original slide and the one the second author added"

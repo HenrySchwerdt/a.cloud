@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use crate::docx::Opaques;
 use crate::model::Fill;
 use crate::rels::{Rels, resolve_target};
-use crate::xml::{Element, Node, to_xml};
+use crate::xml::{Element, to_xml};
 
 #[derive(Clone, Debug, Default)]
 pub struct Theme {
@@ -117,66 +117,6 @@ impl Theme {
             }
         }
         None
-    }
-}
-
-pub fn solid_fill_element(color: &str, theme: Option<&str>) -> Element {
-    let mut fill = Element::new("a:solidFill");
-    let mut value = Element::new(if theme.is_some() {
-        "a:schemeClr"
-    } else {
-        "a:srgbClr"
-    });
-    value.set_attr(
-        "val",
-        theme.unwrap_or_else(|| color.trim_start_matches('#')),
-    );
-    fill.push(value);
-    fill
-}
-
-const FILLS: [&str; 6] = [
-    "noFill",
-    "solidFill",
-    "gradFill",
-    "blipFill",
-    "pattFill",
-    "grpFill",
-];
-
-pub fn fill_element(
-    fill: &Fill,
-    opaques: &Opaques,
-    limits: &crate::limits::Limits,
-) -> Option<Element> {
-    match fill {
-        Fill::None => Some(Element::new("a:noFill")),
-        Fill::Solid { color, theme } => Some(solid_fill_element(color, theme.as_deref())),
-        Fill::Opaque { reference, .. } => opaques
-            .get(reference)
-            .and_then(|xml| crate::xml::parse_xml(xml, limits).ok()),
-    }
-}
-
-pub fn replace_fill(properties: &mut Element, replacement: Element) {
-    let index = properties
-        .children
-        .iter()
-        .position(|n| matches!(n, Node::Element(e) if FILLS.contains(&e.local_name())));
-    match index {
-        Some(at) => properties.children[at] = Node::Element(replacement),
-        None => {
-            let after = properties
-                .children
-                .iter()
-                .rposition(|n| {
-                    matches!(n, Node::Element(e) if matches!(e.local_name(), "xfrm" | "custGeom" | "prstGeom"))
-                })
-                .map_or(0, |i| i + 1);
-            properties
-                .children
-                .insert(after, Node::Element(replacement));
-        }
     }
 }
 

@@ -33,12 +33,6 @@ pub struct FilterCondition {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
-pub struct AutoFilterPatch {
-    pub filter: Option<AutoFilter>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct ConditionalFormat {
     pub range: String,
