@@ -131,3 +131,33 @@ async fn a_space_exports_as_one_pdf_for_readers_without_restricted_pages(app: Ap
         .await
         .assert_not_found();
 }
+
+#[laravel::test(app = support::app)]
+async fn templates_are_renamed_over_http_by_editors_only(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let (space, open, _) = space_with_pages(&app, alice.user.id, "WTP").await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let template = cloud
+        .wiki
+        .save_as_template(alice.user.id, open, "First", "")
+        .await
+        .expect("template");
+    let path = format!("/wiki/spaces/{space}/templates/{template}");
+    app.put(&path)
+        .acting_as(&bob)
+        .json(json!({"title": "Hijacked", "description": ""}))
+        .await
+        .assert_not_found();
+    app.put(&path)
+        .acting_as(&alice)
+        .json(json!({"title": "Second", "description": "Renamed"}))
+        .await
+        .assert_redirect();
+    let listed = cloud
+        .wiki
+        .templates(alice.user.id, space, "en")
+        .await
+        .expect("templates");
+    assert!(listed.iter().any(|entry| entry.title == "Second"));
+}

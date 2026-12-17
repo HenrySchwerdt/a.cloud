@@ -1097,8 +1097,8 @@ id = "wiki.templates"
 area = "wiki"
 title = "Six built-in templates in German and English, space templates saved from pages, creation from a template"
 status = "done"
-endpoints = ["GET /wiki/spaces/{id}/templates", "POST /wiki/pages/{id}/template", "DELETE /wiki/spaces/{id}/templates/{template}"]
-tests = ["crates/core/tests/wiki/templates.rs::the_six_built_in_templates_create_pages_in_both_languages", "crates/core/tests/wiki/templates.rs::pages_can_become_space_templates_that_are_not_shared_across_spaces"]
+endpoints = ["GET /wiki/spaces/{id}/templates", "POST /wiki/pages/{id}/template", "PUT /wiki/spaces/{id}/templates/{template}", "DELETE /wiki/spaces/{id}/templates/{template}"]
+tests = ["crates/core/tests/wiki/templates.rs::space_templates_can_be_renamed_by_editors_only_and_only_inside_their_space", "server/tests/wiki_space.rs::templates_are_renamed_over_http_by_editors_only", "crates/core/tests/wiki/templates.rs::the_six_built_in_templates_create_pages_in_both_languages", "crates/core/tests/wiki/templates.rs::pages_can_become_space_templates_that_are_not_shared_across_spaces"]
 [feature.ui]
 route = "/wiki"
 control = "Create page dialog"

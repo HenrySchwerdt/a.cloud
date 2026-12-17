@@ -185,6 +185,7 @@ instance = "InstanceInfo"
 "PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
 "PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
 "POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
+"PUT /wiki/spaces/{id}/templates/{template}" = { input = "WikiTemplateRequest", access = "session" }
 "DELETE /wiki/spaces/{id}/templates/{template}" = { access = "session" }
 "DELETE /wiki/pages/{id}" = { access = "session" }
 "DELETE /wiki/pages/{id}/draft" = { access = "session" }
