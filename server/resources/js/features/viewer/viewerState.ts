@@ -1,8 +1,9 @@
 export type ViewerItem = { id: number; name: string; mime: string; size: number }
-export type ViewerKind = 'image' | 'pdf' | 'video' | 'audio' | 'text' | 'none'
+export type ViewerKind = 'image' | 'pdf' | 'video' | 'audio' | 'markdown' | 'text' | 'none'
 
 export function viewerKind(item: Pick<ViewerItem, 'mime' | 'name'>): ViewerKind {
-  const { mime } = item
+  const { mime, name } = item
+  if (mime === 'text/markdown' || /\.(md|markdown)$/i.test(name)) return 'markdown'
   if (mime.startsWith('image/')) return 'image'
   if (mime === 'application/pdf') return 'pdf'
   if (mime.startsWith('video/')) return 'video'
