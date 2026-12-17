@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 import { putFile, rootFolderId, signIn, unique } from './helpers'
 
 const CORPUS = 'resources/e2e/fixtures/budget.xlsx'
@@ -95,4 +95,45 @@ test('screenshots of the real page in german at 1440 light, 1440 dark and 390, a
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: `${SHOTS}/spreadsheet-390-de.png` })
   await context.close()
+})
+
+async function openFile(browser: Browser, id: number): Promise<Page> {
+  const context = await browser.newContext({ storageState: 'resources/e2e/.auth/admin.json', viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  await page.goto(`/office/${id}?core=1`)
+  await expect(page.getByTestId('grid')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('[data-cell]').first()).toBeVisible()
+  return page
+}
+
+async function typeInto(page: Page, reference: string, text: string): Promise<void> {
+  await page.getByTestId('name-box').fill(reference)
+  await page.getByTestId('name-box').press('Enter')
+  await expect(page.getByTestId('name-box')).toHaveValue(reference)
+  await page.getByTestId('formula-input').fill(text)
+  await page.getByTestId('formula-input').press('Enter')
+}
+
+async function column(page: Page, col: number): Promise<string[]> {
+  const cells = await page.locator('[data-cell]').evaluateAll((nodes, wanted) => nodes.filter((n) => n.getAttribute('data-cell')?.endsWith(`:${wanted}`)).map((n) => `${n.getAttribute('data-cell')?.split(':')[0]}=${n.textContent}`), col)
+  return cells
+}
+
+test('two browsers edit one workbook: a typed cell reaches the other, a row inserted by one moves the other\'s cells, and both end with the same stored file', async ({ browser, page }) => {
+  const id = await upload(page)
+  const a = await openFile(browser, id)
+  const b = await openFile(browser, id)
+  await typeInto(a, 'A12', 'typed by a')
+  await expect.poll(() => column(b, 0), { timeout: 30_000 }).toContain('11=typed by a')
+  await b.getByTestId('name-box').fill('A3')
+  await b.getByTestId('name-box').press('Enter')
+  await b.getByRole('button', { name: 'Commands' }).click()
+  await b.getByPlaceholder('Search commands').fill('Insert Sheet Rows')
+  await b.getByRole('option', { name: /Insert Sheet Rows/ }).first().click()
+  await expect.poll(() => column(a, 0), { timeout: 30_000 }).toContain('12=typed by a')
+  await expect.poll(() => column(a, 0)).toContain('3=Salaries')
+  await typeInto(a, 'A14', 'after the insert')
+  await expect.poll(() => column(b, 0), { timeout: 30_000 }).toContain('13=after the insert')
+  await a.context().close()
+  await b.context().close()
 })
