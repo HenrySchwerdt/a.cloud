@@ -42,6 +42,8 @@ export const enMail = {
   'mail.discard': 'Discard draft',
   'mail.draft': 'Draft',
   'mail.draft.edit': 'Edit draft',
+  'mail.draft.saving': 'Saving draft…',
+  'mail.draft.failed': 'Draft could not be saved',
   'mail.draft.saved': 'Draft saved',
   'mail.empty.folder': 'Nothing here',
   'mail.empty.search': 'No messages match your search',
