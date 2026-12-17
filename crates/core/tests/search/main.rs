@@ -13,5 +13,6 @@ mod operators;
 mod outbox;
 mod permissions;
 mod ranking;
+mod rerank;
 mod revocation;
 mod vectors;

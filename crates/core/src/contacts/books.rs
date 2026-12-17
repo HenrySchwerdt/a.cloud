@@ -75,7 +75,7 @@ impl Contacts {
             .collections
             .access(user, Kind::AddressBook, uri)
             .await?;
-        if !access.role.can_manage() {
+        if !access.grants.manage {
             return Err(Error::Forbidden);
         }
         let patch = CollectionPatch {

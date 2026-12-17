@@ -15,7 +15,7 @@ export function StatTile({ icon, label, value, hint, href }: Props) {
       {hint ? <span className="text-xs text-subtle">{hint}</span> : null}
     </>
   )
-  const classes = 'grid gap-1 rounded-md border border-border bg-background p-3'
+  const classes = 'grid content-start gap-1 rounded-md border border-border bg-background p-3'
   return href ? (
     <Link data-slot="stat-tile" href={href} className={`${classes} hover:bg-sidebar`}>
       {body}

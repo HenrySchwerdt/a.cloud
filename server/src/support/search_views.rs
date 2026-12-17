@@ -83,7 +83,6 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         people: Vec::new(),
         events: Vec::new(),
         pages: Vec::new(),
-        issues: Vec::new(),
         late: found.late.iter().map(|k| k.name().to_owned()).collect(),
         groups: found.groups.iter().map(group).collect(),
         facets: SearchFacets {
@@ -118,6 +117,7 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         },
         parsed: found.parsed.iter().map(chip).collect(),
         semantic: found.semantic,
+        reranked: found.reranked,
         took_ms: found.took_ms,
         next_cursor: found.next_offset.map(cursor),
     }

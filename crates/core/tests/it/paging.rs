@@ -220,3 +220,62 @@ async fn shared_folders_appear_in_the_root_page_and_nothing_else_leaks(db: PgPoo
             .is_err()
     );
 }
+
+#[sqlx::test]
+async fn a_page_can_start_at_a_chosen_entry_when_it_is_not_on_the_first_page(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let root = root_id(&w, ann).await;
+    seed(&w, ann, root, 30).await;
+    let all = w
+        .cloud
+        .files
+        .children_window(ann, root, &query(30))
+        .await
+        .unwrap();
+    let names: Vec<&str> = all
+        .entries
+        .iter()
+        .map(|entry| entry.node.name.as_str())
+        .collect();
+    let far = all.entries[22].node.id;
+    let near = all.entries[3].node.id;
+
+    let from_far = PageQuery {
+        start_at: Some(far),
+        ..query(10)
+    };
+    let window = w
+        .cloud
+        .files
+        .children_window(ann, root, &from_far)
+        .await
+        .unwrap();
+    assert_eq!(window.entries[0].node.id, far);
+    assert_eq!(window.entries[0].node.name, names[22]);
+    assert_eq!(window.total, 30);
+
+    let from_near = PageQuery {
+        start_at: Some(near),
+        ..query(10)
+    };
+    let window = w
+        .cloud
+        .files
+        .children_window(ann, root, &from_near)
+        .await
+        .unwrap();
+    assert_eq!(window.entries[0].node.name, names[0]);
+
+    let missing = PageQuery {
+        start_at: Some(i64::MAX),
+        ..query(10)
+    };
+    let window = w
+        .cloud
+        .files
+        .children_window(ann, root, &missing)
+        .await
+        .unwrap();
+    assert_eq!(window.entries[0].node.name, names[0]);
+}

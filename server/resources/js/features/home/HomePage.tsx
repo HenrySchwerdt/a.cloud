@@ -3,10 +3,10 @@ import { useLocale, useT } from '@/i18n'
 import { Page } from '@/ui/Page'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { cn } from '@/ui/shadcn/utils'
+import { HomeIssues } from '@/features/projects/light'
 import { AdminNotes } from './AdminNotes'
 import { AppsRow } from './AppsRow'
 import { Continue } from './Continue'
-import { HomeIssues } from '@/features/projects/light'
 import { longDate } from './format'
 import { HomeSearch, greetingOf } from './Greeting'
 import { Onboarding } from './Onboarding'
@@ -36,6 +36,11 @@ export function HomePage({ home }: { home: HomeView }) {
             {events ? <Schedule events={events} now={now} /> : null}
             {waiting.length > 0 ? <Waiting items={waiting} /> : null}
           </div>
+          {home.issues.length > 0 ? (
+            <div className="mb-8">
+              <HomeIssues issues={home.issues} />
+            </div>
+          ) : null}
           {wiki.length > 0 ? (
             <div className="mb-8">
               <WikiToday pages={wiki} />

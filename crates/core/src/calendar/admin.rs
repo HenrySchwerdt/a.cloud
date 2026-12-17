@@ -34,7 +34,7 @@ impl Calendars {
     ) -> Result<Collection> {
         check_calendar(name, color, time_zone)?;
         let access = self.collections.access(user, Kind::Calendar, uri).await?;
-        if !access.role.can_manage() {
+        if !access.grants.manage {
             return Err(Error::Forbidden);
         }
         let patch = CollectionPatch {

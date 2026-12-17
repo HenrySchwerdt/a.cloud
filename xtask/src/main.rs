@@ -7,6 +7,7 @@ mod error;
 mod lex;
 mod repo;
 mod report;
+mod search_bench;
 mod smoke;
 #[cfg(test)]
 mod testkit;
