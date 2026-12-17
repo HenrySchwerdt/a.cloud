@@ -172,6 +172,8 @@ export type CreateGroupRequest = { name: string, };
 
 export type CreateIssueRequest = { typeId: number, summary: string, description?: DocNode, priority?: number, assigneeId?: number, parentId?: number, sprintId?: number, statusId?: number, labels: Array<string>, dueDate?: string, points?: number, componentIds: number[], versionIds: number[], };
 
+export type CreateMailAddressRequest = { domainId: number, localPart: string, userId: number, kind: string, };
+
 export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
@@ -405,6 +407,8 @@ export type LoginFlowView = { clientName: string, };
 export type LoginOptions = { sso: Array<SsoButton>, ssoOnly: boolean, error: string | null, };
 
 export type LoginRequest = { login: string, password: string, remember: boolean, };
+
+export type MailAddressView = { id: number, address: string, localPart: string, domain: string, userId: number, userName: string, kind: string, };
 
 export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
 
