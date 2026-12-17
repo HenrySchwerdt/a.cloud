@@ -6,15 +6,15 @@ use crate::http::handlers::{
     account_passwords, account_profile, address_books, admin_invitations, admin_settings,
     agent_tokens, app_tokens, calendar_events, calendar_feeds, calendar_freebusy, calendar_page,
     calendar_search, calendar_settings, calendar_shares, calendars, contact_birthdays,
-    contact_shares, contact_transfers, contacts, contacts_page, file_archive, file_comments,
-    file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
-    file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
-    folder_children, folders, global_search, home, login_flows, notifications, office_copies,
-    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
-    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
-    project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
-    search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
-    starred_files, trashed_files, version_content, version_restores,
+    contact_shares, contact_transfers, contacts, contacts_page, file_activity, file_archive,
+    file_comments, file_content, file_copies, file_relocations, file_restores, file_selections,
+    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
+    files_home, folder_children, folders, global_search, home, login_flows, notifications,
+    office_copies, office_creations, office_editors, office_media, office_models, office_patches,
+    office_saves, profile, project_dashboard, project_issues, project_pages, project_rules,
+    project_transfer, project_work, projects_pages, projects_write, public_files, public_shares,
+    recent_files, search_full, search_results, security, sessions, setup, share_targets,
+    shared_files, shares, starred_files, trashed_files, version_content, version_restores,
 };
 use crate::http::middleware::ensure_app_enabled;
 use crate::identity::guard::bound_session;
@@ -97,6 +97,7 @@ fn browsing(route: &mut Router) {
     route.get("/files/{id}", files::show);
     route.get("/files/{id}/versions", file_versions::index);
     route.get("/files/{id}/comments", file_comments::index);
+    route.get("/files/{id}/activity", file_activity::index);
     route.post("/files/{id}/comments", file_comments::store);
     route.delete("/files/{id}/comments/{comment}", file_comments::destroy);
 }

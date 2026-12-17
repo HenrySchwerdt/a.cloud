@@ -6,7 +6,7 @@ use super::limits::{require_depth, require_node_room};
 use super::names::{validate_checksum, validate_name};
 use super::sql::assemble;
 use super::txn::{Held, bump, mark_dead};
-use super::{Condition, Entry, Files, Node, Permissions, Put, Written, read};
+use super::{Condition, Entry, Files, Node, Permissions, Put, Written, read, record_in};
 use crate::blobs::StoredBlob;
 use crate::locks::Probe;
 use crate::secret::unix_now;
@@ -138,6 +138,7 @@ impl Files {
             .await
             .map_err(|error| Error::from(error).or_exists(name))?;
         bump(&mut locked.tx, parent_id, 0).await?;
+        record_in(&mut locked.tx, id, user_id, "created", None).await?;
         let entry = read::find(&mut locked.tx, user_id, id).await?;
         locked.tx.commit().await?;
         Ok(entry)
@@ -168,7 +169,10 @@ impl Files {
             Ok((_, Some(replaced))) => mark_dead(&self.db, replaced).await,
             Ok(_) => {}
         }
-        saved.map(|(written, _)| written)
+        let written = saved.map(|(written, _)| written)?;
+        self.record(written.entry.node.id, user_id, "updated", None)
+            .await?;
+        Ok(written)
     }
 
     async fn try_save_node(
@@ -224,7 +228,15 @@ impl Files {
             Ok((_, Some(replaced))) => mark_dead(&self.db, replaced).await,
             Ok(_) => {}
         }
-        written.map(|(written, _)| written)
+        let written = written.map(|(written, _)| written)?;
+        let kind = if written.is_created {
+            "created"
+        } else {
+            "updated"
+        };
+        self.record(written.entry.node.id, user_id, kind, None)
+            .await?;
+        Ok(written)
     }
 
     async fn try_put(

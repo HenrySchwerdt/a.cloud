@@ -288,6 +288,8 @@ export type EventRange = { fromMs: number, toMs: number, events: Array<CalendarE
 
 export type EventStatus = "confirmed" | "tentative" | "cancelled";
 
+export type FileActivity = { id: number, actor: string | null, kind: string, detail: string | null, createdAt: number, };
+
 export type FileComment = { id: number, authorId: number | null, author: string | null, body: string, createdAt: number, canDelete: boolean, };
 
 export type FileEntry = { id: number, name: string, isDir: boolean, size: number, mime: string, etag: string, modifiedAt: number, createdAt: number, trashedAt: number | null, owner: Person, modifiedBy: Person | null, canEdit: boolean, canDelete: boolean, canShare: boolean, isMount: boolean, isStarred: boolean, isShared: boolean, hasThumbnail: boolean, place: FilePlace | null, };

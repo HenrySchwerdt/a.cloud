@@ -108,6 +108,8 @@ impl Shares {
         .await?;
         let id = insert(&mut locked.tx, user_id, node_id, grantee, &terms, password).await?;
         let share = fetch(&mut locked.tx, id).await?;
+        let label = grantee_label(&mut locked.tx, grantee).await?;
+        crate::files::record_in(&mut locked.tx, node_id, user_id, "shared", Some(&label)).await?;
         locked.tx.commit().await?;
         Ok(share)
     }
@@ -190,9 +192,33 @@ impl Shares {
             .fetch_all(&mut *locked.tx)
             .await?;
         prune_after(&mut locked.tx, &current).await?;
+        let label = match &current.grantee {
+            super::Grantee::User(user) => user.display_name.clone(),
+            super::Grantee::Group(group) => group.name.clone(),
+            super::Grantee::Link { .. } => "link".to_owned(),
+        };
+        crate::files::record_in(&mut locked.tx, node_id, user_id, "unshared", Some(&label)).await?;
         locked.tx.commit().await?;
         Ok(())
     }
+}
+
+async fn grantee_label(conn: &mut PgConnection, grantee: NewGrantee) -> Result<String> {
+    Ok(match grantee {
+        NewGrantee::Link => "link".to_owned(),
+        NewGrantee::User(id) => {
+            sqlx::query_scalar("SELECT display_name FROM users WHERE id = $1")
+                .bind(id)
+                .fetch_one(conn)
+                .await?
+        }
+        NewGrantee::Group(id) => {
+            sqlx::query_scalar("SELECT name FROM groups WHERE id = $1")
+                .bind(id)
+                .fetch_one(conn)
+                .await?
+        }
+    })
 }
 
 async fn prune_after(conn: &mut PgConnection, share: &Share) -> Result<()> {
