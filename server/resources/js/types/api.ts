@@ -156,7 +156,7 @@ export type CodeRequest = { code: string, };
 
 export type ColInfo = { width?: number, hidden?: boolean, s?: number, };
 
-export type CollabEvent = { "type": "hello", epoch: number, head: number, baseSeq: number, permission: OfficePermission, you: CollabParticipant, roster: Array<CollabParticipant>, } | { "type": "op", seq: number, clientOpId: string, connection: string, userId: number, command: string, params: unknown, } | { "type": "presence", participant: CollabParticipant, } | { "type": "left", connection: string, } | { "type": "role", permission: OfficePermission, } | { "type": "revoked" } | { "type": "reset", epoch: number, reason: ResetReason, } | { "type": "snapshot_due", upToSeq: number, } | { "type": "throttled", retryAfterMs: number, };
+export type CollabEvent = { "type": "hello", epoch: number, head: number, baseSeq: number, permission: OfficePermission, you: CollabParticipant, roster: Array<CollabParticipant>, } | { "type": "op", seq: number, baseSeq: number, clientOpId: string, connection: string, userId: number, command: string, params: unknown, } | { "type": "presence", participant: CollabParticipant, } | { "type": "left", connection: string, } | { "type": "role", permission: OfficePermission, } | { "type": "revoked" } | { "type": "reset", epoch: number, reason: ResetReason, } | { "type": "snapshot_due", upToSeq: number, } | { "type": "throttled", retryAfterMs: number, };
 
 export type CollabParticipant = { userId: number, connection: string, name: string, color: string, avatar: string | null, permission: OfficePermission, focus: Focus | null, };
 

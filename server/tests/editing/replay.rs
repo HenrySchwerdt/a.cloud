@@ -45,7 +45,7 @@ fn office_binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_acloud")).with_file_name("acloud-office")
 }
 
-async fn docx_world() -> World {
+pub(super) async fn docx_world() -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -91,18 +91,18 @@ fn typed(id: &str, text: &str) -> Value {
     json!({"clientOpId": id, "baseSeq": 0, "command": "text.insert", "params": {"text": text, "@at": at}})
 }
 
-async fn revision(server: &mut Running, file: i64) -> String {
+pub(super) async fn revision(server: &mut Running, file: i64) -> String {
     let (_, body) = server
         .send(Request::get(&format!("/files/{file}")).header("accept", "application/json"))
         .await;
     json_of(&body)["etag"].as_str().expect("etag").to_owned()
 }
 
-fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
+pub(super) fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
     format!("/editing/{file}/checkpoint/replay?epoch={epoch}&upToSeq={up_to}&revision={revision}")
 }
 
-fn part_names(zip: &[u8]) -> Vec<String> {
+pub(super) fn part_names(zip: &[u8]) -> Vec<String> {
     let mut names = Vec::new();
     let mut at = 0;
     while let Some(found) = zip
@@ -197,6 +197,99 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
         .send(Request::post(&replay_url(file, epoch, 2, &revision)))
         .await;
     assert_eq!(status, 409, "the old revision is stale now");
+}
+
+async fn connections_of_one_user(w: &mut World) -> (i64, Value, Value) {
+    let file = w.file;
+    let (_, first) = open_at(&mut w.server, file).await;
+    let (_, second) = open_at(&mut w.server, file).await;
+    let epoch = first["epoch"].as_i64().expect("epoch");
+    (epoch, first, second)
+}
+
+fn connection_of(hello: &Value) -> &str {
+    hello["you"]["connection"].as_str().expect("conn")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_connections_of_one_user_are_two_authors_and_the_replay_maps_them_against_each_other() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (epoch, first, second) = connections_of_one_user(&mut w).await;
+    for (hello, id, text) in [(&first, "a1", "X"), (&second, "b1", "Y")] {
+        let conn = connection_of(hello);
+        assert_eq!(
+            post_ops(&mut w.server, file, conn, epoch, &[typed(id, text)])
+                .await
+                .0,
+            200
+        );
+    }
+    let mut again = Stream::open(
+        &w.server,
+        &format!("/editing/{file}/stream?since=0&epoch={epoch}"),
+    )
+    .await;
+    again.until("hello").await;
+    let one = again.until("op").await;
+    let two = again.until("op").await;
+    assert_eq!(one["connection"], connection_of(&first));
+    assert_eq!(two["connection"], connection_of(&second));
+    assert_eq!(one["userId"], two["userId"]);
+
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
+    let model = w
+        .server
+        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .await;
+    assert!(
+        model.body.contains("XY"),
+        "concurrent operations of two tabs keep commit order"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_operation_resubmitted_after_a_reconnect_is_stored_under_the_connection_that_landed_it()
+{
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (epoch, first, second) = connections_of_one_user(&mut w).await;
+    let (old, new) = (connection_of(&first), connection_of(&second));
+    for conn in [old, new] {
+        let sent = post_ops(&mut w.server, file, conn, epoch, &[typed("p1", "X")]).await;
+        assert_eq!((sent.0, sent.1["acks"][0]["seq"].as_i64()), (200, Some(1)));
+    }
+    let lost = post_ops(&mut w.server, file, new, epoch, &[typed("p2", "Y")]).await;
+    assert_eq!(lost.0, 200);
+
+    let mut again = Stream::open(
+        &w.server,
+        &format!("/editing/{file}/stream?since=0&epoch={epoch}"),
+    )
+    .await;
+    again.until("hello").await;
+    let landed = again.until("op").await;
+    let resent = again.until("op").await;
+    assert_eq!(
+        landed["connection"], old,
+        "a duplicate keeps the first landing"
+    );
+    assert_eq!(
+        resent["connection"], new,
+        "an operation that never landed is stored under the new connection"
+    );
+
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
