@@ -7,7 +7,7 @@ use crate::secret::unix_now;
 use crate::{Error, Result};
 
 const MAX_LIST: i64 = 100;
-pub const NOTIFYING_APPS: [&str; 3] = ["files", "wiki", "mail"];
+pub const NOTIFYING_APPS: [&str; 5] = ["files", "wiki", "mail", "chat", "calendar"];
 
 #[derive(Clone, Debug)]
 pub struct NewNotification<'a> {

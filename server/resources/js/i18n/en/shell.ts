@@ -64,6 +64,7 @@ export const enShell = {
   'account.notifications.title': 'Notifications',
   'account.notifications.lead': 'Choose which apps may send you notifications.',
   'account.notifications.others': 'Security notices and issue updates are always shown.',
+  'shell.notifications.calendar.invitation': '{by} invited you to {title}',
   'shell.notifications.markRead': 'Mark read',
   'shell.notifications.settings': 'Notification settings',
   'shell.notifications.project.assigned': '{actor} assigned {key} to you: {summary}',

@@ -66,6 +66,7 @@ export const deShell: Record<keyof typeof enShell, string> = {
   'account.notifications.title': 'Benachrichtigungen',
   'account.notifications.lead': 'Wähle, welche Apps dir Benachrichtigungen senden dürfen.',
   'account.notifications.others': 'Sicherheitshinweise und Vorgangsmeldungen werden immer angezeigt.',
+  'shell.notifications.calendar.invitation': '{by} hat dich zu {title} eingeladen',
   'shell.notifications.markRead': 'Als gelesen markieren',
   'shell.notifications.settings': 'Benachrichtigungseinstellungen',
   'shell.notifications.project.assigned': '{actor} hat dir {key} zugewiesen: {summary}',

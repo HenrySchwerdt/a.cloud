@@ -12,7 +12,7 @@ export function BarActions() {
   return (
     <>
       <IconButton icon={SearchIcon} label={t('shell.search')} onClick={() => openOverlay('palette')} />
-      {phone ? null : <CreateMenu />}
+      <CreateMenu compact={phone} />
       <Notifications />
     </>
   )

@@ -138,3 +138,56 @@ async fn a_muted_app_pushes_nothing_to_that_person_only(db: PgPool) {
             .is_err()
     );
 }
+
+#[sqlx::test]
+async fn an_invitation_notifies_the_invitee_and_not_the_organiser(db: PgPool) {
+    use crate::calendar_invites::{invitation, setup};
+
+    let setup = setup(db).await;
+    setup
+        .world
+        .cloud
+        .calendars
+        .create(
+            setup.alice,
+            "personal",
+            &invitation(&["bob@example.org"]),
+            &[],
+        )
+        .await
+        .unwrap();
+
+    let seen = setup
+        .world
+        .cloud
+        .notifications
+        .list(setup.bob, 10)
+        .await
+        .unwrap();
+    assert_eq!(
+        (seen.len(), seen[0].app.as_str(), seen[0].kind.as_str()),
+        (1, "calendar", "invitation")
+    );
+    assert!(seen[0].title.contains("Planung"));
+    assert_eq!(seen[0].href.as_deref(), Some("/calendar"));
+    assert!(
+        setup
+            .world
+            .cloud
+            .notifications
+            .list(setup.alice, 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        setup
+            .world
+            .cloud
+            .notifications
+            .list(setup.mallory, 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

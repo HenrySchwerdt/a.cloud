@@ -357,7 +357,9 @@ impl RoomTx {
              JOIN chat_memberships m ON m.room_id = $1 AND m.user_id = n.user_id AND m.membership = 'join' \
              JOIN chat_rooms r ON r.room_id = $1 \
              LEFT JOIN users u ON lower(u.username) = split_part(substr($7, 2), ':', 1) \
-             WHERE n.highlight OR r.kind = 'dm'",
+             WHERE (n.highlight OR r.kind = 'dm') \
+               AND NOT EXISTS (SELECT 1 FROM user_preferences p \
+                 WHERE p.user_id = n.user_id AND p.key = 'notify.chat' AND p.value = 'off')",
         )
         .bind(&self.head.room_id)
         .bind(stream_pos)
