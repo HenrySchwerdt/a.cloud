@@ -83,7 +83,7 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
         <div
           ref={stage}
           data-testid="slide-stage"
-          className="relative shrink-0 select-none bg-background shadow-sm"
+          className="relative shrink-0 select-none border border-border bg-background shadow-sm"
           style={{ width: view.slideSize.w * scale, height: view.slideSize.h * scale }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

@@ -16,6 +16,7 @@ pub struct PresentationEditor {
     pub(crate) me: Option<String>,
     pub(crate) name: String,
     pub(crate) revision: u64,
+    pub(crate) pending: Option<(Arc<deckcraft_engine::model::Presentation>, Selection)>,
 }
 
 pub(crate) fn command_error(e: impl std::fmt::Display) -> EditorError {
@@ -50,6 +51,7 @@ impl PresentationEditor {
             me: None,
             name: name.to_string(),
             revision: 1,
+            pending: None,
         })
     }
 
@@ -84,6 +86,10 @@ impl PresentationEditor {
             self.revision += 1;
         }
         Ok(self.outcome(result, changed, before.1 != self.selection()))
+    }
+
+    pub(crate) fn rewound(&self) -> Outcome {
+        self.outcome(Value::Null, true, true)
     }
 
     fn outcome(&self, result: Value, changed: bool, selection_changed: bool) -> Outcome {
@@ -232,6 +238,14 @@ impl Editor for PresentationEditor {
 
     fn apply_committed(&mut self, op: &crate::CommittedOp) -> Result<Outcome, EditorError> {
         self.apply_committed_op(op)
+    }
+
+    fn apply_pending(&mut self, op: &crate::PendingOp) -> Result<Outcome, EditorError> {
+        self.apply_pending_op(op)
+    }
+
+    fn rewind_pending(&mut self) -> Result<Outcome, EditorError> {
+        self.rewind_pending_op()
     }
 
     fn undo(&mut self) -> Result<Outcome, EditorError> {

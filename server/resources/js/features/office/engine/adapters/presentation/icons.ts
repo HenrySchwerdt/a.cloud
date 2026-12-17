@@ -1,4 +1,22 @@
-import { ClipboardPasteIcon, CopyIcon, CopyPlusIcon, Redo2Icon, ScissorsIcon, Trash2Icon, Undo2Icon, type LucideIcon } from 'lucide-react'
+import {
+  AlignCenterIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  BoldIcon,
+  ClipboardPasteIcon,
+  CopyIcon,
+  CopyPlusIcon,
+  IndentDecreaseIcon,
+  IndentIncreaseIcon,
+  ItalicIcon,
+  PlusIcon,
+  Redo2Icon,
+  ScissorsIcon,
+  Trash2Icon,
+  TypeIcon,
+  Undo2Icon,
+  type LucideIcon,
+} from 'lucide-react'
 
 export const ICONS: Readonly<Record<string, LucideIcon>> = {
   'edit.undo': Undo2Icon,
@@ -8,4 +26,13 @@ export const ICONS: Readonly<Record<string, LucideIcon>> = {
   'edit.paste': ClipboardPasteIcon,
   'edit.duplicate': CopyPlusIcon,
   'edit.delete': Trash2Icon,
+  'slide.new': PlusIcon,
+  'format.bold': BoldIcon,
+  'format.italic': ItalicIcon,
+  'format.grow': TypeIcon,
+  'format.alignLeft': AlignLeftIcon,
+  'format.alignCenter': AlignCenterIcon,
+  'format.alignRight': AlignRightIcon,
+  'format.indent': IndentIncreaseIcon,
+  'format.outdent': IndentDecreaseIcon,
 }

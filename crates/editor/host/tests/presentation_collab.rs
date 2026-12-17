@@ -1,6 +1,6 @@
 mod common_deck;
 
-use acloud_editor::{CommittedOp, Editor, EditorError, PresentationEditor};
+use acloud_editor::{CommittedOp, Editor, EditorError, PendingOp, PresentationEditor};
 use common_deck::{editor, slide_count, texts};
 use serde_json::{Value, json};
 
@@ -170,5 +170,46 @@ fn the_table_of_collaboration_classes_in_the_docs_matches_the_registry() -> Chec
         recorded, table,
         "a command was added or reclassified: review it, then regenerate with UPDATE_COLLAB_TABLE=1"
     );
+    Ok(())
+}
+
+#[test]
+fn a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica()
+-> Check {
+    let mut mine = replica("a")?;
+    let mut theirs = replica("b")?;
+    mine.run("slide.go", json!({"index": 1}))?;
+    theirs.run("slide.go", json!({"index": 1}))?;
+    let remote = authored(&theirs, 1, 0, "b", "slide.notes", json!({"text": "from b"}));
+    let local = authored(&mine, 0, 0, "a", "slide.new", json!({}));
+    let start = slide_count(&mut mine)?;
+    mine.apply_pending(&PendingOp {
+        base_seq: 0,
+        author: "a".into(),
+        command: "slide.new".into(),
+        params: local.params.clone(),
+    })?;
+    assert_eq!(slide_count(&mut mine)?, start + 1);
+    mine.rewind_pending()?;
+    assert_eq!(slide_count(&mut mine)?, start);
+    mine.apply_committed(&remote)?;
+    mine.apply_committed(&CommittedOp {
+        seq: 2,
+        base_seq: 0,
+        author: "a".into(),
+        command: "slide.new".into(),
+        params: local.params,
+    })?;
+    let mut replica = replica("c")?;
+    replica.apply_committed(&remote)?;
+    replica.apply_committed(&CommittedOp {
+        seq: 2,
+        base_seq: 0,
+        author: "a".into(),
+        command: "slide.new".into(),
+        params: json!({}),
+    })?;
+    assert_eq!(mine.save("pptx")?, replica.save("pptx")?);
+    assert_eq!(notes_of(&mut mine, 1)?, "from b");
     Ok(())
 }

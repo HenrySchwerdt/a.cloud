@@ -32,6 +32,20 @@ describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft 
     expect((await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.id === target.id)?.text).toBe(target.text)
   })
 
+  test('going to a slide moves the current slide in the cached window', async () => {
+    const current = () => {
+      const cached = session.lastWindow({})
+      return typeof cached === 'object' && cached !== null && 'current' in cached ? cached.current : -1
+    }
+    await windowOf<{ current: number }>(session, {})
+    await session.run('slide.new', {})
+    await session.settled()
+    expect(current()).toBe(1)
+    await session.run('slide.go', { index: 0 })
+    await session.settled()
+    expect(current()).toBe(0)
+  })
+
   test('read only blocks commands that change the deck and keeps the others', () => {
     const commands = session.commands()
     const duplicate = commands.find((c) => c.id === 'edit.duplicate')

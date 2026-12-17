@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { putFile, rootFolderId, signIn, unique } from './helpers'
+import { makeFolder, putFile, rootFolderId, signIn, unique } from './helpers'
 
 const FIXTURE = 'resources/e2e/fixtures/deck-quartalsbericht.pptx'
 const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
@@ -11,12 +11,13 @@ const SHOTS = 'tests/screenshots/editor/presentation'
 
 test.use({ locale: 'de-DE' })
 
-async function upload(page: Page): Promise<number> {
+async function upload(page: Page, named = false): Promise<number> {
   await signIn(page)
   const root = await rootFolderId(page)
-  const name = `${unique('deck')}.pptx`
-  await putFile(page, root, name, readFileSync(FIXTURE), PPTX)
-  const listing = await page.request.get(`/files/folders/${root}/children`, { headers: { Accept: 'application/json' } })
+  const folder = named ? await makeFolder(page, root, unique('Praesentationen')) : root
+  const name = named ? 'Quartalsbericht.pptx' : `${unique('deck')}.pptx`
+  await putFile(page, folder, name, readFileSync(FIXTURE), PPTX)
+  const listing = await page.request.get(`/files/folders/${folder}/children`, { headers: { Accept: 'application/json' } })
   const body: { entries: { id: number; name: string }[] } = await listing.json()
   const found = body.entries.find((entry) => entry.name === name)
   if (!found) throw new Error('uploaded file not listed')
@@ -33,7 +34,7 @@ async function slideXml(page: Page, id: number, slide: number): Promise<string> 
 
 async function open(page: Page, id: number): Promise<void> {
   await page.goto(`/office/${id}`)
-  await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('slide-stage')).toBeVisible()
   await expect(page.getByTestId('engine-status-slide')).toContainText('4')
 }
@@ -57,7 +58,7 @@ test('a pptx opens in the presentation editor by default, a slide text is edited
   await page.getByTestId('slide-viewport').click({ position: { x: 4, y: 4 } })
   await expect.poll(async () => slideXml(page, id, 1), { timeout: 30_000 }).toContain('Quartalsbericht gespeichert')
   await page.reload()
-  await expect(page.getByTestId('slide-stage')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId('slide-stage')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('engine-status-slide')).toContainText('4')
 })
 
@@ -67,6 +68,7 @@ test('slides are reordered by drag in the rail and the context menu hides and de
   await page.getByTestId('slide-item-0').dragTo(page.getByTestId('slide-item-2'))
   await page.getByTestId('slide-thumb-1').click({ button: 'right' })
   await page.getByRole('menuitem', { name: /hide slide|Folie ausblenden/i }).click()
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
   await page.getByTestId('slide-thumb-3').click({ button: 'right' })
   await page.getByRole('menuitem', { name: /delete slide|Folie löschen/i }).click()
   await expect(page.getByTestId('engine-status-slide')).toContainText('3')
@@ -87,7 +89,7 @@ for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-
   test(`screenshot ${name} in german`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ colorScheme: scheme })
-    const id = await upload(page)
+    const id = await upload(page, true)
     await open(page, id)
     if (width < 768) await page.getByRole('button', { name: 'Seitenleiste' }).click()
     await page.getByTestId('slide-thumb-1').click()
