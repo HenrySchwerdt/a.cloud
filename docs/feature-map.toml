@@ -235,7 +235,7 @@ area = "links"
 title = "Public share links with password and expiry"
 status = "done"
 endpoints = ["GET /s/{token}", "GET /s/{token}/folders/{id}", "POST /s/{token}/unlock", "GET /s/{token}/files/{id}/content", "GET /s/{token}/files/{id}/thumbnail"]
-tests = ["server/tests/sharing.rs::password_protected_links_open_only_after_unlocking", "crates/core/tests/it/sharing_2.rs::links_are_confined_to_their_subtree_and_respect_expiry_and_sharer"]
+tests = ["server/tests/sharing.rs::password_protected_links_open_only_after_unlocking", "server/tests/sharing.rs::a_link_stops_working_when_the_expiry_set_later_has_passed", "crates/core/tests/it/sharing_2.rs::links_are_confined_to_their_subtree_and_respect_expiry_and_sharer"]
 [feature.ui]
 route = "/s/{token}"
 control = "Public share page, Unlock form"
