@@ -66,6 +66,15 @@ impl Worker {
         };
         if let Err(error) = outcome {
             tracing::warn!(%error, queue_id = item.id, "a failure notice could not be stored");
+            self.release(item.id).await;
+        }
+    }
+}
+
+impl Worker {
+    async fn release(&self, queue_id: i64) {
+        if let Err(error) = self.cloud.mail.release_dsn(queue_id).await {
+            tracing::warn!(%error, queue_id, "a failure notice could not be released for a retry");
         }
     }
 }

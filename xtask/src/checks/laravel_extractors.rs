@@ -33,6 +33,11 @@ pub const EXTRACTOR_ALLOWLIST: &[(&str, &str, &str)] = &[
         "The import body carries the text of a CSV file, where leading and trailing spaces and empty cells are content, and Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43). IssueImportRequest also lives in crates/api, which must not depend on the framework, so it cannot derive FromInput. CSRF, session and rate-limit middleware still run, and acloud-core caps the size at 1 MiB and 1000 rows and validates every row.",
     ),
     (
+        "server/src/http/handlers/project_worklogs.rs",
+        "Bytes",
+        "WorklogRequest lives in crates/api, which must not depend on the framework, so it cannot derive FromInput for Valid<T>, and an absent date must stay absent rather than null (laravel-rust-http-0.3.0/src/http/middleware/input.rs:147-156). CSRF, session and rate-limit middleware still run, and acloud-core validates the minutes, the date and the note and the tests assert the 422 codes.",
+    ),
+    (
         "server/src/http/handlers/project_rules.rs",
         "Bytes",
         "NewProjectRuleRequest lives in crates/api, which must not depend on the framework, so it cannot derive FromInput for Valid<T>; the comment text of a rule keeps its spaces and the optional status must stay absent rather than null (laravel-rust-http-0.3.0/src/http/middleware/input.rs:147-156). CSRF, session and rate-limit middleware still run, and acloud-core validates every field and the tests assert the 422 codes.",

@@ -7,7 +7,7 @@ use crate::secret::unix_now;
 use crate::{Error, Result};
 
 const MAX_LIST: i64 = 100;
-pub const NOTIFYING_APPS: [&str; 3] = ["files", "wiki", "mail"];
+pub const NOTIFYING_APPS: [&str; 6] = ["files", "wiki", "mail", "chat", "calendar", "projects"];
 
 #[derive(Clone, Debug)]
 pub struct NewNotification<'a> {
@@ -67,24 +67,24 @@ impl Notifications {
 
     async fn is_muted(&self, user_id: i64, app: &str) -> Result<bool> {
         Ok(sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM user_preferences WHERE user_id = $1 AND key = $2 AND value = 'off')",
+            "SELECT EXISTS (SELECT 1 FROM notification_preferences WHERE user_id = $1 AND app = $2 AND NOT enabled)",
         )
         .bind(user_id)
-        .bind(format!("notify.{app}"))
+        .bind(app)
         .fetch_one(&self.db)
         .await?)
     }
 
     pub async fn enabled_apps(&self, user_id: i64) -> Result<Vec<(String, bool)>> {
         let muted: Vec<String> = sqlx::query_scalar(
-            "SELECT key FROM user_preferences WHERE user_id = $1 AND key LIKE 'notify.%' AND value = 'off'",
+            "SELECT app FROM notification_preferences WHERE user_id = $1 AND NOT enabled",
         )
         .bind(user_id)
         .fetch_all(&self.db)
         .await?;
         Ok(NOTIFYING_APPS
             .iter()
-            .map(|app| ((*app).to_owned(), !muted.contains(&format!("notify.{app}"))))
+            .map(|app| ((*app).to_owned(), !muted.iter().any(|name| name == app)))
             .collect())
     }
 
@@ -93,12 +93,12 @@ impl Notifications {
             return Err(Error::invalid("app", "unknown app"));
         }
         sqlx::query(
-            "INSERT INTO user_preferences (user_id, key, value) VALUES ($1, $2, $3)
-             ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value",
+            "INSERT INTO notification_preferences (user_id, app, enabled) VALUES ($1, $2, $3)
+             ON CONFLICT (user_id, app) DO UPDATE SET enabled = EXCLUDED.enabled",
         )
         .bind(user_id)
-        .bind(format!("notify.{app}"))
-        .bind(if enabled { "on" } else { "off" })
+        .bind(app)
+        .bind(enabled)
         .execute(&self.db)
         .await?;
         Ok(())

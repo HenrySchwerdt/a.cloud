@@ -9,7 +9,7 @@ import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { Page } from '@/ui/Page'
-import { Toolbar } from '@/ui/Toolbar'
+import { HOVER_ACTION, Toolbar } from '@/ui/Toolbar'
 import { SignalIcon } from '@/ui/kit'
 import { Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
@@ -25,7 +25,7 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
   return (
     <Page title={t('admin.groups.title')} lead={t('admin.groups.lead')}>
       <Toolbar label={t('admin.groups.title')} end={add}>
-        <span className="text-sm text-muted-foreground">{t('admin.groups.count', { n: groups.length })}</span>
+        <span className="text-sm text-muted-foreground">{t.plural('admin.groups.count', groups.length)}</span>
       </Toolbar>
       {groups.length === 0 ? (
         <Empty layout="note" title={t('admin.groups.empty.title')} action={add}>
@@ -34,15 +34,17 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
       ) : (
         <ul aria-label={t('admin.groups.title')} className="overflow-hidden rounded-md border border-border">
           {groups.map((group) => (
-            <li key={group.id} className="flex items-center border-b border-border pr-1 last:border-0 hover:bg-sidebar">
-              <Link href={`/admin/groups/${group.id}`} className="flex min-h-row min-w-0 flex-1 items-center gap-3 px-3">
+            <li key={group.id} className="group flex items-center border-b border-border pr-1 last:border-0 hover:bg-sidebar">
+              <Link href={`/admin/groups/${group.id}`} className="flex min-h-row min-w-0 flex-1 items-center gap-3 px-3 no-underline">
                 <SignalIcon signal="indigo">
                   <Icon icon={UsersRoundIcon} size={16} />
                 </SignalIcon>
                 <span className="min-w-0 flex-1 truncate text-base">{group.name}</span>
                 <span className="text-sm text-muted-foreground">{t.plural('share.members', group.memberCount)}</span>
               </Link>
-              <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
+              <div className={HOVER_ACTION}>
+                <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
+              </div>
             </li>
           ))}
         </ul>

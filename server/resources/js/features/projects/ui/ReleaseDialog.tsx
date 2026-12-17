@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ReleaseView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
+import { FieldBlock } from '@/ui/FieldBlock'
 import { TextField } from '@/ui/Fields'
 import { DateField } from '@/ui/kit'
 import { useLocale } from '@/i18n'
@@ -31,8 +32,8 @@ export function ReleaseDialog({ release, onClose }: { release: ReleaseView | nul
       <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) void submit() }} className="grid gap-4 pt-1">
         <TextField label={t('prj.release.name')} value={name} autoFocus onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
         <div className="grid grid-cols-2 gap-4">
-          {release ? <DateField locale={locale} label={t('prj.release.start')} value={start} onChange={(value) => setDraft({ ...draft, start: value })} openLabel={t('prj.pickDate')} /> : null}
-          <DateField locale={locale} label={t('prj.release.date')} value={due} onChange={(value) => setDraft({ ...draft, due: value })} openLabel={t('prj.pickDate')} min={start ?? undefined} />
+          {release ? <FieldBlock label={t('prj.release.start')}><DateField locale={locale} label={t('prj.release.start')} value={start} onChange={(value) => setDraft({ ...draft, start: value })} openLabel={t('prj.pickDate')} /></FieldBlock> : null}
+          <FieldBlock label={t('prj.release.date')}><DateField locale={locale} label={t('prj.release.date')} value={due} onChange={(value) => setDraft({ ...draft, due: value })} openLabel={t('prj.pickDate')} min={start ?? undefined} /></FieldBlock>
         </div>
         {release ? <TextField label={t('prj.release.description')} value={description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /> : null}
         <DialogActions>

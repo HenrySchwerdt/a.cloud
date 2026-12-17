@@ -1,18 +1,14 @@
-use std::time::Duration;
-
+use crate::rate::Rate;
 use acloud_core::Cloud;
 use acloud_core::mail::{
     AppendOptions, Appended, DeliveryOptions, Flags, NewQueued, RecipientOutcome, Role,
 };
 use acloud_core::secret::{random_token, unix_now};
-use acloud_core::throttle::Throttle;
 use bytes::Bytes;
 
 use super::compose::{Outgoing, build, validate};
 use crate::outbound::dkim::{self, Signing};
 use crate::smtp::KeyOpener;
-
-const HOUR: Duration = Duration::from_secs(3600);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SendError {
@@ -33,8 +29,8 @@ pub struct WebMail {
     cloud: Cloud,
     hostname: String,
     keys: KeyOpener,
-    messages: Throttle,
-    recipients: Throttle,
+    messages: Rate,
+    recipients: Rate,
 }
 
 impl WebMail {
@@ -46,11 +42,11 @@ impl WebMail {
         recipients_per_hour: u32,
     ) -> Self {
         Self {
+            messages: Rate::new(cloud.clone(), messages_per_hour),
+            recipients: Rate::new(cloud.clone(), recipients_per_hour),
             cloud,
             hostname: hostname.to_ascii_lowercase(),
             keys,
-            messages: Throttle::new(messages_per_hour, HOUR),
-            recipients: Throttle::new(recipients_per_hour, HOUR),
         }
     }
 
@@ -103,12 +99,9 @@ impl WebMail {
         validate(outgoing).map_err(|error| SendError::Invalid(error.0))?;
         let key = format!("web:{user_id}");
         let count = outgoing.to.len() + outgoing.cc.len() + outgoing.bcc.len();
-        self.messages
-            .check(&key)
-            .map_err(|_| SendError::Throttled)?;
-        self.recipients
-            .check(&key)
-            .map_err(|_| SendError::Throttled)?;
+        if !self.messages.allows(&key).await || !self.recipients.allows(&key).await {
+            return Err(SendError::Throttled);
+        }
         let delivered = build(outgoing, false).map_err(|error| SendError::Invalid(error.0))?;
         let stored = build(outgoing, true).map_err(|error| SendError::Invalid(error.0))?;
         let addresses: Vec<&str> = [&outgoing.to, &outgoing.cc, &outgoing.bcc]
@@ -119,10 +112,8 @@ impl WebMail {
         let failed = self
             .route(user_id, outgoing, &addresses, &delivered)
             .await?;
-        self.messages.record_failure(&key);
-        for _ in 0..count {
-            self.recipients.record_failure(&key);
-        }
+        self.messages.add(&key, 1).await;
+        self.recipients.add(&key, count).await;
         let sent = self.mailbox(user_id, Role::Sent).await?;
         let flags = Flags::seen();
         let appended = self

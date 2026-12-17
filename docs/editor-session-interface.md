@@ -30,6 +30,7 @@ type Outcome = {
   dirty: boolean
   canUndo: boolean
   canRedo: boolean
+  dirtyFromPage: number | null   // additive: first page (0-based) that may have changed, null when the document did not change; pages before it keep their pixels
 }
 
 type CommandDescriptor = {

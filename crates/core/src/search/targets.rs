@@ -10,10 +10,23 @@ use crate::Result;
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Target {
     None,
-    File { parent: Option<i64>, folder: bool },
-    Issue { project_key: String, key: String },
-    Mail { mailbox: i64, thread: i64 },
-    Chat { room: String },
+    File {
+        parent: Option<i64>,
+        folder: bool,
+    },
+    Issue {
+        project_key: String,
+        key: String,
+    },
+    Mail {
+        mailbox: i64,
+        thread: i64,
+        mailbox_name: String,
+    },
+    Chat {
+        room: String,
+        room_name: Option<String>,
+    },
 }
 
 fn ids_of(verified: &[Fused], kind: Kind) -> Vec<i64> {
@@ -82,9 +95,9 @@ impl Search {
         ids: &[i64],
         found: &mut HashMap<(i16, i64), Target>,
     ) -> Result<()> {
-        let rows: Vec<(i64, i64, i64)> = sqlx::query_as(
-            "SELECT m.id, place.mailbox_id, m.thread_id FROM mail_messages m
-             JOIN LATERAL (SELECT mm.mailbox_id FROM mail_mailbox_messages mm
+        let rows: Vec<(i64, i64, i64, String)> = sqlx::query_as(
+            "SELECT m.id, place.mailbox_id, m.thread_id, place.name FROM mail_messages m
+             JOIN LATERAL (SELECT mm.mailbox_id, b.name FROM mail_mailbox_messages mm
                            JOIN mail_mailboxes b ON b.id = mm.mailbox_id
                            WHERE mm.message_id = m.id AND NOT mm.is_deleted AND b.user_id = $2
                              AND (b.role IS NULL OR b.role IN ('inbox', 'sent', 'archive'))
@@ -95,8 +108,15 @@ impl Search {
         .bind(user)
         .fetch_all(&self.db)
         .await?;
-        for (id, mailbox, thread) in rows {
-            found.insert((Kind::Mail.code(), id), Target::Mail { mailbox, thread });
+        for (id, mailbox, thread, mailbox_name) in rows {
+            found.insert(
+                (Kind::Mail.code(), id),
+                Target::Mail {
+                    mailbox,
+                    thread,
+                    mailbox_name,
+                },
+            );
         }
         Ok(())
     }
@@ -106,14 +126,19 @@ impl Search {
         ids: &[i64],
         found: &mut HashMap<(i16, i64), Target>,
     ) -> Result<()> {
-        let rows: Vec<(i64, String)> = sqlx::query_as(
-            "SELECT stream_pos, room_id FROM chat_events WHERE stream_pos = ANY($1)",
+        let rows: Vec<(i64, String, Option<String>)> = sqlx::query_as(
+            "SELECT e.stream_pos, e.room_id,
+                    (SELECT n.content ->> 'name' FROM chat_current_state s
+                     JOIN chat_events n ON n.event_id = s.event_id
+                     WHERE s.room_id = e.room_id AND s.event_type = 'm.room.name' AND s.state_key = '')
+             FROM chat_events e WHERE e.stream_pos = ANY($1)",
         )
         .bind(ids)
         .fetch_all(&self.db)
         .await?;
-        for (id, room) in rows {
-            found.insert((Kind::Chat.code(), id), Target::Chat { room });
+        for (id, room, room_name) in rows {
+            let room_name = room_name.filter(|name| !name.is_empty());
+            found.insert((Kind::Chat.code(), id), Target::Chat { room, room_name });
         }
         Ok(())
     }

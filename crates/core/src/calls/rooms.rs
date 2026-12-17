@@ -1,4 +1,6 @@
 use super::{Calls, MAX_TITLE_CHARS, NewRoom, ROOMS_LISTED, Room, generate_code, is_code};
+use crate::iam::Resource;
+use crate::iam::catalogue::{CALL_HOST, CALL_START};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -15,6 +17,9 @@ fn clean_title(title: &str) -> Result<String> {
 
 impl Calls {
     pub async fn create_room(&self, owner_id: i64, new: NewRoom) -> Result<Room> {
+        self.iam
+            .require(owner_id, CALL_START, Resource::SYSTEM)
+            .await?;
         let title = clean_title(&new.title)?;
         if new
             .event_uid
@@ -73,6 +78,9 @@ impl Calls {
         if room.owner_id != owner_id {
             return Err(Error::Forbidden);
         }
+        self.iam
+            .require(owner_id, CALL_HOST, Resource::call(room.id))
+            .await?;
         sqlx::query("UPDATE call_rooms SET chat = $2 WHERE id = $1")
             .bind(room.id)
             .bind(chat)

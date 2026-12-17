@@ -16,9 +16,13 @@ document = ["dep:wordcraft-engine", "dep:wordcraft-geom", "dep:wordcraft-fonts"]
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+zip = { version = "9", default-features = false, features = ["deflate"] }
 wordcraft-engine = { workspace = true, optional = true }
 wordcraft-geom = { workspace = true, optional = true }
 wordcraft-fonts = { workspace = true, optional = true }
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true

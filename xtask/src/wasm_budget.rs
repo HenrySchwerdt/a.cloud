@@ -118,7 +118,7 @@ fn build(root: &Path, engine: &str, out: &mut impl Write) -> Result<Vec<u8>> {
             "wasm-opt is not installed: {engine} measured without -Oz"
         )?;
     }
-    Ok(std::fs::read(&module).map_err(|e| Error::io(&module, &e))?)
+    std::fs::read(&module).map_err(|e| Error::io(&module, &e))
 }
 
 fn recorded(root: &Path) -> Result<BTreeMap<String, Sizes>> {

@@ -26,6 +26,7 @@ pub struct Outcome {
     pub dirty: bool,
     pub can_undo: bool,
     pub can_redo: bool,
+    pub dirty_from_page: Option<usize>,
 }
 
 #[derive(Clone, Debug)]

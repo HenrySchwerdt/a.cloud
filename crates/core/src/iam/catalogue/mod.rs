@@ -26,6 +26,14 @@ pub struct RoleDef {
 }
 
 pub const SHARE_LINK: &str = "files.share.link";
+pub const SHARE_FEDERATED: &str = "files.share.federated";
+pub const CALL_START: &str = "calls.room.start";
+pub const CALL_JOIN: &str = "calls.room.join";
+pub const CALL_HOST: &str = "calls.room.host";
+pub const GUEST_ADMIT: &str = "calls.guest.admit";
+pub const OFFICE_VIEW: &str = "office.doc.view";
+pub const OFFICE_COMMENT: &str = "office.doc.comment";
+pub const OFFICE_EDIT: &str = "office.doc.edit";
 pub const MANAGE: &str = "iam.manage";
 pub const NODE_READ: &str = "files.node.read";
 pub const NODE_UPDATE: &str = "files.node.update";

@@ -46,27 +46,32 @@ pub async fn epoch(s: &Setup) -> i64 {
 }
 
 pub async fn accepted(s: &Setup, user: i64, conn: &str, epoch: i64, ops: Vec<NewOp>) -> Vec<i64> {
-    match s
-        .w
-        .cloud
-        .editing
-        .submit(user, s.file, conn, epoch, ops)
-        .await
-    {
-        Ok(Submit::Accepted(done)) => done.acks.into_iter().map(|(_, seq)| seq).collect(),
-        other => panic!("not accepted: {other:?}"),
-    }
+    let submitted =
+        s.w.cloud
+            .editing
+            .submit(user, s.file, conn, epoch, ops)
+            .await
+            .unwrap();
+    assert!(
+        matches!(submitted, Submit::Accepted(_)),
+        "not accepted: {submitted:?}"
+    );
+    let Submit::Accepted(done) = submitted else {
+        return Vec::new();
+    };
+    done.acks.into_iter().map(|(_, seq)| seq).collect()
 }
 
 pub async fn replay(s: &Setup, epoch: i64) -> String {
-    let Since::Ops(ops) =
+    let since =
         s.w.cloud
             .editing
             .since(s.file, epoch, 0, 10_000)
             .await
-            .unwrap()
-    else {
-        panic!("stale")
+            .unwrap();
+    assert!(matches!(since, Since::Ops(_)), "stale");
+    let Since::Ops(ops) = since else {
+        return String::new();
     };
     ops.iter()
         .map(|op| op.params["text"].as_str().unwrap().to_owned())

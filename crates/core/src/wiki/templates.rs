@@ -107,6 +107,34 @@ impl Wiki {
         .await?)
     }
 
+    pub async fn update_template(
+        &self,
+        user: i64,
+        space: i64,
+        template: i64,
+        title: &str,
+        description: &str,
+    ) -> Result<()> {
+        self.require_space(space, user, Role::Edit).await?;
+        let title = title.trim();
+        if title.is_empty() || title.chars().count() > 120 {
+            return Err(Error::invalid("title", "use 1 to 120 characters"));
+        }
+        let done = sqlx::query(
+            "UPDATE wiki_templates SET title = $3, description = $4 WHERE id = $1 AND space_id = $2",
+        )
+        .bind(template)
+        .bind(space)
+        .bind(title)
+        .bind(description.trim())
+        .execute(&self.db)
+        .await?;
+        if done.rows_affected() == 0 {
+            return Err(Error::NotFound);
+        }
+        Ok(())
+    }
+
     pub async fn delete_template(&self, user: i64, space: i64, template: i64) -> Result<()> {
         self.require_space(space, user, Role::Edit).await?;
         sqlx::query("DELETE FROM wiki_templates WHERE id = $1 AND space_id = $2")

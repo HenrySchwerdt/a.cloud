@@ -51,25 +51,65 @@ impl DocumentEditor {
         })
     }
 
-    fn outcome(&mut self, result: Value, before: (u64, wordcraft_engine::Selection)) -> Outcome {
-        let changed = self.session.rev() != before.0;
+    fn pages_of(&mut self, selection: &wordcraft_engine::Selection) -> Vec<usize> {
+        let layout = self.session.layout();
+        let hint = self.session.page_hint;
+        [&selection.anchor, &selection.focus]
+            .into_iter()
+            .filter_map(|pos| layout.caret_on(pos, hint).map(|c| c.page))
+            .collect()
+    }
+
+    fn outcome(&mut self, result: Value, before: Mark) -> Outcome {
+        let changed = self.session.rev() != before.rev;
         if changed {
             self.revision += 1;
         }
+        let dirty_from_page = changed.then(|| {
+            let after = self.session.sel.clone();
+            let mut pages = before.pages;
+            pages.extend(self.pages_of(&after));
+            if before.structural {
+                0
+            } else {
+                pages.into_iter().min().unwrap_or(0)
+            }
+        });
         Outcome {
             result,
             revision: self.revision,
             changed,
-            selection_changed: self.session.sel != before.1,
+            selection_changed: self.session.sel != before.selection,
             dirty: self.session.dirty,
             can_undo: self.session.undo_depth() > 0,
             can_redo: self.session.can_redo(),
+            dirty_from_page,
         }
     }
 
-    fn mark(&self) -> (u64, wordcraft_engine::Selection) {
-        (self.session.rev(), self.session.sel.clone())
+    fn mark(&mut self, structural: bool) -> Mark {
+        let selection = self.session.sel.clone();
+        let pages = self.pages_of(&selection);
+        Mark {
+            rev: self.session.rev(),
+            selection,
+            pages,
+            structural,
+        }
     }
+}
+
+fn is_local_edit(id: &str) -> bool {
+    ["text.", "format.", "para.", "caret.", "select."]
+        .iter()
+        .any(|p| id.starts_with(p))
+}
+
+struct Mark {
+    rev: u64,
+    selection: wordcraft_engine::Selection,
+    pages: Vec<usize>,
+    structural: bool,
 }
 
 impl Editor for DocumentEditor {
@@ -81,7 +121,7 @@ impl Editor for DocumentEditor {
         if let Some(r) = refusal(id, &params) {
             return Err(EditorError::Refused(r.0));
         }
-        let before = self.mark();
+        let before = self.mark(!is_local_edit(id));
         let result = self.session.run(id, &params).map_err(command_error)?;
         Ok(self.outcome(result, before))
     }

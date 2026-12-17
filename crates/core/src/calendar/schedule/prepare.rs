@@ -1,134 +1,15 @@
-use super::address::{attendees, is_client_scheduled, key_of, keys_of_user, organizer, plain};
+use super::address::{attendees, key_of, keys_of_user, organizer, plain};
+use super::compare::{
+    ANSWERS, attendee_keys, material, own_status, set_attendee_params, significant,
+};
 use super::{Delivery, Prepared};
 use crate::Result;
-use crate::calendar::ics::{self, Item, Node, Prop};
+use crate::calendar::ics::{self, Item, Node};
 use crate::calendar::read::{events, master};
 use crate::calendar::service::Calendars;
 use crate::users::User;
 
 const MAX_DELIVERIES: usize = 100;
-const VOLATILE: [&str; 3] = ["DTSTAMP", "LAST-MODIFIED", "SEQUENCE"];
-const MATERIAL: [&str; 7] = [
-    "DTSTART",
-    "DTEND",
-    "DURATION",
-    "RRULE",
-    "EXDATE",
-    "RDATE",
-    "RECURRENCE-ID",
-];
-const ANSWERS: [&str; 3] = ["ACCEPTED", "DECLINED", "TENTATIVE"];
-
-fn sig(prop: &Prop, skip_params: &[&str]) -> String {
-    let params: Vec<String> = prop
-        .params
-        .iter()
-        .filter(|(key, _)| !skip_params.contains(&key.as_str()))
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect();
-    format!("{}|{}|{}", prop.name, params.join(";"), prop.value)
-}
-
-fn material(root: &Node) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    for event in events(root) {
-        lines.push("--".to_owned());
-        lines.extend(
-            event
-                .props()
-                .filter(|prop| MATERIAL.contains(&prop.name.as_str()))
-                .map(|prop| sig(prop, &[])),
-        );
-    }
-    lines.join("\n")
-}
-
-fn significant(root: &Node) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    for event in events(root) {
-        lines.push("--".to_owned());
-        for prop in event
-            .props()
-            .filter(|prop| !VOLATILE.contains(&prop.name.as_str()))
-        {
-            let skip: &[&str] = if prop.name == "ATTENDEE" {
-                &[
-                    "PARTSTAT",
-                    "RSVP",
-                    "SCHEDULE-STATUS",
-                    "X-ACLOUD-NOT-NOTIFIED",
-                ]
-            } else {
-                &[]
-            };
-            lines.push(sig(prop, skip));
-        }
-    }
-    lines.join("\n")
-}
-
-fn attendee_keys(root: &Node, skip: &[String]) -> Vec<(String, String, bool)> {
-    let mut found: Vec<(String, String, bool)> = Vec::new();
-    for event in events(root) {
-        for prop in attendees(event) {
-            let Some(key) = key_of(&prop.value) else {
-                continue;
-            };
-            if skip.contains(&key) || found.iter().any(|(known, _, _)| *known == key) {
-                continue;
-            }
-            found.push((key, prop.value.clone(), is_client_scheduled(prop)));
-        }
-    }
-    found
-}
-
-fn own_status(root: &Node, my_keys: &[String]) -> Option<String> {
-    let head = master(root).ok()?;
-    attendees(head)
-        .find(|prop| key_of(&prop.value).is_some_and(|key| my_keys.contains(&key)))
-        .map(|prop| {
-            prop.param("PARTSTAT")
-                .unwrap_or("NEEDS-ACTION")
-                .to_ascii_uppercase()
-        })
-}
-
-fn set_attendee_params(
-    root: &mut Node,
-    my_keys: &[String],
-    reset: bool,
-    statuses: &[(String, bool)],
-) {
-    for node in root.nodes_mut().filter(|node| node.name == "VEVENT") {
-        node.map_props(|prop| {
-            if prop.name != "ATTENDEE" {
-                return None;
-            }
-            let key = key_of(&prop.value)?;
-            if my_keys.contains(&key) {
-                return None;
-            }
-            let mut next = prop.clone();
-            if reset {
-                next = next
-                    .with_param("PARTSTAT", "NEEDS-ACTION")
-                    .with_param("RSVP", "TRUE");
-            }
-            if let Some((_, internal)) = statuses.iter().find(|(known, _)| *known == key) {
-                next = if *internal {
-                    next.with_param("SCHEDULE-STATUS", "1.2")
-                        .without_param("X-ACLOUD-NOT-NOTIFIED")
-                } else {
-                    next.with_param("SCHEDULE-STATUS", "5.1")
-                        .with_param("X-ACLOUD-NOT-NOTIFIED", "TRUE")
-                };
-            }
-            Some(next)
-        });
-    }
-}
-
 impl Calendars {
     pub async fn prepare(
         &self,
@@ -226,6 +107,8 @@ impl Calendars {
                     to: user.id,
                     uid: uid.clone(),
                     data: text.clone(),
+                    is_new: !known.contains(key),
+                    who: owner.display_name.clone(),
                 });
             }
         }
@@ -256,6 +139,7 @@ impl Calendars {
                         to: user.id,
                         uid: uid.to_owned(),
                         data: old.to_owned(),
+                        who: owner.display_name.clone(),
                     });
                 }
             }
@@ -310,6 +194,7 @@ impl Calendars {
                     to: user.id,
                     uid: uid.to_owned(),
                     data: old.to_owned(),
+                    who: owner.display_name.clone(),
                 });
             }
         }
@@ -341,6 +226,17 @@ impl Calendars {
             .and_then(|root| master(root).ok())
             .and_then(|head| head.text("UID"))
             .unwrap_or_default();
+        let title = old_root
+            .as_ref()
+            .or(new_root.as_ref())
+            .and_then(|root| master(root).ok())
+            .and_then(|head| head.text("SUMMARY"))
+            .unwrap_or_default();
+        let day = old_root
+            .as_ref()
+            .or(new_root.as_ref())
+            .and_then(|root| master(root).ok())
+            .and_then(super::day_of);
         let Some(status) = after.filter(|status| {
             ANSWERS.contains(&status.as_str()) && before.as_deref() != Some(status.as_str())
         }) else {
@@ -356,6 +252,9 @@ impl Calendars {
                 from_keys: my_keys.to_vec(),
                 uid,
                 status,
+                title,
+                day,
+                who: owner.display_name.clone(),
             }),
             Some(_) => {}
             None => prepared

@@ -58,7 +58,7 @@ function Detail({ view }: { view: ContactView }) {
     if (event.key === 'Escape') back()
     else if (event.key === 'e' && writable) {
       event.preventDefault()
-      focusFirst('[data-contact-name] input')
+      focusFirst('[data-contact-name] textarea, [data-contact-name] input')
     }
   })
   const entries: MenuEntry[] = [
@@ -77,7 +77,7 @@ function Detail({ view }: { view: ContactView }) {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t('con.nav.all')} back={back} actions={actionBar} />
-      <div className="flex max-w-180 flex-col gap-4 px-4 py-6 md:px-6">
+      <div className="flex max-w-panel flex-col gap-4 px-4 py-6 pb-20 md:px-6 md:pb-6">
         <div className="flex items-center gap-4">
           {writable ? (
             <PhotoField name={name} existing={view.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} photo={undefined} onChange={(photo) => void save({}, photo)} />
@@ -86,7 +86,7 @@ function Detail({ view }: { view: ContactView }) {
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div data-contact-name>
-              <CommitInput variant="title" label={t('con.col.name')} placeholder={t('con.noName')} readOnly={!writable} value={displayName(fields)} onCommit={(text) => void save(nameParts(text))} />
+              <CommitInput wrap variant="title" label={t('con.col.name')} placeholder={t('con.noName')} readOnly={!writable} value={displayName(fields)} onCommit={(text) => void save(nameParts(text))} />
             </div>
             {line ? <p className="px-0 text-sm text-muted-foreground">{line}</p> : null}
           </div>

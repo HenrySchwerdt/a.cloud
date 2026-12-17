@@ -284,6 +284,9 @@ pub struct IssueDetailView {
     pub resolution: Option<String>,
     pub original_estimate: Option<i32>,
     pub remaining_estimate: Option<i32>,
+    #[ts(type = "number")]
+    pub time_spent: i64,
+    pub worklogs: Vec<WorklogView>,
     #[ts(type = "number[]")]
     pub component_ids: Vec<i64>,
     #[ts(type = "number[]")]
@@ -300,6 +303,20 @@ pub struct IssueDetailView {
     pub transitions: Vec<TransitionView>,
     pub may_edit: bool,
     pub reporter_name: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct WorklogView {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number | null")]
+    pub user_id: Option<i64>,
+    pub user_name: Option<String>,
+    pub minutes: i32,
+    pub worked_on: String,
+    pub note: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

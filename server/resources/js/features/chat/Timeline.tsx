@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { ArrowUpIcon } from 'lucide-react'
+import { ArrowUpIcon, MessageCircleIcon } from 'lucide-react'
 import type { ChatRoomDetail } from '@/types/api'
 import { Button } from '@/ui/Button'
+import { Empty } from '@/ui/Empty'
 import { revealIn, useAbove } from '@/ui/hooks/useAbove'
 import { useInitial } from '@/ui/hooks/useInitial'
 import { useKeepAnchor } from '@/ui/hooks/useKeepAnchor'
@@ -12,6 +13,7 @@ import { chatActions } from './actions'
 import { JumpDate } from './JumpDate'
 import { MessageList } from './MessageList'
 import { useMessageContext } from './context'
+import { isEmptyRoom } from './model/visit'
 import { canLoadEarlier, unreadJump, widerWindow } from './model/history'
 import { typingText } from './typing'
 
@@ -63,6 +65,11 @@ export function Timeline({ room }: { room: ChatRoomDetail }) {
           <p className="px-4 pt-3 text-center text-xs text-subtle">{t('chat.hasMore')}</p>
         ) : null}
         <MessageList messages={room.messages} firstUnread={pinned} now={now} />
+        {isEmptyRoom(room.messages) ? (
+          <div className="px-4 pt-3">
+            <Empty layout="note" icon={MessageCircleIcon} title={t('chat.hello.title')} body={t('chat.hello.body')} />
+          </div>
+        ) : null}
       </div>
       <div className="flex h-6 shrink-0 items-center justify-between gap-3 px-4 text-xs text-muted-foreground" aria-live="polite">
         <span className="truncate">{typing}</span>

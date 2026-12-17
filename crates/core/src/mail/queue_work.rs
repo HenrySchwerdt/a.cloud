@@ -145,6 +145,14 @@ impl Mail {
         Ok(items)
     }
 
+    pub async fn release_dsn(&self, queue_id: i64) -> Result<()> {
+        sqlx::query("UPDATE mail_queue SET dsn_sent_at = NULL WHERE id = $1")
+            .bind(queue_id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
     pub async fn purge_finished(&self, older_than: i64) -> Result<u64> {
         let done = sqlx::query(
             "DELETE FROM mail_queue WHERE finished_at IS NOT NULL AND finished_at < $1 \

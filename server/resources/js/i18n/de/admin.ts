@@ -1,11 +1,21 @@
+import { deAdminHealth } from './adminHealth'
+import { deAdminUsers } from './adminUsers'
 import { deAdminMail } from './adminMail'
+import { deAdminStorage } from './adminStorage'
+import { deAdminSecurity } from './adminSecurity'
 import { deAdminSearch } from './adminSearch'
+import { deAdminSettings } from './adminSettings'
 import { deAudit } from './audit'
 import { dePermissions } from './permissions'
 
 export const deAdmin = {
+  ...deAdminHealth,
   ...deAdminMail,
+  ...deAdminUsers,
   ...deAdminSearch,
+  ...deAdminSecurity,
+  ...deAdminStorage,
+  ...deAdminSettings,
   ...deAudit,
   ...dePermissions,
   'common.copy': 'Kopieren',
@@ -211,6 +221,7 @@ export const deAdmin = {
   'admin.sso.steps': 'Schritte der Anbietereinrichtung',
   'admin.sso.dialogBody': 'Kopiere die Weiterleitungs-URI zum Anbieter und beschreibe dann, wie er erreicht wird, wer sich anmelden darf und wie seine Claims auf Konten abgebildet werden.',
   'admin.twofactor.body': 'Ein zweiter Faktor, etwa eine Authenticator-App oder ein Passkey, schützt Konten auch dann, wenn ein Passwort bekannt wird. Lege fest, wer ihn nutzen muss.',
-  'admin.groups.count': '{n} Gruppen',
+  'admin.groups.count.one': '{n} Gruppe',
+  'admin.groups.count.other': '{n} Gruppen',
   'admin.teams.count': '{n} Teamordner',
 } as const

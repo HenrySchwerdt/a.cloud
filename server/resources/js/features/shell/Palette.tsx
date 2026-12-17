@@ -35,7 +35,7 @@ export function Palette() {
 
   const go = (href: string) => () => router.visit(href)
   const apps: PaletteItem[] = matching(
-    visibleApps(props.me?.isAdmin === true, props.calls).map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
+    visibleApps(props.me?.isAdmin === true, props.calls, props.instance?.disabledApps).map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
     query,
   )
   const create = matching(
@@ -48,7 +48,7 @@ export function Palette() {
     ...found.groups.map((group) => ({
       id: group.kind,
       heading: t(KIND_LABEL[group.kind]),
-      items: group.hits.map((hit) => ({ id: String(hit.id), label: hit.title, icon: KIND_ICON[hit.kind], hint: hit.path, onSelect: go(hit.open) })),
+      items: group.hits.map((hit) => ({ id: String(hit.id), label: hit.title, icon: KIND_ICON[hit.kind], hint: [hit.container, hit.path].filter((part) => part !== null && part !== '').join(' · '), onSelect: go(hit.open) })),
     })),
     { id: 'create', heading: t('shell.palette.create'), items: create },
     { id: 'go', heading: t('shell.palette.go'), items: apps },

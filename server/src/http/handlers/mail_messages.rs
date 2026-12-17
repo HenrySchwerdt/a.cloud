@@ -64,6 +64,58 @@ fn destination(text: &str) -> MailDestination {
     }
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct LabelInput {
+    mailbox_id: i64,
+    #[validate(max_items(500))]
+    uids: Vec<i64>,
+    thread_id: Option<i64>,
+    #[validate(required, max_length(40))]
+    label: String,
+    value: bool,
+}
+
+fn atom(text: &str) -> Option<String> {
+    let cleaned: String = text
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_whitespace() { '-' } else { c })
+        .collect();
+    let ok = !cleaned.is_empty()
+        && cleaned
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_');
+    ok.then_some(cleaned)
+}
+
+pub async fn labels(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<LabelInput>,
+) -> Result<StatusCode> {
+    let me = account.user.id;
+    let label = atom(&input.label).ok_or_else(|| Failure::invalid("label", "invalid"))?;
+    let uids = targets(&cloud, me, input.mailbox_id, &input.uids, input.thread_id).await?;
+    let flags = Flags {
+        keywords: vec![label],
+        ..Flags::default()
+    };
+    let op = if input.value {
+        FlagOp::Add(flags)
+    } else {
+        FlagOp::Remove(flags)
+    };
+    cloud
+        .mail
+        .store_flags(me, input.mailbox_id, &uids, &op, None)
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
 async fn targets(
     cloud: &Cloud,
     user_id: i64,
@@ -260,4 +312,80 @@ pub async fn attachment(
         .header(header::CACHE_CONTROL, "private, no-store")
         .body(Body::from(data))
         .map_err(|error| laravel::Error::msg(error.to_string()).into())
+}
+
+#[laravel::query]
+pub struct Download {
+    pub download: Option<u8>,
+}
+
+pub async fn source(
+    Authenticated(account): Authenticated<Account>,
+    Params((mailbox_id, uid)): Params<(i64, i64)>,
+    Query(wanted): Query<Download>,
+    cloud: Inject<Cloud>,
+) -> Result<Response> {
+    let loaded = load(&cloud, account.user.id, &MailRef { mailbox_id, uid }).await?;
+    let saving = wanted.download == Some(1);
+    let (kind, disposition_value) = if saving {
+        (
+            "message/rfc822",
+            format!("attachment; filename=\"message-{uid}.eml\""),
+        )
+    } else {
+        ("text/plain; charset=utf-8", "inline".to_owned())
+    };
+    Response::builder()
+        .header(header::CONTENT_TYPE, kind)
+        .header(header::CONTENT_DISPOSITION, disposition_value)
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            "sandbox; default-src 'none'",
+        )
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(header::CACHE_CONTROL, "private, no-store")
+        .body(Body::from(loaded.raw))
+        .map_err(|error| laravel::Error::msg(error.to_string()).into())
+}
+
+fn person_line(people: &[web::Person]) -> String {
+    people
+        .iter()
+        .map(|p| {
+            if p.name.is_empty() {
+                p.address.clone()
+            } else {
+                format!("{} <{}>", p.name, p.address)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub async fn print(
+    Authenticated(account): Authenticated<Account>,
+    Params((mailbox_id, uid)): Params<(i64, i64)>,
+    cloud: Inject<Cloud>,
+) -> Result<Response> {
+    let reference = MailRef { mailbox_id, uid };
+    let loaded = load(&cloud, account.user.id, &reference).await?;
+    let parsed = mail_views::parsed(&loaded)?;
+    let from = parsed.from.iter().cloned().collect::<Vec<_>>();
+    let rows = [
+        ("From", person_line(&from)),
+        ("To", person_line(&parsed.to)),
+        ("Cc", person_line(&parsed.cc)),
+        ("Subject", parsed.subject.clone()),
+    ];
+    let head: String = rows
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("<tr><th>{name}</th><td>{}</td></tr>", escape(value)))
+        .collect();
+    let body = document(&parsed, &reference);
+    let page = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title><style>body{{font:14px/1.5 system-ui,sans-serif;margin:24px}}th{{text-align:left;color:#555;padding-right:12px;vertical-align:top}}hr{{margin:16px 0}}</style></head><body><table>{head}</table><hr>{body}</body></html>",
+        escape(&parsed.subject)
+    );
+    frame(page, false)
 }

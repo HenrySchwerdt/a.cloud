@@ -22,8 +22,8 @@ const CATALOGUE: IamCatalogueView = {
   ],
 }
 
-const BUILT_IN: IamRuleView = { id: 1, name: 'Only space admins may restrict pages', description: '', effect: 'deny', actions: ['wiki.page.restrict'], principal: null, scope: null, condition: 'role_below', conditionRole: 'admin', enabled: true, builtIn: true, createdAt: 1, updatedAt: 1 }
-const GUESTS: IamRuleView = { id: 2, name: 'No links for guests', description: 'Guests stay inside', effect: 'deny', actions: ['files.share.link'], principal: { kind: 'group', id: 7 }, scope: null, condition: 'always', conditionRole: null, enabled: false, builtIn: false, createdAt: 1, updatedAt: 1 }
+const BUILT_IN: IamRuleView = { id: 1, name: 'Only space admins may restrict pages', description: '', effect: 'deny', actions: ['wiki.page.restrict'], principal: null, scope: null, condition: 'role_below', conditionRole: 'admin', enabled: true, builtIn: true, builtinKey: 'wiki.restrict-admins-only', createdAt: 1, updatedAt: 1 }
+const GUESTS: IamRuleView = { id: 2, name: 'No links for guests', description: 'Guests stay inside', effect: 'deny', actions: ['files.share.link'], principal: { kind: 'group', id: 7 }, scope: null, condition: 'always', conditionRole: null, enabled: false, builtIn: false, builtinKey: null, createdAt: 1, updatedAt: 1 }
 
 const DATA: Data = {
   catalogue: CATALOGUE,

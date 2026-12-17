@@ -21,7 +21,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use acloud_core::Cloud;
-use acloud_core::throttle::Throttle;
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 use tokio::time::timeout;
@@ -29,12 +28,12 @@ use tokio::time::timeout;
 pub use config::{Config, KeyOpener, Role, Shutdown, shutdown_channel};
 pub use limits::Limits;
 
+use crate::rate::Rate;
 use guard::Guard;
 use session::Session;
 use stream::{Conn, Stream};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
-const HOUR: Duration = Duration::from_secs(3600);
 
 #[derive(Clone)]
 pub struct Server {
@@ -42,15 +41,15 @@ pub struct Server {
     pub(crate) config: Arc<Config>,
     pub(crate) guard: Guard,
     pub(crate) shutdown: Shutdown,
-    pub(crate) message_rate: Throttle,
-    pub(crate) recipient_rate: Throttle,
+    pub(crate) message_rate: Rate,
+    pub(crate) recipient_rate: Rate,
 }
 
 impl Server {
     pub fn new(cloud: Cloud, config: Arc<Config>, shutdown: Shutdown) -> Self {
         Self {
-            message_rate: Throttle::new(config.messages_per_hour, HOUR),
-            recipient_rate: Throttle::new(config.recipients_per_hour, HOUR),
+            message_rate: Rate::new(cloud.clone(), config.messages_per_hour),
+            recipient_rate: Rate::new(cloud.clone(), config.recipients_per_hour),
             cloud,
             config,
             guard: Guard::default(),

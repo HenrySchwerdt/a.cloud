@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AddressBookView, BookDuplicates, ContactCounts, ContactList, ContactView } from '@/types/api'
+import { Skeleton } from '@/ui/Skeleton'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { contactsApi } from './data/contactsApi'
@@ -9,7 +10,6 @@ import { useContactActions } from './state/actions'
 import { ContactsProvider, useContacts } from './state/context'
 import { ContactsSession } from './state/session'
 import { ListScreen } from './ui/ListScreen'
-import { Loading } from './ui/Loading'
 import { Missing } from './ui/Missing'
 import { Sidebar } from './ui/Sidebar'
 
@@ -63,7 +63,7 @@ export function ContactsApp({ books, counts, list, contact, duplicates, url }: C
     <ContactsProvider session={session} books={books} counts={counts}>
       {navSlot ? createPortal(<Sidebar />, navSlot) : null}
       <div data-view={viewOf(url).kind} className="h-full min-h-0 overflow-y-auto">
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<Skeleton rows={6} className="px-6 py-6" />}>
           <Screen list={list} contact={contact} duplicates={duplicates} />
         </Suspense>
       </div>

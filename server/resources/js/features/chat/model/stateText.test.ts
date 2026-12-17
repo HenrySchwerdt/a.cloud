@@ -11,6 +11,10 @@ describe('stateText', () => {
     expect(stateText('topic|Plans|2027', 'Anna', t)).toBe('Anna changed the topic to Plans|2027')
   })
 
+  test('an emptied topic reads as cleared', () => {
+    expect(stateText('topic|', 'Anna', t)).toBe('Anna cleared the topic')
+  })
+
   test('a removal names the removed person only and an unknown code is shown as it is', () => {
     expect(stateText('removed|Bob', 'Anna', t)).toBe('Bob was removed')
     expect(stateText('flux', 'Anna', t)).toBe('Anna flux')

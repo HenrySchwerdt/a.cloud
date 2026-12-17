@@ -5,6 +5,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
+use crate::http::handlers::mail_rules::{rule_view, vacation_view};
 use crate::support::Account;
 use crate::support::mail_views::{self, Loaded};
 
@@ -18,6 +19,7 @@ pub struct Listing {
     #[default]
     pub offset: u32,
     pub thread: Option<i64>,
+    pub label: Option<String>,
 }
 
 fn order_of(role: Option<&str>) -> u8 {
@@ -70,6 +72,7 @@ async fn list(
     let term = (!listing.q.trim().is_empty()).then(|| listing.q.trim().to_owned());
     let query = MailQuery {
         text: term,
+        keyword: listing.label.clone(),
         order: Order::DateDescending,
         limit: Some(PAGE_SIZE + 1),
         offset: Some(offset),
@@ -100,6 +103,7 @@ async fn list(
     Ok(MailListView {
         folder: folder.map(|found| found.id),
         query: listing.q.clone(),
+        label: listing.label.clone(),
         rows,
         offset,
         has_more,
@@ -166,13 +170,16 @@ async fn render(
         None => None,
     };
     let senders = senders(cloud, account).await?;
+    let labels = cloud.mail.labels(me).await?;
+    let rules: Vec<_> = cloud.mail.rules(me).await?.iter().map(rule_view).collect();
+    let vacation = vacation_view(&cloud.mail.vacation(me).await?);
     let settings = MailSettingsView {
         signature: cloud.mail.signature(me).await?,
     };
 
     Ok(inertia::render(
         "mail/Mail",
-        props! { mailboxes, list, thread, senders, settings },
+        props! { mailboxes, list, thread, senders, settings, rules, vacation, labels },
     ))
 }
 

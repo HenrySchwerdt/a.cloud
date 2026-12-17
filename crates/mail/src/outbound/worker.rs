@@ -51,6 +51,7 @@ impl Worker {
     }
 
     pub async fn run_once(&self) -> usize {
+        self.purge_old_keys().await;
         let items = match self.cloud.mail.claim_due(self.config.batch).await {
             Ok(items) => items,
             Err(error) => {
@@ -59,14 +60,24 @@ impl Worker {
             }
         };
         let handled = items.len();
+        self.deliver_all(items).await;
+        self.send_notices().await;
+        handled
+    }
+
+    async fn purge_old_keys(&self) {
+        if let Err(error) = self.cloud.mail.purge_retired_dkim().await {
+            tracing::warn!(%error, "old DKIM keys could not be removed");
+        }
+    }
+
+    async fn deliver_all(&self, items: Vec<QueueItem>) {
         let mut running = JoinSet::new();
         for item in items {
             let worker = self.clone();
             running.spawn(async move { worker.deliver_item(item).await });
         }
         while running.join_next().await.is_some() {}
-        self.send_notices().await;
-        handled
     }
 
     pub(super) async fn read_blob(&self, hash: &str) -> Option<Vec<u8>> {
@@ -89,6 +100,7 @@ impl Worker {
             );
             return;
         };
+        let raw = self.signed(raw).await;
         let mut by_domain: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for recipient in &item.recipients {
             match parse_address(&recipient.address) {
@@ -145,6 +157,32 @@ impl Worker {
             }
         }
         recipients.iter().map(|_| last.clone()).collect()
+    }
+
+    async fn signed(&self, raw: Vec<u8>) -> Vec<u8> {
+        let Some(keys) = &self.config.keys else {
+            return raw;
+        };
+        if crate::smtp::headers::count(&raw, "dkim-signature") > 0 {
+            return raw;
+        }
+        let domain = mail_auth::AuthenticatedMessage::parse(&raw).and_then(|message| {
+            message
+                .first_from_address()
+                .rsplit_once('@')
+                .map(|(_, domain)| domain.to_owned())
+        });
+        let Some(domain) = domain else {
+            return raw;
+        };
+        match super::dkim::sign(&self.cloud, keys, &domain, &raw).await {
+            super::dkim::Signing::Signed(signed) => signed,
+            super::dkim::Signing::NoKey => raw,
+            super::dkim::Signing::Failed(reason) => {
+                tracing::warn!(%reason, domain, "queued mail goes out unsigned");
+                raw
+            }
+        }
     }
 
     fn lane(&self, domain: &str) -> Arc<Semaphore> {

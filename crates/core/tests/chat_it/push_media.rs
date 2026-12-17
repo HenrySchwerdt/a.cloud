@@ -160,3 +160,65 @@ async fn media_keeps_its_blob_alive_until_the_row_goes(db: PgPool) {
         .await;
     assert!(too_big.is_err());
 }
+
+#[sqlx::test]
+async fn a_mention_reaches_the_bell_unless_chat_is_muted(db: PgPool) {
+    use acloud_core::chat::Membership;
+    use acloud_core::chat::Notification;
+
+    let s = setup(db).await;
+    let ann = user(&s, "ann").await;
+    let bob = user(&s, "bob").await;
+    let room = create_room(&s, "team", ("ann", ann)).await;
+    append(&s, &room, |head| {
+        member_event(head, "bob", "bob", bob, Membership::Join)
+    })
+    .await;
+    let mention = |text: &str| {
+        let text = text.to_owned();
+        let room = room.clone();
+        let s = &s;
+        async move {
+            append(s, &room, |head| {
+                let mut new = event(
+                    head,
+                    "m.room.message",
+                    None,
+                    &mxid("ann"),
+                    json!({"msgtype": "m.text", "body": text}),
+                );
+                new.notifications = vec![Notification {
+                    user_id: bob,
+                    highlight: true,
+                    thread_id: String::new(),
+                }];
+                new
+            })
+            .await
+        }
+    };
+
+    mention("@bob first").await;
+    let seen = s.cloud.notifications.list(bob, 10).await.unwrap();
+    assert_eq!(
+        (seen.len(), seen[0].app.as_str(), seen[0].kind.as_str()),
+        (1, "chat", "mention")
+    );
+    assert!(seen[0].title.contains("first"));
+
+    s.cloud
+        .notifications
+        .set_enabled(bob, "chat", false)
+        .await
+        .unwrap();
+    mention("@bob second").await;
+    assert_eq!(s.cloud.notifications.list(bob, 10).await.unwrap().len(), 1);
+    assert!(
+        s.cloud
+            .notifications
+            .list(ann, 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

@@ -295,3 +295,32 @@ async fn hierarchy_links_and_attachments_follow_the_rules(db: PgPool) {
             .accessible
     );
 }
+
+#[sqlx::test]
+async fn a_person_who_muted_projects_gets_no_notices_while_others_still_do(db: PgPool) {
+    let w = world(db);
+    let anna = user(&w, "anna").await;
+    let ben = user(&w, "ben").await;
+    let cleo = user(&w, "cleo").await;
+    let web = project(&w, anna, "WEB", "kanban").await;
+    for member in [ben, cleo] {
+        w.cloud
+            .projects
+            .set_member(anna, web.id, Some(member), None, Role::Member)
+            .await
+            .unwrap();
+    }
+    w.cloud
+        .notifications
+        .set_enabled(ben, "projects", false)
+        .await
+        .unwrap();
+    let one = issue_of(&w, anna, &web, "one", "Bug", None).await;
+    w.cloud
+        .projects
+        .add_comment(anna, one.issue.id, &text("look @ben and @cleo"))
+        .await
+        .unwrap();
+    assert_eq!(w.cloud.projects.unread(ben).await.unwrap(), 0);
+    assert_eq!(w.cloud.projects.unread(cleo).await.unwrap(), 1);
+}

@@ -4,9 +4,12 @@
 mod support;
 
 mod attachments;
+mod badges;
 mod folders;
 mod isolation;
+mod labels;
 mod reading;
+mod rules;
 mod settings;
 mod world;
 mod writing;

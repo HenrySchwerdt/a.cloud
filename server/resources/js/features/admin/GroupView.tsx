@@ -1,8 +1,6 @@
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import type { GroupView as Group, Person } from '@/types/api'
-import { useResource } from '@/http/resource'
-import { loaders, targetsCache } from '@/http/resources'
+import type { GroupUsageView, GroupView as Group, Person } from '@/types/api'
 import { useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
@@ -11,71 +9,74 @@ import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { Page } from '@/ui/Page'
 import { RowButton } from '@/ui/kit'
-import { useDebounced } from '@/ui/hooks/useDebounced'
-import { ArrowLeftIcon, UserPlusIcon, XIcon } from 'lucide-react'
+import { GroupUsageCard } from './groups/GroupUsageCard'
+import { ArrowLeftIcon, SearchIcon, XIcon } from 'lucide-react'
+
+const SHOWN = 8
 
 function save(group: Group, ids: number[]): void {
-  router.put(`/admin/groups/${group.id}/members`, { userIds: ids }, { preserveScroll: true, preserveState: true, only: ['group', 'members'] })
+  router.put(`/admin/groups/${group.id}/members`, { userIds: ids }, { preserveScroll: true, preserveState: true, only: ['group', 'members', 'candidates', 'usage'] })
 }
 
-function Candidates({ q, members, group }: { q: string; members: readonly Person[]; group: Group }) {
-  const t = useT()
-  const found = useResource(targetsCache, q, loaders.targets(q)).people.filter((person) => !members.some((member) => member.id === person.id))
-  if (found.length === 0) return <p className="text-sm text-muted-foreground">{t('share.noMatches')}</p>
-  return (
-    <ul aria-label={t('admin.groups.addMember')} className="rounded-md border border-border p-1">
-      {found.map((person) => (
-        <li key={person.id}>
-          <RowButton className="min-h-row gap-3 px-2" onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
-            <Avatar name={person.displayName} id={person.id} size={24} />
-            <span className="text-base">{person.displayName}</span>
-            <span className="text-sm text-muted-foreground">{person.username}</span>
-          </RowButton>
-        </li>
-      ))}
-    </ul>
-  )
+function matches(person: Person, q: string): boolean {
+  return `${person.displayName} ${person.username}`.toLowerCase().includes(q.toLowerCase())
 }
 
-export function GroupDetail({ group, members }: { group: Group; members: Person[] }) {
+type Props = { group: Group; members: Person[]; candidates?: Person[]; usage?: GroupUsageView }
+
+export function GroupDetail({ group, members, candidates = [], usage = { teamFolders: [], rules: [] } }: Props) {
   const t = useT()
   const [q, setQ] = useState('')
-  const debounced = useDebounced(q.trim(), 200)
+  const found = candidates.filter((person) => matches(person, q.trim())).slice(0, SHOWN)
   return (
     <Page
       title={group.name}
       lead={t('admin.groups.detailLead')}
-      width="narrow"
       actions={
         <Button variant="outlined" icon={ArrowLeftIcon} href="/admin/groups">
           {t('admin.groups.back')}
         </Button>
       }
     >
-      <Card title={t('admin.groups.members')} description={t.plural('share.members', members.length)} label={t('admin.groups.members')}>
-        <TextField label={t('admin.groups.addMember')} value={q} autoComplete="off" onChange={(event) => setQ(event.target.value)} trailing={<Icon icon={UserPlusIcon} size={16} />} />
-        {debounced ? (
-          <Suspense fallback={<p className="text-sm text-muted-foreground">{t('common.loading')}</p>}>
-            <Candidates q={debounced} members={members} group={group} />
-          </Suspense>
-        ) : null}
-        {members.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('admin.groups.noMembers')}</p>
-        ) : (
-          <ul>
-            {members.map((member) => (
-              <li key={member.id} className="flex min-h-row items-center gap-3 border-t border-border">
-                <Avatar name={member.displayName} id={member.id} size={28} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base">{member.displayName}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{member.username}</span>
-                </span>
-                <IconButton icon={XIcon} label={t('admin.groups.removeMember', { name: member.displayName })} onClick={() => save(group, members.filter((other) => other.id !== member.id).map((other) => other.id))} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card title={t('admin.groups.members')} description={t.plural('share.members', members.length)} label={t('admin.groups.members')}>
+          <TextField label={t('admin.group.search')} value={q} autoComplete="off" onChange={(event) => setQ(event.target.value)} trailing={<Icon icon={SearchIcon} size={16} />} />
+          {q.trim() !== '' ? (
+            found.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('admin.group.noCandidates')}</p>
+            ) : (
+              <ul aria-label={t('admin.groups.addMember')} className="rounded-md border border-border p-1">
+                {found.map((person) => (
+                  <li key={person.id}>
+                    <RowButton className="min-h-row gap-3 px-2" onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
+                      <Avatar name={person.displayName} id={person.id} size={24} />
+                      <span className="text-base">{person.displayName}</span>
+                      <span className="text-sm text-muted-foreground">{person.username}</span>
+                    </RowButton>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
+          {members.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('admin.groups.noMembers')}</p>
+          ) : (
+            <ul>
+              {members.map((member) => (
+                <li key={member.id} className="group flex min-h-row items-center gap-3 border-t border-border">
+                  <Avatar name={member.displayName} id={member.id} size={28} />
+                  <a href={`/admin/users/${member.id}`} className="min-w-0 flex-1 text-foreground no-underline">
+                    <span className="block truncate text-base">{member.displayName}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{member.username}</span>
+                  </a>
+                  <IconButton icon={XIcon} label={t('admin.groups.removeMember', { name: member.displayName })} onClick={() => save(group, members.filter((other) => other.id !== member.id).map((other) => other.id))} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <GroupUsageCard usage={usage} />
+      </div>
     </Page>
   )
 }

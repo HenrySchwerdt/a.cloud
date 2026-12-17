@@ -65,7 +65,13 @@ pub async fn share(
             .create(account.user.id, input.file_id, grantee, terms)
             .await
         {
-            Ok(_) | Err(Error::AlreadyExists(_)) => {}
+            Ok(created) => {
+                cloud
+                    .chat
+                    .record_file_share(&room, member, account.user.id, created.id)
+                    .await?;
+            }
+            Err(Error::AlreadyExists(_)) => {}
             Err(error) => return Err(error.into()),
         }
     }

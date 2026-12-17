@@ -30,11 +30,12 @@ export function ValueRows({ kind, fields, save, writable, adding, onAdded }: Pro
     const open = entry ? OPEN[kind](entry.value) : undefined
     return (
       <Property key={entry ? index : 'new'} label={first ? title : ''}>
-        <div className="group/value flex w-full min-w-0 flex-wrap items-center gap-x-1">
-          <div className="min-w-32 flex-1">
+        <div className="group/value flex w-full min-w-0 items-center gap-x-1 max-sm:flex-wrap">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
             <CommitInput
               label={title}
               type={INPUT[kind]}
+              wrap
               autoFocus={entry === null}
               readOnly={!writable}
               value={entry?.value ?? ''}
@@ -104,12 +105,12 @@ export function AddressRows({ fields, save, writable, adding, onAdded }: Address
     )
     return (
       <Property key={entry ? index : 'new'} label={index === 0 ? t('con.field.address') : ''}>
-        <div className="group/value flex w-full min-w-0 flex-wrap items-start gap-1">
-          <div className="flex min-w-48 flex-1 flex-col">
+        <div className="group/value flex w-full min-w-0 items-start gap-1 max-sm:flex-wrap">
+          <div className="flex min-w-0 flex-1 flex-col max-sm:basis-full">
             {field('street', entry === null)}
-            <div className="grid sm:grid-cols-3">
+            <div className="grid sm:grid-cols-2">
               {field('postalCode')}
-              <div className="sm:col-span-2">{field('locality')}</div>
+              {field('locality')}
             </div>
             <div className="grid sm:grid-cols-2">
               {field('region')}

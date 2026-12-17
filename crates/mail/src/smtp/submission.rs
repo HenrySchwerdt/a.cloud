@@ -52,11 +52,11 @@ impl Session {
             self.closing = true;
             return Reply::new(421, "4.7.0", "The credentials are no longer valid");
         }
-        if self
+        if !self
             .server
             .message_rate
-            .check(&format!("msg:{}", account.user_id))
-            .is_err()
+            .allows(&format!("msg:{}", account.user_id))
+            .await
         {
             return Reply::new(452, "4.5.3", "Message limit per hour reached");
         }
@@ -139,20 +139,20 @@ impl Session {
                 return refusal;
             }
         }
-        self.count_sent(user_id, tx.recipients.len());
+        self.count_sent(user_id, tx.recipients.len()).await;
         self.notify_failures(user_id, tx, failures, &message).await;
         Reply::new(250, "2.0.0", "Message accepted for delivery")
     }
 
-    fn count_sent(&self, user_id: i64, recipients: usize) {
+    async fn count_sent(&self, user_id: i64, recipients: usize) {
         self.server
             .message_rate
-            .record_failure(&format!("msg:{user_id}"));
-        for _ in 0..recipients {
-            self.server
-                .recipient_rate
-                .record_failure(&format!("rcpt:{user_id}"));
-        }
+            .add(&format!("msg:{user_id}"), 1)
+            .await;
+        self.server
+            .recipient_rate
+            .add(&format!("rcpt:{user_id}"), recipients)
+            .await;
     }
 
     async fn deliver_to_locals(

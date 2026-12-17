@@ -15,6 +15,7 @@ import { loadBusy, loadDirectory, workingHoursOf } from './data/people'
 import type { BusyInterval, Person } from './engine/model'
 import { prefsOf } from './state/prefs'
 import { VIEW_ORDER, type ViewKind } from './state/range'
+import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 
 const ready = ensureTemporal()
@@ -26,13 +27,18 @@ function zoneOfBrowser(): string {
 const ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
 
 type Shared = { reloadKey: number; directory: Person[]; busy: ReadonlyMap<string, readonly BusyInterval[]> }
-const mergeShared = (state: Shared, change: Partial<Shared>): Shared => ({ ...state, ...change })
+type SharedChange = Partial<Shared> | { addPeople: Person[] }
+function mergeShared(state: Shared, change: SharedChange): Shared {
+  if (!('addPeople' in change)) return { ...state, ...change }
+  const known = new Set(state.directory.map((person) => person.id))
+  return { ...state, directory: [...state.directory, ...change.addPeople.filter((person) => !known.has(person.id))] }
+}
 
 export function CalendarApp({ calendars, settings }: { calendars: CalendarView[]; settings: CalendarSettings }) {
   const phone = useIsPhone()
   const [shared, patch] = useReducer(mergeShared, { reloadKey: 0, directory: [], busy: new Map() })
   const { reloadKey, directory, busy } = shared
-  const setDirectory = (found: Person[]) => patch({ directory: found })
+  const setDirectory = (found: Person[]) => patch({ addPeople: found })
   const setBusy = (found: ReadonlyMap<string, readonly BusyInterval[]>) => patch({ busy: found })
   use(ready)
   const me = usePage().props.me
@@ -46,6 +52,7 @@ export function CalendarApp({ calendars, settings }: { calendars: CalendarView[]
   const zone = zoneOfBrowser()
   const myName = me?.username ?? ''
   useLoadOnChange(myName, () => void loadDirectory(zone, myName).then(setDirectory, () => setDirectory([])))
+  const searchPeople = useDebouncedCallback((query: string) => void loadDirectory(zone, myName, query).then(setDirectory, () => undefined), 250)
   const mine: Person = { id: 'me', name: me?.displayName ?? myName, email: me?.email ?? myName, timeZone: zone, workingHours: workingHoursOf(settings.workDays, settings.workStart, settings.workEnd), hue: 0 }
   return (
     <CalendarPage
@@ -55,6 +62,7 @@ export function CalendarApp({ calendars, settings }: { calendars: CalendarView[]
       myAddresses={[me?.email, me?.username].filter((address): address is string => typeof address === 'string' && address !== '')}
       people={directory.length > 0 ? [mine, ...directory] : []}
       busy={busy}
+      onSearchPeople={searchPeople}
       onBusy={(ids, fromMs, toMs) => void loadBusy(ids, fromMs, toMs).then(setBusy, () => setBusy(new Map()))}
       slots={{}}
       weekStart={settings.weekStart}
