@@ -52,6 +52,7 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `InlineInput` | `variant` (one of `plain`, `outlined`, `title`, `filled`), `multiline`, `width`, `height` |
 | | `DateField` | `plain`, `placeholder`, `compact`, `locale`, `label`, `value`, `onChange`, `openLabel`, `min`, `error` |
 | Layout | `Page` | `title`, `lead`, `actions`, `width` |
+| | `AppHeader` | `title`, `leading`, `heading` (`h1` or `h2`), `live`, `sticky`, `gap`, `actions`, `children`. The toolbar-height header of the canvas apps (calendar, projects, chat); `children` sit after the title, `actions` at the end |
 | | `NavItem` | `href`, `icon`, `label`, `active`, `drop`, `prefetch`, `count`, `trailing` |
 | | `NavSection` (new) | `title`, `action`, `children` |
 | | `TabLinks` (new) | `tabs` (each an `id`, `label` and `href`), `active`, `label` |
