@@ -1,7 +1,7 @@
-export function triggerDownload(url: string): void {
+export function triggerDownload(url: string, name = ''): void {
   const link = document.createElement('a')
   link.href = url
-  link.download = ''
+  link.download = name
   document.body.append(link)
   link.click()
   link.remove()

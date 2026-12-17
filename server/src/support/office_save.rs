@@ -35,7 +35,7 @@ pub async fn require_editable(saving: &Saving<'_>, entry: &Entry, kind: OfficeKi
         )
         .await?;
     let blob = entry.node.blob.as_deref().ok_or(Error::NotFound)?;
-    if entry.node.size == 0 {
+    if entry.node.size == 0 || kind == OfficeKind::Pdf {
         return Ok(());
     }
     let path = saving.cloud.files.blobs().path(blob)?;

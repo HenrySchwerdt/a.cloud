@@ -18,6 +18,8 @@ import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
 import type { EngineKind } from '@/ui/editor/engine/types'
 import { documentAdapter } from './adapters/document'
+import { pdfAdapter } from './adapters/pdf'
+import { prepareFor } from './adapters/pdf/prepare'
 import { presentationAdapter } from './adapters/presentation'
 import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { autocorrectPreferred } from './adapters/document/ViewControls'
@@ -34,6 +36,7 @@ const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = 
   document: { kind: 'document', adapter: documentAdapter, format: 'docx' },
   spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx' },
   presentation: { kind: 'presentation', adapter: presentationAdapter, format: 'pptx' },
+  pdf: { kind: 'pdf', adapter: pdfAdapter, format: 'pdf' },
 }
 
 function profileOf(editor: OfficeEditorProps): Profile {
@@ -42,7 +45,7 @@ function profileOf(editor: OfficeEditorProps): Profile {
 
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
   const port = createBytesPort(editor.file.id)
-  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' ? [] : await loadFonts())
+  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' || editor.kind === 'pdf' ? [] : await loadFonts())
   if (editor.kind === 'document') session.setAutocorrect(autocorrectPreferred())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
@@ -51,6 +54,7 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
     merge: (_, later) => later,
     scheduler: { later, now: () => Date.now() },
   })
+  if (editor.kind === 'pdf') session.prepare = prepareFor(session)
   session.onRun = (_command, _params, outcome) => {
     if (outcome.changed) controller.change({ bytes: () => session.save(profileOf(editor).format) })
   }
