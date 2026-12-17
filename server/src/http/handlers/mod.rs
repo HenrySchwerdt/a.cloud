@@ -30,6 +30,7 @@ pub mod contact_shares;
 pub mod contact_transfers;
 pub mod contacts;
 pub mod contacts_page;
+pub mod file_activity;
 pub mod file_archive;
 pub mod file_comments;
 pub mod file_content;

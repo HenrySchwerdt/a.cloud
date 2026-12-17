@@ -292,6 +292,7 @@ me = "Me | null"
 "POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
 "GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
+"GET /files/{id}/activity" = { output = "FileActivity[]; newest first, at most 100; 404 for people who cannot read the file", access = "session" }
 "GET /files/{id}/comments" = { output = "FileComment[]", access = "session" }
 "POST /files/{id}/comments" = { input = "NewFileComment", output = "FileComment; notifies the owner and everyone the file is shared with", access = "session" }
 "DELETE /files/{id}/comments/{comment}" = { output = "204; the author or the owner of the file", access = "session" }

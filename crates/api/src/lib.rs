@@ -80,8 +80,9 @@ pub use contacts_requests::{
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;
 pub use files::{
-    CreateFolderRequest, Crumb, EntryPage, FileComment, FileEntry, FileList, FilePlace,
-    FileVersion, FolderView, NewFileComment, PlaceKind, RelocateRequest, SelectedIds, StarRequest,
+    CreateFolderRequest, Crumb, EntryPage, FileActivity, FileComment, FileEntry, FileList,
+    FilePlace, FileVersion, FolderView, NewFileComment, PlaceKind, RelocateRequest, SelectedIds,
+    StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
 pub use iam::{

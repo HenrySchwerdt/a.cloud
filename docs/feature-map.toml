@@ -796,6 +796,17 @@ route = "/files"
 control = "Comments tab of the details panel"
 
 [[feature]]
+id = "files.activity"
+area = "files"
+title = "A file lists what happened to it (created, changed, renamed, moved, trashed, restored, shared, commented) for everyone who can read it, and for nobody else"
+status = "done"
+endpoints = ["GET /files/{id}/activity"]
+tests = ["server/tests/file_activity.rs::the_life_of_a_file_is_listed_newest_first", "server/tests/file_activity.rs::strangers_see_no_activity_of_other_peoples_files"]
+[feature.ui]
+route = "/files"
+control = "Activity tab of the details panel"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
