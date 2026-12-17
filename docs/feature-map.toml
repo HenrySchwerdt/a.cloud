@@ -3078,7 +3078,7 @@ area = "office"
 title = "Only the visible strips of the visible pages are rendered, repainted caret strip first after a change, with zoom, page indicator, word count and fast typing on long documents"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
 control = "Status bar of the new editor"
@@ -3390,6 +3390,28 @@ tests = ["crates/editor/host/tests/spreadsheet_collab.rs::two_replicas_replaying
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
+id = "editor.i18n"
+area = "office"
+title = "Every command, group and tab of the new editor and its find panel, status and ruler are translated into English and German, with plural word counts"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/engine/labels.test.ts::every command the menus and the palette can show has an english and a german label", "server/resources/js/features/office/engine/labels.test.ts::plurals, page indicator and tabs follow the locale", "server/resources/js/features/office/engine/labels.test.ts::the german menu and palette show german names", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+[feature.ui]
+route = "/office/{id}"
+control = "Ribbon, status bar and header of the new editor in German"
+
+[[feature]]
+id = "editor.ribbon"
+area = "office"
+title = "Ribbon with a tab per area, the commands of each group as icon buttons and a group menu for the rest, quick undo, redo and find, and the app header with back, rename, star, save state, presence, Commands, Download, version history and Share"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+[feature.ui]
+route = "/office/{id}"
+control = "Ribbon and header of the new editor"
+
+[[feature]]
 id = "editing.exclusive-lock"
 area = "editing"
 title = "A short document lock lets a client run an exclusive command while every other editor waits; it expires and is released when the connection leaves"

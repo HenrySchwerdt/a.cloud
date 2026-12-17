@@ -6,9 +6,8 @@ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { isApplePlatform } from '@/ui/hooks/platform'
 import type { EditorAdapter } from './adapter'
 import { EditorContextMenu } from './chrome/EditorContextMenu'
-import { EditorMenuBar } from './chrome/EditorMenuBar'
 import { EditorPalette } from './chrome/EditorPalette'
-import { EditorToolbar } from './chrome/EditorToolbar'
+import { EditorRibbon } from './chrome/EditorRibbon'
 import { StatusBar } from './chrome/StatusBar'
 import type { EngineSession } from './engine/session'
 import { isPaletteKey } from './input/keyboard'
@@ -26,17 +25,19 @@ export type EditorHostProps = {
   label: string
   labels: EditorLabels
   actions?: ReactNode
+  paletteOpen: boolean
+  onPaletteOpenChange: (open: boolean) => void
   statusExtra?: ReactNode
   remotes?: readonly RemoteMark[]
 }
 
-type UiState = { zoom: number | null; palette: boolean; panel: string | null }
+type UiState = { zoom: number | null; panel: string | null }
 
 function merge(state: UiState, change: Partial<UiState>): UiState {
   return { ...state, ...change }
 }
 
-function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, remotes = [] }: EditorHostProps) {
+function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
   const apple = isApplePlatform()
   const phone = useIsPhone()
   const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
@@ -46,11 +47,12 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const scroller = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const box = useScrollBox(scroller)
-  const [ui, patch] = useReducer(merge, { zoom: null, palette: false, panel: null })
+  const [ui, patch] = useReducer(merge, { zoom: null, panel: null })
   const setZoom = (zoom: number) => patch({ zoom })
-  const setPalette = (palette: boolean) => patch({ palette })
+  const setPalette = onPaletteOpenChange
   const setPanel = (panel: string | null) => patch({ panel })
-  const { palette, panel } = ui
+  const palette = paletteOpen
+  const { panel } = ui
   const zoom = ui.zoom ?? (phone ? adapter.zoom.phone : adapter.zoom.initial)
   useHotkeys((event) => {
     if (isPaletteKey(event)) {
@@ -58,15 +60,14 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
       setPalette(true)
     }
   })
-  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel }
+  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels }
   const css = PX_PER_PT * zoom
   const layout = layoutPages(view.pages, css, box.width)
   const page = pageAtOffset(layout, box.top + box.height / 3) + 1
   const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
-      <EditorMenuBar session={session} runner={runner} labels={labels} apple={apple} onPalette={() => setPalette(true)} />
-      <EditorToolbar session={session} runner={runner} labels={labels} apple={apple} extra={<><span className="flex-1" />{adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null}{actions}</>} />
+      <EditorRibbon session={session} runner={runner} apple={apple} extra={adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null} trailing={actions} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
         {adapter.Rail ? <adapter.Rail {...context} /> : null}

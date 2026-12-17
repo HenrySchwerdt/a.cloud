@@ -5,7 +5,7 @@ import type { EngineKind } from './engine/types'
 import type { ScrollBox } from '@/ui/hooks/useScrollBox'
 import type { FormatState, Queries } from './model/formatState'
 
-export type ToolSpec = { id: string; icon: LucideIcon } | { id: 'divider' }
+export type ToolSpec = { id: string; icon: LucideIcon }
 
 export type AdapterContext = {
   session: EngineSession
@@ -20,7 +20,7 @@ export type EditorAdapter = {
   kind: EngineKind
   queries: Queries
   tabs: readonly string[]
-  tools: readonly ToolSpec[]
+  quick: readonly ToolSpec[]
   icons: Readonly<Record<string, LucideIcon>>
   zoom: Zoom
   checked: (format: FormatState, id: string) => boolean | undefined
@@ -33,4 +33,3 @@ export type EditorAdapter = {
   context: readonly string[]
 }
 
-export const DIVIDER: ToolSpec = { id: 'divider' }

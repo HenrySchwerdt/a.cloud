@@ -11,5 +11,8 @@ export type EditorLabels = {
   pageOf: (page: number, total: number) => string
   words: (count: number) => string
   context: string
-  save: string
+  command: (id: string, fallback: string) => string
+  group: (name: string) => string
+  tab: (name: string) => string
+  loading: string
 }

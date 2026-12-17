@@ -146,8 +146,11 @@ test.describe.serial('the editor on the document engine', () => {
     await expect(page.getByRole('option', { name: /Strikethrough/ }).first()).toBeVisible()
     await page.keyboard.press('Enter')
     await expect(search).toBeHidden()
-    await page.getByRole('menuitem', { name: 'Home' }).or(page.getByRole('button', { name: 'Home' })).first().click()
-    await expect(page.getByRole('menuitem', { name: 'Font' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Review' }).click()
+    await expect(page.getByRole('group', { name: 'Comments' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Home' }).click()
+    await page.getByRole('button', { name: 'Font', exact: true }).click()
+    await expect(page.getByRole('menuitemcheckbox', { name: /^Small Caps/ })).toBeVisible()
     await page.keyboard.press('Escape')
   })
 
@@ -194,6 +197,20 @@ test.describe.serial('the editor on the document engine', () => {
     const perKey = (Date.now() - started) / 38
     test.info().annotations.push({ type: 'latency', description: `${perKey.toFixed(0)} ms per key including Playwright, ${await status(page, 'page')}` })
     expect(perKey).toBeLessThan(400)
+  })
+
+  test('the editor follows the german locale: tabs, commands, status with plurals and the app header', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: 'resources/e2e/.auth/admin.json', locale: 'de-DE', viewport: { width: 1440, height: 900 } })
+    const page = await context.newPage()
+    await openEditor(page, id)
+    await expect(page.getByRole('tab', { name: 'Start' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Einfügen' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Fett/ })).toBeVisible()
+    await expect(page.getByTestId('engine-status-page')).toContainText(/^Seite 1 von \d+$/)
+    await expect(page.getByTestId('engine-status-words')).toContainText('Wörter')
+    await expect(page.getByRole('link', { name: 'Zurück zu Dateien' })).toBeVisible()
+    await page.screenshot({ path: `${SHOTS}/editor-1440-de.png` })
+    await context.close()
   })
 
   test('screenshots at 1440 light, 1440 dark and 390', async ({ page }) => {

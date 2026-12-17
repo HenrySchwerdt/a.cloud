@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react'
-import { Link, usePage } from '@inertiajs/react'
+import { useState, useSyncExternalStore } from 'react'
+import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
@@ -7,9 +7,11 @@ import { EngineSession } from '@/ui/editor/engine/session'
 import { useEngineSession } from '@/ui/hooks/useEngineSession'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { CollabPresence, useCollab } from '@/features/collab/light'
+import { useCollab } from '@/features/collab/light'
+import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
-import { SaveIndicator } from '../shell/SaveIndicator'
+import { VersionsDialog } from '../shell/VersionsDialog'
+import { EngineHeader } from './EngineHeader'
 import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
 import type { EngineKind } from '@/ui/editor/engine/types'
@@ -17,20 +19,20 @@ import { documentAdapter } from './adapters/document'
 import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
-import { EDITOR_LABELS, SHEET_LABELS } from './labels'
+import { useEditorLabels } from './labels'
 import { focusOf, marksOf } from './presence'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
-type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string; labels: typeof EDITOR_LABELS }
+type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string }
 
 const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = {
-  document: { kind: 'document', adapter: documentAdapter, format: 'docx', labels: EDITOR_LABELS },
-  spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx', labels: SHEET_LABELS },
+  document: { kind: 'document', adapter: documentAdapter, format: 'docx' },
+  spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx' },
 }
 
 function profileOf(editor: OfficeEditorProps): Profile {
-  return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx', labels: EDITOR_LABELS }
+  return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx' }
 }
 
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
@@ -49,32 +51,37 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
   return { session, extra: controller }
 }
 
+type Dialog = 'share' | 'versions' | null
+
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
-  const t = useT()
-  const userId = usePage().props.me?.id ?? 0
+  const labels = useEditorLabels()
+  const me = usePage().props.me
+  const userId = me?.id ?? 0
   const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
+  const [palette, setPalette] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const t = useT()
   useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
+  const you = collab.you?.connection ?? null
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex min-h-control items-center gap-3 border-b border-border px-3 py-1">
-        <Link href="/files" className="text-sm text-muted-foreground hover:text-foreground">Files</Link>
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{editor.file.name}</h1>
-        <CollabPresence participants={collab.roster} youConnection={collab.you?.connection ?? null} />
-        <SaveIndicator status={status} />
-      </header>
-      {editor.readOnly ? <div className="px-3 py-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
+      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
+      {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1">
-        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={profileOf(editor).labels} remotes={marksOf(collab.roster, collab.you?.connection ?? null)} />
+        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
       </div>
+      {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}
     </div>
   )
 }
 
 export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
+  const labels = useEditorLabels()
   const load = useEngineSession(editor.file.id, () => start(editor))
-  if (load.kind === 'loading') return <p role="status" className="p-6 text-sm text-muted-foreground">Loading the document engine…</p>
+  if (load.kind === 'loading') return <p role="status" className="p-6 text-sm text-muted-foreground">{labels.loading}</p>
   if (load.kind === 'failed') return <p role="alert" className="p-6 text-sm text-destructive">{load.message}</p>
   return <Ready editor={editor} session={load.session} controller={load.extra} />
 }

@@ -2,6 +2,7 @@ import { useReducer } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Checkbox, TextField } from '@/ui/Fields'
+import { useT } from '@/i18n'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { recordOf } from '@/ui/editor/model/formatState'
 import { runCommand } from '@/ui/editor/model/run'
@@ -20,6 +21,7 @@ function countOf(session: AdapterContext['session']): number {
 }
 
 export function FindReplacePanel({ session, readOnly, onClose, panel }: Props) {
+  const t = useT()
   const [form, patch] = useReducer(merge, { text: '', replacement: '', matchCase: false, count: null })
   const { text, replacement, matchCase, count } = form
   const setReplacement = (value: string) => patch({ replacement: value })
@@ -39,21 +41,21 @@ export function FindReplacePanel({ session, readOnly, onClose, panel }: Props) {
     patch({ count: countOf(session) })
   }
   return (
-    <aside data-testid="engine-find" aria-label="Find and replace" className="flex w-72 shrink-0 flex-col gap-3 border-l border-border bg-background p-3" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
+    <aside data-testid="engine-find" aria-label={t('editor.find.aria')} className="flex w-72 shrink-0 flex-col gap-3 border-l border-border bg-background p-3" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">{panel === 'replace' ? 'Find and replace' : 'Find'}</h2>
-        <IconButton small icon={XIcon} label="Close" onClick={onClose} />
+        <h2 className="text-base font-semibold">{panel === 'replace' ? t('editor.find.replaceTitle') : t('editor.find.title')}</h2>
+        <IconButton small icon={XIcon} label={t('editor.find.close')} onClick={onClose} />
       </div>
-      <TextField label="Find" value={text} autoFocus onChange={(event) => search(event.target.value, matchCase)} onKeyDown={(event) => event.key === 'Enter' && step(event.shiftKey ? 'edit.findPrevious' : 'edit.findNext')} />
-      <TextField label="Replace with" value={replacement} disabled={readOnly} onChange={(event) => setReplacement(event.target.value)} />
-      <Checkbox label="Match case" checked={matchCase} onChange={(event) => search(text, event.target.checked)} />
-      <p role="status" data-testid="engine-find-count" className="text-sm text-muted-foreground">{count === null ? '' : `${count} matches`}</p>
+      <TextField label={t('editor.find.find')} value={text} autoFocus onChange={(event) => search(event.target.value, matchCase)} onKeyDown={(event) => event.key === 'Enter' && step(event.shiftKey ? 'edit.findPrevious' : 'edit.findNext')} />
+      <TextField label={t('editor.find.replaceWith')} value={replacement} disabled={readOnly} onChange={(event) => setReplacement(event.target.value)} />
+      <Checkbox label={t('editor.find.matchCase')} checked={matchCase} onChange={(event) => search(text, event.target.checked)} />
+      <p role="status" data-testid="engine-find-count" className="text-sm text-muted-foreground">{count === null ? '' : t.plural('editor.find.matches', count)}</p>
       <div className="flex gap-2">
-        <IconButton small icon={ArrowUpIcon} label="Previous match" onClick={() => step('edit.findPrevious')} />
-        <IconButton small icon={ArrowDownIcon} label="Next match" onClick={() => step('edit.findNext')} />
+        <IconButton small icon={ArrowUpIcon} label={t('editor.find.previous')} onClick={() => step('edit.findPrevious')} />
+        <IconButton small icon={ArrowDownIcon} label={t('editor.find.next')} onClick={() => step('edit.findNext')} />
         <span className="flex-1" />
-        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replace')}>Replace</Button>
-        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replaceAll')}>Replace all</Button>
+        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replace')}>{t('editor.find.replace')}</Button>
+        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replaceAll')}>{t('editor.find.replaceAll')}</Button>
       </div>
     </aside>
   )

@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { entryFor, isPlain, menuTabs, needsParams, paletteGroups, type Runner } from '@/ui/editor/model/commandModel'
 import { FormatStore } from '@/ui/editor/model/formatState'
-import { DE_LABELS } from './de'
+import { de, en, type MessageKey } from '@/i18n/messages'
+import { labelsFor } from '../../labels'
 import { openSheet, sheetWasmBuilt } from './realSheet'
 import { spreadsheetAdapter } from '.'
 
@@ -17,6 +18,7 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
     format: {},
     adapter: spreadsheetAdapter,
     openPanel: () => undefined,
+    labels: labelsFor('en'),
   })
   beforeAll(async () => {
     session = await openSheet()
@@ -60,12 +62,20 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
     expect(paletteGroups(session.commands(), 'zzzzqq', runner(false), false)).toEqual([])
   })
 
-  test('every command that menus and palette show has a German label', () => {
-    const shown = menuTabs(session.commands(), spreadsheetAdapter).flatMap((tab) => tab.groups.flatMap((group) => group.commands.map((command) => command.id)))
-    const missing = shown.filter((id) => !(id in DE_LABELS))
-    expect(missing).toEqual([])
-    const stale = Object.keys(DE_LABELS).filter((id) => !session.commands().some((command) => command.id === id))
-    expect(stale).toEqual([])
+  test('every command the menus and the palette show has an english and a german label', () => {
+    const isKey = (key: string): key is MessageKey => key in en
+    const shown = menuTabs(session.commands(), spreadsheetAdapter).flatMap((tab) => tab.groups.flatMap((group) => group.commands))
+    expect(shown.map((command) => `editor.cmd.${command.id}`).filter((key) => !isKey(key))).toEqual([])
+    const german = labelsFor('de')
+    const english = labelsFor('en')
+    for (const command of shown) {
+      expect(english.command(command.id, '?'), command.id).toBe(command.label)
+      expect(german.command(command.id, '?'), command.id).not.toBe('?')
+      const key = `editor.cmd.${command.id}`
+      expect(isKey(key) ? de[key] : '', command.id).toBeTruthy()
+    }
+    expect(german.tab('Formulas')).toBe('Formeln')
+    expect(german.group('Function Library')).toBe('Funktionsbibliothek')
   })
 
   test('every command of the toolbar and the context menu exists in the engine', () => {

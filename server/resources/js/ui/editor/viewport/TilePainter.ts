@@ -33,6 +33,8 @@ export function canvasSurface(canvas: HTMLCanvasElement): Surface {
 export class TilePainter {
   private entries = new Map<string, Entry>()
   private painted = new WeakMap<Surface, string>()
+  private marks: { page: number; epoch: number }[] = []
+  private epoch = 0
   private cancel: (() => void) | null = null
   private focus: Focus = null
   paintedCount = 0
@@ -49,7 +51,20 @@ export class TilePainter {
 
   invalidate(caret: { page: number; top: number; height: number } | null): void {
     this.focus = caret ? { page: caret.page, y: caret.top + caret.height / 2 } : null
+    const from = this.session.takeDirty()
+    if (from !== null) this.mark(from)
     this.request()
+  }
+
+  private mark(page: number): void {
+    this.epoch += 1
+    this.marks = [...this.marks.filter((known) => known.page < page), { page, epoch: this.epoch }]
+  }
+
+  private epochOf(page: number): number {
+    let found = 0
+    for (const mark of this.marks) if (mark.page <= page) found = mark.epoch
+    return found
   }
 
   flush(): void {
@@ -59,7 +74,7 @@ export class TilePainter {
   }
 
   private stamp(job: StripJob): string {
-    return `${this.session.state().revision}:${job.scale}:${job.w}:${job.h}:${job.y}`
+    return `${this.epochOf(job.page)}:${job.scale}:${job.w}:${job.h}:${job.y}`
   }
 
   private stale(): [string, Entry][] {

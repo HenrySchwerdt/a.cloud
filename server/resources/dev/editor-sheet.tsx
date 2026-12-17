@@ -2,9 +2,10 @@ import '../css/app.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { setLocale } from '@/i18n'
+import type { Locale } from '@/i18n'
 import { Button } from '@/ui/shadcn/button'
 import { Input } from '@/ui/shadcn/input'
-import { SHEET_LABELS } from '@/features/office/engine/labels'
+import { labelsFor } from '@/features/office/engine/labels'
 import { spreadsheetAdapter } from '@/features/office/engine/adapters/spreadsheet'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
@@ -15,7 +16,8 @@ declare global {
   }
 }
 
-function Harness() {
+function Harness({ locale }: { locale: Locale }) {
+  const [palette, setPalette] = useState(false)
   const [session, setSession] = useState<EngineSession | null>(null)
   const [name, setName] = useState('')
   const open = async (file: File | undefined) => {
@@ -34,8 +36,10 @@ function Harness() {
         adapter={spreadsheetAdapter}
         readOnly={false}
         label={name}
-        labels={SHEET_LABELS}
-        actions={<Button data-testid="save-workbook" onClick={save}>{SHEET_LABELS.save}</Button>}
+        labels={labelsFor(locale)}
+        paletteOpen={palette}
+        onPaletteOpenChange={setPalette}
+        actions={<Button data-testid="save-workbook" onClick={save}>Save</Button>}
       />
     </div>
   )
@@ -43,6 +47,7 @@ function Harness() {
 
 const params = new URLSearchParams(window.location.search)
 document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
-setLocale(params.get('lang') === 'de' ? 'de' : 'en')
+const locale = params.get('lang') === 'de' ? 'de' : 'en'
+setLocale(locale)
 const root = document.getElementById('app')
-if (root) createRoot(root).render(<Harness />)
+if (root) createRoot(root).render(<Harness locale={locale} />)

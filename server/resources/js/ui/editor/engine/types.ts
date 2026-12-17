@@ -10,8 +10,10 @@ export type CommandDescriptor = {
   disabledReason: string | null
   replayable: boolean
   localOnly: boolean
-  collab?: 'anchored' | 'exclusive' | 'local'
+  collab?: CollabClass
 }
+
+export type CollabClass = 'anchored' | 'exclusive' | 'local'
 
 export type Outcome = {
   result: unknown
@@ -21,7 +23,12 @@ export type Outcome = {
   dirty: boolean
   canUndo: boolean
   canRedo: boolean
+  dirtyFromPage: number | null
 }
+
+export type CommittedOp = { seq: number; baseSeq: number; author: string; command: string; params: unknown }
+
+export type HistoryMode = 'coalesce' | 'perRun'
 
 export type PageBox = { w: number; h: number; number: number }
 
@@ -62,4 +69,10 @@ export type EngineBackend = {
   save: (format: string) => Uint8Array
   undo: () => string
   redo: () => string
+  runRemote: (id: string, params: string) => string
+  setHistoryMode: (mode: HistoryMode) => void
+  setAuthor: (author: string) => void
+  anchoredParams: (params: string) => string
+  applyCommitted: (op: string) => string
+  setAutocorrect: (on: boolean) => void
 }
