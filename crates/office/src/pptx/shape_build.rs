@@ -197,7 +197,9 @@ fn finish_new(writer: &mut Writer<'_>, element: &mut Element, shape: &Shape) {
         write_xfrm(element, geometry);
     }
     match shape {
-        Shape::Text { fill, line, .. } => {
+        Shape::Text {
+            fill, line, shadow, ..
+        } => {
             if let Some(properties) = element.child_mut("spPr") {
                 if let Some(fill) = fill
                     && let Some(replacement) = fill_element(fill, writer.opaques, &writer.limits)
@@ -205,6 +207,9 @@ fn finish_new(writer: &mut Writer<'_>, element: &mut Element, shape: &Shape) {
                     replace_fill(properties, replacement);
                 }
                 patch_line(properties, line.as_ref());
+                if *shadow == Some(true) {
+                    super::shape_effects::set_shadow(properties, true);
+                }
             }
         }
         Shape::Line {

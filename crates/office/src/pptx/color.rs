@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::docx::Opaques;
 use crate::model::Fill;
+use crate::rels::{Rels, resolve_target};
 use crate::xml::{Element, Node, to_xml};
 
 #[derive(Clone, Debug, Default)]
@@ -91,7 +92,12 @@ impl Theme {
         self.color_of(holder).map(|(color, _)| color)
     }
 
-    pub fn fill_of(&self, properties: &Element, opaques: &mut Opaques) -> Option<Fill> {
+    pub fn fill_of(
+        &self,
+        properties: &Element,
+        opaques: &mut Opaques,
+        media: Option<(&Rels, &str)>,
+    ) -> Option<Fill> {
         for child in properties.elements() {
             match child.local_name() {
                 "noFill" => return Some(Fill::None),
@@ -104,6 +110,7 @@ impl Theme {
                         label: child.local_name().to_owned(),
                         reference: opaques.add(to_xml(child)),
                         color: self.first_color(child),
+                        src: picture_source(child, media),
                     });
                 }
                 _ => {}
@@ -171,4 +178,19 @@ pub fn replace_fill(properties: &mut Element, replacement: Element) {
                 .insert(after, Node::Element(replacement));
         }
     }
+}
+
+const RASTER: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
+
+fn picture_source(fill: &Element, media: Option<(&Rels, &str)>) -> Option<String> {
+    let (rels, part) = media?;
+    let rel = rels.find(fill.child("blip")?.attr("embed")?)?;
+    if rel.external {
+        return None;
+    }
+    let target = resolve_target(part, &rel.target);
+    let extension = target.rsplit('.').next()?.to_ascii_lowercase();
+    RASTER
+        .contains(&extension.as_str())
+        .then(|| format!("media:{target}"))
 }

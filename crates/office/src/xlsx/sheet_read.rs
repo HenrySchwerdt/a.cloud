@@ -6,6 +6,7 @@ use super::filters::read_auto_filter;
 use super::refs::{col_id, parse_range, row_id};
 use super::strings::SharedStrings;
 use super::theme::Palette;
+use super::validations::read_data_validations;
 use crate::error::{OfficeError, Result};
 use crate::limits::Limits;
 use crate::model::{CellRef, ColInfo, Frozen, Merge, RowInfo, Sheet};
@@ -129,6 +130,7 @@ fn top_elements(xml: &str, limits: &Limits) -> Result<Element> {
                 | "sheetPr"
                 | "autoFilter"
                 | "conditionalFormatting"
+                | "dataValidations"
         ) {
             top.push(parse_xml(span.slice(xml), limits)?);
         }
@@ -174,6 +176,7 @@ pub fn read_sheet(
         auto_filter: read_auto_filter(&top),
         conditional_formats: read_conditional_formats(&top, dxfs),
         charts: Vec::new(),
+        data_validations: read_data_validations(&top),
     };
     read_view(&top, &mut model);
     let mut base = SheetBase {

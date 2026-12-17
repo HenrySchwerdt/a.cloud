@@ -54,6 +54,9 @@ fn apply_features(sheet: &mut Sheet, patch: &SheetPatch) {
     if let Some(charts) = &patch.charts {
         sheet.charts.clone_from(charts);
     }
+    if let Some(validations) = &patch.data_validations {
+        sheet.data_validations.clone_from(validations);
+    }
 }
 
 fn apply_sheet(sheet: &mut Sheet, patch: &SheetPatch) {

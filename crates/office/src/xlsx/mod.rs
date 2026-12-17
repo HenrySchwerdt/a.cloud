@@ -15,6 +15,7 @@ mod strings;
 mod structure;
 mod styles;
 mod theme;
+mod validations;
 mod view;
 mod workbook;
 

@@ -3,10 +3,17 @@ import { clampRange, lastRange, single, wholeColumns, wholeRows } from './select
 import { patchOf, emptyPatch } from '../model'
 import { idOfCol, idOfRow, type SheetData } from './sheetData'
 import type { SheetStore } from './SheetStore'
-import { adjustCells, transformSheet, type StructureOp } from './structure'
+import { adjustCells, type StructureOp } from './structure'
+import { adjustChartRefs } from './structureRanges'
+import { transformSheet } from './transform'
 
 let counter = 0
 const fresh = (prefix: string) => `${prefix}n${Date.now().toString(36)}${(counter++).toString(36)}`
+
+function referencesTarget(data: SheetData, target: string): boolean {
+  const mentions = (text: string | undefined) => text !== undefined && (text.includes(`${target}!`) || text.includes(`'${target}'!`))
+  return [...data.cells.values()].some((cell) => mentions(cell.f)) || data.charts.some((chart) => mentions(chart.categories) || chart.series.some((series) => mentions(series.values)))
+}
 
 export function runStructure(store: SheetStore, op: StructureOp) {
   const { sheets, activeId, data } = store.state
@@ -16,7 +23,7 @@ export function runStructure(store: SheetStore, op: StructureOp) {
     const current = data.get(sheet.id)
     if (!current) continue
     if (sheet.id === activeId) next.set(sheet.id, transformSheet(current, sheet.name, op, fresh))
-    else if ([...current.cells.values()].some((cell) => cell.f?.includes(`${target}!`) || cell.f?.includes(`'${target}'!`))) next.set(sheet.id, { ...current, cells: adjustCells(current.cells, sheet.name, target, op, false) })
+    else if (referencesTarget(current, target)) next.set(sheet.id, { ...current, cells: adjustCells(current.cells, sheet.name, target, op, false), charts: current.charts.map((chart) => adjustChartRefs(chart, sheet.name, target, op)) })
   }
   store.replaceSheets(next)
 }

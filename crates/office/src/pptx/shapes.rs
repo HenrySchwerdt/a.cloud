@@ -114,7 +114,10 @@ impl<'a> ShapeReader<'a> {
             .child("txBody")
             .map(|body| read_body(body, self.theme, &links))
             .unwrap_or_default();
-        let fill = properties.and_then(|p| self.theme.fill_of(p, self.opaques));
+        let fill = properties.and_then(|p| {
+            self.theme
+                .fill_of(p, self.opaques, Some((self.rels, self.part)))
+        });
         Shape::Text {
             base,
             placeholder,
@@ -124,6 +127,10 @@ impl<'a> ShapeReader<'a> {
                 .map(str::to_owned),
             fill,
             line: properties.and_then(|p| self.read_line(p)),
+            shadow: properties
+                .and_then(|p| p.child("effectLst"))
+                .filter(|effects| effects.child("outerShdw").is_some())
+                .map(|_| true),
             text,
         }
     }
@@ -217,7 +224,7 @@ impl<'a> ShapeReader<'a> {
     }
 
     fn table(&mut self, table: &Element, base: ShapeBase) -> Shape {
-        let columns = table
+        let columns: Vec<i64> = table
             .child("tblGrid")
             .map(|g| {
                 g.elements()
@@ -239,9 +246,13 @@ impl<'a> ShapeReader<'a> {
                     .collect(),
             })
             .collect();
+        let column_ids = (0..columns.len())
+            .map(|index| format!("{}.c{index}", base.id))
+            .collect();
         Shape::Table {
             base,
             columns,
+            column_ids: Some(column_ids),
             rows,
         }
     }
@@ -257,9 +268,10 @@ impl<'a> ShapeReader<'a> {
                 .and_then(|v| v.parse::<u32>().ok())
                 .unwrap_or(1)
         };
-        let fill = cell
-            .child("tcPr")
-            .and_then(|p| self.theme.fill_of(p, self.opaques));
+        let fill = cell.child("tcPr").and_then(|p| {
+            self.theme
+                .fill_of(p, self.opaques, Some((self.rels, self.part)))
+        });
         TableCell {
             text,
             colspan: number("gridSpan"),

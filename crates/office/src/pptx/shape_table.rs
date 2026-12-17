@@ -1,4 +1,5 @@
 use super::color::{fill_element, replace_fill};
+use super::table_structure::{After, Before, column_ids, restructure};
 use super::text_write::emit_body;
 use super::writer::{HYPERLINK_REL, NS, Writer};
 use crate::error::{OfficeError, Result};
@@ -26,28 +27,28 @@ pub(super) fn patch_table(
     writer: &mut Writer<'_>,
     element: &mut Element,
     old: &Shape,
-    columns: &[i64],
+    (columns, new_ids): (&[i64], &Option<Vec<String>>),
     rows: &[crate::model::TableRow],
 ) -> Result<()> {
     let Shape::Table {
+        base,
         columns: old_columns,
+        column_ids: old_ids,
         rows: old_rows,
-        ..
     } = old
     else {
         return Ok(());
     };
-    if old_columns.len() != columns.len()
-        || old_rows.len() != rows.len()
-        || old_rows
-            .iter()
-            .zip(rows)
-            .any(|(a, b)| a.cells.len() != b.cells.len())
-    {
+    let old_ids = column_ids(&base.id, old_columns.len(), old_ids.as_ref());
+    let new_ids = column_ids(&base.id, columns.len(), new_ids.as_ref());
+    if rows.iter().any(|row| row.cells.len() != columns.len()) {
         return Err(OfficeError::Model(
-            "a table cannot change its number of rows or columns yet".into(),
+            "every table row needs one cell per column".into(),
         ));
     }
+    let same = old_ids == new_ids
+        && old_rows.len() == rows.len()
+        && old_rows.iter().zip(rows).all(|(a, b)| a.id == b.id);
     let Some(table) = element
         .child_mut("graphic")
         .and_then(|g| g.child_mut("graphicData"))
@@ -55,6 +56,22 @@ pub(super) fn patch_table(
     else {
         return Ok(());
     };
+    if !same {
+        restructure(
+            writer,
+            table,
+            &Before {
+                ids: &old_ids,
+                rows: old_rows,
+            },
+            &After {
+                ids: &new_ids,
+                widths: columns,
+                rows,
+            },
+        );
+        return Ok(());
+    }
     set_grid(table, columns);
     let table_rows: Vec<&mut Element> = table
         .children
@@ -83,7 +100,12 @@ pub(super) fn patch_table(
     Ok(())
 }
 
-fn patch_cell(writer: &mut Writer<'_>, cell: &mut Element, old: &TableCell, new: &TableCell) {
+pub(super) fn patch_cell(
+    writer: &mut Writer<'_>,
+    cell: &mut Element,
+    old: &TableCell,
+    new: &TableCell,
+) {
     if old.text != new.text {
         let rels = &mut writer.rels;
         let mut links = |target: &str| rels.external_id(target, HYPERLINK_REL);
@@ -140,7 +162,7 @@ fn table_xml(frame: (u32, &str, &str), columns: &[i64], rows: &[TableRow]) -> St
         })
         .collect();
     format!(
-        "<p:graphicFrame {NS}><p:nvGraphicFramePr><p:cNvPr id=\"{number}\" name=\"{name}\"{descr}/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"1\"/><a:tblGrid>{grid}</a:tblGrid>{table_rows}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
+        "<p:graphicFrame {NS}><p:nvGraphicFramePr><p:cNvPr id=\"{number}\" name=\"{name}\"{descr}/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"1\"><a:tableStyleId>{{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}}</a:tableStyleId></a:tblPr><a:tblGrid>{grid}</a:tblGrid>{table_rows}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
     )
 }
 

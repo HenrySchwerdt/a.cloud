@@ -129,6 +129,9 @@ pub enum Fill {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         color: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        src: Option<String>,
     },
 }
 
@@ -176,6 +179,9 @@ pub enum Shape {
         preset: Option<String>,
         fill: Option<Fill>,
         line: Option<Line>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        shadow: Option<bool>,
         text: TextBody,
     },
     Image {
@@ -190,6 +196,9 @@ pub enum Shape {
         base: ShapeBase,
         #[ts(type = "number[]")]
         columns: Vec<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none", rename = "columnIds")]
+        #[ts(optional, rename = "columnIds")]
+        column_ids: Option<Vec<String>>,
         rows: Vec<TableRow>,
     },
     Group {

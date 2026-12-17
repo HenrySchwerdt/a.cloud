@@ -42,8 +42,14 @@ fn shape_ids(shapes: &[Shape], out: &mut Vec<String>) {
             | Shape::Image { base, .. }
             | Shape::Line { base, .. }
             | Shape::Opaque { base, .. } => out.push(base.id.clone()),
-            Shape::Table { base, rows, .. } => {
+            Shape::Table {
+                base,
+                rows,
+                column_ids,
+                ..
+            } => {
                 out.push(base.id.clone());
+                out.extend(column_ids.iter().flatten().cloned());
                 out.extend(rows.iter().map(|row| row.id.clone()));
             }
             Shape::Group { base, children } => {

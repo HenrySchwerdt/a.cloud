@@ -7,6 +7,7 @@ use super::filters::auto_filter_edit;
 use super::refs::cell_name;
 use super::sheet_read::SheetBase;
 use super::strings::SharedStrings;
+use super::validations::data_validations_edit;
 use super::view::{
     cols_edit, dimension_edit, insertion_point, merges_edit, replace_or_insert, tab_color_edit,
     view_edit,
@@ -236,6 +237,12 @@ pub fn patch_sheet(patch: &mut Patch<'_>, new: &Sheet) -> Result<String> {
         at,
         patch.limits,
     )?);
+    edits.extend(data_validations_edit(
+        &root,
+        &patch.base.model,
+        new,
+        replace_or_insert,
+    ));
     edits.extend(dimension_edit(&root, new));
     Ok(splice(&xml, &mut edits))
 }
@@ -263,5 +270,6 @@ pub fn empty_sheet(id: &str, name: &str) -> Sheet {
         auto_filter: None,
         conditional_formats: Vec::new(),
         charts: Vec::new(),
+        data_validations: Vec::new(),
     }
 }

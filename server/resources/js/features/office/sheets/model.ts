@@ -11,7 +11,7 @@ export function cellKey(row: number, column: number): string {
 export function sheetChange(id: string, cells: SheetCells): SheetsChange {
   return {
     styles: [], definedNames: null, activeSheet: null, sheetOrder: null, addedSheets: [], removedSheets: [],
-    sheets: [{ id, name: null, state: null, tabColor: null, rowIds: null, colIds: null, cells, rows: {}, cols: {}, merges: null, frozen: null, autoFilter: null, conditionalFormats: null, charts: null }],
+    sheets: [{ id, name: null, state: null, tabColor: null, rowIds: null, colIds: null, cells, rows: {}, cols: {}, merges: null, frozen: null, autoFilter: null, conditionalFormats: null, charts: null, dataValidations: null }],
   }
 }
 
@@ -64,7 +64,7 @@ export function applyCells(sheet: Sheet, cells: SheetCells): Sheet {
 type SheetPatchBody = SheetsChange['sheets'][number]
 
 export function emptyPatch(id: string): SheetPatchBody {
-  return { id, name: null, state: null, tabColor: null, rowIds: null, colIds: null, cells: {}, rows: {}, cols: {}, merges: null, frozen: null, autoFilter: null, conditionalFormats: null, charts: null }
+  return { id, name: null, state: null, tabColor: null, rowIds: null, colIds: null, cells: {}, rows: {}, cols: {}, merges: null, frozen: null, autoFilter: null, conditionalFormats: null, charts: null, dataValidations: null }
 }
 
 export function emptyChange(): SheetsChange {

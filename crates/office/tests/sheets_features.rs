@@ -239,6 +239,8 @@ fn column_chart(id: &str, title: &str) -> acloud_office::Chart {
         id: id.into(),
         kind: "bar".into(),
         title: Some(title.into()),
+        x_title: Some("Region".into()),
+        y_title: Some("Units".into()),
         categories: Some("Sheet1!$A$2:$A$4".into()),
         series: vec![ChartSeries {
             name: Some("Sales & more".into()),
@@ -262,6 +264,8 @@ fn a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed()
     assert_eq!(charts[0].series[0].name.as_deref(), Some("Sales & more"));
     assert_eq!(charts[0].series[0].values, "Sheet1!$B$2:$B$4");
     assert_eq!(charts[0].categories.as_deref(), Some("Sheet1!$A$2:$A$4"));
+    assert_eq!(charts[0].x_title.as_deref(), Some("Region"));
+    assert_eq!(charts[0].y_title.as_deref(), Some("Units"));
     assert_eq!(
         (charts[0].from, charts[0].to),
         (column_chart("", "").from, column_chart("", "").to)
