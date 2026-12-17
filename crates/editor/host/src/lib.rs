@@ -1,5 +1,6 @@
 #[cfg(feature = "document")]
 mod anchor;
+mod classify;
 #[cfg(feature = "document")]
 mod committed;
 #[cfg(feature = "document")]
@@ -14,6 +15,7 @@ mod rels;
 #[cfg(feature = "document")]
 mod document;
 
+pub use classify::collab_class;
 pub use error::EditorError;
 pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, Raster};
 pub use kind::{Kind, open};

@@ -28,6 +28,7 @@ mod contacts_tools;
 mod credentials;
 mod drafts;
 mod editing;
+mod editing_locks;
 mod editing_more;
 mod files_tree;
 mod files_tree_2;

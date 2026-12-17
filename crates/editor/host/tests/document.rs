@@ -294,3 +294,56 @@ fn per_run_history_gives_one_entry_per_run_and_a_remote_run_clears_the_local_sta
     assert_eq!(depth(&*e), 1, "history starts again after the remote run");
     Ok(())
 }
+
+#[test]
+fn every_command_has_a_collaboration_class_and_the_table_in_the_docs_matches() -> Check {
+    let e = editor(FIRST)?;
+    let mut rows: Vec<String> = e
+        .commands()
+        .iter()
+        .map(|c| {
+            format!(
+                "{}\t{}\t{}",
+                c.id,
+                c.collab,
+                if c.replayable { "edits" } else { "no edit" }
+            )
+        })
+        .collect();
+    rows.sort();
+    assert!(
+        e.commands()
+            .iter()
+            .all(|c| ["anchored", "exclusive", "local"].contains(&c.collab.as_str()))
+    );
+    let table = rows.join("\n") + "\n";
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/editor-collab-classes.tsv"
+    );
+    if std::env::var("UPDATE_COLLAB_TABLE").is_ok() {
+        std::fs::write(path, &table).map_err(|e| EditorError::Open(e.to_string()))?;
+    }
+    let recorded = std::fs::read_to_string(path).map_err(|e| EditorError::Open(e.to_string()))?;
+    assert_eq!(
+        recorded, table,
+        "a command was added or reclassified: review it, then regenerate with UPDATE_COLLAB_TABLE=1"
+    );
+    for (id, class) in [
+        ("text.insert", "anchored"),
+        ("format.bold", "anchored"),
+        ("table.insertRowBelow", "anchored"),
+        ("table.insertColumnLeft", "exclusive"),
+        ("edit.paste", "local"),
+        ("caret.left", "local"),
+        ("outline.moveUp", "exclusive"),
+    ] {
+        let found = e
+            .commands()
+            .into_iter()
+            .find(|c| c.id == id)
+            .map(|c| c.collab);
+        assert_eq!(found.as_deref(), Some(class), "{id}");
+    }
+    Ok(())
+}

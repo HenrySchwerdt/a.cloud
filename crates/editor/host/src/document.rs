@@ -152,6 +152,7 @@ impl Editor for DocumentEditor {
 
     fn commands(&self) -> Vec<CommandDescriptor> {
         let registry = self.session.registry.clone();
+        let in_body = self.session.sel.focus.story == wordcraft_engine::doc::StoryRef::Body;
         registry
             .all()
             .iter()
@@ -168,6 +169,7 @@ impl Editor for DocumentEditor {
                     disabled_reason: reason.map(str::to_string),
                     replayable: c.mutates,
                     local_only: !c.mutates,
+                    collab: crate::collab_class(c.id, c.mutates, in_body).to_string(),
                 }
             })
             .collect()
@@ -242,7 +244,10 @@ impl Editor for DocumentEditor {
     }
 
     fn run_remote(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError> {
-        let mut outcome = self.run(id, params)?;
+        let kept = std::mem::replace(&mut self.session.prefs.autocorrect.enabled, false);
+        let ran = self.run(id, params);
+        self.session.prefs.autocorrect.enabled = kept;
+        let mut outcome = ran?;
         self.session.reset_history();
         outcome.can_undo = false;
         outcome.can_redo = false;
@@ -255,6 +260,10 @@ impl Editor for DocumentEditor {
 
     fn set_author(&mut self, author: &str) {
         self.me = Some(author.to_string());
+    }
+
+    fn set_autocorrect(&mut self, on: bool) {
+        self.session.prefs.autocorrect.enabled = on;
     }
 
     fn anchored_params(&self, params: Value) -> Value {

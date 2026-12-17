@@ -44,6 +44,7 @@ pub mod contact_transfers;
 pub mod contacts;
 pub mod contacts_page;
 pub mod editing_checkpoints;
+pub mod editing_locks;
 pub mod editing_ops;
 pub mod editing_replay;
 pub mod editing_stream;

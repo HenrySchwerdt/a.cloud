@@ -223,3 +223,66 @@ async fn a_viewer_cannot_replay_and_a_stranger_gets_nothing() {
     sign_in(&mut w.server, "dave").await;
     assert_eq!(w.server.send(Request::post(&url)).await.0, 404);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_exclusive_lock_makes_other_editors_wait_until_it_is_released() {
+    let mut w = docx_world().await;
+    share(&mut w.server, w.folder, "bob", "editor").await;
+    let file = w.file;
+    let (_, root_hello) = open_at(&mut w.server, file).await;
+    let epoch = root_hello["epoch"].as_i64().expect("epoch");
+    let root_conn = root_hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let (status, held) = w
+        .server
+        .send(Request::post(&format!(
+            "/editing/{file}/lock?connection={root_conn}"
+        )))
+        .await;
+    assert_eq!(status, 200, "{held}");
+    assert_eq!(json_of(&held)["held"], true);
+    sign_in(&mut w.server, "bob").await;
+    let (_, bob_hello) = open_at(&mut w.server, file).await;
+    let bob_conn = bob_hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let (status, other) = w
+        .server
+        .send(Request::post(&format!(
+            "/editing/{file}/lock?connection={bob_conn}"
+        )))
+        .await;
+    assert_eq!(status, 200);
+    assert_eq!(json_of(&other)["held"], false);
+    assert_eq!(
+        post_ops(&mut w.server, file, &bob_conn, epoch, &[typed("b1", "Y")])
+            .await
+            .0,
+        423
+    );
+    sign_in(&mut w.server, "root").await;
+    assert_eq!(
+        post_ops(&mut w.server, file, &root_conn, epoch, &[typed("r1", "X")])
+            .await
+            .0,
+        200
+    );
+    let (status, _) = w
+        .server
+        .send(Request::new(
+            "DELETE",
+            &format!("/editing/{file}/lock?connection={root_conn}"),
+        ))
+        .await;
+    assert_eq!(status, 204);
+    sign_in(&mut w.server, "bob").await;
+    assert_eq!(
+        post_ops(&mut w.server, file, &bob_conn, epoch, &[typed("b1", "Y")])
+            .await
+            .0,
+        200
+    );
+}

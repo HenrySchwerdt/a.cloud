@@ -159,3 +159,103 @@ fn a_new_paragraph_before_an_edit_shifts_the_edit_with_its_paragraph() -> Check 
     );
     Ok(())
 }
+
+fn open_corpus(file: &str, author: &str) -> Result<DocumentEditor, EditorError> {
+    let root = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../office/tests/corpus/docx/"
+    );
+    let bytes =
+        std::fs::read(format!("{root}{file}")).map_err(|e| EditorError::Open(e.to_string()))?;
+    let mut editor = DocumentEditor::open(file, &bytes)?;
+    editor.set_author(author);
+    Ok(editor)
+}
+
+#[test]
+fn autocorrect_never_changes_a_replay_but_does_change_local_typing() -> Check {
+    let mut local = replica("local")?;
+    local.run("caret.set", json!({"pos": pos(&[1], 0)}))?;
+    local.set_autocorrect(true);
+    for text in ["Q", "P", "a", " "] {
+        local.run("text.insert", json!({"text": text}))?;
+    }
+    assert!(
+        local.outline()[1].starts_with("Qpa "),
+        "local typing is autocorrected: {:?}",
+        local.outline()[1]
+    );
+
+    let mut author = replica("author")?;
+    author.set_autocorrect(false);
+    author.run("caret.set", json!({"pos": pos(&[1], 0)}))?;
+    let mut log = Vec::new();
+    for (seq, text) in ["Q", "P", "a", " "].into_iter().enumerate() {
+        let op = authored(
+            &mut author,
+            seq as i64 + 1,
+            0,
+            "author",
+            "text.insert",
+            json!({"text": text}),
+        );
+        author.run("text.insert", json!({"text": text}))?;
+        log.push(op);
+    }
+    let mut on = replica("one")?;
+    on.set_autocorrect(true);
+    let mut off = replica("two")?;
+    off.set_autocorrect(false);
+    for op in &log {
+        on.apply_committed(op)?;
+        off.apply_committed(op)?;
+    }
+    assert!(
+        on.outline()[1].starts_with("QPa "),
+        "a replay is never autocorrected: {:?}",
+        on.outline()[1]
+    );
+    assert_eq!(on.outline(), off.outline());
+    assert_eq!(on.save("docx")?, off.save("docx")?);
+    Ok(())
+}
+
+#[test]
+fn tracked_changes_replay_to_identical_bytes_and_select_all_delete_is_measured() -> Check {
+    let (mut a, mut b) = (
+        open_corpus("lo-report.docx", "a")?,
+        open_corpus("lo-report.docx", "b")?,
+    );
+    select(&mut a, pos(&[1], 3), pos(&[1], 10))?;
+    b.run("caret.set", json!({"pos": pos(&[1], 20)}))?;
+    let delete = authored(&mut a, 1, 0, "a", "text.backspace", json!({}));
+    let typed = authored(&mut b, 2, 0, "b", "text.insert", json!({"text": "Q"}));
+    let mut texts = Vec::new();
+    for _ in 0..2 {
+        let mut replay = open_corpus("lo-report.docx", "r")?;
+        for op in [&delete, &typed] {
+            replay.apply_committed(op)?;
+        }
+        texts.push((replay.outline(), replay.save("docx")?));
+    }
+    assert_eq!(
+        texts[0], texts[1],
+        "tracked edits replay to identical bytes"
+    );
+    assert_eq!(
+        texts[0].0[1].len(),
+        open_corpus("lo-report.docx", "x")?.outline()[1].len() + 1,
+        "the deletion is only marked, the typed text is added"
+    );
+
+    let mut all = open_corpus("lo-report.docx", "all")?;
+    let before = all.outline();
+    all.run("select.all", json!({}))?;
+    let outcome = all.run("text.backspace", json!({}))?;
+    eprintln!(
+        "select-all delete under tracking: changed={} outline_equal={}",
+        outcome.changed,
+        all.outline() == before
+    );
+    Ok(())
+}

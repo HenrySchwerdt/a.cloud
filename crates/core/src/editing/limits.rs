@@ -32,6 +32,7 @@ pub struct Limits {
     pub retention_seconds: i64,
     pub checkpoint_window_seconds: i64,
     pub max_participants: i64,
+    pub lock_seconds: i64,
 }
 
 impl Default for Limits {
@@ -56,6 +57,7 @@ impl Default for Limits {
             retention_seconds: 24 * 3600,
             checkpoint_window_seconds: 60,
             max_participants: 64,
+            lock_seconds: 10,
         }
     }
 }

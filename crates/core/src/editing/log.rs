@@ -185,6 +185,7 @@ impl Editing {
         if state.epoch != epoch {
             return Ok(Submit::Reset { epoch: state.epoch });
         }
+        super::locks::guard(&mut tx, file_id, connection, now, self.limits.lock_seconds).await?;
         let added: i64 = sizes.iter().map(|size| i64::from(*size)).sum();
         if state.head - state.base_seq + ops.len() as i64 > self.limits.max_log_ops
             || state.log_bytes + added > self.limits.max_log_bytes
