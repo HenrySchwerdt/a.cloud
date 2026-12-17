@@ -16,7 +16,6 @@ const MAX_BATCH: usize = 500;
 const FRAME_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; \
      frame-ancestors 'self'; sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 const IMAGES_LOCAL: &str = "img-src 'self' data:";
-const IMAGES_REMOTE: &str = "img-src 'self' data: https: http:";
 const ACTIVE_TYPES: [&str; 6] = [
     "text/html",
     "image/svg+xml",
@@ -211,11 +210,6 @@ pub async fn relocate(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[laravel::query]
-pub struct Images {
-    pub images: Option<u8>,
-}
-
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -226,7 +220,8 @@ fn document(parsed: &web::Parsed, address: &MailRef) -> String {
     let head = "<meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\"><base target=\"_blank\">";
     match &parsed.html {
         Some(html) => {
-            let rewritten = web::inline_images(html, &parsed.parts, |index| {
+            let cleaned = web::html::quotable(html);
+            let rewritten = web::inline_images(&cleaned, &parsed.parts, |index| {
                 format!(
                     "/mail/messages/{}/{}/attachments/{index}?inline=1",
                     address.mailbox_id, address.uid
@@ -241,11 +236,8 @@ fn document(parsed: &web::Parsed, address: &MailRef) -> String {
     }
 }
 
-fn frame(html: String, remote: bool) -> Result<Response> {
-    let policy = format!(
-        "{FRAME_POLICY}; {}",
-        if remote { IMAGES_REMOTE } else { IMAGES_LOCAL }
-    );
+fn frame(html: String) -> Result<Response> {
+    let policy = format!("{FRAME_POLICY}; {IMAGES_LOCAL}");
     Response::builder()
         .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
         .header(header::CONTENT_SECURITY_POLICY, policy)
@@ -254,19 +246,6 @@ fn frame(html: String, remote: bool) -> Result<Response> {
         .header(header::CACHE_CONTROL, "private, no-store")
         .body(Body::from(html))
         .map_err(|error| laravel::Error::msg(error.to_string()).into())
-}
-
-pub async fn body(
-    Authenticated(account): Authenticated<Account>,
-    Params((mailbox_id, uid)): Params<(i64, i64)>,
-    Query(wanted): Query<Images>,
-    cloud: Inject<Cloud>,
-) -> Result<Response> {
-    let reference = MailRef { mailbox_id, uid };
-    let loaded = load(&cloud, account.user.id, &reference).await?;
-    let parsed = mail_views::parsed(&loaded)?;
-
-    frame(document(&parsed, &reference), wanted.images == Some(1))
 }
 
 #[laravel::query]
@@ -387,5 +366,5 @@ pub async fn print(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title><style>body{{font:14px/1.5 system-ui,sans-serif;margin:24px}}th{{text-align:left;color:#555;padding-right:12px;vertical-align:top}}hr{{margin:16px 0}}</style></head><body><table>{head}</table><hr>{body}</body></html>",
         escape(&parsed.subject)
     );
-    frame(page, false)
+    frame(page)
 }

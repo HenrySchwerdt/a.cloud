@@ -15,6 +15,8 @@ repository. Source files and commit: see the section "Ported from mox" in docs/m
 
 crates/office/fonts: Liberation Sans Regular and Bold, version 2.1.5 (https://github.com/liberationfonts/liberation-fonts), SIL Open Font License 1.1, Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation, digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine. The files are embedded unchanged in the binary and written into PDF exports as subsets. The licence text is crates/office/fonts/OFL.txt.
 
+crates/mail: links the library mailcraft-html (https://github.com/UCSLabs/mailcraft), commit b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761, licensed under MIT OR Apache-2.0, Copyright MailCraft contributors. It turns HTML mail into display blocks and is used unchanged as a git dependency.
+
 The full text of the Apache License, Version 2.0, as shipped with Tuwunel, follows.
 
 

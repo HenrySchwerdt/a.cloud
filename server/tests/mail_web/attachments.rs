@@ -108,10 +108,7 @@ async fn formatted_text_goes_out_as_html_with_a_plain_alternative_and_inline_pic
     assert!(raw.contains("multipart/alternative") && raw.contains("text/html"));
     assert!(raw.contains("<strong>bold</strong>") && raw.contains("cid:inline1"));
     let page = app
-        .get(format!(
-            "/mail/messages/{}/{}/body",
-            received[0].mailbox_id, received[0].uid
-        ))
+        .get(format!("/mail?thread={}", received[0].thread_id))
         .acting_as(&s.bob)
         .await;
     let shown = page.text();
