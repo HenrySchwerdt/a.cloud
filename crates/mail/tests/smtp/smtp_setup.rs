@@ -17,6 +17,7 @@ fn the_records_to_publish_name_the_server_the_key_and_the_policy() {
         "mx.here.example",
         Some("s1"),
         Some(&key.public_key),
+        &[],
     );
     assert_eq!(find(&all, "mx").value, "mx.here.example.");
     assert_eq!(find(&all, "mx").priority, Some(10));
@@ -25,7 +26,7 @@ fn the_records_to_publish_name_the_server_the_key_and_the_policy() {
     assert!(find(&all, "dkim").value.starts_with("v=DKIM1; k=rsa; p="));
     assert_eq!(find(&all, "dmarc").name, "_dmarc.here.example");
     assert_eq!(
-        records("here.example", "mx.here.example", None, None).len(),
+        records("here.example", "mx.here.example", None, None, &[]).len(),
         3
     );
 }
@@ -38,6 +39,7 @@ async fn a_generated_key_signs_mail_that_its_published_record_verifies() {
         "mx.here.example",
         Some("s1"),
         Some(&key.public_key),
+        &[],
     );
     let records_cache = Arc::new(Records::closed());
     records_cache.put_dkim_key("s1._domainkey.here.example", &find(&all, "dkim").value);
@@ -64,6 +66,7 @@ async fn the_live_check_reports_what_is_published_and_what_is_missing() {
         "mx.here.example",
         Some("s1"),
         Some(&key.public_key),
+        &[],
     );
     let cache = Arc::new(Records::closed());
     cache.put_mx("here.example", &["mx.here.example"]);
@@ -86,4 +89,35 @@ fn the_public_key_can_be_derived_again_from_the_stored_private_key() {
         Some(key.public_key)
     );
     assert_eq!(acloud_mail::setup::public_key_of("garbage"), None);
+}
+
+#[tokio::test]
+async fn a_retired_key_stays_published_and_checked_beside_the_new_one() {
+    let old = generate_dkim().unwrap();
+    let new = generate_dkim().unwrap();
+    let retired = [("s1".to_owned(), old.public_key.clone(), 1_900_000_000)];
+    let all = records(
+        "here.example",
+        "mx.here.example",
+        Some("s2"),
+        Some(&new.public_key),
+        &retired,
+    );
+    assert_eq!(find(&all, "dkim").name, "s2._domainkey.here.example");
+    assert_eq!(
+        find(&all, "dkim-retired").name,
+        "s1._domainkey.here.example"
+    );
+    let cache = Arc::new(Records::closed());
+    cache.put_dkim_key(
+        "s1._domainkey.here.example",
+        &find(&all, "dkim-retired").value,
+    );
+    let dns = Dns::fixture(cache).unwrap();
+    let states = check(&dns, "mx.here.example", &all).await;
+    let index = all
+        .iter()
+        .position(|r| r.purpose == "dkim-retired")
+        .unwrap();
+    assert_eq!(states[index], State::Found);
 }

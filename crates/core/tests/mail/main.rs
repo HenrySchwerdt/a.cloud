@@ -9,6 +9,7 @@ mod mail_messages;
 mod mail_moves;
 mod mail_notify;
 mod mail_queue;
+mod mail_rates;
 mod mail_raw;
 mod mail_rules;
 mod mail_search;

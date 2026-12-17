@@ -55,6 +55,7 @@ pub fn row(message: &MailboxMessage, count: i64, unseen: i64, flagged: bool) -> 
         flagged,
         has_attachment: message.has_attachment,
         draft: message.is_draft,
+        labels: message.keywords.clone(),
     }
 }
 
@@ -106,6 +107,7 @@ pub fn message(stored: &MailboxMessage, parsed: &Parsed) -> MailMessageView {
         flagged: stored.is_flagged,
         answered: stored.is_answered,
         draft: stored.is_draft,
+        labels: stored.keywords.clone(),
         text: parsed.text.clone(),
         has_html: html.is_some(),
         has_remote_content: html.is_some_and(web::has_remote_content),

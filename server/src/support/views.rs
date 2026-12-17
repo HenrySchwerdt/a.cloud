@@ -112,6 +112,7 @@ pub fn token(token: &AppToken) -> api::AppTokenView {
         name: token.name.clone(),
         created_at: token.created_at,
         last_used_at: token.last_used_at,
+        last_ip: token.last_ip.clone(),
     }
 }
 

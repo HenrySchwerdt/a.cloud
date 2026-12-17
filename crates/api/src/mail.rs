@@ -38,6 +38,8 @@ pub struct MailDnsRecordView {
     pub value: String,
     #[ts(type = "number | null")]
     pub priority: Option<u16>,
+    #[ts(type = "number | null")]
+    pub keep_until: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

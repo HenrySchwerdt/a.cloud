@@ -3,6 +3,7 @@ import { SelectField } from '@/ui/Fields'
 import type { Person } from '@/types/api'
 import { actionLabel, appLabel } from './ruleText'
 import { keyOf, resourcesFor, type Data } from './model'
+import { actionSummary } from './catalogueText'
 
 type Pick = { label: string; value: string; onChange: (value: string) => void }
 
@@ -33,7 +34,7 @@ export function ActionPick({ data, label, value, onChange }: Pick & { data: Data
           </option>
         ))}
       </SelectField>
-      {chosen ? <p className="text-sm text-muted-foreground">{chosen.summary}</p> : null}
+      {chosen ? <p className="text-sm text-muted-foreground">{actionSummary(t, chosen.id, chosen.summary)}</p> : null}
     </div>
   )
 }

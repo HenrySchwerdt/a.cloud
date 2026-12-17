@@ -26,7 +26,14 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   const star = () => send('put', `/wiki/pages/${page.id}/star`, { on: !page.starred, emoji: null })
   const watch = () => send('put', `/wiki/pages/${page.id}/watch`, { on: !page.watching, emoji: null })
   const state = (value: string) => navigate('put', `/wiki/pages/${page.id}/state`, { state: value })
+  const phone = useIsPhone()
   const entries: MenuEntry[] = [
+    ...(phone
+      ? [
+          { id: 'star', label: page.starred ? t('wiki.page.unstar') : t('wiki.page.star'), icon: StarIcon, onSelect: star },
+          { id: 'watch', label: page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch'), icon: BellIcon, onSelect: watch },
+        ]
+      : []),
     { id: 'history', label: t('wiki.page.history'), icon: HistoryIcon, onSelect: () => visit(`/wiki/pages/${page.id}/history`) },
     { id: 'pdf', label: t('wiki.export.pdf'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.pdf`) },
     { id: 'docx', label: t('wiki.export.docx'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.docx`) },
@@ -46,7 +53,6 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
         ] satisfies MenuEntry[])
       : []),
   ]
-  const phone = useIsPhone()
   const full = [
     { id: 'space', label: `${space.emoji} ${space.name}`.trim(), href: space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki/spaces' },
     ...crumbs.map((node) => ({ id: String(node.id), label: node.title || t('wiki.untitled'), href: `/wiki/pages/${node.id}` })),
@@ -56,8 +62,8 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   return (
     <header className="sticky top-0 z-10 flex min-h-toolbar items-center gap-1 border-b border-border bg-background px-4 py-1 md:px-6 print:hidden">
       <Crumbs items={trail} label={t('wiki.breadcrumb')} />
-      <IconButton icon={StarIcon} filled={page.starred} label={page.starred ? t('wiki.page.unstar') : t('wiki.page.star')} onClick={star} />
-      <IconButton icon={BellIcon} filled={page.watching} label={page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch')} onClick={watch} />
+      {phone ? null : <IconButton icon={StarIcon} filled={page.starred} label={page.starred ? t('wiki.page.unstar') : t('wiki.page.star')} onClick={star} />}
+      {phone ? null : <IconButton icon={BellIcon} filled={page.watching} label={page.watching ? t('wiki.page.unwatch') : t('wiki.page.watch')} onClick={watch} />}
       {canComment(page.role) || commentCount > 0 ? (
         <Button variant={panel ? 'tonal' : 'text'} compact icon={MessageSquareTextIcon} onClick={onPanel}>
           {commentCount > 0 ? t('wiki.comments.count', { n: commentCount }) : t('wiki.comments')}
@@ -72,7 +78,7 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
       {dialog === 'move' || dialog === 'copy' ? <MoveDialog mode={dialog} page={page} space={space} onClose={() => setDialog(null)} /> : null}
       {dialog === 'restrict' ? <RestrictionsDialog pageId={page.id} onClose={() => setDialog(null)} /> : null}
       {dialog === 'look' ? <LookDialog pageId={page.id} emoji={page.emoji} cover={page.cover} onClose={() => setDialog(null)} /> : null}
-      {dialog === 'template' ? <TemplateDialog pageId={page.id} defaultTitle={page.title} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'template' ? <TemplateDialog verb="post" url={`/wiki/pages/${page.id}/template`} defaultTitle={page.title} onClose={() => setDialog(null)} /> : null}
     </header>
   )
 }

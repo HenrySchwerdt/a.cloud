@@ -18,7 +18,7 @@ export function Settings() {
   const [description, setDescription] = useState(project.description)
   const admin = mayAdminister(project.role)
   return (
-    <div className="grid max-w-205 gap-4 px-4 md:px-6 py-4">
+    <div className="grid gap-4 px-4 md:px-6 py-4">
       <Block title={t('prj.settings.details')}>
         <TextField label={t('prj.project.name')} value={name} disabled={!admin} onChange={(event) => setName(event.target.value)} />
         <TextField label={t('prj.project.description')} value={description} disabled={!admin} onChange={(event) => setDescription(event.target.value)} />

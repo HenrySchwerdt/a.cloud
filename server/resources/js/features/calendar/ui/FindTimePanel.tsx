@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Button, IconButton } from '@/ui/Button'
+import { SearchField } from '@/ui/kit/SearchField'
 import { Checkbox, Switch } from '@/ui/Fields'
 import { Properties, Property, RowButton, Select, StatusChip } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
@@ -19,6 +21,7 @@ type Props = {
   relax: boolean
   suggestions: readonly Suggestion[]
   picked: number | null
+  onSearch?: (query: string) => void
   onPeople: (ids: string[]) => void
   onDuration: (minutes: number) => void
   onRelax: (value: boolean) => void
@@ -35,6 +38,8 @@ export function laneSignal(person: Person): Signal {
 
 export function FindTimePanel(props: Props) {
   const { t, fmt, displayZone, now, myAddresses } = useEnv()
+  const [query, setQuery] = useState('')
+  const shown = props.directory.filter((person) => !isMe(myAddresses, person.email) && (props.selected.includes(person.id) || `${person.name} ${person.email}`.toLowerCase().includes(query.trim().toLowerCase())))
   const byId = new Map(props.directory.map((person) => [person.id, person]))
   const organizerDay = (ms: number) => dayNumberOf(zoneTable(displayZone).instantToLocal(ms))
   const chosen = ['me', ...props.selected].map((id) => byId.get(id)).filter((person): person is Person => person !== undefined)
@@ -48,9 +53,10 @@ export function FindTimePanel(props: Props) {
       <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
         <section aria-label={t('cal.ft.people')} className="flex flex-col">
           <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('cal.ft.people')}</h3>
-          <div className="scroll-thin max-h-40 overflow-y-auto">
-            {props.directory
-              .filter((person) => !isMe(myAddresses, person.email))
+          <SearchField label={t('cal.ft.search')} placeholder={t('cal.ft.search')} value={query} onChange={(text) => { setQuery(text); props.onSearch?.(text) }} onClear={() => setQuery('')} />
+          <div className="scroll-thin mt-1 max-h-40 overflow-y-auto">
+            {shown.length === 0 ? <p className="py-2 text-sm text-muted-foreground">{t('cal.ft.noPeople')}</p> : null}
+            {shown
               .map((person) => (
                 <Checkbox key={person.id} className="w-full" label={person.name} checked={props.selected.includes(person.id)} onChange={(event) => toggle(person.id, event.target.checked)} />
               ))}

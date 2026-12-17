@@ -30,4 +30,14 @@ impl Mail {
         .await?;
         Ok(())
     }
+
+    pub async fn labels(&self, user_id: i64) -> Result<Vec<String>> {
+        Ok(sqlx::query_scalar(
+            "SELECT DISTINCT k FROM mail_mailbox_messages x JOIN mail_mailboxes b ON b.id = x.mailbox_id, \
+             unnest(x.keywords) k WHERE b.user_id = $1 ORDER BY k LIMIT 200",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await?)
+    }
 }

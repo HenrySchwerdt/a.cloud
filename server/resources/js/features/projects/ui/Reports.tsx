@@ -27,7 +27,7 @@ export function Reports({ report, url }: { report: ProjectReportView; url: strin
     throughput: report.throughput.length === 0 ? null : <BarChart labels={report.throughput.map((p) => date(p.at))} series={[{ name: t('prj.report.created'), signal: 'red', values: report.throughput.map((p) => p.created) }, { name: t('prj.report.resolved'), signal: 'green', values: report.throughput.map((p) => p.resolved) }]} />,
   }[tab]
   return (
-    <div className="grid max-w-225 gap-4 px-4 md:px-6 py-4">
+    <div className="grid gap-4 px-4 md:px-6 py-4">
       <div className="flex items-center gap-4">
         <Tabs value={tab} onValueChange={(next) => setTab(tabs.find((id) => id === next) ?? tab)} className="flex-1 gap-0 border-b border-border">
           <TabsList className="h-row">

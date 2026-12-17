@@ -105,7 +105,7 @@ fn archive(
     account: &Account,
     zone: &str,
     export: &acloud_core::profile::Export,
-    preferences: &[acloud_core::profile::Preference],
+    preferences: &[(String, bool)],
 ) -> std::result::Result<Vec<u8>, laravel::Error> {
     let failed = |error: &dyn std::fmt::Display| laravel::Error::msg(error.to_string());
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
@@ -118,7 +118,7 @@ fn archive(
         "timeZone": zone,
         "startPage": user.start_page,
         "createdAt": user.created_at,
-        "notifications": preferences.iter().map(|p| (p.app, p.enabled)).collect::<std::collections::BTreeMap<_, _>>(),
+        "notifications": preferences.iter().cloned().collect::<std::collections::BTreeMap<_, _>>(),
     });
     zip.start_file("profile.json", options)
         .map_err(|e| failed(&e))?;
@@ -182,7 +182,7 @@ pub async fn export(
     cloud.profiles.allow_export(account.user.id)?;
     let bundle = cloud.profiles.export(account.user.id).await?;
     let zone = cloud.profiles.time_zone(account.user.id).await?;
-    let preferences = cloud.profiles.preferences(account.user.id).await?;
+    let preferences = cloud.notifications.enabled_apps(account.user.id).await?;
     let data = archive(&account, &zone, &bundle, &preferences)?;
     audit::record(
         &cloud,

@@ -49,4 +49,4 @@ export function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value))
 }
 
-export const GUTTER_COLUMNS = { gridTemplateColumns: '3.5rem 1fr' }
+export const gutterColumns = (second: boolean) => ({ gridTemplateColumns: `${second ? '7rem' : '3.5rem'} 1fr` })

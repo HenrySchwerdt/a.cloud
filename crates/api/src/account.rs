@@ -85,6 +85,7 @@ pub struct AppTokenView {
     pub created_at: i64,
     #[ts(type = "number | null")]
     pub last_used_at: Option<i64>,
+    pub last_ip: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

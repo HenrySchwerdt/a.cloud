@@ -221,6 +221,7 @@ export const deAdmin = {
   'admin.sso.steps': 'Schritte der Anbietereinrichtung',
   'admin.sso.dialogBody': 'Kopiere die Weiterleitungs-URI zum Anbieter und beschreibe dann, wie er erreicht wird, wer sich anmelden darf und wie seine Claims auf Konten abgebildet werden.',
   'admin.twofactor.body': 'Ein zweiter Faktor, etwa eine Authenticator-App oder ein Passkey, schützt Konten auch dann, wenn ein Passwort bekannt wird. Lege fest, wer ihn nutzen muss.',
-  'admin.groups.count': '{n} Gruppen',
+  'admin.groups.count.one': '{n} Gruppe',
+  'admin.groups.count.other': '{n} Gruppen',
   'admin.teams.count': '{n} Teamordner',
 } as const

@@ -68,7 +68,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
   const ofSprint = (id: number | null) => backlog.issues.filter((issue) => issue.sprintId === id)
   useCursor(backlog.issues.map((issue) => issue.key), selected)
   return (
-    <div className="grid max-w-275 gap-4 px-4 md:px-6 py-4">
+    <div className="grid gap-4 px-4 md:px-6 py-4">
       {open.map((sprint) => (
         <Section
           key={sprint.id}

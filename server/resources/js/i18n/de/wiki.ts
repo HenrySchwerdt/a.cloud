@@ -2,6 +2,7 @@ import type { enWiki } from '../en/wiki'
 
 export const deWiki: Record<keyof typeof enWiki, string> = {
   'app.wiki': 'Wiki',
+  'wiki.load.failed': 'Das konnte nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.',
   'wiki.close': 'Schließen',
   'wiki.cancel': 'Abbrechen',
   'wiki.create': 'Anlegen',
@@ -99,6 +100,8 @@ export const deWiki: Record<keyof typeof enWiki, string> = {
   'wiki.template.choose': 'Beginnen mit',
   'wiki.template.blank': 'Leere Seite',
   'wiki.template.blank.body': 'Mit einer leeren Seite beginnen.',
+  'wiki.template.edit': 'Vorlage bearbeiten',
+  'wiki.settings.templates.edit': 'Vorlage bearbeiten',
   'wiki.template.save': 'Als Vorlage speichern',
   'wiki.template.save.body': 'Die Vorlage steht allen zur Verfügung, die in diesem Bereich Seiten anlegen dürfen.',
   'wiki.move.title': 'Seite verschieben',

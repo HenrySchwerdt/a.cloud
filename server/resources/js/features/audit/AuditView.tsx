@@ -25,8 +25,11 @@ function Row({ entry, onOpen }: { entry: AuditEventView; onOpen: () => void }) {
   const format = useFormat()
   return (
     <TableRow data-row tabIndex={-1} className={ROW_CLASS} onClick={onOpen}>
-      <TableCell className="text-muted-foreground">{format.dateTime(entry.at)}</TableCell>
-      <TableCell className="whitespace-normal">{sentenceOf(t, entry)}</TableCell>
+      <TableCell className="hidden text-muted-foreground md:table-cell">{format.dateTime(entry.at)}</TableCell>
+      <TableCell className="whitespace-normal">
+        <span className="block">{sentenceOf(t, entry)}</span>
+        <span className="block text-sm text-muted-foreground md:hidden">{format.dateTime(entry.at)}</span>
+      </TableCell>
       <TableCell className="hidden text-muted-foreground md:table-cell">{entry.ip}</TableCell>
       <TableCell>
         <StatusChip label={outcomeText(t, entry.outcome)} signal={signalOf(entry.outcome)} />
@@ -54,7 +57,7 @@ export function AuditView({ page, settings }: Props) {
             <TableHeader>
               <TableRow>
                 {COLUMNS.map((key) => (
-                  <TableHead key={key} className={key === 'audit.address' ? 'hidden md:table-cell' : undefined}>
+                  <TableHead key={key} className={key === 'audit.address' || key === 'audit.time' ? 'hidden md:table-cell' : undefined}>
                     {t(key)}
                   </TableHead>
                 ))}

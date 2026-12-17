@@ -67,6 +67,7 @@ impl Held {
 
 impl Iam {
     pub async fn held(&self, user: i64, resource: Resource) -> Result<Held> {
+        self.counters().lookup();
         match resource.kind {
             Kind::System => self.held_site(user).await,
             Kind::Space => {
@@ -101,7 +102,19 @@ impl Iam {
                 let level = crate::collections::level_of(&self.db, resource.id, user).await?;
                 Ok(Held::at(Ladder::Collections, level, None))
             }
-            Kind::Room | Kind::Call | Kind::Mailbox => Err(Error::invalid(
+            Kind::Call => {
+                let owner: Option<i64> =
+                    sqlx::query_scalar("SELECT owner_id FROM call_rooms WHERE id = $1")
+                        .bind(resource.id)
+                        .fetch_optional(&self.db)
+                        .await?;
+                Ok(if owner == Some(user) {
+                    Held::at(Ladder::Calls, 2, None)
+                } else {
+                    Held::NONE
+                })
+            }
+            Kind::Room | Kind::Mailbox => Err(Error::invalid(
                 "resource",
                 "this app supplies its grants itself and checks through require_held",
             )),

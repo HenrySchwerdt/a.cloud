@@ -31,7 +31,7 @@ export function AdminSsoView({ providers, settings, enrolled, security }: Props)
     </Button>
   )
   return (
-    <Page title={t('admin.sso.title')} lead={t('admin.sso.lead')} width="narrow">
+    <Page title={t('admin.sso.title')} lead={t('admin.sso.lead')}>
       <div className="grid gap-4">
         <Card title={t('admin.sso.providers')} description={t('admin.sso.providersBody')} actions={providers.length > 0 ? add : undefined}>
           {providers.length === 0 ? (

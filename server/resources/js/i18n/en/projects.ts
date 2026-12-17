@@ -84,6 +84,8 @@ export const enProjects = {
   'prj.group.epic': 'Epic',
   'prj.issue.copyLink': 'Copy link',
   'prj.issue.create': 'Create issue',
+  'prj.issue.noProject.title': 'Create a project first',
+  'prj.issue.noProject.body': 'Issues live in projects. Create a project, then add issues to it.',
   'prj.issue.created': '{key} created',
   'prj.issue.linkCopied': 'Link copied',
   'prj.issue.openFull': 'Open as full page',

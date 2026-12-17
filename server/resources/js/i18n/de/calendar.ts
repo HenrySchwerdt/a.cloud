@@ -58,6 +58,8 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.mini.next': 'Nächster Monat',
   'cal.birthdays': 'Geburtstage',
   'cal.birthdays.open': 'Kontakt öffnen',
+  'cal.ft.search': 'Personen nach Namen suchen',
+  'cal.ft.noPeople': 'Niemand gefunden',
   'cal.year.label': 'Jahresübersicht',
   'cal.view.agenda': 'Terminplan',
   'cal.view.label': 'Ansicht ändern',

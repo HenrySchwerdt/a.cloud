@@ -86,6 +86,8 @@ export const deProjects: Record<keyof typeof enProjects, string> = {
   'prj.group.epic': 'Epic',
   'prj.issue.copyLink': 'Link kopieren',
   'prj.issue.create': 'Ticket erstellen',
+  'prj.issue.noProject.title': 'Erstelle zuerst ein Projekt',
+  'prj.issue.noProject.body': 'Tickets gehören zu einem Projekt. Erstelle ein Projekt und füge dann Tickets hinzu.',
   'prj.issue.created': '{key} erstellt',
   'prj.issue.linkCopied': 'Link kopiert',
   'prj.issue.openFull': 'Als Seite öffnen',
