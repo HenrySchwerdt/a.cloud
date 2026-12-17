@@ -1,0 +1,60 @@
+import { useReducer } from 'react'
+import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react'
+import { Button, IconButton } from '@/ui/Button'
+import { Checkbox, TextField } from '@/ui/Fields'
+import type { AdapterContext } from '@/ui/editor/adapter'
+import { recordOf } from '@/ui/editor/model/formatState'
+import { runCommand } from '@/ui/editor/model/run'
+
+type Props = AdapterContext & { panel: string; onClose: () => void }
+
+type Form = { text: string; replacement: string; matchCase: boolean; count: number | null }
+
+function merge(state: Form, change: Partial<Form>): Form {
+  return { ...state, ...change }
+}
+
+function countOf(session: AdapterContext['session']): number {
+  const count = recordOf(session.outcome()?.result).count
+  return typeof count === 'number' ? count : 0
+}
+
+export function FindReplacePanel({ session, readOnly, onClose, panel }: Props) {
+  const [form, patch] = useReducer(merge, { text: '', replacement: '', matchCase: false, count: null })
+  const { text, replacement, matchCase, count } = form
+  const setReplacement = (value: string) => patch({ replacement: value })
+  const options = { text, matchCase }
+  const search = (next: string, sensitive: boolean) => {
+    patch({ text: next, matchCase: sensitive })
+    if (next === '') return patch({ count: null })
+    runCommand(session, 'edit.find', { text: next, matchCase: sensitive })
+    patch({ count: countOf(session) })
+    runCommand(session, 'edit.findNext', { text: next, matchCase: sensitive })
+  }
+  const step = (id: 'edit.findNext' | 'edit.findPrevious') => text !== '' && runCommand(session, id, options)
+  const replace = (id: 'edit.replace' | 'edit.replaceAll') => {
+    if (text === '' || readOnly) return
+    runCommand(session, id, { ...options, with: replacement })
+    runCommand(session, 'edit.find', options)
+    patch({ count: countOf(session) })
+  }
+  return (
+    <aside data-testid="engine-find" aria-label="Find and replace" className="flex w-72 shrink-0 flex-col gap-3 border-l border-border bg-background p-3" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">{panel === 'replace' ? 'Find and replace' : 'Find'}</h2>
+        <IconButton small icon={XIcon} label="Close" onClick={onClose} />
+      </div>
+      <TextField label="Find" value={text} autoFocus onChange={(event) => search(event.target.value, matchCase)} onKeyDown={(event) => event.key === 'Enter' && step(event.shiftKey ? 'edit.findPrevious' : 'edit.findNext')} />
+      <TextField label="Replace with" value={replacement} disabled={readOnly} onChange={(event) => setReplacement(event.target.value)} />
+      <Checkbox label="Match case" checked={matchCase} onChange={(event) => search(text, event.target.checked)} />
+      <p role="status" data-testid="engine-find-count" className="text-sm text-muted-foreground">{count === null ? '' : `${count} matches`}</p>
+      <div className="flex gap-2">
+        <IconButton small icon={ArrowUpIcon} label="Previous match" onClick={() => step('edit.findPrevious')} />
+        <IconButton small icon={ArrowDownIcon} label="Next match" onClick={() => step('edit.findNext')} />
+        <span className="flex-1" />
+        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replace')}>Replace</Button>
+        <Button variant="outlined" compact disabled={readOnly || count === 0} onClick={() => replace('edit.replaceAll')}>Replace all</Button>
+      </div>
+    </aside>
+  )
+}

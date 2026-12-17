@@ -1,0 +1,96 @@
+import { frame } from '@/ui/timers'
+import type { EngineSession } from '../engine/session'
+import type { Raster } from '../engine/types'
+
+export type Surface = { paint: (raster: Raster) => void }
+
+export type StripJob = { page: number; y: number; w: number; h: number; scale: number }
+
+type Entry = { job: StripJob; surface: Surface }
+
+type Schedule = (run: () => void) => () => void
+
+export type Focus = { page: number; y: number } | null
+
+const BUDGET_MS = 10
+
+const surfaces = new WeakMap<HTMLCanvasElement, Surface>()
+
+export function canvasSurface(canvas: HTMLCanvasElement): Surface {
+  const known = surfaces.get(canvas)
+  if (known) return known
+  const surface: Surface = {
+    paint: (raster) => {
+      if (canvas.width !== raster.width) canvas.width = raster.width
+      if (canvas.height !== raster.height) canvas.height = raster.height
+      canvas.getContext('2d')?.putImageData(new ImageData(raster.rgba, raster.width, raster.height), 0, 0)
+    },
+  }
+  surfaces.set(canvas, surface)
+  return surface
+}
+
+export class TilePainter {
+  private entries = new Map<string, Entry>()
+  private painted = new WeakMap<Surface, string>()
+  private cancel: (() => void) | null = null
+  private focus: Focus = null
+  paintedCount = 0
+
+  constructor(private session: EngineSession, private schedule: Schedule = (run) => frame(run), private now: () => number = () => performance.now()) {}
+
+  attach(key: string, job: StripJob, surface: Surface): () => void {
+    this.entries.set(key, { job, surface })
+    this.request()
+    return () => {
+      if (this.entries.get(key)?.surface === surface) this.entries.delete(key)
+    }
+  }
+
+  invalidate(caret: { page: number; top: number; height: number } | null): void {
+    this.focus = caret ? { page: caret.page, y: caret.top + caret.height / 2 } : null
+    this.request()
+  }
+
+  flush(): void {
+    this.cancel?.()
+    this.cancel = null
+    this.run()
+  }
+
+  private stamp(job: StripJob): string {
+    return `${this.session.state().revision}:${job.scale}:${job.w}:${job.h}:${job.y}`
+  }
+
+  private stale(): [string, Entry][] {
+    const found = [...this.entries].filter(([, entry]) => this.painted.get(entry.surface) !== this.stamp(entry.job))
+    const focus = this.focus
+    const distance = ([, entry]: [string, Entry]) => (focus && entry.job.page === focus.page ? Math.abs(entry.job.y + entry.job.h / 2 - focus.y) : 1e6 + entry.job.page * 1e4 + entry.job.y)
+    return found.sort((a, b) => distance(a) - distance(b))
+  }
+
+  private request(): void {
+    if (this.cancel) return
+    let fired = false
+    const cancel = this.schedule(() => {
+      fired = true
+      this.cancel = null
+      this.run()
+    })
+    this.cancel = fired ? null : cancel
+  }
+
+  private run(): void {
+    const started = this.now()
+    for (const [, entry] of this.stale()) {
+      const { job } = entry
+      entry.surface.paint(this.session.tile({ page: job.page, x: 0, y: job.y, w: job.w, h: job.h, scale: job.scale }))
+      this.painted.set(entry.surface, this.stamp(job))
+      this.paintedCount += 1
+      if (this.now() - started > BUDGET_MS) {
+        this.request()
+        return
+      }
+    }
+  }
+}

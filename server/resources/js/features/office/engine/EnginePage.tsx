@@ -1,28 +1,25 @@
-import { useState, useSyncExternalStore } from 'react'
-import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
-import { Link } from '@inertiajs/react'
-import { ToolbarButton } from '@/ui/kit'
+import { useSyncExternalStore } from 'react'
+import { Link, usePage } from '@inertiajs/react'
 import { EditorHost } from '@/ui/editor/EditorHost'
-import { EditorToolbar } from '@/ui/editor/EditorToolbar'
+import { EngineSession } from '@/ui/editor/engine/session'
+import { useEngineSession } from '@/ui/hooks/useEngineSession'
+import { useSubscription } from '@/ui/hooks/useSubscription'
+import { later } from '@/ui/timers'
+import { CollabPresence, useCollab } from '@/features/collab/light'
 import { SaveController } from '../port/SaveController'
 import { SaveIndicator } from '../shell/SaveIndicator'
 import type { OfficeEditorProps } from '../pageProps'
-import { later } from '@/ui/timers'
-import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { documentAdapter } from './adapters/document'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
-import { useEngineSession } from '@/ui/hooks/useEngineSession'
-import { EngineSession } from '@/ui/editor/engine/session'
+import { EDITOR_LABELS } from './labels'
+import { focusOf, marksOf } from './presence'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
-const ZOOMS = [0.4, 0.5, 0.75, 1, 1.25, 1.5, 2]
-
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
-  const id = editor.file.id
-  const port = createBytesPort(id)
-  const bytes = await port.loadModel()
-  const session = await EngineSession.open('document', editor.file.name, bytes, await loadFonts())
+  const port = createBytesPort(editor.file.id)
+  const session = await EngineSession.open('document', editor.file.name, await port.loadModel(), await loadFonts())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,
@@ -38,26 +35,21 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
 
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
-  const phone = useIsPhone()
-  const [chosen, setZoom] = useState<number | null>(null)
-  const zoom = chosen ?? (phone ? 0.4 : 1)
-  const readOnly = editor.permission === 'view' || editor.readOnly !== null
-  const state = useSyncExternalStore(session.subscribe, session.state)
-  const view = useSyncExternalStore(session.subscribe, session.view)
-  const step = (direction: number) => setZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + direction))] ?? zoom)
+  const userId = usePage().props.me?.id ?? 0
+  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
+  useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
+  const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-editor">
+    <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="flex min-h-control items-center gap-3 border-b border-border px-3 py-1">
         <Link href="/files" className="text-sm text-muted-foreground hover:text-foreground">Files</Link>
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{editor.file.name}</h1>
-        <span className="text-xs text-muted-foreground">{state.words} words · {view.pages.length} pages</span>
+        <CollabPresence participants={collab.roster} youConnection={collab.you?.connection ?? null} />
         <SaveIndicator status={status} />
-        <ToolbarButton label="Zoom out" icon={<ZoomOutIcon className="size-4" />} onClick={() => step(-1)} />
-        <span className="w-10 text-center text-xs">{Math.round(zoom * 100)}%</span>
-        <ToolbarButton label="Zoom in" icon={<ZoomInIcon className="size-4" />} onClick={() => step(1)} />
       </header>
-      <EditorToolbar session={session} readOnly={readOnly} />
-      <EditorHost session={session} zoom={zoom} readOnly={readOnly} label={editor.file.name} />
+      <div className="min-h-0 flex-1">
+        <EditorHost session={session} adapter={documentAdapter} readOnly={readOnly} label={editor.file.name} labels={EDITOR_LABELS} remotes={marksOf(collab.roster, collab.you?.connection ?? null)} />
+      </div>
     </div>
   )
 }
