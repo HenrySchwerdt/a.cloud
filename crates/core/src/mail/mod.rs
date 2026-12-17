@@ -20,6 +20,7 @@ mod rules;
 mod search;
 mod sequence;
 mod settings;
+mod sts;
 mod summary;
 mod threads;
 mod vacation;
@@ -52,6 +53,7 @@ pub use queue_stats::QueueStats;
 pub use rules::{NewRule, Rule};
 pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};
+pub use sts::StsPolicy;
 pub use vacation::Vacation;
 
 pub const NOTIFY_CHANNEL: &str = "mail";
