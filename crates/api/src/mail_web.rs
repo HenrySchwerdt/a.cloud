@@ -62,6 +62,7 @@ pub struct MailListView {
     #[ts(type = "number | null")]
     pub folder: Option<i64>,
     pub query: String,
+    pub label: Option<String>,
     pub rows: Vec<MailRowView>,
     #[ts(type = "number")]
     pub offset: i64,

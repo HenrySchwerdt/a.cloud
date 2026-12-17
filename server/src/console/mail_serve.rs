@@ -148,5 +148,6 @@ fn delivery(settings: &MailConfig) -> laravel::Result<DeliveryConfig> {
     let dns = Dns::system().map_err(laravel::Error::msg)?;
     let mut config = DeliveryConfig::new(&settings.hostname, dns);
     config.smtp_port = settings.delivery_port;
+    config.sign_unsigned = Some(keys());
     Ok(config)
 }

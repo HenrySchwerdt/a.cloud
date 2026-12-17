@@ -5,15 +5,15 @@ import type { MailListView, MailRowView, MailboxView } from '@/types/api'
 
 export const PAGE_SIZE = 50
 
-export type Place = { folder: number | null; query: string; offset: number }
+export type Place = { folder: number | null; query: string; offset: number; label?: string }
 
 export function placeOf(list: MailListView): Place {
-  return { folder: list.folder, query: list.query, offset: list.offset }
+  return { folder: list.folder, query: list.query, offset: list.offset, label: list.label ?? undefined }
 }
 
 export function mailUrl(place: Place, thread: number | null = null): string {
   const base = place.folder === null ? '/mail/search' : `/mail/folders/${place.folder}`
-  return withQuery(base, { q: place.query || undefined, offset: place.offset || undefined, thread: thread ?? undefined })
+  return withQuery(base, { label: place.label, q: place.query || undefined, offset: place.offset || undefined, thread: thread ?? undefined })
 }
 
 export function go(url: string): void {
@@ -26,7 +26,7 @@ export function flush(): void {
 
 export function reload(): void {
   flush()
-  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation'] })
+  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation', 'labels'] })
 }
 
 export function neighbour(rows: MailRowView[], thread: number | null, step: number): MailRowView | null {

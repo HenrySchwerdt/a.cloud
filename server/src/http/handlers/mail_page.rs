@@ -103,6 +103,7 @@ async fn list(
     Ok(MailListView {
         folder: folder.map(|found| found.id),
         query: listing.q.clone(),
+        label: listing.label.clone(),
         rows,
         offset,
         has_more,

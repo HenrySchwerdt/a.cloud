@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import type { MailThreadView } from '@/types/api'
 import { Button } from '@/ui/Button'
+import { Menu } from '@/ui/Menu'
+import { askText } from '@/ui/hooks/prompt'
 import { ToolbarButton } from '@/ui/kit'
+import { labelAtom, labelTitle } from '../model/labels'
 import { useMailT } from '../messages'
 import { MessageCard, type CardActions } from './MessageCard'
-import { ArchiveIcon, ArrowLeftIcon, FlameIcon, ForwardIcon, InboxIcon, MailIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from 'lucide-react'
+import { PlusIcon, TagIcon, ArchiveIcon, ArrowLeftIcon, FlameIcon, ForwardIcon, InboxIcon, MailIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from 'lucide-react'
 
 export type ReaderActions = CardActions & {
   archive: () => void
@@ -13,6 +16,30 @@ export type ReaderActions = CardActions & {
   back: () => void
   inbox: boolean
   permanent: boolean
+  labels: string[]
+  labelThread: (name: string, value: boolean) => void
+}
+
+function LabelMenu({ thread, actions }: { thread: MailThreadView; actions: ReaderActions }) {
+  const t = useMailT()
+  const last = thread.messages[thread.messages.length - 1]
+  const on = last?.labels ?? []
+  const all = [...new Set([...actions.labels, ...on])]
+  const create = () => {
+    const name = askText(t('mail.label.prompt'), '')
+    const atom = name ? labelAtom(name) : ''
+    if (atom) actions.labelThread(atom, true)
+  }
+  return (
+    <Menu
+      trigger={<ToolbarButton icon={TagIcon} label={t('mail.label.menu')} menu />}
+      entries={[
+        ...all.map((name) => ({ id: name, label: labelTitle(name), checked: on.includes(name), onSelect: () => actions.labelThread(name, !on.includes(name)) })),
+        ...(all.length > 0 ? [{ kind: 'separator' as const, id: 'sep' }] : []),
+        { id: 'new', label: t('mail.label.new'), icon: PlusIcon, onSelect: create },
+      ]}
+    />
+  )
 }
 
 function Toolbar({ thread, actions }: { thread: MailThreadView; actions: ReaderActions }) {
@@ -25,6 +52,7 @@ function Toolbar({ thread, actions }: { thread: MailThreadView; actions: ReaderA
       <ToolbarButton icon={actions.inbox ? InboxIcon : ArchiveIcon} label={actions.inbox ? t('mail.moveToInbox') : t('mail.archive')} shortcut="e" onClick={actions.archive} />
       <ToolbarButton icon={Trash2Icon} label={actions.permanent ? t('mail.deleteForever') : t('mail.delete')} shortcut="#" onClick={actions.remove} />
       <ToolbarButton icon={FlameIcon} label={t('mail.junk')} shortcut="!" onClick={actions.junk} />
+      <LabelMenu thread={thread} actions={actions} />
       <h2 className="ml-2 min-w-0 flex-1 truncate text-md font-semibold">{thread.subject || t('mail.noSubject')}</h2>
     </div>
   )

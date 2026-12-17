@@ -2961,3 +2961,36 @@ tests = ["server/tests/admin_security.rs::only_administrators_change_the_securit
 [feature.ui]
 route = "/admin/sso"
 control = "Password policy, sessions and app token cards"
+
+[[feature]]
+id = "mail.web.labels"
+area = "mail"
+title = "Label conversations with coloured labels, see them in the list and filter by a label from the sidebar"
+status = "done"
+endpoints = ["POST /mail/messages/labels"]
+tests = ["server/tests/mail_web/labels.rs::labels_are_set_listed_filtered_and_removed", "server/tests/mail_web/labels.rs::labels_stay_with_their_owner_and_must_be_plain_words", "server/resources/js/features/mail/model/labels.test.ts::a typed name becomes a lower case word the server accepts", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Labels menu in the reading toolbar, label chips in rows and the Labels section of the sidebar"
+
+[[feature]]
+id = "mail.web.original"
+area = "mail"
+title = "Show the original message as plain text, download it as .eml and open a print page, never rendered or scripted"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/source", "GET /mail/messages/{mailbox}/{uid}/print"]
+tests = ["server/tests/mail_web/reading.rs::the_raw_message_is_shown_as_text_and_the_print_page_is_sandboxed", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Show original, Download original and Print entries in the message menu"
+
+[[feature]]
+id = "mail.vacation.signing"
+area = "mail"
+title = "Unsigned mail that leaves the queue, such as vacation replies, is DKIM signed when its domain has a key"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::an_unsigned_message_from_a_domain_with_a_key_is_signed_when_it_leaves_the_queue"]
+[feature.ui]
+route = "/admin/mail"
+control = "DKIM key of the domain in the mail domains table"

@@ -262,3 +262,37 @@ async fn no_more_connections_than_allowed_are_open_to_one_domain_at_a_time() {
     assert_eq!(limited.run_once().await, 6);
     assert_eq!(peak.load(Ordering::SeqCst), 2);
 }
+
+#[tokio::test]
+async fn an_unsigned_message_from_a_domain_with_a_key_is_signed_when_it_leaves_the_queue() {
+    let pair = pair().await;
+    let domain = pair.local.cloud.mail.domains().await.unwrap().remove(0);
+    let key = acloud_mail::setup::generate_dkim().unwrap();
+    pair.local
+        .cloud
+        .mail
+        .set_dkim(domain.id, "s1", &key.pem)
+        .await
+        .unwrap();
+    queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("signed later"),
+        "",
+    )
+    .await;
+    let dns = acloud_mail::Dns::fixture(pair.local.records.clone()).unwrap();
+    let mut config = DeliveryConfig::new("mx.here.example", dns);
+    config.smtp_port = pair.port;
+    config.allow_local_addresses = true;
+    config.sign_unsigned = Some(Arc::new(|sealed| Some(sealed.to_owned())));
+    let (_, shutdown) = shutdown_channel();
+    let signing = Worker::new(pair.local.cloud.clone(), Arc::new(config), shutdown);
+    assert_eq!(signing.run_once().await, 1);
+    let received = messages(&pair.remote, pair.remote.alice).await;
+    let raw = String::from_utf8(raw_of(&pair.remote, &received[0]).await).unwrap();
+    assert!(
+        raw.contains("DKIM-Signature:") && raw.contains("d=here.example"),
+        "{raw}"
+    );
+}

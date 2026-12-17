@@ -9,9 +9,11 @@ use tokio::task::JoinSet;
 
 use super::Outcome;
 use super::config::DeliveryConfig;
+use super::dkim::{self, Signing};
 use super::route::{self, Target};
 use super::send::{self, Delivery};
 use crate::smtp::Shutdown;
+use crate::smtp::headers::first_value;
 
 #[derive(Clone)]
 pub struct Worker {
@@ -81,6 +83,26 @@ impl Worker {
         Some(chunks.concat())
     }
 
+    async fn signed(&self, raw: Vec<u8>) -> Vec<u8> {
+        let Some(keys) = &self.config.sign_unsigned else {
+            return raw;
+        };
+        if first_value(&raw, "dkim-signature").is_some() {
+            return raw;
+        }
+        let domain = first_value(&raw, "from").and_then(|from| {
+            from.rsplit_once('@')
+                .map(|(_, d)| d.trim_end_matches('>').trim().to_ascii_lowercase())
+        });
+        let Some(domain) = domain else {
+            return raw;
+        };
+        match dkim::sign(&self.cloud, keys, &domain, &raw).await {
+            Signing::Signed(signed) => signed,
+            Signing::NoKey | Signing::Failed(_) => raw,
+        }
+    }
+
     async fn deliver_item(&self, item: QueueItem) {
         let Some(raw) = self.read_blob(&item.blob).await else {
             tracing::warn!(
@@ -89,6 +111,7 @@ impl Worker {
             );
             return;
         };
+        let raw = self.signed(raw).await;
         let mut by_domain: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for recipient in &item.recipients {
             match parse_address(&recipient.address) {

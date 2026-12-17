@@ -1,7 +1,8 @@
 import type { MailRowView } from '@/types/api'
 import { useFormat } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { RowButton } from '@/ui/kit'
+import { RowButton, Tag } from '@/ui/kit'
+import { labelSignal, labelTitle } from '../model/labels'
 import { beginPayloadDrag } from '@/ui/hooks/payloadDrag'
 import { cn } from '@/ui/shadcn/utils'
 import { useMailT } from '../messages'
@@ -45,6 +46,11 @@ export function ThreadRow({ row, selected, archiveLabel, removeLabel, onOpen, on
           {row.subject || t('mail.noSubject')}
           <span className="font-normal text-subtle"> — {row.preview}</span>
         </span>
+        {row.labels.slice(0, 2).map((name) => (
+          <Tag key={name} signal={labelSignal(name)}>
+            {labelTitle(name)}
+          </Tag>
+        ))}
         {row.flagged ? <StarIcon className="size-3.5 shrink-0 fill-signal-amber text-signal-amber" aria-label={t('mail.starred')} /> : null}
         {row.hasAttachment ? <PaperclipIcon className="size-3.5 shrink-0 text-subtle" aria-label={t('mail.hasAttachment')} /> : null}
         <time className="w-14 shrink-0 text-right text-xs text-subtle tabular-nums group-hover/row:invisible group-focus-within/row:invisible">{format.modified(row.sentAt)}</time>
