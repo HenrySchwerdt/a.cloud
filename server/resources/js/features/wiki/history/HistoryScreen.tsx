@@ -3,7 +3,7 @@ import { Head } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
-import { Loading } from '@/ui/Empty'
+import { Skeleton } from '@/ui/Skeleton'
 import { RowButton } from '@/ui/kit'
 import { cn } from '@/ui/shadcn/utils'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
@@ -44,7 +44,7 @@ export function HistoryScreen({ page, versions }: Props) {
           </header>
           {current ? <p className="mb-4 text-sm text-muted-foreground">{t('wiki.history.compare', { number: current.number, previous: previous || '–' })}</p> : null}
           {lines === null ? (
-            <Loading rows={6} />
+            <Skeleton rows={6} />
           ) : (
             <div role="region" aria-label={t('wiki.history.changes')} className="grid gap-0.5">
               {lines.map((line, position) => (

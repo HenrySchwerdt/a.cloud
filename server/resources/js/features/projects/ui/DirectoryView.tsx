@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, router } from '@inertiajs/react'
 import type { ProjectView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
 import { RowItem, RowList } from '@/ui/RowList'
@@ -28,7 +28,7 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
           <SearchField key={query} label={t('prj.directory.search')} placeholder={t('prj.directory.search')} defaultValue={query} inputRef={field} onSubmit={() => visit(field.current?.value ?? '', archived)} />
         </div>
         {projects.length === 0 ? (
-          <EmptyState icon={FolderIcon} title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')} action={create} />
+          <Empty icon={FolderIcon} title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')} action={create} />
         ) : (
           <RowList label={t('prj.nav.projects')}>
             {projects.map((project) => (

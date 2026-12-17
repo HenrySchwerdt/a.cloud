@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { Segmented } from '@/ui/Segmented'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { getPasskey } from '@/ui/hooks/passkey'
 import { cancelConfirmation, finishConfirmation } from '@/http/confirmation'
 
@@ -52,12 +52,12 @@ export default function ConfirmBody() {
       }
     >
       <div className="grid gap-3">
-        <Segmented<Method>
+        <SegmentedControl<Method>
           block
           label={t('challenge.methods')}
           value={method}
           onChange={(next) => patch({ method: next, secret: '', error: null })}
-          options={[
+          items={[
             { id: 'password', label: t('auth.password') },
             { id: 'code', label: t('challenge.method.code') },
             { id: 'passkey', label: t('challenge.method.passkey') },

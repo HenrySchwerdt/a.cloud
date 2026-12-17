@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { MessagesSquareIcon } from 'lucide-react'
 import type { ChatHome } from '@/types/api'
 import { openChatStream } from '@/http/chat'
-import { Blank } from '@/ui/Blank'
+import { Empty } from '@/ui/Empty'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
@@ -39,7 +39,7 @@ export function ChatApp({ chat }: { chat: ChatHome }) {
     <div className="flex h-full min-h-0 bg-background text-foreground">
       {navSlot ? createPortal(list, navSlot) : null}
       <main className="flex min-w-0 flex-1">
-        {room ? <ChatRoom key={room.id} room={room} narrow={false} unread={view?.unread ?? 0} invited={view?.invited ?? false} people={chat.people} t={t} /> : <Blank icon={MessagesSquareIcon} title={t('chat.empty.title')} body={t('chat.empty.lead')} />}
+        {room ? <ChatRoom key={room.id} room={room} narrow={false} unread={view?.unread ?? 0} invited={view?.invited ?? false} people={chat.people} t={t} /> : <Empty layout="fill" icon={MessagesSquareIcon} title={t('chat.empty.title')} body={t('chat.empty.lead')} />}
       </main>
     </div>
   )

@@ -6,24 +6,27 @@ import { cn } from './shadcn/utils'
 
 export type SegmentedItem = { id: string; label: string; icon?: LucideIcon | ReactElement; shortcut?: string }
 
-type Props = { items: readonly SegmentedItem[]; value: string; onChange: (id: string) => void; label: string; className?: string }
+type Props<T extends string> = { items: readonly (SegmentedItem & { id: T })[]; value: T; onChange: (id: T) => void; label: string; block?: boolean; className?: string }
 
 const itemClass =
   'inline-flex h-dense cursor-pointer items-center gap-1.5 rounded-sm border border-transparent px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-checked:border-border aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-xs'
 
-export function SegmentedControl({ items, value, onChange, label, className }: Props) {
+export function SegmentedControl<T extends string>({ items, value, onChange, label, block, className }: Props<T>) {
   return (
     <ToggleGroup.Root
       type="single"
       data-slot="segmented-control"
       aria-label={label}
       value={value}
-      onValueChange={(next) => (next ? onChange(next) : undefined)}
-      className={cn('inline-flex h-control items-center gap-0.5 rounded-md bg-muted p-0.5', className)}
+      onValueChange={(next) => {
+        const match = items.find((item) => item.id === next)
+        if (match) onChange(match.id)
+      }}
+      className={cn('inline-flex h-control items-center gap-0.5 rounded-md bg-muted p-0.5', block && 'flex w-full', className)}
     >
       {items.map((item) => {
         const segment = (
-          <ToggleGroup.Item value={item.id} aria-label={item.label} className={itemClass}>
+          <ToggleGroup.Item value={item.id} aria-label={item.label} className={cn(itemClass, block && 'flex-1 justify-center')}>
             {glyph(item.icon, 16)}
             <span>{item.label}</span>
           </ToggleGroup.Item>

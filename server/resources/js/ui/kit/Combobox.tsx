@@ -1,10 +1,7 @@
-import { useReducer, useState, type ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
+import { useReducer, type ReactNode } from 'react'
 import { Icon } from '../Icon'
-import { tokens } from '../theme/tokens'
+import { Popover, PopoverAnchor, PopoverContent } from '../shadcn/popover'
+import { cn } from '../shadcn/utils'
 import { InlineInput } from './InlineInput'
 import { ChevronDownIcon } from 'lucide-react'
 
@@ -17,7 +14,6 @@ const merge = (state: State, change: Partial<State>): State => ({ ...state, ...c
 
 export function Combobox({ label, value, options, onChange, onHighlight, width = 160, popupWidth }: Props) {
   const [state, patch] = useReducer(merge, { open: false, text: null, index: 0 })
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const current = options.find((option) => option.value === value)
   const query = state.text ?? ''
   const shown = state.text === null ? options : options.filter((option) => option.text.toLowerCase().includes(query.toLowerCase()))
@@ -35,53 +31,56 @@ export function Combobox({ label, value, options, onChange, onHighlight, width =
     onHighlight?.(shown[index]?.value ?? null)
   }
   return (
-    <Box ref={setAnchor} sx={{ width }}>
-      <InlineInput
-        label={label}
-        width="100%"
-        selectOnFocus
-        value={state.text ?? current?.text ?? value}
-        onFocus={() => patch({ open: true })}
-        onChange={(event) => patch({ text: event.target.value, open: true, index: 0 })}
-        onBlur={close}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowDown') {
-            event.preventDefault()
-            move(state.open ? state.index + 1 : 0)
-          }
-          if (event.key === 'ArrowUp') {
-            event.preventDefault()
-            move(state.index - 1)
-          }
-          if (event.key === 'Enter') {
-            const option = shown[state.index]
-            if (option) pick(option)
-          }
-          if (event.key === 'Escape') close()
-        }}
-        endAdornment={<Box component="span" sx={{ display: 'inline-flex', flex: 'none', color: 'text.secondary' }}><Icon icon={ChevronDownIcon} size={20} /></Box>}
-        inputProps={{ role: 'combobox', 'aria-expanded': state.open, 'aria-autocomplete': 'list' }}
-      />
-      <Popper open={state.open && shown.length > 0} anchorEl={anchor} placement="bottom-start" sx={{ zIndex: 'modal' }}>
-        <Paper role="listbox" aria-label={label} elevation={tokens.elevation.surface} sx={{ mt: 0.5, py: 0.5, width: popupWidth ?? 'max-content', minWidth: width, maxHeight: 320, overflowY: 'auto', borderRadius: `${tokens.radius.surface}px` }}>
-          {shown.map((option, index) => (
-            <ButtonBase
-              key={option.value}
-              role="option"
-              aria-selected={option.value === value}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pick(option)}
-              onMouseEnter={() => {
-                patch({ index })
-                onHighlight?.(option.value)
-              }}
-              sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', minHeight: tokens.density.dense, px: 1.5, fontSize: 14, bgcolor: option.value === value ? 'secondaryContainer.main' : index === state.index ? 'action.hover' : 'transparent', color: option.value === value ? 'secondaryContainer.contrastText' : 'text.primary' }}
-            >
-              {option.label}
-            </ButtonBase>
-          ))}
-        </Paper>
-      </Popper>
-    </Box>
+    <Popover open={state.open && shown.length > 0}>
+      <PopoverAnchor asChild>
+        <div style={{ width }}>
+          <InlineInput
+            label={label}
+            width="100%"
+            selectOnFocus
+            value={state.text ?? current?.text ?? value}
+            onFocus={() => patch({ open: true })}
+            onChange={(event) => patch({ text: event.target.value, open: true, index: 0 })}
+            onBlur={close}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                move(state.open ? state.index + 1 : 0)
+              }
+              if (event.key === 'ArrowUp') {
+                event.preventDefault()
+                move(state.index - 1)
+              }
+              if (event.key === 'Enter') {
+                const option = shown[state.index]
+                if (option) pick(option)
+              }
+              if (event.key === 'Escape') close()
+            }}
+            endAdornment={<span className="inline-flex flex-none text-muted-foreground"><Icon icon={ChevronDownIcon} size={20} /></span>}
+            inputProps={{ role: 'combobox', 'aria-expanded': state.open, 'aria-autocomplete': 'list' }}
+          />
+        </div>
+      </PopoverAnchor>
+      <PopoverContent role="listbox" aria-label={label} side="bottom" align="start" sideOffset={4} onOpenAutoFocus={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()} className="max-h-80 overflow-y-auto px-0 py-1" style={{ width: popupWidth ?? 'max-content', minWidth: width }}>
+        {shown.map((option, index) => (
+          <button
+            key={option.value}
+            type="button"
+            role="option"
+            aria-selected={option.value === value}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => pick(option)}
+            onMouseEnter={() => {
+              patch({ index })
+              onHighlight?.(option.value)
+            }}
+            className={cn('flex min-h-dense w-full cursor-pointer items-center justify-start px-3 text-sm', option.value === value ? 'bg-accent font-medium' : index === state.index && 'bg-accent')}
+          >
+            {option.label}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   )
 }

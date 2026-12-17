@@ -3,7 +3,7 @@ import { useT } from '@/i18n'
 import { TagChip } from '@/ui/kit'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import { Loading } from '@/ui/Empty'
+import { Skeleton } from '@/ui/Skeleton'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiRestriction } from '@/types/api'
 import { send, wikiApi } from '../data/api'
@@ -46,7 +46,7 @@ export function RestrictionsDialog({ pageId, onClose }: Props) {
       }
     >
       {viewers === null || editors === null ? (
-        <Loading rows={4} />
+        <Skeleton rows={4} />
       ) : (
         <div className="grid gap-6 pt-1">
           <Section title={t('wiki.restrict.view')} empty={t('wiki.restrict.everyone')} list={viewers} onChange={setView} />
