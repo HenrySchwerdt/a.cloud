@@ -486,7 +486,17 @@ export type LoginRequest = { login: string, password: string, remember: boolean,
 
 export type MailAddressView = { id: number, address: string, localPart: string, domain: string, userId: number, userName: string, kind: string, };
 
+export type MailAlign = "left" | "center" | "right";
+
 export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
+
+export type MailBlock = { kind: MailBlockKind, level: number, marker: string | null, quote: number, align: MailAlign, spans: Array<MailSpan>, image: MailImage | null, table: MailTable | null, };
+
+export type MailBlockKind = "paragraph" | "heading" | "item" | "preformatted" | "rule" | "image" | "table";
+
+export type MailBody = { blocks: Array<MailBlock>, remoteImages: number, };
+
+export type MailCell = { blocks: Array<MailBlock>, header: boolean, colspan: number, rowspan: number, background: string | null, width: MailLength | null, padding: number | null, };
 
 export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], fileIds: number[], draft: MailRef | null, };
 
@@ -508,11 +518,15 @@ export type MailFlagRequest = { mailboxId: number, uids: number[], threadId: num
 
 export type MailFolderRequest = { name: string, };
 
+export type MailImage = { local: string | null, remote: string | null, alt: string, width: number | null, height: number | null, link: string | null, };
+
 export type MailLabelRequest = { mailboxId: number, uids: number[], threadId: number | null, label: string, value: boolean, };
+
+export type MailLength = { value: number, percent: boolean, };
 
 export type MailListView = { folder: number | null, query: string, label: string | null, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
 
-export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, labels: Array<string>, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
+export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, labels: Array<string>, text: string, body: MailBody | null, attachments: Array<MailAttachmentView>, };
 
 export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, targetId: number | null, };
 
@@ -534,7 +548,11 @@ export type MailSenderView = { name: string, address: string, };
 
 export type MailSettingsView = { signature: string, };
 
+export type MailSpan = { text: string, bold: boolean, italic: boolean, underline: boolean, strike: boolean, code: boolean, link: string | null, color: string | null, background: string | null, size: number | null, };
+
 export type MailSuggestion = { name: string, address: string, source: string, };
+
+export type MailTable = { rows: Array<Array<MailCell>>, layout: boolean, border: boolean, width: MailLength | null, background: string | null, };
 
 export type MailThreadView = { threadId: number, subject: string, messages: Array<MailMessageView>, };
 

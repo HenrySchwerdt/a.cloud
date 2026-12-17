@@ -134,22 +134,6 @@ pub fn attachment(raw: &[u8], index: usize) -> Option<(Part, Vec<u8>)> {
     Some((part_of(index, part), part.decoded().into_owned()))
 }
 
-pub fn has_remote_content(html: &str) -> bool {
-    let lower = html.to_ascii_lowercase();
-    [
-        "src=\"http",
-        "src='http",
-        "src=http",
-        "url(http",
-        "url('http",
-        "url(\"http",
-        "background=\"http",
-        "srcset=\"http",
-    ]
-    .iter()
-    .any(|needle| lower.contains(needle))
-}
-
 pub fn inline_images(html: &str, parts: &[Part], url: impl Fn(usize) -> String) -> String {
     let mut out = html.to_owned();
     for part in parts {

@@ -2185,10 +2185,10 @@ control = "Archive, trash and junk buttons"
 [[feature]]
 id = "mail.web.html"
 area = "mail"
-title = "Show HTML mail in a sandboxed frame with a content security policy and remote images blocked until the reader allows them"
+title = "Show HTML mail as display blocks drawn by the app, with no script or style engine, remote pictures only after the reader allows them and only through the server"
 status = "done"
-endpoints = ["GET /mail/messages/{mailbox}/{uid}/body"]
-tests = ["crates/mail/tests/web/main.rs::remote_content_is_found_in_images_and_styles", "server/tests/mail_web/reading.rs::html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader"]
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/remote"]
+tests = ["crates/mail/tests/web/main.rs::hostile_html_reads_as_blocks_without_script_style_or_unsafe_links", "crates/mail/tests/web/main.rs::tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote", "crates/mail/tests/web/main.rs::huge_and_deeply_nested_html_stays_bounded", "server/tests/mail_web/html.rs::hostile_html_reaches_the_page_only_as_inert_blocks", "server/tests/mail_web/html.rs::deeply_nested_and_very_large_html_still_loads", "server/tests/mail_web/html.rs::the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader", "server/tests/mail_web/html.rs::a_private_address_that_the_message_names_is_never_fetched", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a white cell loses its background on the dark page so its text stays readable", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a picture on the web shows its description until the reader allows it", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::links open in a new tab without giving the sender the opener or the referrer"]
 [feature.ui]
 route = "/mail"
 control = "Show images bar above an HTML message"
@@ -2231,7 +2231,7 @@ id = "mail.web.isolation"
 area = "mail"
 title = "A person never reads, changes, searches or answers the mail of another person"
 status = "done"
-endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/body", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/remote", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
 tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
 [feature.ui]
 route = "/mail"

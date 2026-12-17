@@ -99,8 +99,7 @@ pub struct MailMessageView {
     pub draft: bool,
     pub labels: Vec<String>,
     pub text: String,
-    pub has_html: bool,
-    pub has_remote_content: bool,
+    pub body: Option<crate::MailBody>,
     pub attachments: Vec<MailAttachmentView>,
 }
 
@@ -309,5 +308,6 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailRuleView::export_all(config)?;
     MailRuleRequest::export_all(config)?;
     MailVacationView::export_all(config)?;
+    crate::export_mail_block_types(config)?;
     Ok(())
 }
