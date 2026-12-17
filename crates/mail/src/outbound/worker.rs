@@ -51,9 +51,7 @@ impl Worker {
     }
 
     pub async fn run_once(&self) -> usize {
-        if let Err(error) = self.cloud.mail.purge_retired_dkim().await {
-            tracing::warn!(%error, "old DKIM keys could not be removed");
-        }
+        self.purge_old_keys().await;
         let items = match self.cloud.mail.claim_due(self.config.batch).await {
             Ok(items) => items,
             Err(error) => {
@@ -65,6 +63,12 @@ impl Worker {
         self.deliver_all(items).await;
         self.send_notices().await;
         handled
+    }
+
+    async fn purge_old_keys(&self) {
+        if let Err(error) = self.cloud.mail.purge_retired_dkim().await {
+            tracing::warn!(%error, "old DKIM keys could not be removed");
+        }
     }
 
     async fn deliver_all(&self, items: Vec<QueueItem>) {
