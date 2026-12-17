@@ -98,6 +98,8 @@ export const enWiki = {
   'wiki.template.choose': 'Start from',
   'wiki.template.blank': 'Blank page',
   'wiki.template.blank.body': 'Start with an empty page.',
+  'wiki.template.edit': 'Edit template',
+  'wiki.settings.templates.edit': 'Edit template',
   'wiki.template.save': 'Save as template',
   'wiki.template.save.body': 'The template is available to everyone who can create pages in this space.',
   'wiki.move.title': 'Move page',

@@ -72,7 +72,7 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
       {dialog === 'move' || dialog === 'copy' ? <MoveDialog mode={dialog} page={page} space={space} onClose={() => setDialog(null)} /> : null}
       {dialog === 'restrict' ? <RestrictionsDialog pageId={page.id} onClose={() => setDialog(null)} /> : null}
       {dialog === 'look' ? <LookDialog pageId={page.id} emoji={page.emoji} cover={page.cover} onClose={() => setDialog(null)} /> : null}
-      {dialog === 'template' ? <TemplateDialog pageId={page.id} defaultTitle={page.title} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'template' ? <TemplateDialog verb="post" url={`/wiki/pages/${page.id}/template`} defaultTitle={page.title} onClose={() => setDialog(null)} /> : null}
     </header>
   )
 }

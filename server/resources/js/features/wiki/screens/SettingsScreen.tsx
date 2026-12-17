@@ -9,10 +9,11 @@ import { Page } from '@/ui/Page'
 import { Select } from '@/ui/kit'
 import type { WikiGrant, WikiRole, WikiSpaceView, WikiTemplate } from '@/types/api'
 import { EmojiField } from '../dialogs/EmojiField'
+import { TemplateDialog } from '../dialogs/TemplateDialog'
 import { PeoplePicker } from '../dialogs/PeoplePicker'
 import { send } from '../data/api'
 import { useDraft } from '../model/draft'
-import { ArrowLeftIcon, Trash2Icon, UsersRoundIcon, XIcon } from 'lucide-react'
+import { ArrowLeftIcon, PencilIcon, Trash2Icon, UsersRoundIcon, XIcon } from 'lucide-react'
 
 type Props = { space: WikiSpaceView; grants: WikiGrant[]; templates: WikiTemplate[] }
 
@@ -21,8 +22,8 @@ type DefaultRole = WikiRole | 'none'
 
 export function SettingsScreen({ space, grants, templates }: Props) {
   const t = useT()
-  const initial: { name: string; description: string; emoji: string; fallback: DefaultRole } = { name: space.name, description: space.description, emoji: space.emoji, fallback: space.defaultRole ?? 'none' }
-  const [{ name, description, emoji, fallback }, edit] = useDraft(initial)
+  const initial: { name: string; description: string; emoji: string; fallback: DefaultRole; editing: WikiTemplate | null } = { name: space.name, description: space.description, emoji: space.emoji, fallback: space.defaultRole ?? 'none', editing: null }
+  const [{ name, description, emoji, fallback, editing }, edit] = useDraft(initial)
   const roleOptions = ROLES.map((value) => ({ value, label: t(`wiki.role.${value}`) }))
   const save = () => send('put', `/wiki/spaces/${space.id}`, { key: space.key, name: name.trim(), description, emoji, color: space.color, defaultRole: fallback === 'none' ? null : fallback, starter: null, locale: null })
   const grant = (userId: number | null, groupId: number | null, role: WikiRole | null) => send('put', `/wiki/spaces/${space.id}/grants`, { userId, groupId, role })
@@ -80,10 +81,12 @@ export function SettingsScreen({ space, grants, templates }: Props) {
                 <span className="block truncate">{entry.title}</span>
                 {entry.description ? <span className="block truncate text-xs text-muted-foreground">{entry.description}</span> : null}
               </span>
+              <IconButton icon={PencilIcon} label={t('wiki.settings.templates.edit')} onClick={() => edit({ editing: entry })} />
               <IconButton icon={Trash2Icon} label={t('wiki.settings.templates.delete')} onClick={() => send('delete', `/wiki/spaces/${space.id}/templates/${entry.id}`)} />
             </li>
           ))}
         </ul>
+        {editing ? <TemplateDialog edit verb="put" url={`/wiki/spaces/${space.id}/templates/${editing.id}`} defaultTitle={editing.title} defaultDescription={editing.description} onClose={() => edit({ editing: null })} /> : null}
       </ListSection>
       <ListSection title={t('wiki.settings.danger')}>
         <div className="pt-3">
