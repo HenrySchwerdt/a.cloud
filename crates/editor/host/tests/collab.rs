@@ -1,4 +1,4 @@
-use acloud_editor::{CommittedOp, DocumentEditor, Editor, EditorError};
+use acloud_editor::{CommittedOp, DocumentEditor, Editor, EditorError, PendingOp};
 use serde_json::{Value, json};
 
 type Check = Result<(), EditorError>;
@@ -257,5 +257,105 @@ fn tracked_changes_replay_to_identical_bytes_and_select_all_delete_is_measured()
         outcome.changed,
         all.outline() == before
     );
+    Ok(())
+}
+
+fn pending_of(op: &CommittedOp) -> PendingOp {
+    PendingOp {
+        base_seq: op.base_seq,
+        author: op.author.clone(),
+        command: op.command.clone(),
+        params: op.params.clone(),
+    }
+}
+
+fn typed(editor: &mut DocumentEditor, seq: i64, text: &str) -> Result<CommittedOp, EditorError> {
+    let op = authored(editor, seq, 0, "a", "text.insert", json!({"text": text}));
+    editor.apply_pending(&pending_of(&op))?;
+    Ok(op)
+}
+
+#[test]
+fn a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica()
+-> Check {
+    let mut a = replica("a")?;
+    let mut b = replica("b")?;
+    a.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    b.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    let x = typed(&mut a, 2, "X")?;
+    let y = authored(&mut b, 1, 0, "b", "text.insert", json!({"text": "Y"}));
+    assert!(a.outline()[1].contains('X'));
+
+    a.rewind_pending()?;
+    a.apply_committed(&y)?;
+    a.apply_pending(&pending_of(&x))?;
+    assert!(a.outline()[1].contains('X') && a.outline()[1].contains('Y'));
+
+    a.rewind_pending()?;
+    a.apply_committed(&x)?;
+    let (outline, bytes) = converge(&[y, x])?;
+    assert_eq!(a.outline(), outline);
+    assert_eq!(a.save("docx")?, bytes);
+    Ok(())
+}
+
+#[test]
+fn three_pending_edits_survive_repeated_rewinds_and_match_the_committed_replica() -> Check {
+    let mut a = replica("a")?;
+    let mut b = replica("b")?;
+    a.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    b.run("caret.set", json!({"pos": pos(&[3], 2)}))?;
+    let pending = [
+        typed(&mut a, 2, "1")?,
+        typed(&mut a, 3, "2")?,
+        typed(&mut a, 4, "3")?,
+    ];
+    let y = authored(&mut b, 1, 0, "b", "text.insert", json!({"text": "Y"}));
+    let held = (a.outline(), a.save("docx")?);
+
+    for _ in 0..2 {
+        a.rewind_pending()?;
+        for op in &pending {
+            a.apply_pending(&pending_of(op))?;
+        }
+        assert_eq!(a.outline(), held.0);
+    }
+
+    a.rewind_pending()?;
+    a.apply_committed(&y)?;
+    for op in &pending {
+        a.apply_pending(&pending_of(op))?;
+    }
+    a.rewind_pending()?;
+    a.apply_committed(&pending[0])?;
+    a.apply_committed(&pending[1])?;
+    a.apply_committed(&pending[2])?;
+    let (outline, bytes) = converge(&[
+        y,
+        pending[0].clone(),
+        pending[1].clone(),
+        pending[2].clone(),
+    ])?;
+    assert_eq!(a.outline(), outline);
+    assert_eq!(a.save("docx")?, bytes);
+    Ok(())
+}
+
+#[test]
+fn rewinding_with_nothing_pending_changes_nothing() -> Check {
+    let mut a = replica("a")?;
+    a.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    let before = (a.outline(), a.revision());
+    let outcome = a.rewind_pending()?;
+    assert!(!outcome.changed);
+    assert_eq!(outcome.dirty_from_page, None);
+    assert_eq!((a.outline(), a.revision()), before);
+
+    typed(&mut a, 1, "X")?;
+    let rewound = a.rewind_pending()?;
+    assert!(rewound.changed);
+    assert_eq!(rewound.dirty_from_page, Some(0));
+    assert_eq!(a.outline()[1], before.0[1]);
+    assert!(!a.rewind_pending()?.changed);
     Ok(())
 }
