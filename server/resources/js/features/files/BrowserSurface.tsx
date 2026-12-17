@@ -79,7 +79,9 @@ export function BrowserSurface(props: Props) {
     if (event.key === ' ' && selection.focus !== null) {
       event.preventDefault()
       event.stopPropagation()
-      onSelection({ type: 'click', id: selection.focus, ordered, modifiers: { shift: false, toggle: true } })
+      const focused = entries[focusIndex]
+      if (event.ctrlKey || event.metaKey) onSelection({ type: 'click', id: selection.focus, ordered, modifiers: { shift: false, toggle: true } })
+      else if (focused && !focused.isDir) onOpen(focused)
       return
     }
     props.onShortcut(event)
