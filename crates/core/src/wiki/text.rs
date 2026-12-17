@@ -55,52 +55,57 @@ fn embed_text(node: &Value, out: &mut Extract) {
     }
 }
 
+fn text_node(node: &Value, out: &mut Extract) {
+    if let Some(text) = node.get("text").and_then(Value::as_str)
+        && out.text.chars().count() < MAX_TEXT_CHARS
+    {
+        out.text.push_str(text);
+    }
+    for mark in node
+        .get("marks")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let is_link = mark.get("type").and_then(Value::as_str) == Some("link");
+        let href = mark
+            .get("attrs")
+            .and_then(|attrs| attrs.get("href"))
+            .and_then(Value::as_str);
+        if let (true, Some(id)) = (is_link, href.and_then(page_id_of))
+            && !out.links.contains(&id)
+        {
+            out.links.push(id);
+        }
+    }
+}
+
+fn mention_node(node: &Value, out: &mut Extract) {
+    let attrs = node.get("attrs");
+    let Some(id) = attrs
+        .and_then(|attrs| attrs.get("userId"))
+        .and_then(Value::as_i64)
+    else {
+        return;
+    };
+    if !out.mentions.contains(&id) {
+        out.mentions.push(id);
+    }
+    if let Some(label) = attrs
+        .and_then(|attrs| attrs.get("label"))
+        .and_then(Value::as_str)
+    {
+        out.text.push_str(label);
+    }
+}
+
 fn walk(node: &Value, out: &mut Extract) {
     let kind = node.get("type").and_then(Value::as_str).unwrap_or_default();
-    if kind == "text" {
-        if let Some(text) = node.get("text").and_then(Value::as_str)
-            && out.text.chars().count() < MAX_TEXT_CHARS
-        {
-            out.text.push_str(text);
-        }
-        for mark in node
-            .get("marks")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let is_link = mark.get("type").and_then(Value::as_str) == Some("link");
-            let href = mark
-                .get("attrs")
-                .and_then(|attrs| attrs.get("href"))
-                .and_then(Value::as_str);
-            if let (true, Some(id)) = (is_link, href.and_then(page_id_of))
-                && !out.links.contains(&id)
-            {
-                out.links.push(id);
-            }
-        }
-        return;
-    }
-    if kind == "mention"
-        && let Some(id) = node
-            .get("attrs")
-            .and_then(|attrs| attrs.get("userId"))
-            .and_then(Value::as_i64)
-    {
-        if !out.mentions.contains(&id) {
-            out.mentions.push(id);
-        }
-        if let Some(label) = node
-            .get("attrs")
-            .and_then(|attrs| attrs.get("label"))
-            .and_then(Value::as_str)
-        {
-            out.text.push_str(label);
-        }
-    }
-    if matches!(kind, "fileEmbed" | "issueEmbed") {
-        embed_text(node, out);
+    match kind {
+        "text" => return text_node(node, out),
+        "mention" => mention_node(node, out),
+        "fileEmbed" | "issueEmbed" => embed_text(node, out),
+        _ => {}
     }
     for child in node
         .get("content")
