@@ -1,4 +1,6 @@
 use acloud_core::files::{Entry, Permissions};
+use acloud_core::iam::Resource;
+use acloud_core::iam::catalogue::SHARE_FEDERATED;
 use acloud_core::shares::{Grantee, NewGrantee, PasswordChange, Share, ShareTerms};
 use acloud_core::{Cloud, Error};
 use laravel::hash::Password;
@@ -11,6 +13,8 @@ use crate::support::{Account, dates, thumbnails};
 const USER_SHARE: i64 = 0;
 const GROUP_SHARE: i64 = 1;
 const LINK_SHARE: i64 = 3;
+const REMOTE_SHARE: i64 = 6;
+const REMOTE_GROUP_SHARE: i64 = 9;
 const READ_ONLY: i32 = 1;
 const EVERYTHING: i32 = 31;
 
@@ -99,6 +103,19 @@ pub async fn store(
         }
         Err(error) => return Err(error.into()),
     };
+    if matches!(input.share_type, REMOTE_SHARE | REMOTE_GROUP_SHARE) {
+        let allowed = cloud
+            .iam
+            .require(user_id, SHARE_FEDERATED, Resource::SYSTEM)
+            .await;
+        match allowed {
+            Err(Error::Forbidden) => {
+                return Ok(ocs.failure(403, "Federated sharing is turned off"));
+            }
+            Err(error) => return Err(error.into()),
+            Ok(()) => {}
+        }
+    }
     let grantee = match grantee(&cloud, &input).await? {
         Ok(grantee) => grantee,
         Err(message) => return Ok(ocs.failure(404, message)),

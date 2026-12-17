@@ -1,7 +1,8 @@
 use super::{
-    ITEMS_READ, ITEMS_WRITE, MANAGE, NODE_CREATE, NODE_DELETE, NODE_READ, NODE_SHARE, NODE_UPDATE,
-    PROJECT_ADMIN, PROJECT_EDIT, PROJECT_MODERATE, PROJECT_VIEW, RoleDef, SHARE_LINK,
-    SHARING_MANAGE, WIKI_COMMENT, WIKI_EDIT, WIKI_MANAGE, WIKI_MODERATE, WIKI_RESTRICT, WIKI_VIEW,
+    CALL_START, GUEST_ADMIT, ITEMS_READ, ITEMS_WRITE, MANAGE, NODE_CREATE, NODE_DELETE, NODE_READ,
+    NODE_SHARE, NODE_UPDATE, OFFICE_COMMENT, OFFICE_EDIT, OFFICE_VIEW, PROJECT_ADMIN, PROJECT_EDIT,
+    PROJECT_MODERATE, PROJECT_VIEW, RoleDef, SHARE_FEDERATED, SHARE_LINK, SHARING_MANAGE,
+    WIKI_COMMENT, WIKI_EDIT, WIKI_MANAGE, WIKI_MODERATE, WIKI_RESTRICT, WIKI_VIEW,
 };
 use crate::iam::model::Ladder;
 
@@ -11,14 +12,14 @@ pub static ROLES: &[RoleDef] = &[
         name: "user",
         level: 1,
         summary: "A signed-in account",
-        actions: &[SHARE_LINK],
+        actions: &[SHARE_LINK, SHARE_FEDERATED, CALL_START],
     },
     RoleDef {
         ladder: Ladder::Site,
         name: "admin",
         level: 2,
         summary: "An administrator of the whole cloud",
-        actions: &[SHARE_LINK, MANAGE],
+        actions: &[SHARE_LINK, SHARE_FEDERATED, CALL_START, MANAGE],
     },
     RoleDef {
         ladder: Ladder::Wiki,
@@ -109,7 +110,7 @@ pub static ROLES: &[RoleDef] = &[
         name: "host",
         level: 2,
         summary: "Also host the call",
-        actions: &["calls.room.join", "calls.room.host"],
+        actions: &["calls.room.join", "calls.room.host", GUEST_ADMIT],
     },
     RoleDef {
         ladder: Ladder::Mail,
@@ -176,20 +177,37 @@ pub static ROLES: &[RoleDef] = &[
         name: "viewer",
         level: 1,
         summary: "Read only",
-        actions: &[NODE_READ],
+        actions: &[NODE_READ, OFFICE_VIEW, OFFICE_COMMENT],
     },
     RoleDef {
         ladder: Ladder::Files,
         name: "editor",
         level: 2,
         summary: "Read, change, create and delete",
-        actions: &[NODE_READ, NODE_UPDATE, NODE_CREATE, NODE_DELETE],
+        actions: &[
+            NODE_READ,
+            NODE_UPDATE,
+            NODE_CREATE,
+            NODE_DELETE,
+            OFFICE_VIEW,
+            OFFICE_COMMENT,
+            OFFICE_EDIT,
+        ],
     },
     RoleDef {
         ladder: Ladder::Files,
         name: "full",
         level: 3,
         summary: "Everything including sharing",
-        actions: &[NODE_READ, NODE_UPDATE, NODE_CREATE, NODE_DELETE, NODE_SHARE],
+        actions: &[
+            NODE_READ,
+            NODE_UPDATE,
+            NODE_CREATE,
+            NODE_DELETE,
+            NODE_SHARE,
+            OFFICE_VIEW,
+            OFFICE_COMMENT,
+            OFFICE_EDIT,
+        ],
     },
 ];

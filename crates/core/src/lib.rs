@@ -175,7 +175,7 @@ impl Cloud {
             backups,
             calendars: calendars_of(&db, &iam, &notifications),
             chat,
-            calls: Calls::new(db.clone()),
+            calls: Calls::new(db.clone(), iam.clone()),
             collections: Collections::new(db.clone(), iam.clone()),
             contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
             groups: Groups::new(db.clone()),
