@@ -104,7 +104,8 @@ impl Calendars {
                 .await?
                 .rows_affected();
                 if fresh == 1 {
-                    self.push_reminder(candidate.owner_id, &title, start).await;
+                    self.push_reminder(candidate.owner_id, &candidate.uid, &title, start)
+                        .await;
                     sent += 1;
                 }
             }
@@ -112,7 +113,10 @@ impl Calendars {
         Ok(sent)
     }
 
-    async fn push_reminder(&self, user: i64, title: &str, start: i64) {
+    async fn push_reminder(&self, user: i64, uid: &str, title: &str, start: i64) {
+        let day = chrono::DateTime::from_timestamp(start, 0)
+            .map(|moment| moment.format("%Y-%m-%d").to_string());
+        let href = super::schedule::link(uid, day.as_deref());
         let details = BTreeMap::from([
             ("title".to_owned(), title.to_owned()),
             ("start".to_owned(), start.to_string()),
@@ -126,7 +130,7 @@ impl Calendars {
                     kind: "reminder",
                     title: &format!("Reminder: {title}"),
                     details,
-                    href: Some("/calendar"),
+                    href: Some(&href),
                 },
             )
             .await;

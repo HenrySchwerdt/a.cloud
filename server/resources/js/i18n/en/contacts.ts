@@ -215,4 +215,5 @@ export const enContacts = {
   'con.export.ready': 'Export downloaded',
   'con.birthday.yearless': 'MM-DD',
   'con.birthday.invalid': 'Enter a date such as 04-12 or 1990-04-12.',
+  'con.export.cancelled': 'Export cancelled',
 } as const
