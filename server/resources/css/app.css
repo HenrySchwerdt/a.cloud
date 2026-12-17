@@ -5,6 +5,8 @@
 @import '@fontsource-variable/roboto/wght.css';
 @import './global.css' layer(base);
 @import './tokens.css';
+@source '../js';
+@source '../dev';
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
