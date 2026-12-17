@@ -1,6 +1,6 @@
 import type { FileEntry } from '@/types/api'
 
-export type OfficeKindWire = 'document' | 'spreadsheet' | 'presentation'
+export type OfficeKindWire = 'document' | 'spreadsheet' | 'presentation' | 'pdf'
 
 export type OfficeLimits = { maxModelBytes: number; maxCells: number; maxParagraphs: number; maxSlides: number; maxImageBytes: number; checkpointSeconds: number }
 

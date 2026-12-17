@@ -12,6 +12,8 @@ export type AdapterContext = {
   readOnly: boolean
   format: FormatState
   viewport: { zoom: number; css: number; box: ScrollBox; page: number }
+  panel?: string | null
+  setPanel?: (panel: string | null) => void
 }
 
 export type Zoom = { min: number; max: number; steps: readonly number[]; initial: number; phone: number }

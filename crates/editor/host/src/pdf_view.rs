@@ -165,6 +165,7 @@ impl PdfEditor {
             "matchIndex": search.map_or(0, |s| s.current),
             "matchPage": current,
             "selectedText": self.text.selected_text(),
+            "selectedPages": self.pages,
             "fields": self.fields_json()?,
             "annotations": self.annotations_json()?,
             "redactionMarks": self.document()?.redaction_marks(),

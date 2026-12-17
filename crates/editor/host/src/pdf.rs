@@ -22,6 +22,7 @@ pub struct PdfEditor {
     pub(crate) revision: u64,
     pub(crate) me: String,
     pub(crate) text: TextState,
+    pub(crate) pages: Vec<usize>,
 }
 
 pub(crate) fn command_error(e: impl std::fmt::Display) -> EditorError {
@@ -47,6 +48,7 @@ impl PdfEditor {
             revision: 1,
             me: String::new(),
             text: TextState::default(),
+            pages: vec![0],
         })
     }
 
@@ -69,11 +71,17 @@ impl PdfEditor {
         let before = self.document()?.edit_generation();
         let selection = self.text.signature();
         OP_TIME.store(params["time"].as_i64().unwrap_or(0), Ordering::Relaxed);
+        let params = self.with_defaults(id, params);
         let result = self.execute(id, &params)?;
         let changed = self.document()?.edit_generation() != before && spec.edits;
         if changed {
             self.revision += 1;
             self.text.forget_pages();
+            let count = self.page_count();
+            self.pages.retain(|p| *p < count);
+            if self.pages.is_empty() {
+                self.pages.push(0);
+            }
         }
         Ok(self.outcome(
             result,
@@ -81,6 +89,21 @@ impl PdfEditor {
             selection != self.text.signature(),
             spec.edits,
         ))
+    }
+
+    pub(crate) fn with_defaults(&self, id: &str, mut params: Value) -> Value {
+        let on_pages = id.starts_with("page.")
+            && !matches!(id, "page.select" | "page.insertBlank" | "page.insertFrom");
+        if let Value::Object(fields) = &mut params {
+            if on_pages && !fields.contains_key("pages") {
+                fields.insert("pages".into(), json!(self.pages));
+            }
+            if matches!(id, "page.insertBlank" | "page.insertFrom") && !fields.contains_key("at") {
+                let after = self.pages.iter().max().map_or(0, |p| p + 1);
+                fields.insert("at".into(), json!(after));
+            }
+        }
+        params
     }
 
     fn outcome(

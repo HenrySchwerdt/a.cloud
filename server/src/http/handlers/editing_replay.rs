@@ -32,7 +32,7 @@ pub async fn store(
     let access = cloud.editing.require_edit(account.user.id, id).await?;
     if !matches!(
         shared::kind_of(&access.entry),
-        Some(OfficeKind::Document | OfficeKind::Spreadsheet)
+        Some(OfficeKind::Document | OfficeKind::Spreadsheet | OfficeKind::Pdf)
     ) {
         return Err(Failure::invalid("kind", "unsupported"));
     }

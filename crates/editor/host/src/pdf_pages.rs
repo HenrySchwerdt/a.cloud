@@ -72,6 +72,14 @@ impl PdfEditor {
                 self.text.search = None;
                 Ok(Value::Null)
             }
+            "page.select" => {
+                let count = self.page_count();
+                self.pages = pages_of(params)
+                    .into_iter()
+                    .filter(|p| *p < count)
+                    .collect();
+                Ok(Value::Null)
+            }
             "page.extract" => self.extract(params),
             _ => self.execute_edit(id, params),
         }

@@ -64,7 +64,7 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const css = PX_PER_PT * zoom
   const layout = layoutPages(view.pages, css, box.width)
   const page = pageAtOffset(layout, box.top + box.height / 3) + 1
-  const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
+  const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page }, panel, setPanel }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
       <EditorRibbon session={session} runner={runner} apple={apple} extra={adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null} trailing={actions} />

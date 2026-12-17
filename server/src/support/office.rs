@@ -23,10 +23,11 @@ pub const fn limits() -> api::OfficeLimits {
     }
 }
 
-pub const ENABLED: [OfficeKind; 3] = [
+pub const ENABLED: [OfficeKind; 4] = [
     OfficeKind::Document,
     OfficeKind::Spreadsheet,
     OfficeKind::Presentation,
+    OfficeKind::Pdf,
 ];
 
 pub fn kind_of(entry: &Entry) -> Option<OfficeKind> {

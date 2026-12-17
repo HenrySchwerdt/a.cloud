@@ -32,6 +32,7 @@ const fn spec(
     }
 }
 
+const PAGES_ONLY: &str = "{\"pages\": number[]}";
 const MARKUP: &str = "{ page?, quads?, color?, opacity?, time? }";
 const SHAPE: &str = "{ page, rect, color?, width?, fill?, opacity?, time? }";
 
@@ -59,7 +60,7 @@ static COMMANDS: &[Spec] = &[
         "Select Text",
         "Home › Selection",
         "",
-        "{ page, x0, y0, x1, y1 }",
+        "{\"page\": number, \"x0\": number, \"y0\": number, \"x1\": number, \"y1\": number}",
         false,
         "local",
     ),
@@ -77,7 +78,7 @@ static COMMANDS: &[Spec] = &[
         "Select Word",
         "Home › Selection",
         "",
-        "{ page, x, y }",
+        "{\"page\": number, \"x\": number, \"y\": number}",
         false,
         "local",
     ),
@@ -212,7 +213,7 @@ static COMMANDS: &[Spec] = &[
         "Delete Comment",
         "Comment › Edit",
         "Delete",
-        "{ page, index }",
+        "{\"page\": number, \"index\": number}",
         true,
         "exclusive",
     ),
@@ -221,7 +222,7 @@ static COMMANDS: &[Spec] = &[
         "Edit Comment Text",
         "Comment › Edit",
         "",
-        "{ page, index, text }",
+        "{\"page\": number, \"index\": number, \"text\": string}",
         true,
         "exclusive",
     ),
@@ -230,7 +231,7 @@ static COMMANDS: &[Spec] = &[
         "Fill Field",
         "Forms › Fill",
         "",
-        "{ name, value }",
+        "{\"name\": string, \"value\": string}",
         true,
         "anchored",
     ),
@@ -242,6 +243,15 @@ static COMMANDS: &[Spec] = &[
         "{ names? }",
         true,
         "exclusive",
+    ),
+    spec(
+        "page.select",
+        "Select Pages",
+        "Pages › Arrange",
+        "",
+        PAGES_ONLY,
+        false,
+        "local",
     ),
     spec(
         "page.rotate",
@@ -266,7 +276,7 @@ static COMMANDS: &[Spec] = &[
         "Move Pages",
         "Pages › Arrange",
         "",
-        "{ pages, to }",
+        "{\"pages\": number[], \"to\": number}",
         true,
         "exclusive",
     ),
@@ -284,7 +294,7 @@ static COMMANDS: &[Spec] = &[
         "Insert Pages From File",
         "Pages › Insert",
         "",
-        "{ bytes, name?, at, pages? }",
+        "{\"bytes\": string, \"at\": number}",
         true,
         "exclusive",
     ),
@@ -342,6 +352,9 @@ fn disabled(spec: &Spec, doc: Option<&Document>, text: &TextState) -> Option<&'s
         "edit.undo" if doc.can_undo().is_none() => Some("nothing to undo"),
         "edit.redo" if doc.can_redo().is_none() => Some("nothing to redo"),
         "find.next" | "find.previous" | "find.clear" if !text.has_search() => Some("no search"),
+        "annot.highlight" | "annot.underline" | "annot.strikeout" if !text.has_selection() => {
+            Some("no text selected")
+        }
         "select.clear" if !text.has_selection() => Some("no selection"),
         "edit.copy" if !text.has_selection() => Some("no text selected"),
         "redact.apply" | "redact.clear" if doc.redaction_marks() == 0 => Some("no redaction marks"),

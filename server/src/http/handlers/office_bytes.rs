@@ -74,6 +74,13 @@ async fn validate(
     kind: acloud_office::OfficeKind,
     body: &Bytes,
 ) -> Result<()> {
+    if kind == acloud_office::OfficeKind::Pdf {
+        return if body.starts_with(b"%PDF-") {
+            Ok(())
+        } else {
+            Err(laravel::abort_with(422, "unreadable_file").into())
+        };
+    }
     let key = format!("upload-{}", laravel::str::random(24));
     let path = std::env::temp_dir().join(&key);
     tokio::fs::write(&path, body)

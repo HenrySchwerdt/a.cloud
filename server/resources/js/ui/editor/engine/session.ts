@@ -24,6 +24,7 @@ export class EngineSession {
   private lastOutcome: Outcome | null = null
   private dirty: number | null = null
   onRun: RunHook | null = null
+  prepare: ((command: string, params: unknown) => unknown) | null = null
   version = 0
 
   private log: { command: string; params: unknown }[] = []
@@ -93,7 +94,8 @@ export class EngineSession {
     return raster
   }
 
-  run = (command: string, params: unknown = {}, origin: Origin = 'local'): boolean => {
+  run = (command: string, wanted: unknown = {}, origin: Origin = 'local'): boolean => {
+    const params = origin === 'local' && this.prepare ? this.prepare(command, wanted) : wanted
     try {
       this.apply(parse<Outcome>(this.backend.run(command, JSON.stringify(params))))
       if (this.lastOutcome?.changed) this.log.push({ command, params })

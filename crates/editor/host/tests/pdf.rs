@@ -335,3 +335,30 @@ fn the_table_of_collaboration_classes_in_the_docs_matches_the_registry() -> Chec
     );
     Ok(())
 }
+
+#[test]
+fn the_form_fixture_for_the_web_tests_opens_with_its_fields() -> Check {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../server/tests/fixtures/pdf/form.pdf"
+    );
+    if std::env::var("UPDATE_FIXTURES").is_ok() {
+        std::fs::create_dir_all(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../server/tests/fixtures/pdf"
+        ))
+        .map_err(failed)?;
+        std::fs::write(path, with_form()?).map_err(failed)?;
+    }
+    let bytes = std::fs::read(path).map_err(failed)?;
+    let mut e = PdfEditor::open("form.pdf", &bytes)?;
+    let view = e.view(&json!({}))?;
+    assert_eq!(view["fields"].as_array().map(Vec::len), Some(2));
+    assert!(
+        e.run("find.search", json!({"query": "Secret"}))?.result["found"]
+            .as_u64()
+            .unwrap_or(0)
+            >= 1
+    );
+    Ok(())
+}

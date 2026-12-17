@@ -24,6 +24,7 @@ page.insertBlank	exclusive	edits
 page.insertFrom	exclusive	edits
 page.move	exclusive	edits
 page.rotate	exclusive	edits
+page.select	local	no edit
 redact.apply	exclusive	edits
 redact.clear	exclusive	edits
 redact.mark	anchored	edits

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { cn } from '@/ui/shadcn/utils'
 import { RemoteCaret, RemoteSelection } from '../collab/RemoteOverlay'
 import type { CaretBox, SelectionBox } from '../engine/types'
@@ -16,6 +17,7 @@ type Props = {
   selection: readonly SelectionBox[]
   remotes: readonly RemoteMark[]
   readOnly: boolean
+  children?: ReactNode
 }
 
 const MARGIN_PX = 240
@@ -24,7 +26,7 @@ function toBox(box: SelectionBox, css: number) {
   return { x: box.x * css, y: box.y * css, width: box.w * css, height: box.h * css }
 }
 
-export function PageFrame({ slot, css, scale, box, painter, caret, selection, remotes, readOnly }: Props) {
+export function PageFrame({ slot, css, scale, box, painter, caret, selection, remotes, readOnly, children }: Props) {
   const strips = stripsFor(slot, css, box.top, box.height, MARGIN_PX)
   const width = slot.width / css
   return (
@@ -54,6 +56,7 @@ export function PageFrame({ slot, css, scale, box, painter, caret, selection, re
           ) : null}
         </div>
       ))}
+      {children}
       {caret ? (
         <div data-testid="engine-caret" className={cn('pointer-events-none absolute bg-foreground', readOnly && 'hidden')} style={{ left: caret.x * css, top: caret.top * css, height: caret.height * css, width: Math.max(1, caret.width * css) }} />
       ) : null}
