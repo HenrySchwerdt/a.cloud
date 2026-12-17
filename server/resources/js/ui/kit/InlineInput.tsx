@@ -1,4 +1,4 @@
-import type { ChangeEventHandler, FocusEvent, FocusEventHandler, InputHTMLAttributes, KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react'
+import type { Ref, ChangeEventHandler, FocusEvent, FocusEventHandler, InputHTMLAttributes, KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react'
 import { cn } from '../shadcn/utils'
 import { tokens } from '../theme/tokens'
 
@@ -25,6 +25,7 @@ type Props = {
   width?: number | string
   height?: number
   fitContent?: boolean
+  textareaRef?: Ref<HTMLTextAreaElement>
   inputProps?: InputHTMLAttributes<HTMLInputElement> & Record<`data-${string}`, string | undefined>
 }
 
@@ -37,7 +38,7 @@ const VARIANTS = {
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }
 
-export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', align = 'left', width, height = tokens.density.control, fitContent, inputProps }: Props) {
+export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', align = 'left', width, height = tokens.density.control, fitContent, inputProps, textareaRef }: Props) {
   const size = fitContent && value !== undefined ? `${Math.max(value.length, placeholder?.length ?? 1) + 1}ch` : undefined
   const focus = (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (selectOnFocus) event.target.select()
@@ -53,7 +54,7 @@ export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, 
     >
       {startIcon}
       {multiline ? (
-        <textarea {...shared} rows={1} className={cn(field, 'field-sizing-content resize-none', ALIGN[align])} />
+        <textarea {...shared} ref={textareaRef} rows={1} className={cn(field, 'field-sizing-content resize-none', ALIGN[align])} />
       ) : (
         <input {...shared} {...inputProps} className={cn(field, 'self-center', ALIGN[align])} />
       )}

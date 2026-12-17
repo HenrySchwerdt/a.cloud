@@ -404,7 +404,7 @@ export type MailAddressView = { id: number, address: string, localPart: string, 
 
 export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
 
-export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], draft: MailRef | null, };
+export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], fileIds: number[], draft: MailRef | null, };
 
 export type MailDestination = "inbox" | "archive" | "junk" | "trash" | "delete" | "folder";
 
@@ -437,6 +437,8 @@ export type MailRecordState = "found" | "missing" | "unknown";
 export type MailRef = { mailboxId: number, uid: number, };
 
 export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
+
+export type MailSavedFile = { id: number, folderId: number, name: string, folderName: string, };
 
 export type MailSenderView = { name: string, address: string, };
 

@@ -189,6 +189,8 @@ pub struct MailComposeFields {
     pub source: Option<MailRef>,
     #[ts(type = "number[]")]
     pub keep: Vec<i64>,
+    #[ts(type = "number[]")]
+    pub file_ids: Vec<i64>,
     pub draft: Option<MailRef>,
 }
 
@@ -215,6 +217,18 @@ pub struct MailSuggestion {
     pub source: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSavedFile {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub folder_id: i64,
+    pub name: String,
+    pub folder_name: String,
+}
+
 pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailboxView::export_all(config)?;
     MailPerson::export_all(config)?;
@@ -234,5 +248,6 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailDraftSaved::export_all(config)?;
     MailSettingsView::export_all(config)?;
     MailSuggestion::export_all(config)?;
+    MailSavedFile::export_all(config)?;
     Ok(())
 }

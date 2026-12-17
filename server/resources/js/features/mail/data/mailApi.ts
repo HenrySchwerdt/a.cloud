@@ -1,6 +1,6 @@
 import { call } from '@/http/client'
 import { withQuery } from '@/http/url'
-import type { MailComposeFields, MailDraftSaved, MailFlagRequest, MailMoveRequest, MailboxView, MailSettingsView, MailSuggestion } from '@/types/api'
+import type { MailComposeFields, MailDraftSaved, MailFlagRequest, MailMoveRequest, MailSavedFile, MailboxView, MailSettingsView, MailSuggestion } from '@/types/api'
 
 export const mailApi = {
   flag: (body: MailFlagRequest) => call<void>('post', '/mail/messages/flags', body),
@@ -10,13 +10,15 @@ export const mailApi = {
   deleteFolder: (id: number) => call<void>('delete', `/mail/folders/${id}`),
   saveSettings: (body: MailSettingsView) => call<MailSettingsView>('put', '/mail/settings', body),
   suggest: (q: string, signal?: AbortSignal) => call<MailSuggestion[]>('get', withQuery('/mail/suggestions', { q }), undefined, signal),
+  saveAttachment: (mailboxId: number, uid: number, index: number) => call<MailSavedFile>('post', `/mail/messages/${mailboxId}/${uid}/attachments/${index}/save`),
   send: (form: FormData) => call<void>('post', '/mail/send', form),
   saveDraft: (form: FormData) => call<MailDraftSaved>('post', '/mail/drafts', form),
 }
 
-export function composeForm(fields: MailComposeFields, files: File[]): FormData {
+export function composeForm(fields: MailComposeFields, files: File[], inline: File[] = []): FormData {
   const form = new FormData()
   form.append('fields', JSON.stringify(fields))
   files.forEach((file) => form.append('files[]', file))
+  inline.forEach((file) => form.append('inline[]', file))
   return form
 }
