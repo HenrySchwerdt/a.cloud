@@ -42,7 +42,7 @@ test('a dark sender colour stays on the light page and is replaced on the dark p
 })
 
 test('a white cell loses its background on the dark page so its text stays readable', () => {
-  const cell = { blocks: [block({ spans: [span('Offer', { color: '#111111' })] })], header: false, colspan: 1, rowspan: 1, background: '#ffffff', width: null }
+  const cell = { blocks: [block({ spans: [span('Offer', { color: '#111111' })] })], header: false, colspan: 1, rowspan: 1, background: '#ffffff', width: null, padding: null }
   const table = block({ kind: 'table', table: { rows: [[cell]], layout: true, border: false, width: null, background: null } })
   const dark = renderToStaticMarkup(<BlockList blocks={[table]} env={DARK} />)
   expect(dark).not.toContain('background-color:#ffffff')

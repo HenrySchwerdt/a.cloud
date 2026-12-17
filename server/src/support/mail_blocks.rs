@@ -141,6 +141,9 @@ fn table(table: &html::Table, origin: &Origin<'_>) -> MailTable {
                         rowspan: cell.rowspan.max(1),
                         background: cell.background.map(color),
                         width: cell.width.map(length),
+                        padding: cell
+                            .padding
+                            .map(|room| room.top.max(room.right).max(room.bottom).max(room.left)),
                     })
                     .collect()
             })

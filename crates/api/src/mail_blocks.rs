@@ -70,6 +70,7 @@ pub struct MailCell {
     pub rowspan: u16,
     pub background: Option<String>,
     pub width: Option<MailLength>,
+    pub padding: Option<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -25,8 +25,8 @@ export function TableView({ table, env }: { table: MailTable; env: BlockEnv }) {
                     key={cellIndex}
                     colSpan={cell.colspan}
                     rowSpan={cell.rowspan}
-                    className={cn('align-top text-left', table.layout ? 'p-0' : 'px-2 py-1', table.border && 'border border-border', cell.header && 'font-semibold')}
-                    style={{ width: size(cell.width), backgroundColor: cellPaint.css }}
+                    className={cn('align-top text-left', table.layout || cell.padding !== null ? 'p-0' : 'px-2 py-1', table.border && 'border border-border', cell.header && 'font-semibold')}
+                    style={{ width: size(cell.width), backgroundColor: cellPaint.css, padding: cell.padding ?? undefined }}
                   >
                     <BlockList blocks={cell.blocks} env={{ ...inner, background: cellPaint.background }} />
                   </Tag>
