@@ -53,7 +53,7 @@ export class CollabClient {
   }
 
   constructor(private readonly options: CollabOptions) {
-    this.rebaser = new Outbox(options.host, options.userId)
+    this.rebaser = new Outbox(options.host, options.userId, '')
     this.timers = options.timers ?? realTimers
     this.revision = options.revision
   }
@@ -231,7 +231,8 @@ export class CollabClient {
     }
   }
 
-  private hello(event: Extract<CollabEvent, { type: 'hello' }>): void {
+  private async hello(event: Extract<CollabEvent, { type: 'hello' }>): Promise<void> {
+    await this.rebaser.join(event.you.connection)
     if (this.epoch === null) {
       this.rebaser.lastSeq = event.baseSeq
       this.state = { ...this.state, saved: event.baseSeq }

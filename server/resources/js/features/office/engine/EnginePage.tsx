@@ -66,7 +66,6 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const live = collab.status === 'live'
   const closed = collab.status === 'revoked' || collab.status === 'reset' || collab.status === 'view'
   useRunWhen(live, () => {
-    void session.setAuthor(String(userId))
     void session.setAutocorrect(false)
     session.routeThrough(collabRoute(collab, (by) => patch({ waiting: by })))
   })

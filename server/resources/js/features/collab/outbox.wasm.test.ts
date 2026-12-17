@@ -8,10 +8,10 @@ type Replica = { session: EngineSession; outbox: Outbox; user: number }
 
 async function replica(user: number): Promise<Replica> {
   const session = await openCorpus()
-  await session.setAuthor(String(user))
+  await session.setAuthor(`c${user}`)
   await session.setAutocorrect(false)
   await session.run('caret.docStart', {})
-  return { session, outbox: new Outbox(session, user), user }
+  return { session, outbox: new Outbox(session, user, `c${user}`), user }
 }
 
 async function text(replicaOf: Replica): Promise<string> {

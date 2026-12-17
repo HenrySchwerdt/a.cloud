@@ -9,6 +9,7 @@ export type AnchoredHost = {
   rewindPending: () => Promise<boolean>
   applyCommitted: (op: CommittedOp) => Promise<boolean>
   restoreSelection: (selection: unknown) => Promise<boolean>
+  setAuthor: (author: string) => Promise<void>
 }
 
 function selectionOf(anchored: unknown): unknown {
@@ -23,10 +24,6 @@ export function newOpId(): string {
   return `${random}-${counter}`
 }
 
-export function baseSeqOf(event: OpEvent): number {
-  return 'baseSeq' in event && typeof event.baseSeq === 'number' ? event.baseSeq : event.seq - 1
-}
-
 export class Outbox {
   lastSeq = 0
   pending: PendingOp[] = []
@@ -35,11 +32,17 @@ export class Outbox {
   constructor(
     private readonly host: AnchoredHost,
     private readonly userId: number,
+    public connection: string,
     private readonly makeId: () => string = newOpId,
   ) {}
 
+  async join(connection: string): Promise<void> {
+    this.connection = connection
+    await this.host.setAuthor(connection)
+  }
+
   private get author(): string {
-    return String(this.userId)
+    return this.connection
   }
 
   local(command: string, params: unknown): Promise<PendingOp | null> {
@@ -83,7 +86,7 @@ export class Outbox {
     const mine = event.userId === this.userId && this.pending.some((op) => op.id === event.clientOpId)
     const selection = mine ? selectionOf(await this.host.anchoredParams({})) : null
     await this.host.rewindPending()
-    await this.host.applyCommitted({ seq: event.seq, baseSeq: baseSeqOf(event), author: String(event.userId), command: event.command, params: event.params })
+    await this.host.applyCommitted({ seq: event.seq, baseSeq: event.baseSeq, author: event.connection, command: event.command, params: event.params })
     this.lastSeq = event.seq
     if (mine) this.pending = this.pending.filter((op) => op.id !== event.clientOpId)
     await this.reapply()

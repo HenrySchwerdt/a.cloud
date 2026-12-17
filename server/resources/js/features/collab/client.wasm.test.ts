@@ -79,7 +79,6 @@ class Server {
 
 async function member(server: Server, user: number, timers: Timers = immediate) {
   const session: EngineSession = await openCorpus()
-  await session.setAuthor(String(user))
   await session.setAutocorrect(false)
   await session.run('caret.docStart', {})
   const client = new CollabClient({ fileId: 1, revision: 'r', userId: user, host: session, transport: server.transport(user), timers })

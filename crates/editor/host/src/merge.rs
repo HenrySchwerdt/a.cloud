@@ -14,6 +14,24 @@ fn bad(message: impl std::fmt::Display) -> EditorError {
     EditorError::Save(message.to_string())
 }
 
+fn escapes(name: &str) -> bool {
+    name.starts_with('/')
+        || name.contains('\\')
+        || name.contains(':')
+        || name.split('/').any(|segment| segment == "..")
+}
+
+pub(crate) fn require_safe_names(bytes: &[u8]) -> Result<(), String> {
+    let archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    for name in archive.file_names() {
+        let name = name.map_err(|e| e.to_string())?;
+        if escapes(&name) {
+            return Err(format!("the part name {name:?} escapes the package"));
+        }
+    }
+    Ok(())
+}
+
 fn read(bytes: &[u8]) -> Result<Parts, EditorError> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(bad)?;
     if archive.len() > MAX_ENTRIES {
@@ -26,6 +44,9 @@ fn read(bytes: &[u8]) -> Result<Parts, EditorError> {
             continue;
         }
         let name = entry.name().map_err(bad)?.into_owned();
+        if escapes(&name) {
+            return Err(bad(format!("the part name {name:?} escapes the package")));
+        }
         let mut data = Vec::new();
         entry
             .take(MAX_PART_BYTES + 1)
