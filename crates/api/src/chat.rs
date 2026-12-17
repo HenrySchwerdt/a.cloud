@@ -89,6 +89,7 @@ pub struct ChatMessage {
     pub thread_replies: i64,
     pub reactions: Vec<ChatReaction>,
     pub media: Option<ChatMedia>,
+    pub file: Option<ChatFileRef>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -128,6 +129,7 @@ pub struct ChatRoomDetail {
     #[ts(type = "number")]
     pub window: i64,
     pub thread: Option<ChatThread>,
+    pub hits: Vec<ChatSearchHit>,
     pub typing: Vec<String>,
     pub seen_by: Vec<String>,
     pub first_unread: Option<String>,
@@ -255,6 +257,10 @@ pub struct ChatCallJoin {
 }
 
 pub fn export_chat_types(config: &Config) -> Result<(), ExportError> {
+    ChatFileRef::export_all(config)?;
+    ShareFileToChat::export_all(config)?;
+    SaveChatFile::export_all(config)?;
+    ChatSearchHit::export_all(config)?;
     UpdateChatRoom::export_all(config)?;
     SetChatRole::export_all(config)?;
     SetChatNotifications::export_all(config)?;
@@ -306,4 +312,42 @@ pub struct SetChatRole {
 #[serde(rename_all = "camelCase")]
 pub struct SetChatNotifications {
     pub mode: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ChatSearchHit {
+    pub id: String,
+    pub sender_name: String,
+    pub body: String,
+    #[ts(type = "number")]
+    pub at: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ChatFileRef {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub role: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ShareFileToChat {
+    #[ts(type = "number")]
+    pub file_id: i64,
+    pub role: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct SaveChatFile {
+    #[ts(type = "number")]
+    pub folder_id: i64,
 }

@@ -74,6 +74,7 @@ pub struct Open<'a> {
     pub window: Option<i64>,
     pub around: Option<&'a str>,
     pub since: Option<i64>,
+    pub query: Option<&'a str>,
 }
 
 async fn history(
@@ -159,6 +160,7 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         first_unread: first_unread(cloud, room, open.user_id, &shown).await,
         messages: shown,
         thread,
+        hits: search_hits(open, room, &names).await?,
         typing,
         call: call_state(&state, open.calls),
     })
@@ -218,6 +220,7 @@ async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         has_more: false,
         thread: None,
         typing: Vec::new(),
+        hits: Vec::new(),
         seen_by: Vec::new(),
         first_unread: None,
         call: ChatCallState {
@@ -230,4 +233,40 @@ async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         can_manage: false,
         window: 0,
     })
+}
+
+async fn search_hits(
+    open: &Open<'_>,
+    room: &str,
+    names: &Names,
+) -> acloud_core::Result<Vec<acloud_api::ChatSearchHit>> {
+    let Some(term) = open
+        .query
+        .map(str::trim)
+        .filter(|term| term.chars().count() >= 2)
+    else {
+        return Ok(Vec::new());
+    };
+    let found = open
+        .matrix
+        .cloud
+        .chat
+        .search_room(room, open.user_id, term, 30)
+        .await?;
+    Ok(found
+        .into_iter()
+        .map(|event| acloud_api::ChatSearchHit {
+            sender_name: names.name(&event.sender),
+            body: event
+                .content
+                .get("body")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .chars()
+                .take(200)
+                .collect(),
+            at: event.origin_server_ts,
+            id: event.event_id,
+        })
+        .collect())
 }

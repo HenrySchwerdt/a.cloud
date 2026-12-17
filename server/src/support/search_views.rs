@@ -35,7 +35,8 @@ fn open(hit: &Hit) -> String {
         Kind::Issue => format!("/projects/search?issue={}", hit.id),
         Kind::Event => "/calendar".to_owned(),
         Kind::Contact => "/contacts".to_owned(),
-        Kind::Mail | Kind::Chat | Kind::Person => "/home".to_owned(),
+        Kind::Chat => format!("/chat/hit/{}", hit.id),
+        Kind::Mail | Kind::Person => "/home".to_owned(),
     }
 }
 

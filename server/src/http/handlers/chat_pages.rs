@@ -15,6 +15,7 @@ pub struct Opened {
     window: Option<i64>,
     around: Option<String>,
     since: Option<i64>,
+    q: Option<String>,
 }
 
 async fn render(
@@ -37,6 +38,7 @@ async fn render(
         window: opened.window,
         around: opened.around.as_deref(),
         since: opened.since,
+        query: opened.q.as_deref(),
     };
     let chat = chat::home(&open, room).await?;
 

@@ -2115,3 +2115,25 @@ tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room
 [feature.ui]
 route = "/chat/{room}"
 control = "Image messages"
+
+[[feature]]
+id = "chat.web-search"
+area = "chat"
+title = "Search a room's unencrypted messages, and open a platform search hit at its message in the room"
+status = "done"
+endpoints = ["GET /chat/{room}", "GET /chat/hit/{position}"]
+tests = ["server/tests/chat_rooms_admin.rs::room_search_finds_messages_for_members_only", "server/tests/chat_rooms_admin.rs::a_platform_search_hit_opens_its_message_in_the_room"]
+[feature.ui]
+route = "/chat/{room}?q="
+control = "Search field in the room header"
+
+[[feature]]
+id = "chat.web-files"
+area = "chat"
+title = "Share a file from Files into a room with a chosen role for its members, and save a chat file to a Files folder"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/files", "POST /chat/media/{id}/save"]
+tests = ["server/tests/chat_extras.rs::sharing_a_file_into_a_room_gives_its_members_exactly_that_access", "server/tests/chat_extras.rs::a_chat_file_is_saved_to_files_only_by_people_who_can_see_it"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files; Save to Files on a file message"

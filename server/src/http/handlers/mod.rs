@@ -19,6 +19,8 @@ pub mod calendar_shares;
 pub mod calendars;
 pub mod chat_calls;
 pub mod chat_events;
+pub mod chat_files;
+pub mod chat_hits;
 pub mod chat_media;
 pub mod chat_messages;
 pub mod chat_pages;

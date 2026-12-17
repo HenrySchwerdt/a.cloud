@@ -51,7 +51,8 @@
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
 "GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
-"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; ?window= widens the history to that many events (at most 1000); ?around= loads everything from that event on; ?since= everything from that time on (unix milliseconds); 404 for a room the member is not in", access = "session" }
+"GET /chat/hit/{position}" = { redirect = "/chat/{room}?around={event}, for a search hit of the platform search; 404 when the member cannot see it", access = "session" }
+"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; ?window= widens the history to that many events (at most 1000); ?around= loads everything from that event on; ?since= everything from that time on (unix milliseconds); ?q= searches the room's unencrypted messages into room.hits; 404 for a room the member is not in", access = "session" }
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
 "GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
 
@@ -147,6 +148,7 @@ me = "Me | null"
 "POST /chat/rooms/{room}/bans/{username}" = { access = "session" }
 "DELETE /chat/rooms/{room}/bans/{username}" = { access = "session" }
 "PUT /chat/rooms/{room}/notifications" = { input = "SetChatNotifications", access = "session" }
+"POST /chat/rooms/{room}/files" = { input = "ShareFileToChat", access = "session" }
 "POST /chat/rooms/{room}/join" = { access = "session" }
 "POST /chat/rooms/{room}/leave" = { access = "session" }
 
@@ -181,6 +183,7 @@ me = "Me | null"
 "POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
 "DELETE /chat/rooms/{room}/call" = { access = "session" }
 "GET /chat/media/{id}" = { output = "bytes; only for members of a room the media was posted in, or its uploader; nosniff; active types as attachment in a sandbox", access = "session" }
+"POST /chat/media/{id}/save" = { input = "SaveChatFile", output = "FileEntry", access = "session" }
 "GET /chat/media/{id}/thumbnail" = { output = "image/webp; ?size=256|1024; same access as the media; images only", access = "session" }
 "POST /chat/uploads" = { input = "raw body; ?name=&mime=, limited by the member's media quota", output = "ChatUpload", access = "session" }
 "POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }

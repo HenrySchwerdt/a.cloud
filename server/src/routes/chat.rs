@@ -3,8 +3,8 @@ use laravel::http::middleware::{LimitBody, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    chat_calls, chat_events, chat_media, chat_messages, chat_pages, chat_rooms, chat_settings,
-    chat_thumbnails,
+    chat_calls, chat_events, chat_files, chat_hits, chat_media, chat_messages, chat_pages,
+    chat_rooms, chat_settings, chat_thumbnails,
 };
 use crate::identity::guard::bound_session;
 
@@ -30,6 +30,7 @@ fn members(route: &mut Router) {
     route
         .post("/chat/uploads", chat_media::store)
         .middleware((LimitBody::megabytes(UPLOAD_MEGABYTES), Timeout::none()));
+    route.get("/chat/hit/{position}", chat_hits::show);
     route.get("/chat/{room}", chat_pages::show);
     route
         .post("/chat/rooms", chat_rooms::store)
@@ -39,6 +40,8 @@ fn members(route: &mut Router) {
     route.put("/chat/rooms/{room}/typing", chat_messages::typing);
     route.post("/chat/rooms/{room}/members", chat_rooms::invite);
     settings(route);
+    route.post("/chat/rooms/{room}/files", chat_files::share);
+    route.post("/chat/media/{id}/save", chat_files::save);
     route.post("/chat/rooms/{room}/join", chat_rooms::join);
     route.post("/chat/rooms/{room}/leave", chat_rooms::leave);
     route

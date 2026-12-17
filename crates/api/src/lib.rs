@@ -56,11 +56,11 @@ pub use calls::{
     export_calls_types,
 };
 pub use chat::{
-    ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
+    ChatCallJoin, ChatCallState, ChatFileRef, ChatHome, ChatMedia, ChatMember, ChatMessage,
     ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
-    ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
-    ReadChatRoom, SendChatMessage, SetChatNotifications, SetChatRole, TypingChatRoom,
-    UpdateChatRoom, export_chat_types,
+    ChatSearchHit, ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember,
+    ReactChatMessage, ReadChatRoom, SaveChatFile, SendChatMessage, SetChatNotifications,
+    SetChatRole, ShareFileToChat, TypingChatRoom, UpdateChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,

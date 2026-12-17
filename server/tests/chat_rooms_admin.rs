@@ -212,3 +212,59 @@ async fn outsiders_cannot_widen_or_jump_in_the_history(app: Application) {
             .assert_not_found();
     }
 }
+
+#[laravel::test(app = support::app)]
+async fn room_search_finds_messages_for_members_only(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    say(
+        &app,
+        &alice,
+        &room,
+        json!({ "body": "Budget review on Friday" }),
+    )
+    .await;
+    say(&app, &alice, &room, json!({ "body": "lunch?" })).await;
+    let found = app
+        .get(format!("/chat/{room}?q=budget"))
+        .acting_as(&bob)
+        .await;
+    found
+        .assert_inertia()
+        .has_count("chat.room.hits", 1)
+        .equals("chat.room.hits.0.body", "Budget review on Friday")
+        .equals("chat.room.hits.0.senderName", "alice");
+    let none = app
+        .get(format!("/chat/{room}?q=100%25"))
+        .acting_as(&bob)
+        .await;
+    none.assert_inertia().has_count("chat.room.hits", 0);
+    app.get(format!("/chat/{room}?q=budget"))
+        .acting_as(&carol)
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test(app = support::app)]
+async fn a_platform_search_hit_opens_its_message_in_the_room(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    let id = say(&app, &alice, &room, json!({ "body": "the needle" })).await;
+    let matrix = app.resolve::<acloud_matrix::Matrix>().await;
+    let event = matrix
+        .cloud
+        .chat
+        .event(&room, alice.user.id, &id)
+        .await
+        .expect("event");
+    let hit = format!("/chat/hit/{}", event.stream_pos);
+    let opened = app.get(&hit).acting_as(&bob).await;
+    opened.assert_redirect_contains("around=");
+    assert!(
+        opened
+            .header("location")
+            .expect("location")
+            .starts_with("/chat/")
+    );
+    app.get(&hit).acting_as(&carol).await.assert_not_found();
+}

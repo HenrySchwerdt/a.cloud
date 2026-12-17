@@ -193,3 +193,46 @@ impl Chat {
         .await?)
     }
 }
+
+impl Chat {
+    pub async fn event_at_pos(&self, user_id: i64, stream_pos: i64) -> Result<Option<StoredEvent>> {
+        Ok(sqlx::query_as(&format!(
+            "SELECT {EVENT_COLUMNS} FROM chat_events e \
+             JOIN chat_visibility_spans s ON s.room_id = e.room_id AND s.user_id = $1 \
+               AND e.stream_pos >= s.from_pos AND (s.to_pos IS NULL OR e.stream_pos <= s.to_pos) \
+             WHERE e.stream_pos = $2"
+        ))
+        .bind(user_id)
+        .bind(stream_pos)
+        .fetch_optional(&self.db)
+        .await?)
+    }
+
+    pub async fn search_room(
+        &self,
+        room_id: &str,
+        user_id: i64,
+        term: &str,
+        limit: i64,
+    ) -> Result<Vec<StoredEvent>> {
+        let escaped = term
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        Ok(sqlx::query_as(&format!(
+            "SELECT {EVENT_COLUMNS} FROM chat_events e \
+             JOIN chat_visibility_spans s ON s.room_id = e.room_id AND s.user_id = $2 \
+               AND e.stream_pos >= s.from_pos AND (s.to_pos IS NULL OR e.stream_pos <= s.to_pos) \
+             WHERE e.room_id = $1 AND e.event_type = 'm.room.message' AND e.redacted_by IS NULL \
+               AND COALESCE(e.content -> 'm.relates_to' ->> 'rel_type', '') <> 'm.replace' \
+               AND (e.content ->> 'body') ILIKE '%' || $3 || '%' \
+             ORDER BY e.stream_pos DESC LIMIT $4"
+        ))
+        .bind(room_id)
+        .bind(user_id)
+        .bind(escaped)
+        .bind(limit.clamp(1, 50))
+        .fetch_all(&self.db)
+        .await?)
+    }
+}
