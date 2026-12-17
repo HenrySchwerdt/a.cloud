@@ -1,11 +1,21 @@
+import { enAdminHealth } from './adminHealth'
+import { enAdminUsers } from './adminUsers'
 import { enAdminMail } from './adminMail'
+import { enAdminStorage } from './adminStorage'
+import { enAdminSecurity } from './adminSecurity'
 import { enAdminSearch } from './adminSearch'
+import { enAdminSettings } from './adminSettings'
 import { enAudit } from './audit'
 import { enPermissions } from './permissions'
 
 export const enAdmin = {
+  ...enAdminHealth,
   ...enAdminMail,
+  ...enAdminUsers,
   ...enAdminSearch,
+  ...enAdminSecurity,
+  ...enAdminStorage,
+  ...enAdminSettings,
   ...enAudit,
   ...enPermissions,
   'common.copy': 'Copy',

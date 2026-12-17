@@ -2,9 +2,11 @@ import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
 import { cn } from '@/ui/shadcn/utils'
 import { useEnv } from '../state/env'
-import { addMonthsToDay, isoWeekNumber, ymdOfDay } from '../engine/time'
+import { addMonthsToDay, isoWeekNumber, isoWeekday, ymdOfDay } from '../engine/time'
 import { monthWeekStarts } from '../state/range'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+
+const MINI_COLUMNS: Record<number, string> = { 5: 'grid-cols-5', 6: 'grid-cols-6', 7: 'grid-cols-7', 8: 'grid-cols-8' }
 
 type Props = { anchorDay: number; today: number; onPick: (day: number) => void; onMonth: (day: number) => void }
 
@@ -12,6 +14,7 @@ export function MiniMonth({ anchorDay, today, onPick, onMonth }: Props) {
   const { fmt, t, weekStart, prefs } = useEnv()
   const numbers = prefs.showWeekNumbers
   const weeks = monthWeekStarts(anchorDay, weekStart)
+  const offsets = Array.from({ length: 7 }, (_, i) => i).filter((i) => prefs.showWeekends || isoWeekday((weeks[0] ?? 0) + i) < 6)
   const month = ymdOfDay(anchorDay).month
   return (
     <div role="group" aria-label={t('cal.mini.label')} className="px-1">
@@ -20,9 +23,9 @@ export function MiniMonth({ anchorDay, today, onPick, onMonth }: Props) {
         <IconButton small icon={ChevronLeftIcon} label={t('cal.mini.previous')} onClick={() => onMonth(addMonthsToDay(anchorDay, -1))} />
         <IconButton small icon={ChevronRightIcon} label={t('cal.mini.next')} onClick={() => onMonth(addMonthsToDay(anchorDay, 1))} />
       </div>
-      <div className={cn('mt-1 grid text-center', numbers ? 'grid-cols-8' : 'grid-cols-7')}>
+      <div className={cn('mt-1 grid text-center', MINI_COLUMNS[offsets.length + (numbers ? 1 : 0)])}>
         {numbers ? <span className="h-6" /> : null}
-        {Array.from({ length: 7 }, (_, i) => (weeks[0] ?? 0) + i).map((day) => (
+        {offsets.map((i) => (weeks[0] ?? 0) + i).map((day) => (
           <span key={day} className="h-6 text-xs leading-6 text-subtle uppercase">
             {fmt.weekdayShort(day).slice(0, 1)}
           </span>
@@ -33,7 +36,7 @@ export function MiniMonth({ anchorDay, today, onPick, onMonth }: Props) {
               {isoWeekNumber(weekFirst + 3)}
             </span>
           ) : null,
-          ...Array.from({ length: 7 }, (_, i) => weekFirst + i).map((day) => {
+          ...offsets.map((i) => weekFirst + i).map((day) => {
             const isToday = day === today
             const other = ymdOfDay(day).month !== month
             return (

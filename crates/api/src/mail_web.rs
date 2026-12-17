@@ -229,6 +229,45 @@ pub struct MailSavedFile {
     pub folder_name: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRuleView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub field: String,
+    pub contains: String,
+    pub action: String,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRuleRequest {
+    pub field: String,
+    pub contains: String,
+    pub action: String,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailVacationView {
+    pub enabled: bool,
+    pub subject: String,
+    pub body: String,
+    #[ts(type = "number | null")]
+    pub starts_at: Option<i64>,
+    #[ts(type = "number | null")]
+    pub ends_at: Option<i64>,
+}
+
 pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailboxView::export_all(config)?;
     MailPerson::export_all(config)?;
@@ -249,5 +288,8 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailSettingsView::export_all(config)?;
     MailSuggestion::export_all(config)?;
     MailSavedFile::export_all(config)?;
+    MailRuleView::export_all(config)?;
+    MailRuleRequest::export_all(config)?;
+    MailVacationView::export_all(config)?;
     Ok(())
 }
