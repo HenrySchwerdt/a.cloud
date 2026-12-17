@@ -4,7 +4,7 @@ use acloud_api as api;
 use acloud_core::editing::Since;
 use acloud_core::{Cloud, Error};
 use acloud_dav::ClientAddress;
-use acloud_office::{EditorOp, OfficeKind};
+use acloud_office::EditorOp;
 use axum::Extension;
 use laravel::prelude::*;
 
@@ -33,11 +33,8 @@ pub async fn store(
     address: Option<Extension<ClientAddress>>,
 ) -> Result<Json<api::CheckpointStored>> {
     let access = cloud.editing.require_edit(account.user.id, id).await?;
-    let kind = match shared::kind_of(&access.entry) {
-        Some(
-            kind @ (OfficeKind::Document | OfficeKind::Spreadsheet | OfficeKind::Presentation),
-        ) => kind,
-        _ => return Err(Failure::invalid("kind", "unsupported")),
+    let Some(kind) = shared::kind_of(&access.entry) else {
+        return Err(Failure::invalid("kind", "unsupported"));
     };
     let saving = Saving {
         cloud: &cloud,

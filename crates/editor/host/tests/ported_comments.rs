@@ -1,6 +1,6 @@
-mod common;
+mod docx_common;
 use acloud_editor::{DocumentEditor, Editor};
-use common::*;
+use docx_common::*;
 use serde_json::json;
 
 #[test]

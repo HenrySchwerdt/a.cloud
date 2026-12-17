@@ -1,7 +1,7 @@
-mod common_grid;
+mod common;
 
 use acloud_editor::{CommittedOp, Editor, EditorError, SpreadsheetEditor};
-use common_grid::{editor, text_at};
+use common::{editor, text_at};
 use serde_json::{Value, json};
 
 type Check = Result<(), EditorError>;
@@ -24,9 +24,9 @@ fn authored(
         seq,
         base_seq: base,
         author: author.into(),
+        name: String::new(),
         command: command.into(),
         params: editor.anchored_params(params),
-        name: String::new(),
     }
 }
 

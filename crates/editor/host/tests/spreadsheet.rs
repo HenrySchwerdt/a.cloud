@@ -1,7 +1,7 @@
-mod common_grid;
+mod common;
 
 use acloud_editor::{Editor, EditorError, SpreadsheetEditor, merge_package};
-use common_grid::{editor, text_at, workbook};
+use common::{editor, text_at, workbook};
 use serde_json::json;
 
 type Check = Result<(), EditorError>;
