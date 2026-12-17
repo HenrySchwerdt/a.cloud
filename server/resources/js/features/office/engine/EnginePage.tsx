@@ -1,28 +1,47 @@
 import { useState, useSyncExternalStore } from 'react'
-import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
-import { Link } from '@inertiajs/react'
-import { ToolbarButton } from '@/ui/kit'
+import { router, usePage } from '@inertiajs/react'
+import { useT } from '@/i18n'
+import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
-import { EditorToolbar } from '@/ui/editor/EditorToolbar'
-import { SaveController } from '../port/SaveController'
-import { SaveIndicator } from '../shell/SaveIndicator'
-import type { OfficeEditorProps } from '../pageProps'
+import { EngineSession } from '@/ui/editor/engine/session'
+import { useEngineSession } from '@/ui/hooks/useEngineSession'
+import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { useCollab, type EngineHost } from '@/features/collab/light'
+import { ShareDialog } from '@/features/share'
+import { SaveController } from '../port/SaveController'
+import { VersionsDialog } from '../shell/VersionsDialog'
+import { EngineHeader } from './EngineHeader'
+import type { OfficeEditorProps } from '../pageProps'
+import type { EditorAdapter } from '@/ui/editor/adapter'
+import type { EngineKind } from '@/ui/editor/engine/types'
+import { documentAdapter } from './adapters/document'
+import { presentationAdapter } from './adapters/presentation'
+import { spreadsheetAdapter } from './adapters/spreadsheet'
+import { autocorrectPreferred } from './adapters/document/ViewControls'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
-import { useEngineSession } from '@/ui/hooks/useEngineSession'
-import { EngineSession } from '@/ui/editor/engine/session'
+import { useEditorLabels } from './labels'
+import { focusOf, marksOf } from './presence'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
-const ZOOMS = [0.4, 0.5, 0.75, 1, 1.25, 1.5, 2]
+type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string }
+
+const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = {
+  document: { kind: 'document', adapter: documentAdapter, format: 'docx' },
+  spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx' },
+  presentation: { kind: 'presentation', adapter: presentationAdapter, format: 'pptx' },
+}
+
+function profileOf(editor: OfficeEditorProps): Profile {
+  return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx' }
+}
 
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
-  const id = editor.file.id
-  const port = createBytesPort(id)
-  const bytes = await port.loadModel()
-  const session = await EngineSession.open('document', editor.file.name, bytes, await loadFonts())
+  const port = createBytesPort(editor.file.id)
+  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' ? [] : await loadFonts())
+  if (editor.kind === 'document') session.setAutocorrect(autocorrectPreferred())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,
@@ -31,40 +50,46 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
     scheduler: { later, now: () => Date.now() },
   })
   session.onRun = (_command, _params, outcome) => {
-    if (outcome.changed) controller.change({ bytes: () => session.save('docx') })
+    if (outcome.changed) controller.change({ bytes: () => session.save(profileOf(editor).format) })
   }
   return { session, extra: controller }
 }
 
+function inertHost(session: EngineSession): EngineHost {
+  return { run: () => false, undo: () => undefined, redo: () => undefined, historyDepth: () => session.historyDepth() }
+}
+
+type Dialog = 'share' | 'versions' | null
+
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
-  const phone = useIsPhone()
-  const [chosen, setZoom] = useState<number | null>(null)
-  const zoom = chosen ?? (phone ? 0.4 : 1)
-  const readOnly = editor.permission === 'view' || editor.readOnly !== null
-  const state = useSyncExternalStore(session.subscribe, session.state)
-  const view = useSyncExternalStore(session.subscribe, session.view)
-  const step = (direction: number) => setZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + direction))] ?? zoom)
+  const labels = useEditorLabels()
+  const me = usePage().props.me
+  const userId = me?.id ?? 0
+  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: inertHost(session) })
+  const [palette, setPalette] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const t = useT()
+  useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
+  const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
+  const you = collab.you?.connection ?? null
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-editor">
-      <header className="flex min-h-control items-center gap-3 border-b border-border px-3 py-1">
-        <Link href="/files" className="text-sm text-muted-foreground hover:text-foreground">Files</Link>
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{editor.file.name}</h1>
-        <span className="text-xs text-muted-foreground">{state.words} words · {view.pages.length} pages</span>
-        <SaveIndicator status={status} />
-        <ToolbarButton label="Zoom out" icon={<ZoomOutIcon className="size-4" />} onClick={() => step(-1)} />
-        <span className="w-10 text-center text-xs">{Math.round(zoom * 100)}%</span>
-        <ToolbarButton label="Zoom in" icon={<ZoomInIcon className="size-4" />} onClick={() => step(1)} />
-      </header>
-      <EditorToolbar session={session} readOnly={readOnly} />
-      <EditorHost session={session} zoom={zoom} readOnly={readOnly} label={editor.file.name} />
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
+      {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
+      <div className="min-h-0 flex-1">
+        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
+      </div>
+      {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}
     </div>
   )
 }
 
 export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
+  const labels = useEditorLabels()
   const load = useEngineSession(editor.file.id, () => start(editor))
-  if (load.kind === 'loading') return <p role="status" className="p-6 text-sm text-muted-foreground">Loading the document engine…</p>
+  if (load.kind === 'loading') return <p role="status" className="p-6 text-sm text-muted-foreground">{labels.loading}</p>
   if (load.kind === 'failed') return <p role="alert" className="p-6 text-sm text-destructive">{load.message}</p>
   return <Ready editor={editor} session={load.session} controller={load.extra} />
 }

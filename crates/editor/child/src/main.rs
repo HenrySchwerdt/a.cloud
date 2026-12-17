@@ -37,10 +37,20 @@ fn kind_of(name: &str) -> Result<Kind, Failure> {
     Kind::parse(name).ok_or_else(|| fail("model", format!("unknown kind {name}")))
 }
 
+fn extension(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Spreadsheet => "xlsx",
+        Kind::Presentation => "pptx",
+        Kind::Pdf => "pdf",
+        Kind::Document => "docx",
+    }
+}
+
 fn checkpoint(kind: Kind) -> Result<Vec<u8>, Failure> {
     let bytes = input()?;
     let (ops, original) = decode_checkpoint_input(&bytes).map_err(|e| fail("model", e))?;
-    let mut editor = open(kind, "document.docx", original).map_err(|e| editor_failure(&e))?;
+    let mut editor = open(kind, &format!("document.{}", extension(kind)), original)
+        .map_err(|e| editor_failure(&e))?;
     for op in ops {
         let op = CommittedOp {
             seq: op.seq,
@@ -54,7 +64,9 @@ fn checkpoint(kind: Kind) -> Result<Vec<u8>, Failure> {
             .apply_committed(&op)
             .map_err(|e| editor_failure(&e))?;
     }
-    let produced = editor.save("docx").map_err(|e| editor_failure(&e))?;
+    let produced = editor
+        .save(extension(kind))
+        .map_err(|e| editor_failure(&e))?;
     merge_package(original, &produced).map_err(|e| editor_failure(&e))
 }
 
@@ -67,7 +79,8 @@ fn convert(kind: Kind, format: &str) -> Result<Vec<u8>, Failure> {
 
 fn probe(kind: Kind, tag: &str) -> Result<Vec<u8>, Failure> {
     let bytes = input()?;
-    let mut editor = open(kind, "input.docx", &bytes).map_err(|e| editor_failure(&e))?;
+    let mut editor = open(kind, &format!("input.{}", extension(kind)), &bytes)
+        .map_err(|e| editor_failure(&e))?;
     let view = editor
         .view(&serde_json::json!({}))
         .map_err(|e| editor_failure(&e))?;

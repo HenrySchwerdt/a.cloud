@@ -46,6 +46,10 @@ fn office_binary() -> PathBuf {
 }
 
 pub(super) async fn docx_world() -> World {
+    world("notes.docx", docx()).await
+}
+
+pub(super) async fn world(name: &str, content: Vec<u8>) -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -72,10 +76,10 @@ pub(super) async fn docx_world() -> World {
     let folder = page_props(&html)["entries"]["data"][0]["id"]
         .as_i64()
         .expect("folder");
-    let upload = Request::new("PUT", &format!("/files?parentId={folder}&name=notes.docx"))
+    let upload = Request::new("PUT", &format!("/files?parentId={folder}&name={name}"))
         .header("content-type", "application/octet-stream")
         .header("accept", "application/json")
-        .bytes(docx());
+        .bytes(content);
     let (status, body) = server.send(upload).await;
     assert_eq!(status, 201, "{body}");
     let file = json_of(&body)["id"].as_i64().expect("file");
@@ -186,7 +190,9 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
     );
     let model = w
         .server
-        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .send_reply(
+            Request::get(&format!("/office/{file}/model")).header("accept", "application/json"),
+        )
         .await;
     assert!(
         model.body.contains("XY"),

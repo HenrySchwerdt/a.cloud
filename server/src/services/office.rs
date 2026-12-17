@@ -166,11 +166,12 @@ impl Office {
     pub async fn checkpoint(
         &self,
         user_id: i64,
+        kind: OfficeKind,
         original: &Path,
         ops: &[acloud_office::EditorOp],
     ) -> Fallible<Vec<u8>> {
         let _slot = self.slot(user_id).await?;
-        checkpoint_in_child(&self.editor, original, ops).await
+        checkpoint_in_child(&self.editor, kind, original, ops).await
     }
 
     pub async fn part(

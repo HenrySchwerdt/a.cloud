@@ -10,7 +10,9 @@ publish.workspace = true
 name = "acloud_editor"
 
 [features]
-default = ["document"]
+default = ["document", "spreadsheet", "presentation"]
+spreadsheet = ["dep:gridcraft-engine"]
+presentation = ["dep:deckcraft-engine", "dep:deckcraft-fonts"]
 document = ["dep:wordcraft-engine", "dep:wordcraft-geom", "dep:wordcraft-fonts"]
 
 [dependencies]
@@ -21,6 +23,9 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 wordcraft-engine = { workspace = true, optional = true }
 wordcraft-geom = { workspace = true, optional = true }
 wordcraft-fonts = { workspace = true, optional = true }
+gridcraft-engine = { workspace = true, optional = true }
+deckcraft-engine = { workspace = true, optional = true }
+deckcraft-fonts = { workspace = true, optional = true }
 
 [dev-dependencies]
 zip = { version = "9", default-features = false, features = ["deflate"] }

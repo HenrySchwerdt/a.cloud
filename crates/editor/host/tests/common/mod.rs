@@ -1,50 +1,65 @@
-use acloud_editor::{DocumentEditor, Editor, EditorError, merge_package};
-use serde_json::json;
-use std::collections::BTreeMap;
-use std::io::{Cursor, Read};
+use acloud_editor::{Editor, EditorError, SpreadsheetEditor};
+use gridcraft_engine::Session;
+use gridcraft_engine::io::save_bytes;
+use serde_json::{Value, json};
 
-pub type Check = Result<(), EditorError>;
-
-pub fn corpus(name: &str) -> Result<Vec<u8>, EditorError> {
-    let path = format!(
-        "{}/../../office/tests/corpus/docx/{name}",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    std::fs::read(&path).map_err(|e| EditorError::Open(format!("{name}: {e}")))
+fn fail(e: impl std::fmt::Display) -> EditorError {
+    EditorError::Command(e.to_string())
 }
 
-pub fn parts(bytes: &[u8]) -> Result<BTreeMap<String, String>, EditorError> {
-    let bad = |e: String| EditorError::Save(e);
-    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| bad(e.to_string()))?;
-    let mut found = BTreeMap::new();
-    for i in 0..zip.len() {
-        let mut file = zip.by_index(i).map_err(|e| bad(e.to_string()))?;
-        let name = file.name().map_err(|e| bad(e.to_string()))?.into_owned();
-        let mut data = Vec::new();
-        file.read_to_end(&mut data)
-            .map_err(|e| bad(e.to_string()))?;
-        found.insert(name, String::from_utf8_lossy(&data).into_owned());
+pub fn workbook() -> Result<Vec<u8>, EditorError> {
+    let mut session = Session::new();
+    session.new_workbook();
+    let rows = [
+        ("A1", "Item"),
+        ("B1", "Qty"),
+        ("C1", "Price"),
+        ("A2", "Pen"),
+        ("B2", "4"),
+        ("C2", "1.5"),
+        ("A3", "Ink"),
+        ("B3", "2"),
+        ("C3", "7.25"),
+        ("D2", "=B2*C2"),
+        ("D3", "=B3*C3"),
+        ("D4", "=SUM(D2:D3)"),
+    ];
+    for (cell, input) in rows {
+        session
+            .execute("cell.set", json!({"cell": cell, "input": input}))
+            .map_err(fail)?;
     }
-    Ok(found)
+    session
+        .execute("home.bold", json!({"range": "A1:D1"}))
+        .map_err(fail)?;
+    let doc = session.doc().map_err(fail)?;
+    save_bytes(&doc.wb, "book.xlsx").map_err(fail)
 }
 
-pub fn caret(editor: &mut DocumentEditor, path: &[usize], off: usize) -> Check {
-    editor.run(
-        "caret.set",
-        json!({"pos": {"story": "body", "path": path, "off": off}}),
-    )?;
-    Ok(())
+pub fn editor() -> Result<SpreadsheetEditor, EditorError> {
+    SpreadsheetEditor::open("book.xlsx", &workbook()?)
 }
 
-pub fn saved(
-    editor: &mut DocumentEditor,
-    original: &[u8],
-) -> Result<BTreeMap<String, String>, EditorError> {
-    parts(&merge_package(original, &editor.save("docx")?)?)
+fn texts(view: &Value) -> Vec<(u64, u64, String)> {
+    view["cells"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|c| {
+            (
+                c["r"].as_u64().unwrap_or(0),
+                c["c"].as_u64().unwrap_or(0),
+                c["t"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect()
 }
 
-pub fn inner(xml: &str) -> &str {
-    xml.find("mc:Ignorable")
-        .and_then(|i| xml[i..].find('>').map(|j| &xml[i + j + 1..]))
-        .unwrap_or(xml)
+pub fn text_at(editor: &mut SpreadsheetEditor, row: u64, col: u64) -> Result<String, EditorError> {
+    let view = editor.view(&json!({}))?;
+    Ok(texts(&view)
+        .into_iter()
+        .find(|(r, c, _)| *r == row && *c == col)
+        .map(|(_, _, t)| t)
+        .unwrap_or_default())
 }
