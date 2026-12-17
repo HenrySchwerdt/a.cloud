@@ -550,7 +550,7 @@ export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts
 
 export type Privacy = "public" | "private" | "secret";
 
-export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
+export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "updateVersion", id: number, name: string, startDate?: string, releaseDate?: string, description: string, } | { "action": "archiveVersion", id: number, archived: boolean, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
 
 export type ProjectConfigView = { types: Array<IssueTypeView>, statuses: Array<WorkflowStatusView>, transitions: Array<TransitionView>, columns: Array<BoardColumnView>, components: Array<ComponentView>, versions: Array<VersionView>, fields: Array<CustomFieldView>, members: Array<ProjectMemberView>, sprints: Array<SprintView>, };
 
@@ -593,6 +593,8 @@ export type RecurrenceOverride = { excluded?: boolean, title?: string, descripti
 export type RecurrenceRule = { frequency: Frequency, interval?: number, firstDayOfWeek?: Weekday, byDay?: Array<NDay>, byMonthDay?: Array<number>, byMonth?: Array<string>, byYearDay?: Array<number>, byWeekNo?: Array<number>, byHour?: Array<number>, byMinute?: Array<number>, bySetPosition?: Array<number>, count?: number, until?: string, };
 
 export type RelabelRequest = { uids: Array<string>, add: Array<string>, remove: Array<string>, };
+
+export type ReleaseView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, total: number, done: number, };
 
 export type RelocateRequest = { parentId: number, name: string, };
 
@@ -764,7 +766,7 @@ export type Usage = { used: number, trashed: number, quota: number | null, };
 
 export type VelocityBar = { sprint: string, committed: number, completed: number, };
 
-export type VersionView = { id: number, name: string, releaseDate: string | null, released: boolean, };
+export type VersionView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, };
 
 export type WaitingItem = { "kind": "invitation", id: string, eventId: string, calendarId: string, uid: string, title: string, startMs: number, organizer: string, } | { "kind": "shared", id: string, fileId: number, name: string, by: string, at: number, isDir: boolean, } | { "kind": "notice", id: string, noticeKind: string, details: { [key in string]: string }, at: number, } | { "kind": "storage", id: string, usedBytes: number, quotaBytes: number, };
 

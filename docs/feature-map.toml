@@ -763,6 +763,17 @@ route = "/home"
 control = "Today page"
 
 [[feature]]
+id = "files.archive"
+area = "files"
+title = "A selection of files and folders downloads as one zip, and nobody can download another person's files"
+status = "done"
+endpoints = ["GET /files/archive"]
+tests = ["server/tests/archive.rs::files_and_folders_download_as_one_zip", "server/tests/archive.rs::nobody_downloads_another_persons_files_as_a_zip"]
+[feature.ui]
+route = "/files"
+control = "Download in the selection bar"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
@@ -1779,7 +1790,7 @@ id = "search.instant-latency"
 area = "search"
 title = "Instant title search answers with a p95 below 40 ms over twenty thousand indexed documents"
 status = "done"
-endpoints = ["GET /search"]
+endpoints = ["GET /search", "GET /search/instant"]
 tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
 [feature.ui]
 route = "/home"
@@ -2023,7 +2034,7 @@ area = "mail"
 title = "Save drafts, reopen them and replace them when saved again or sent"
 status = "done"
 endpoints = ["POST /mail/drafts"]
-tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving", "server/resources/e2e/mail.spec.ts::a draft is saved while typing and replaced by later saves, then opens again from Drafts"]
 [feature.ui]
 route = "/mail"
 control = "Drafts mailbox and the save on close of the compose window"
@@ -2083,6 +2094,49 @@ tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits
 route = "/home"
 control = "Administration, Search, to be built"
 
+
+[[feature]]
+id = "search.hit-targets"
+area = "search"
+title = "Hits of files, issues, mail and chat carry an open target that is read only after the owning domain verified the hit: the file in its folder, the issue by project key, the mail thread in a mailbox of the person, the chat room"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/targets.rs::issue_and_file_hits_name_where_to_open_them", "crates/core/tests/search/targets.rs::mail_hits_open_the_thread_in_a_mailbox_of_the_owner", "crates/core/tests/search/targets.rs::chat_hits_name_their_room_and_only_for_members", "server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.freshness"
+area = "search"
+title = "A renamed, moved, unshared, trashed or deleted item disappears from the results within one outbox cycle, and a backfill command queues all existing files, pages, issues, events, contacts, mail and chat messages in small steps"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/freshness.rs::renamed_moved_unshared_and_deleted_items_leave_the_old_results_within_one_cycle", "crates/core/tests/search/freshness.rs::wiki_issue_event_and_contact_edits_and_deletes_follow_within_one_cycle", "crates/core/tests/search/freshness.rs::the_backfill_queues_existing_data_once_and_the_worker_indexes_it", "crates/core/tests/search/freshness.rs::the_backfill_walks_its_sources_in_small_steps"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.language"
+area = "search"
+title = "German and English stemming with umlauts and sharp s folded, compounds found by title substring, typos tolerated in titles for a missing, extra or swapped letter"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/language.rs::german_stemming_folds_plurals_umlauts_and_verb_forms", "crates/core/tests/search/language.rs::english_stemming_folds_plurals_and_endings", "crates/core/tests/search/language.rs::german_compounds_are_found_through_the_title_lane_not_by_splitting", "crates/core/tests/search/language.rs::typos_in_titles_are_tolerated_for_a_missing_extra_and_swapped_letter", "crates/core/tests/search/language.rs::very_short_queries_stay_exact_and_cheap"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+[[feature]]
+id = "projects.releases"
+area = "projects"
+title = "Versions with start and release dates, a description, released and archived states, and a releases page with the progress of their issues"
+status = "done"
+endpoints = ["GET /projects/{project}/releases", "POST /projects/{project}/config"]
+tests = ["server/tests/projects_releases.rs::releases_track_progress_dates_and_archiving_and_stay_inside_the_project"]
+[feature.ui]
+route = "/projects/{project}/releases"
+control = "Releases"
 [[feature]]
 id = "shell.notification-centre"
 area = "shell"

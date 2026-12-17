@@ -39,6 +39,7 @@
 "GET /projects/{project}/issues/{key}" = { page = "projects/Issue", props = "project: ProjectView, config: ProjectConfigView, issue: IssueDetailView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/{project}/roadmap" = { page = "projects/Roadmap", props = "project: ProjectView, config: ProjectConfigView, epics: IssueRowView[], issue: IssueDetailView | null, projects: ProjectView[], filters: IssueFilterView[]; ?issue=", access = "session" }
 "GET /projects/{project}/reports" = { page = "projects/Reports", props = "project: ProjectView, config: ProjectConfigView, report: ProjectReportView, projects: ProjectView[], filters: IssueFilterView[]; ?sprint=&days=", access = "session" }
+"GET /projects/{project}/releases" = { page = "projects/Releases", props = "project: ProjectView, config: ProjectConfigView, releases: ReleaseView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/{project}/settings" = { page = "projects/Settings", props = "project: ProjectView, config: ProjectConfigView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /account/apps" = { page = "account/Apps", props = "tokens: AppTokenView[]", access = "session" }
 "GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
@@ -269,6 +270,7 @@ me = "Me | null"
 "POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
 "POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
 "POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
+"GET /files/archive" = { output = "application/zip; ?ids=1,2,3 (files and folders, at most 5000 entries and 2 GiB)", access = "session" }
 "GET /calendar/calendars/{calendar}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
 "POST /calendar/calendars/{calendar}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
 "PUT /calendar/shares/{id}" = { input = "UpdateCollectionShare", output = "204", access = "session" }
@@ -277,6 +279,7 @@ me = "Me | null"
 "GET /calendar/search" = { output = "CalendarSearchAnswer; ?q=&limit= (at most 50); title, place, description and participants of own and shared events, masked and private events never found, one hit per event with the occurrence nearest to now, nearest first", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
 "GET /search" = { output = "SearchAnswer; ?q=&mode=instant|full&kinds=file,wiki,issue,mail,chat,event,contact,person&limit=&cursor=&from=&to=&in=; without mode the start page parts (files, people, events, pages) are filled as before and a part that is slow or fails is empty and named in late; always groups of the instant mode: titles only, at most 3 per type, typos tolerated, operators von: typ: in: vor: nach: am: and date words in German and English parsed into parsed", access = "session", caller = "header search box, start page" }
 "GET /search/full" = { output = "SearchAnswer; ?q=&kinds=&limit= (at most 50 per page)&cursor=&from=&to=&in=; words in German and English by stem, titles, meaning when the embedding service is on (semantic tells), fused by reciprocal rank, snippets with marks, facets of types, people and dates counted from the permission pre-filtered set and approximate; every hit and every snippet is verified by the owning domain for the signed-in person before it is read", access = "session", caller = "full search page (features/search)" }
+"GET /search/instant" = { output = "SearchAnswer; ?q=&kinds=&from=&to=&in=; titles only, at most 3 hits per type in groups with kind, id, title, path (sender, project, room), author, modified and an open url that was permission-checked for the signed-in person: file in its folder with ?select=, wiki page, issue /projects/{key}/issues/{ISSUE-n}, mail /mail/folders/{mailbox}?thread=, chat /chat/{room}; typos tolerated, p95 below 40 ms", access = "session", caller = "header search box and palette, to be built" }
 "GET /calendar/freebusy" = { output = "FreeBusyAnswer; ?people=1,2&from=&to= in milliseconds, only what the sharing role of each person allows", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
 "GET /contacts/books/{book}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
 "POST /contacts/books/{book}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }

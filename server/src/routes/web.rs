@@ -6,12 +6,12 @@ use crate::http::handlers::{
     account_passwords, address_books, admin, admin_audit, admin_mail, admin_mail_addresses,
     admin_search, admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events,
     calendar_freebusy, calendar_page, calendar_search, calendar_shares, calendars, contact_shares,
-    contact_transfers, contacts, contacts_page, file_content, file_copies, file_relocations,
-    file_restores, file_selections, file_shares, file_stars, file_suggestions, file_thumbnails,
-    file_trash, file_versions, files, files_home, folder_children, folders, global_search,
-    group_members, groups, home, iam, login_flows, notifications, office_copies, office_creations,
-    office_editors, office_media, office_models, office_patches, office_saves, profile,
-    project_dashboard, project_issues, project_pages, project_rules, project_transfer,
+    contact_transfers, contacts, contacts_page, file_archive, file_content, file_copies,
+    file_relocations, file_restores, file_selections, file_shares, file_stars, file_suggestions,
+    file_thumbnails, file_trash, file_versions, files, files_home, folder_children, folders,
+    global_search, group_members, groups, home, iam, login_flows, notifications, office_copies,
+    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
+    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
@@ -83,6 +83,7 @@ fn browsing(route: &mut Router) {
     route.get("/home", home::show);
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
+    route.get("/search/instant", search_full::instant);
     route.get("/search/results", search_full::results);
     route.get("/files", folders::index);
     route.get("/files/home", files_home::show);
@@ -102,6 +103,9 @@ fn streams(route: &mut Router) {
     route
         .put("/files", files::store)
         .middleware((LimitBody::none(), Timeout::none()));
+    route
+        .get("/files/archive", file_archive::show)
+        .middleware(Timeout::none());
     route
         .get("/files/{id}/content", file_content::show)
         .middleware(Timeout::none());
@@ -292,6 +296,7 @@ fn projects(route: &mut Router) {
     route.get("/projects/{project}/issues/{key}", project_pages::issue);
     route.get("/projects/{project}/roadmap", project_pages::roadmap);
     route.get("/projects/{project}/reports", project_pages::reports);
+    route.get("/projects/{project}/releases", project_pages::releases);
     route.get("/projects/{project}/settings", project_pages::settings);
 }
 

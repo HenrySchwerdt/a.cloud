@@ -68,7 +68,7 @@ impl Projects {
         Ok(())
     }
 
-    async fn apply_releases(&self, project: i64, change: &ConfigChange) -> Result<()> {
+    async fn apply_version(&self, project: i64, change: &ConfigChange) -> Result<()> {
         match change {
             ConfigChange::AddVersion { name, release_date } => {
                 self.add_version(project, name, release_date.as_deref())
@@ -84,6 +84,33 @@ impl Projects {
                 .execute(&self.db)
                 .await?;
             }
+            ConfigChange::UpdateVersion {
+                id,
+                name,
+                start_date,
+                release_date,
+                description,
+            } => {
+                self.update_version(
+                    project,
+                    *id,
+                    name,
+                    start_date.as_deref(),
+                    release_date.as_deref(),
+                    description,
+                )
+                .await?;
+            }
+            ConfigChange::ArchiveVersion { id, archived } => {
+                sqlx::query(
+                    "UPDATE fix_versions SET archived = $3 WHERE id = $1 AND project_id = $2",
+                )
+                .bind(id)
+                .bind(project)
+                .bind(archived)
+                .execute(&self.db)
+                .await?;
+            }
             ConfigChange::DeleteVersion { id } => {
                 sqlx::query("DELETE FROM fix_versions WHERE id = $1 AND project_id = $2")
                     .bind(id)
@@ -91,6 +118,18 @@ impl Projects {
                     .execute(&self.db)
                     .await?;
             }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    async fn apply_releases(&self, project: i64, change: &ConfigChange) -> Result<()> {
+        match change {
+            ConfigChange::AddVersion { .. }
+            | ConfigChange::ReleaseVersion { .. }
+            | ConfigChange::UpdateVersion { .. }
+            | ConfigChange::ArchiveVersion { .. }
+            | ConfigChange::DeleteVersion { .. } => self.apply_version(project, change).await?,
             ConfigChange::AddField {
                 name,
                 kind,
@@ -125,6 +164,40 @@ impl Projects {
         .bind(release_date)
         .execute(&self.db)
         .await?;
+        Ok(())
+    }
+
+    async fn update_version(
+        &self,
+        project: i64,
+        id: i64,
+        name: &str,
+        start_date: Option<&str>,
+        release_date: Option<&str>,
+        description: &str,
+    ) -> Result<()> {
+        for (field, date) in [("startDate", start_date), ("releaseDate", release_date)] {
+            if date.is_some_and(|d| !super::issue_write::valid_date(d)) {
+                return Err(Error::invalid(field, "use YYYY-MM-DD"));
+            }
+        }
+        if description.chars().count() > 2000 {
+            return Err(Error::invalid("description", "up to 2000 characters"));
+        }
+        let done = sqlx::query(
+            "UPDATE fix_versions SET name = $3, start_date = $4, release_date = $5, description = $6 WHERE id = $1 AND project_id = $2",
+        )
+        .bind(id)
+        .bind(project)
+        .bind(name_of(name)?)
+        .bind(start_date)
+        .bind(release_date)
+        .bind(description)
+        .execute(&self.db)
+        .await?;
+        if done.rows_affected() == 0 {
+            return Err(Error::NotFound);
+        }
         Ok(())
     }
 

@@ -3,7 +3,7 @@ use acloud_api::{
     SearchKindCount, SearchPersonCount, SearchSnippet,
 };
 use acloud_core::search::operators::Chip;
-use acloud_core::search::{Answer, Group, Hit, Kind};
+use acloud_core::search::{Answer, Group, Hit, Kind, Target};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
 pub const fn kind(kind: Kind) -> SearchKind {
@@ -25,18 +25,29 @@ fn count(value: usize) -> u32 {
 
 fn open(hit: &Hit) -> String {
     let title = utf8_percent_encode(&hit.title, NON_ALPHANUMERIC);
-    match hit.kind {
-        Kind::File if hit.is_folder => format!("/files/folders/{}", hit.id),
-        Kind::File => match hit.parent_id {
-            Some(parent) => format!("/files/folders/{parent}?select={}", hit.id),
-            None => format!("/files/search?q={title}"),
-        },
-        Kind::Wiki => format!("/wiki/pages/{}", hit.id),
-        Kind::Issue => format!("/projects/search?issue={}", hit.id),
-        Kind::Event => "/calendar".to_owned(),
-        Kind::Contact | Kind::Person => format!("/contacts?q={title}"),
-        Kind::Mail => format!("/mail/search?q={title}"),
-        Kind::Chat => "/chat".to_owned(),
+    match (&hit.target, hit.kind) {
+        (Target::File { folder: true, .. }, _) => format!("/files/folders/{}", hit.id),
+        (
+            Target::File {
+                parent: Some(parent),
+                ..
+            },
+            _,
+        ) => {
+            format!("/files/folders/{parent}?select={}", hit.id)
+        }
+        (Target::File { .. }, _) => format!("/files/search?q={title}"),
+        (Target::Issue { project_key, key }, _) => format!("/projects/{project_key}/issues/{key}"),
+        (Target::Mail { mailbox, thread }, _) => format!("/mail/folders/{mailbox}?thread={thread}"),
+        (Target::Chat { room }, _) => {
+            format!("/chat/{}", utf8_percent_encode(room, NON_ALPHANUMERIC))
+        }
+        (_, Kind::Wiki) => format!("/wiki/pages/{}", hit.id),
+        (_, Kind::Event) => "/calendar".to_owned(),
+        (_, Kind::Contact | Kind::Person) => format!("/contacts?q={title}"),
+        (_, Kind::Mail) => format!("/mail/search?q={title}"),
+        (_, Kind::Chat) => "/chat".to_owned(),
+        (_, Kind::File | Kind::Issue) => "/home".to_owned(),
     }
 }
 
@@ -139,8 +150,7 @@ mod tests {
             author_name: None,
             modified_at: 0,
             score: 0.0,
-            parent_id: None,
-            is_folder: false,
+            target: Target::None,
         }
     }
 
