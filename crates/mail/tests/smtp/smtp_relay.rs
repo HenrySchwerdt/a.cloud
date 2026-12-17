@@ -220,3 +220,60 @@ async fn sm_06_and_sm_56_failed_recipients_are_counted_per_session_and_end_it() 
     other.expect("MAIL FROM:<x@elsewhere.example>", 250).await;
     other.expect("RCPT TO:<alice@here.example>", 250).await;
 }
+
+async fn recipient_code(running: &Running, address: &str) -> u16 {
+    let mut client = Client::greeting(running.inbound).await;
+    client.ehlo().await;
+    client.expect("MAIL FROM:<x@elsewhere.example>", 250).await;
+    client.cmd(&format!("RCPT TO:<{address}>")).await.0
+}
+
+#[tokio::test]
+async fn aliases_catch_all_and_sub_addresses_decide_who_receives_mail() {
+    let world = world().await;
+    let domain = world.cloud.mail.domains().await.unwrap().remove(0);
+    let alias = acloud_core::mail::AddressKind::Alias;
+    world
+        .cloud
+        .mail
+        .add_address(domain.id, "sales", world.alice, alias)
+        .await
+        .unwrap();
+    let running = start(&world, Tuning::default()).await;
+    assert_eq!(recipient_code(&running, "sales@here.example").await, 250);
+    assert_eq!(
+        recipient_code(&running, "alice+news@here.example").await,
+        250
+    );
+    assert_eq!(recipient_code(&running, "nobody@here.example").await, 550);
+    world
+        .cloud
+        .mail
+        .set_catch_all(domain.id, Some(world.bob))
+        .await
+        .unwrap();
+    assert_eq!(recipient_code(&running, "nobody@here.example").await, 250);
+    let mut caught =
+        crate::support::open_transaction(&running, "x@elsewhere.example", "nobody@here.example")
+            .await;
+    caught
+        .send("From: x@elsewhere.example\r\nSubject: c\r\n\r\nhi\r\n.\r\n")
+        .await;
+    assert_eq!(caught.reply().await.0, 250);
+    assert_eq!(messages(&world, world.bob).await.len(), 1);
+    let mut exact =
+        crate::support::open_transaction(&running, "x@elsewhere.example", "sales@here.example")
+            .await;
+    exact
+        .send("From: x@elsewhere.example\r\nSubject: a\r\n\r\nhi\r\n.\r\n")
+        .await;
+    assert_eq!(exact.reply().await.0, 250);
+    assert_eq!(messages(&world, world.alice).await.len(), 1);
+    world
+        .cloud
+        .mail
+        .set_domain_enabled(domain.id, false)
+        .await
+        .unwrap();
+    assert_eq!(recipient_code(&running, "sales@here.example").await, 554);
+}

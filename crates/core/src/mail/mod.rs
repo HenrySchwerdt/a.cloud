@@ -3,6 +3,7 @@ mod append;
 mod changes;
 mod copy;
 mod deliver;
+mod dkim_retired;
 mod domains;
 mod expunge;
 mod flags;
@@ -11,7 +12,9 @@ mod mailboxes;
 mod messages;
 mod notify;
 mod queue;
+mod queue_stats;
 mod queue_work;
+mod rates;
 mod raw;
 mod rules;
 mod search;
@@ -34,6 +37,7 @@ pub use copy::Transferred;
 pub use deliver::{
     DeliveryOptions, DeliveryReport, MAX_MESSAGE_BYTES, MAX_RECIPIENTS, RecipientOutcome,
 };
+pub use dkim_retired::{DKIM_OVERLAP_SECONDS, RetiredDkim};
 pub use domains::{AddressKind, Domain, MailAddress};
 pub use expunge::Expunged;
 pub use flags::{FlagOp, Flags, StoreOutcome, Updated};
@@ -44,6 +48,7 @@ pub use queue::{
     DSN_RETENTION_SECONDS, MAX_QUEUE_RECIPIENTS, NewQueued, QUEUE_LIFETIME_SECONDS, QueueItem,
     QueueRecipient, RecipientState,
 };
+pub use queue_stats::QueueStats;
 pub use rules::{NewRule, Rule};
 pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};

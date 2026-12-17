@@ -264,35 +264,35 @@ async fn no_more_connections_than_allowed_are_open_to_one_domain_at_a_time() {
 }
 
 #[tokio::test]
-async fn an_unsigned_message_from_a_domain_with_a_key_is_signed_when_it_leaves_the_queue() {
+async fn queued_mail_from_inside_core_is_signed_with_the_domain_key_when_it_leaves() {
     let pair = pair().await;
+    let fixture = crate::support::dkim_fixture();
     let domain = pair.local.cloud.mail.domains().await.unwrap().remove(0);
-    let key = acloud_mail::setup::generate_dkim().unwrap();
     pair.local
         .cloud
         .mail
-        .set_dkim(domain.id, "s1", &key.pem)
+        .set_dkim(domain.id, "sel", &fixture.pem)
         .await
         .unwrap();
     queue(
         &pair.local,
         &["carol@remote.example"],
-        mail("signed later"),
-        "",
+        mail("vacation"),
+        "alice@here.example",
     )
     .await;
     let dns = acloud_mail::Dns::fixture(pair.local.records.clone()).unwrap();
     let mut config = DeliveryConfig::new("mx.here.example", dns);
     config.smtp_port = pair.port;
     config.allow_local_addresses = true;
-    config.sign_unsigned = Some(Arc::new(|sealed| Some(sealed.to_owned())));
+    config.keys = Some(Arc::new(|sealed| Some(sealed.to_owned())));
     let (_, shutdown) = shutdown_channel();
-    let signing = Worker::new(pair.local.cloud.clone(), Arc::new(config), shutdown);
-    assert_eq!(signing.run_once().await, 1);
+    Worker::new(pair.local.cloud.clone(), Arc::new(config), shutdown)
+        .run_once()
+        .await;
     let received = messages(&pair.remote, pair.remote.alice).await;
+    assert_eq!(received.len(), 1);
     let raw = String::from_utf8(raw_of(&pair.remote, &received[0]).await).unwrap();
-    assert!(
-        raw.contains("DKIM-Signature:") && raw.contains("d=here.example"),
-        "{raw}"
-    );
+    assert!(raw.contains("DKIM-Signature: v=1;"), "{raw}");
+    assert!(raw.contains("d=here.example"));
 }

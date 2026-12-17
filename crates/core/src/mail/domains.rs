@@ -49,7 +49,7 @@ const ADDRESS_COLUMNS: &str =
 const RESOLVE: &str = "SELECT u.id FROM users u WHERE u.id = ( \
        SELECT a.user_id FROM mail_addresses a JOIN mail_domains d ON d.id = a.domain_id \
        WHERE d.name = $1 AND d.is_enabled AND a.local_part = ANY($2) \
-       ORDER BY a.is_catch_all LIMIT 1) \
+       ORDER BY a.is_catch_all, array_position($2, a.local_part) LIMIT 1) \
      AND NOT u.is_disabled AND u.deleted_at IS NULL";
 
 impl Mail {
@@ -215,10 +215,22 @@ impl Mail {
         let parsed = parse_address(address)?;
         Ok(sqlx::query_scalar(RESOLVE)
             .bind(&parsed.domain)
-            .bind(vec![parsed.local, CATCH_ALL.to_owned()])
+            .bind(lookup_keys(&parsed.local))
             .fetch_optional(&self.db)
             .await?)
     }
+}
+
+fn lookup_keys(local: &str) -> Vec<String> {
+    let mut keys = vec![local.to_owned()];
+    if let Some((base, tag)) = local.split_once('+')
+        && !base.is_empty()
+        && !tag.is_empty()
+    {
+        keys.push(base.to_owned());
+    }
+    keys.push(CATCH_ALL.to_owned());
+    keys
 }
 
 fn found(rows: u64) -> Result<()> {

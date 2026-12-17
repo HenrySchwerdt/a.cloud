@@ -17,7 +17,7 @@ pub struct DeliveryConfig {
     pub max_concurrent: usize,
     pub per_domain: usize,
     pub poll_interval: Duration,
-    pub sign_unsigned: Option<KeyOpener>,
+    pub keys: Option<KeyOpener>,
 }
 
 impl DeliveryConfig {
@@ -35,7 +35,7 @@ impl DeliveryConfig {
             max_concurrent: 20,
             per_domain: 2,
             poll_interval: Duration::from_secs(5),
-            sign_unsigned: None,
+            keys: None,
         }
     }
 }
