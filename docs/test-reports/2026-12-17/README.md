@@ -7,9 +7,9 @@ Geprüft wurde Commit 37c15a3 (PR 9) wie von einem normalen Menschen: im echten 
 | [Dateien, Teilen, Suche, Konto, Verwaltung](dateien.md) | 37 | 15 | 1 | 2 | 4 |
 | [Mail, Kalender, Kontakte](mail-kalender-kontakte.md) | 40 | 23 | 6 | 10 | 7 |
 | [Chat, Wiki, Projekte, Zusammenspiel der Apps](chat-wiki-projekte-verbindung.md) | 36 | 28 | 8 | 7 | 4 |
-| Docs, Sheets, Slides | | | | | Test läuft noch, Bericht folgt |
+| [Docs, Sheets, Slides](office.md) | 64 | 21 | 18 | 7 | 8 |
 
-Kein Tester fand Datenverlust an Dateien, falsche Rechte oder einen Weg an fremde Inhalte. Beim Import und Export von Kalendern gehen aber Aufgaben verloren.
+Kein Tester fand falsche Rechte oder einen Weg an fremde Inhalte. **Datenverlust gibt es in den Office-Editoren:** Nach bestimmten Schritten in Sheets wird nichts mehr gespeichert, und Docs verliert einzelne Einstellungen beim Speichern. Beim Import und Export von Kalendern gehen Aufgaben verloren.
 
 Dazu die Anleitung [Kalender und Kontakte aus Nextcloud holen](kalender-und-kontakte-aus-nextcloud-holen.md). Dateien spiegeln steht in [dateien.md](dateien.md).
 
@@ -17,9 +17,15 @@ Dazu die Anleitung [Kalender und Kontakte aus Nextcloud holen](kalender-und-kont
 
 | Wo | Was | Ursache oder Bericht |
 | --- | --- | --- |
+| Sheets | Ein im Editor angelegtes Blatt löschen (auch per Rückgängig): Server antwortet 422, danach kommt keine Änderung mehr in die Datei | office.md, KAPUTT 1 |
+| Sheets | Ab etwa 20.000 Zeilen scheitert jedes Speichern. Im Debug-Build gesehen, mit Release-Build nachprüfen | office.md |
+| Sheets | ZÄHLENWENN, LÄNGE, GLÄTTEN, WENNS und andere stehen falsch in der Datei, andere Programme zeigen `#NAME?` | office.md |
+| Sheets | Datum, Uhrzeit und Prozent bleiben beim Tippen Text | office.md |
+| Docs | Seitenränder, Querformat und Checklisten gehen beim Speichern verloren | office.md |
+| Docs | Enter im Link-Dialog löscht den markierten Text; Rechtsklick löscht die falsche Tabellenzeile oder Spalte | office.md |
 | Dateien | Word-, Excel- und PowerPoint-Dateien öffnen sich aus der Liste nicht im Editor | dateien.md, 2 |
 | Dateien | Nach Hochladen oder neuem Ordner steht jeder Eintrag doppelt da | dateien.md, 1 |
-| Projekte | Anlegen und Ziehen gelingt, die Seite zeigt es erst nach dem Neuladen | `features/projects/model/nav.ts`: `reload` fordert Board, Backlog und Listen nicht an |
+| Projekte | Anlegen und Ziehen gelingt, die Seite zeigt es erst nach dem Neuladen | Behoben: `features/projects/model/nav.ts` lädt nun die Daten jeder Projektseite neu |
 | Chat | Geteilte Datei öffnet Rohdaten statt der Datei | chat-wiki-projekte-verbindung.md, K1 |
 | Chat | Nach einem Verbindungsabbruch fehlen Nachrichten | K5 |
 | Dateien | Hinweis auf einen Kommentar führt ins Leere | K2 |
