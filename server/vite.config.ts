@@ -6,6 +6,7 @@ import inertia from '@inertiajs/vite'
 import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
+import { sonnerStylesheet } from './scripts/sonnerStylesheet.ts'
 
 export default defineConfig({
   plugins: process.env.VITEST
@@ -13,6 +14,7 @@ export default defineConfig({
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
+        sonnerStylesheet(),
         tailwindcss(),
         react(),
         babel({ presets: [reactCompilerPreset()] }),
@@ -36,5 +38,5 @@ export default defineConfig({
       },
     },
   },
-  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, include: ['resources/js/**/*.test.ts', 'resources/js/**/*.test.tsx', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
+  test: { include: ['resources/js/**/*.test.ts', 'resources/js/**/*.test.tsx', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
 })

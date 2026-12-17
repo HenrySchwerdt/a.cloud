@@ -263,6 +263,61 @@ route = "/admin/users"
 control = "User list, Create user, Edit, Reset password, Delete"
 
 [[feature]]
+id = "admin.users.filters"
+area = "admin"
+title = "Filter the user list by role, status, group and second factor, together with the search"
+status = "done"
+endpoints = ["GET /admin/users"]
+tests = ["crates/core/tests/it/admin_users.rs::the_filters_narrow_the_list_by_role_status_group_and_second_factor", "server/tests/admin_users.rs::the_list_filters_by_role_status_group_and_second_factor", "server/resources/js/features/admin/users/users.test.tsx::the filters show their choices and a way to clear them once one is set"]
+[feature.ui]
+route = "/admin/users"
+control = "Filter chips in the toolbar of the user list"
+
+[[feature]]
+id = "admin.users.detail"
+area = "admin"
+title = "One page per person: profile, groups, second factors with an administrator reset, sessions that can be ended, and the latest audit events"
+status = "done"
+endpoints = ["GET /admin/users/{id}", "PUT /admin/users/{id}/groups", "DELETE /admin/users/{id}/sessions", "DELETE /admin/users/{id}/sessions/{session}", "DELETE /admin/users/{id}/second-factor"]
+tests = ["server/tests/admin_users.rs::only_administrators_reach_the_user_management_routes", "server/tests/admin_users.rs::the_detail_page_edits_groups", "server/tests/admin_users.rs::the_detail_page_ends_sessions", "crates/core/tests/it/admin_users.rs::a_person_moves_between_groups_in_one_step", "server/resources/js/features/admin/users/users.test.tsx::the person page shows profile, groups, second factors and sessions with their actions"]
+[feature.ui]
+route = "/admin/users/{id}"
+control = "Person page: Profile, Groups, Sign-in security, Sessions, Recent activity"
+
+[[feature]]
+id = "admin.users.import"
+area = "admin"
+title = "Import people from a CSV file: every line is checked and explained before anything is created, generated passwords are shown once, and a single bad line can stop the whole import"
+status = "done"
+endpoints = ["POST /admin/users/import"]
+tests = ["crates/core/tests/it/admin_users.rs::the_import_previews_every_problem_before_it_creates_anything", "crates/core/tests/it/admin_users.rs::imported_people_without_a_password_get_a_generated_one_that_works", "server/tests/admin_users.rs::the_import_previews_then_creates", "server/resources/js/features/admin/users/users.test.tsx::the import counts ready lines, explains each problem in words and exports the result"]
+[feature.ui]
+route = "/admin/users"
+control = "Import button, Import people from a file dialog"
+
+[[feature]]
+id = "admin.users.invitations"
+area = "admin"
+title = "Invite people by a single-use link that expires, can be revoked, is stored only as a hash and lets the person choose their own username and password"
+status = "done"
+endpoints = ["POST /admin/invitations", "DELETE /admin/invitations/{id}", "GET /invite/{token}", "POST /invite/{token}"]
+tests = ["crates/core/tests/it/admin_users.rs::an_invitation_works_once_and_never_after_expiry_or_revocation", "crates/core/tests/it/admin_users.rs::a_taken_username_keeps_the_invitation_usable", "server/tests/admin_users.rs::an_invitation_link_works_once_and_is_audited_without_the_token", "server/tests/admin_users.rs::a_revoked_invitation_never_works", "server/tests/admin_users.rs::an_invitation_link_shows_the_guest_a_form_and_only_for_a_real_token", "server/resources/js/features/admin/users/users.test.tsx::pending invitations list the person, their groups and a revoke action"]
+[feature.ui]
+route = "/admin/users"
+control = "Invite button, Invitations tab"
+
+[[feature]]
+id = "admin.groups.usage"
+area = "admin"
+title = "A group page shows where the group is used: team folders and permission rules, with a link to the permissions explainer, and adds members from a searchable list"
+status = "done"
+endpoints = ["GET /admin/groups/{id}"]
+tests = ["server/tests/admin_users.rs::the_group_page_lists_candidates_and_where_the_group_is_used", "server/resources/js/features/admin/groups/GroupUsageCard.test.tsx::the group page says where the group is used and links to the permissions explainer"]
+[feature.ui]
+route = "/admin/groups/{id}"
+control = "Where this group is used card"
+
+[[feature]]
 id = "admin.groups"
 area = "admin"
 title = "Manage groups and members"
@@ -602,8 +657,8 @@ id = "contacts.web"
 area = "contacts"
 title = "Find, edit, label, merge, import and export contacts in the web, with undo"
 status = "done"
-endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export"]
-tests = ["server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out", "server/tests/contacts_page.rs::the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_props", "server/tests/contacts_page.rs::thousands_of_contacts_stay_fast_and_the_list_prop_carries_only_one_page", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: the list is one page of 100 rows with a pager that reaches the end", "server/resources/js/features/contacts/model/route.test.ts::round trips every view through its address"]
+endpoints = ["GET /contacts", "GET /contacts/books", "POST /contacts/books", "PUT /contacts/books/{book}", "DELETE /contacts/books/{book}", "GET /contacts/cards", "POST /contacts/books/{book}/cards", "GET /contacts/books/{book}/cards/{uid}", "PUT /contacts/books/{book}/cards/{uid}", "DELETE /contacts/books/{book}/cards/{uid}", "GET /contacts/books/{book}/cards/{uid}/photo", "POST /contacts/books/{book}/labels", "POST /contacts/books/{book}/merge", "POST /contacts/changes/{id}/undo", "GET /contacts/books/{book}/shares", "POST /contacts/books/{book}/shares", "PUT /contacts/shares/{id}", "DELETE /contacts/shares/{id}", "POST /contacts/books/{book}/import", "GET /contacts/books/{book}/export", "GET /contacts/birthdays"]
+tests = ["server/resources/e2e/contacts-share-dialog.spec.ts::the share dialog names the owner and says when nobody else has access", "server/resources/e2e/contacts-share-dialog.spec.ts::the share dialog says plainly when changing access is not allowed and offers a retry on errors", "server/resources/e2e/contacts-inline.spec.ts::a value is edited in place, saved on leaving the field and undone from the snackbar", "server/resources/e2e/contacts-inline.spec.ts::a birthday without a year is edited in place as month and day", "server/resources/js/features/contacts/model/birthday.test.ts::turns a day and month into the yearless form and keeps full dates", "server/resources/e2e/contacts-inline.spec.ts::escape cancels an edit, an emptied value is removed and e focuses the name", "server/resources/js/features/contacts/model/saveQueue.test.ts::reloads the card on a conflict and saves only my change on top of it", "server/tests/contact_birthdays.rs::birthdays_are_listed_by_date_with_the_age_when_the_year_is_known", "server/tests/contact_birthdays.rs::another_person_sees_birthdays_only_after_the_book_is_shared", "server/tests/contact_birthdays.rs::a_birthday_without_a_year_is_written_and_shown_in_the_calendar_feed", "server/tests/contact_birthdays.rs::birthdays_need_a_sign_in_and_a_sane_range", "server/resources/e2e/contacts.spec.ts::opens the contacts app with its mark, search and sidebar", "server/resources/e2e/contacts.spec.ts::creates a contact on the edit page, finds it by search and keeps it after reload", "server/resources/e2e/contacts.spec.ts::opening a contact right after typing in search is not undone by the pending search", "server/resources/js/ui/hooks/debounce.test.ts::a cancelled call never runs, so leaving the screen cannot replay a pending search", "server/resources/e2e/contacts.spec.ts::a card written by a phone with unknown properties is edited in the web and keeps them", "server/resources/e2e/contacts.spec.ts::undo through the snackbar and with the keyboard restores edits and deletions", "server/resources/e2e/contacts.spec.ts::a conflict keeps the input and saves only my changes on top of the newer card", "server/resources/e2e/contacts.spec.ts::selecting several contacts applies, renames and deletes a label with undo", "server/resources/e2e/contacts.spec.ts::merge suggestions show the cards side by side, merge as one undoable step", "server/resources/e2e/contacts.spec.ts::imports a vCard file with a clear result and exports a selection", "server/resources/e2e/contacts.spec.ts::a photo is cropped and stored with the contact", "server/resources/e2e/contacts-sharing.spec.ts::sharing an address book with a second account: read only, then write, then gone", "server/resources/js/features/contacts/model/draft.test.ts::sends only the changed fields and recomputes the full name", "server/resources/js/features/contacts/state/session.test.ts::undoes and redoes through the tokens the server hands out", "server/tests/contacts_page.rs::the_page_carries_the_list_the_counts_the_card_and_the_duplicates_as_props", "server/tests/contacts_page.rs::thousands_of_contacts_stay_fast_and_the_list_prop_carries_only_one_page", "server/resources/e2e/contacts.spec.ts::thousands of contacts stay fast: the list is one page of 100 rows with a pager that reaches the end", "server/resources/js/features/contacts/model/route.test.ts::round trips every view through its address"]
 [feature.ui]
 route = "/contacts"
 control = "Contact list, detail and edit pages, label sidebar, merge suggestions, import and export"
@@ -761,6 +816,39 @@ tests = ["server/tests/home.rs::the_start_page_has_every_part_and_none_for_other
 [feature.ui]
 route = "/home"
 control = "Today page"
+
+[[feature]]
+id = "files.archive"
+area = "files"
+title = "A selection of files and folders downloads as one zip, and nobody can download another person's files"
+status = "done"
+endpoints = ["GET /files/archive"]
+tests = ["server/tests/archive.rs::files_and_folders_download_as_one_zip", "server/tests/archive.rs::nobody_downloads_another_persons_files_as_a_zip"]
+[feature.ui]
+route = "/files"
+control = "Download in the selection bar"
+
+[[feature]]
+id = "files.version-download"
+area = "files"
+title = "An older version of a file downloads from the details panel, for people who can read the file"
+status = "done"
+endpoints = ["GET /versions/{id}/content"]
+tests = ["server/tests/version_downloads.rs::an_older_version_downloads_for_the_owner_and_nobody_else"]
+[feature.ui]
+route = "/files"
+control = "Download in the versions tab"
+
+[[feature]]
+id = "files.comments"
+area = "files"
+title = "People with access comment on a file; the owner and everyone it is shared with are notified, and only the author or the owner delete a comment"
+status = "done"
+endpoints = ["GET /files/{id}/comments", "POST /files/{id}/comments", "DELETE /files/{id}/comments/{comment}"]
+tests = ["server/tests/file_comments.rs::people_with_access_comment_and_the_others_are_told", "server/tests/file_comments.rs::strangers_cannot_read_or_write_comments_and_only_author_or_owner_delete"]
+[feature.ui]
+route = "/files"
+control = "Comments tab of the details panel"
 
 [[feature]]
 id = "files.paging"
@@ -922,7 +1010,7 @@ area = "wiki"
 title = "Draft and published pages: autosaved private drafts, publishing with a summary, conflict detection with 412, discard"
 status = "done"
 endpoints = ["GET /wiki/pages/{id}", "GET /wiki/pages/{id}/edit", "PUT /wiki/pages/{id}/draft", "POST /wiki/pages/{id}/publish", "DELETE /wiki/pages/{id}/draft"]
-tests = ["crates/core/tests/wiki/content.rs::a_new_page_is_a_draft_until_published_and_each_publish_makes_a_version", "crates/core/tests/wiki/content.rs::publishing_over_a_newer_version_is_refused_and_drafts_are_private_per_person", "crates/core/tests/wiki/content.rs::invalid_documents_and_empty_titles_are_refused_and_discarding_a_new_page_removes_it", "server/tests/wiki.rs::drafts_save_over_json_and_a_stale_publish_is_refused_with_412"]
+tests = ["crates/core/tests/wiki/content.rs::pages_saved_with_empty_text_nodes_open_again_with_a_space", "crates/core/tests/wiki/content.rs::a_new_page_is_a_draft_until_published_and_each_publish_makes_a_version", "crates/core/tests/wiki/content.rs::publishing_over_a_newer_version_is_refused_and_drafts_are_private_per_person", "crates/core/tests/wiki/content.rs::invalid_documents_and_empty_titles_are_refused_and_discarding_a_new_page_removes_it", "server/tests/wiki.rs::drafts_save_over_json_and_a_stale_publish_is_refused_with_412"]
 [feature.ui]
 route = "/wiki/pages/{id}/edit"
 control = "Page editor"
@@ -1016,6 +1104,17 @@ route = "/wiki/pages/{id}/edit"
 control = "Slash menu in the page editor"
 
 [[feature]]
+id = "wiki.editor_blocks"
+area = "wiki"
+title = "Editor blocks: code with syntax highlighting and a language picker, tasks with due date chips and assignees by mention, and embeds of files and Projekt issues that degrade to links in DOCX and PDF export"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/richtext/code/languages.test.ts::code languages", "server/resources/js/features/richtext/embeds.test.ts::embeds", "server/resources/js/features/richtext/serialize.test.ts::rich nodes", "crates/office/tests/wiki_export.rs::embeds_and_due_dates_degrade_to_links_and_text", "server/tests/wiki.rs::a_document_sent_as_text_keeps_the_spaces_around_its_inline_nodes", "crates/core/tests/wiki/search.rs::embedded_issues_and_files_are_searchable_by_their_names"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Slash menu: Code block, Task with due date, Due date, File, Issue"
+
+[[feature]]
 id = "wiki.export"
 area = "wiki"
 title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter, PDF with embedded Unicode font subsets and the images of the page"
@@ -1036,6 +1135,28 @@ tests = ["crates/core/tests/wiki/home.rs::the_start_page_names_recent_pages_but_
 [feature.ui]
 route = "/home"
 control = "Today page, Wiki card"
+
+[[feature]]
+id = "wiki.space_watch"
+area = "wiki"
+title = "Watch a space and be notified of new and changed pages the person may see, never of their own edits and never of restricted pages"
+status = "done"
+endpoints = ["PUT /wiki/spaces/{id}/watch"]
+tests = ["crates/core/tests/wiki/space_watch.rs::watching_a_space_is_personal_and_needs_access_to_it", "crates/core/tests/wiki/space_watch.rs::space_watchers_hear_of_new_and_changed_pages_they_may_see_but_not_their_own", "crates/core/tests/wiki/space_watch.rs::people_who_watch_the_space_and_the_page_hear_of_a_change_once", "server/tests/wiki_space.rs::watching_a_space_is_a_toggle_only_members_can_use"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Watch space"
+
+[[feature]]
+id = "wiki.space_export"
+area = "wiki"
+title = "Export a whole space as one PDF with every published page the person may see in tree order"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/export.pdf"]
+tests = ["crates/core/tests/wiki/space_watch.rs::a_space_export_lists_published_pages_in_tree_order_without_restricted_ones", "server/tests/wiki_space.rs::a_space_exports_as_one_pdf_for_readers_without_restricted_pages"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Export space as PDF"
 
 [[feature]]
 id = "wiki.attachments"
@@ -1392,10 +1513,10 @@ control = "Backlog"
 [[feature]]
 id = "projects.list"
 area = "projects"
-title = "List of issues with a column chooser, sorting, grouping and bulk edit"
+title = "List of issues with a column chooser, sorting, grouping, query suggestions and bulk edit of status, priority, assignee, sprint, version and labels"
 status = "done"
 endpoints = ["GET /projects/{project}/issues"]
-tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql"]
+tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects_sprints.rs::bulk_edit_assigns_labels_and_moves_sprints_only_where_the_user_may_edit", "server/resources/js/features/projects/model/suggest.test.ts::offers the values of a field and keeps the text before it"]
 [feature.ui]
 route = "/projects/{project}/issues"
 control = "Issue list"
@@ -1414,10 +1535,10 @@ control = "Query field"
 [[feature]]
 id = "projects.roadmap"
 area = "projects"
-title = "Roadmap of epics on a timeline, dates change by dragging the bars"
+title = "Roadmap of epics on a timeline with week, month and quarter zoom and the progress of each epic, dates change by dragging the bars"
 status = "done"
 endpoints = ["GET /projects/{project}/roadmap"]
-tests = ["crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules", "server/tests/projects_releases.rs::the_roadmap_counts_finished_children_per_epic"]
 [feature.ui]
 route = "/projects/{project}/roadmap"
 control = "Roadmap"
@@ -1425,10 +1546,10 @@ control = "Roadmap"
 [[feature]]
 id = "projects.reports"
 area = "projects"
-title = "Burndown, cumulative flow, velocity and created versus resolved"
+title = "Burndown with the sprint summary of done and open issues, cumulative flow, velocity and created versus resolved, and a completion dialog that shows what moves on"
 status = "done"
 endpoints = ["GET /projects/{project}/reports"]
-tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on", "server/tests/projects_sprints.rs::the_sprint_report_counts_done_and_open_issues_and_completion_moves_the_rest"]
 [feature.ui]
 route = "/projects/{project}/reports"
 control = "Reports"
@@ -1472,7 +1593,7 @@ area = "projects"
 title = "Issues in the global search of the start page"
 status = "done"
 endpoints = ["GET /search"]
-tests = ["server/tests/projects_surfaces.rs::global_search_finds_issues_only_in_projects_the_user_can_see"]
+tests = ["crates/core/tests/search/permissions.rs::project_members_see_issues_and_others_do_not"]
 [feature.ui]
 route = "/projects/search"
 control = "Query field"
@@ -1779,7 +1900,7 @@ id = "search.instant-latency"
 area = "search"
 title = "Instant title search answers with a p95 below 40 ms over twenty thousand indexed documents"
 status = "done"
-endpoints = ["GET /search"]
+endpoints = ["GET /search", "GET /search/instant"]
 tests = ["crates/core/tests/search/latency.rs::instant_title_search_meets_the_latency_target"]
 [feature.ui]
 route = "/home"
@@ -1790,11 +1911,11 @@ id = "search.embeddings"
 area = "search"
 title = "Meaning search is optional and off by default: an embedder behind a trait, external endpoints only after an explicit, audited administrator confirmation, mail and chat excluded, vectors cached by content hash and model, halfvec and HNSW only when pgvector 0.8 or later exists"
 status = "done"
-endpoints = ["GET /search/full", "GET /admin/search/settings", "PUT /admin/search/settings"]
-tests = ["server/tests/search.rs::only_administrators_read_and_change_the_embedding_settings_and_remote_needs_confirmation", "crates/core/tests/search/vectors.rs::meaning_search_finds_what_words_do_not_and_respects_permissions", "crates/core/tests/search/vectors.rs::embeddings_are_cached_by_content_and_model_and_switched_off_means_no_semantic", "crates/core/tests/search/vectors.rs::a_stale_vector_row_of_a_moved_or_deleted_document_never_leaks", "crates/embed/tests/client.rs::texts_go_to_the_local_url_with_the_key_and_come_back_in_order", "crates/embed/tests/client.rs::the_admin_endpoint_is_used_only_when_remote_is_on", "crates/embed/tests/client.rs::wrong_dimensions_and_unreachable_endpoints_are_refused", "crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_and_mail_and_chat_are_excluded", "crates/core/tests/search/embeddings.rs::a_remote_endpoint_needs_an_explicit_confirmation_and_is_audited", "crates/core/tests/search/embeddings.rs::a_local_embedder_needs_no_confirmation"]
+endpoints = ["GET /search/full", "GET /admin/search", "PUT /admin/search/settings"]
+tests = ["server/tests/search.rs::only_administrators_read_and_change_the_embedding_settings_and_remote_needs_confirmation", "crates/core/tests/search/vectors.rs::meaning_search_finds_what_words_do_not_and_respects_permissions", "crates/core/tests/search/vectors.rs::embeddings_are_cached_by_content_and_model_and_switched_off_means_no_semantic", "crates/core/tests/search/vectors.rs::a_stale_vector_row_of_a_moved_or_deleted_document_never_leaks", "crates/embed/tests/client.rs::texts_go_to_the_local_url_with_the_key_and_come_back_in_order", "crates/embed/tests/client.rs::the_admin_endpoint_is_used_only_when_remote_is_on", "crates/embed/tests/client.rs::wrong_dimensions_and_unreachable_endpoints_are_refused", "crates/core/tests/search/embeddings.rs::embeddings_are_off_by_default_and_mail_and_chat_are_excluded", "crates/core/tests/search/embeddings.rs::a_remote_endpoint_needs_an_explicit_confirmation_and_is_audited", "crates/core/tests/search/embeddings.rs::a_local_embedder_needs_no_confirmation", "server/resources/js/features/admin/search/SearchView.test.tsx::the search page keeps remote endpoints behind an explicit confirmation"]
 [feature.ui]
-route = "/home"
-control = "Administration, Search, to be built"
+route = "/admin/search"
+control = "Meaning search switch, endpoint confirmation and index backlog"
 
 [[feature]]
 id = "iam.restrict-rule"
@@ -1813,7 +1934,7 @@ area = "admin"
 title = "Rules that allow or deny actions for everyone, a user or a group, with a scope and a condition"
 status = "done"
 endpoints = ["GET /admin/permissions", "POST /admin/iam/rules", "PUT /admin/iam/rules/{id}", "DELETE /admin/iam/rules/{id}"]
-tests = ["crates/core/tests/iam/files.rs::a_rule_can_remove_one_file_permission_from_a_group_even_for_the_owner", "crates/core/tests/iam/collections.rs::a_rule_can_take_writing_away_from_a_calendar_editor_and_the_explainer_says_so", "crates/core/tests/iam/comments.rs::moderating_other_peoples_comments_is_an_action_a_rule_can_deny", "crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http"]
+tests = ["crates/core/tests/iam/files.rs::a_rule_can_remove_one_file_permission_from_a_group_even_for_the_owner", "crates/core/tests/iam/collections.rs::a_rule_can_take_writing_away_from_a_calendar_editor_and_the_explainer_says_so", "crates/core/tests/iam/comments.rs::moderating_other_peoples_comments_is_an_action_a_rule_can_deny", "crates/core/tests/iam/escalation.rs::built_in_rules_cannot_be_deleted_or_rewritten", "crates/core/tests/iam/links.rs::external_sharing_off_and_guests_may_not_share_outside", "server/tests/iam.rs::rules_are_created_checked_explained_and_deleted_over_http", "server/resources/js/features/admin/permissions/PermissionsView.test.tsx::the permissions page explains roles, lists the rules, and answers can-do and who-can"]
 [feature.ui]
 route = "/admin/permissions"
 control = "Rules list and rule editor"
@@ -1924,7 +2045,7 @@ area = "search"
 title = "Full search page with type facets, snippets with marks and paging, reached from the palette"
 status = "done"
 endpoints = ["GET /search/results", "GET /search/full"]
-tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between"]
+tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between", "server/resources/js/features/search/route.test.ts::a person is added to the query once and can be taken out again", "server/src/support/search_views.rs::people_mail_and_chat_open_in_their_own_app"]
 [feature.ui]
 route = "/search/results"
 control = "Show all results in the command palette"
@@ -2023,7 +2144,7 @@ area = "mail"
 title = "Save drafts, reopen them and replace them when saved again or sent"
 status = "done"
 endpoints = ["POST /mail/drafts"]
-tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving", "server/resources/e2e/mail.spec.ts::a draft is saved while typing and replaced by later saves, then opens again from Drafts"]
 [feature.ui]
 route = "/mail"
 control = "Drafts mailbox and the save on close of the compose window"
@@ -2049,3 +2170,794 @@ tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step thro
 [feature.ui]
 route = "/mail"
 control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "chat.web-history"
+area = "chat"
+title = "Page back beyond the latest 80 events, jump to the first unread message or to a date"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/tests/chat_rooms_admin.rs::older_history_is_reached_by_widening_the_window_or_jumping"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Load earlier messages, jump to unread, date jump"
+
+[[feature]]
+id = "chat.web-room-settings"
+area = "chat"
+title = "Room settings: name, topic, members with plain roles, invite, remove, ban and unban, leave, notifications per room (all, mentions, muted)"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}", "PUT /chat/rooms/{room}/members/{username}", "DELETE /chat/rooms/{room}/members/{username}", "POST /chat/rooms/{room}/bans/{username}", "DELETE /chat/rooms/{room}/bans/{username}", "PUT /chat/rooms/{room}/notifications"]
+tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_topic_and_members_cannot", "server/tests/chat_rooms_admin.rs::roles_change_what_a_member_may_do", "server/tests/chat_rooms_admin.rs::kicked_and_banned_people_lose_the_room", "server/tests/chat_rooms_admin.rs::notification_modes_silence_a_room_per_person"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Settings tab of the right panel"
+
+[[feature]]
+id = "mail.admin.addresses"
+area = "mail"
+title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
+status = "done"
+endpoints = ["GET /admin/mail/addresses", "POST /admin/mail/addresses", "DELETE /admin/mail/addresses/{id}", "GET /account"]
+tests = ["server/tests/mail_addresses.rs::only_administrators_manage_addresses", "server/tests/mail_addresses.rs::each_person_sees_only_their_own_addresses_in_the_account_profile"]
+[feature.ui]
+route = "/admin/mail"
+control = "Addresses table with the add dialog, the person's menu entry in Users and the Mail addresses card in the account profile"
+
+[[feature]]
+id = "search.open-file-hit"
+area = "search"
+title = "A file hit opens its parent folder with the file selected and scrolled into view; the folder page starts at the entry when it is not on the first page"
+status = "done"
+endpoints = ["GET /files/folders/{id}"]
+tests = ["crates/core/tests/it/paging.rs::a_page_can_start_at_a_chosen_entry_when_it_is_not_on_the_first_page", "server/resources/js/features/files/selectParam.test.ts::reads the entry id of a search hit from the url"]
+[feature.ui]
+route = "/files/folders/{id}"
+control = "File list, selected row"
+
+[[feature]]
+id = "search.rerank"
+area = "search"
+title = "An optional cross-encoder reranks the top 30 verified hits of the full search; off by default, switched on by the administrator, never adds a hit and skips mail and chat for remote endpoints unless allowed"
+status = "done"
+endpoints = ["GET /search/full"]
+tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits_only_when_the_administrator_switched_it_on", "crates/core/tests/search/rerank.rs::reranking_never_adds_or_reveals_anything_and_instant_mode_skips_it", "crates/embed/tests/client.rs::scores_come_back_aligned_with_the_documents"]
+[feature.ui]
+route = "/home"
+control = "Administration, Search, to be built"
+
+[[feature]]
+id = "chat.push-gateway"
+area = "chat"
+title = "Push notifications are delivered to registered http pushers by the server: ids and counts only, retried with backoff, rejected push keys removed, private and plain-http targets never called"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_push.rs::a_notification_is_posted_to_the_pusher_with_ids_and_counts_only", "server/tests/chat_push.rs::a_pushkey_the_gateway_rejects_is_removed", "server/tests/chat_push.rs::a_failing_gateway_is_retried_later_and_the_pusher_stays", "server/tests/chat_push.rs::local_addresses_are_never_called_and_plain_http_is_refused", "server/tests/chat_push.rs::people_without_a_pusher_cost_no_requests"]
+[feature.ui]
+route = "/chat"
+control = "Phones and Element receive notifications; the bell lists them in the app"
+
+[[feature]]
+id = "chat.web-thumbnails"
+area = "chat"
+title = "Images in a room are shown as small thumbnails made by the sandboxed renderer, the original opens on click"
+status = "done"
+endpoints = ["GET /chat/media/{id}/thumbnail"]
+tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room_and_nobody_else", "server/tests/chat_extras.rs::only_images_have_thumbnails"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Image messages"
+
+[[feature]]
+id = "chat.web-search"
+area = "chat"
+title = "Search a room's unencrypted messages, and open a platform search hit at its message in the room"
+status = "done"
+endpoints = ["GET /chat/{room}", "GET /chat/hit/{position}"]
+tests = ["server/tests/chat_rooms_admin.rs::room_search_finds_messages_for_members_only", "server/tests/chat_rooms_admin.rs::a_platform_search_hit_opens_its_message_in_the_room"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Search field in the room header"
+
+[[feature]]
+id = "chat.web-files"
+area = "chat"
+title = "Share a file from Files into a room with a chosen role for its members, and save a chat file to a Files folder"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/files", "POST /chat/media/{id}/save"]
+tests = ["server/tests/chat_extras.rs::sharing_a_file_into_a_room_gives_its_members_exactly_that_access", "server/tests/chat_extras.rs::a_chat_file_is_saved_to_files_only_by_people_who_can_see_it"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files; Save to Files on a file message"
+
+[[feature]]
+id = "calendar.year-view"
+area = "calendar"
+title = "Overview of the whole year with a marker on every day that has events, opening the day or the month"
+status = "done"
+endpoints = ["GET /calendar/events"]
+tests = ["server/resources/js/features/calendar/state/range.test.ts::the year view spans January 1st to the day after December 31st"]
+[feature.ui]
+route = "/calendar"
+control = "Year view button"
+
+[[feature]]
+id = "calendar.subscribe"
+area = "calendar"
+title = "Subscribe to an iCal link as a read-only calendar that refreshes itself, with private and insecure addresses refused"
+status = "done"
+endpoints = ["POST /calendar/subscriptions", "POST /calendar/calendars/{calendar}/refresh"]
+tests = ["server/tests/calendar_feeds.rs::subscriptions_to_private_or_insecure_addresses_are_refused", "server/tests/calendar_feeds.rs::a_feed_adds_updates_and_removes_events_without_churn", "server/tests/calendar_feeds.rs::a_subscribed_calendar_is_read_only_for_everyone", "server/tests/calendar_feeds.rs::the_refresh_interval_is_kept_and_limited", "crates/dav/tests/dav/caldav_feeds.rs::a_subscribed_calendar_refuses_writes_from_dav_clients"]
+[feature.ui]
+route = "/calendar"
+control = "Add calendar dialog, Subscribe to link"
+
+[[feature]]
+id = "calendar.import-export"
+area = "calendar"
+title = "Import an .ics file into a calendar and export a calendar as .ics"
+status = "done"
+endpoints = ["POST /calendar/calendars/{calendar}/import", "GET /calendar/calendars/{calendar}/export"]
+tests = ["server/tests/calendar_feeds.rs::events_are_imported_and_exported_and_stay_with_their_owner", "server/tests/calendar_feeds.rs::another_person_exports_nothing_of_mine"]
+[feature.ui]
+route = "/calendar"
+control = "Calendar options menu, Import and Export"
+
+[[feature]]
+id = "calendar.settings"
+area = "calendar"
+title = "Calendar settings per person: week start, weekends, week numbers, working hours and days, second time zone, default reminder and view"
+status = "done"
+endpoints = ["GET /calendar/settings", "PUT /calendar/settings"]
+tests = ["server/tests/calendar_feeds.rs::settings_are_kept_per_person_and_validated", "server/tests/calendar_feeds.rs::broken_settings_are_refused_with_a_422"]
+[feature.ui]
+route = "/calendar"
+control = "Settings menu, Settings dialog"
+
+[[feature]]
+id = "calendar.birthdays"
+area = "calendar"
+title = "Birthdays of the contacts appear as read-only all-day events in a Birthdays calendar that can be shown or hidden"
+status = "done"
+endpoints = ["GET /contacts/birthdays"]
+tests = ["server/resources/js/features/calendar/data/birthdays.test.ts::become read-only all-day events of the birthdays calendar with a link to the contact", "server/tests/contact_birthdays.rs::birthdays_are_listed_by_date_with_the_age_when_the_year_is_known"]
+[feature.ui]
+route = "/calendar"
+control = "Birthdays in the calendar list"
+
+
+[[feature]]
+id = "search.hit-targets"
+area = "search"
+title = "Hits of files, issues, mail and chat carry an open target that is read only after the owning domain verified the hit: the file in its folder, the issue by project key, the mail thread in a mailbox of the person, the chat room"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/targets.rs::issue_and_file_hits_name_where_to_open_them", "crates/core/tests/search/targets.rs::mail_hits_open_the_thread_in_a_mailbox_of_the_owner", "crates/core/tests/search/targets.rs::chat_hits_name_their_room_and_only_for_members", "server/tests/search.rs::instant_search_is_titles_only_and_strangers_and_guests_get_nothing"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.freshness"
+area = "search"
+title = "A renamed, moved, unshared, trashed or deleted item disappears from the results within one outbox cycle, and a backfill command queues all existing files, pages, issues, events, contacts, mail and chat messages in small steps"
+status = "done"
+endpoints = ["GET /search/full", "POST /admin/search/backfill"]
+tests = ["crates/core/tests/search/freshness.rs::renamed_moved_unshared_and_deleted_items_leave_the_old_results_within_one_cycle", "crates/core/tests/search/freshness.rs::wiki_issue_event_and_contact_edits_and_deletes_follow_within_one_cycle", "crates/core/tests/search/freshness.rs::the_backfill_queues_existing_data_once_and_the_worker_indexes_it", "crates/core/tests/search/freshness.rs::the_backfill_walks_its_sources_in_small_steps", "crates/core/tests/search/freshness.rs::the_backfill_runs_in_the_worker_reports_progress_and_can_start_only_once", "server/tests/search.rs::only_administrators_start_the_backfill_and_it_reports_running", "server/resources/js/features/admin/search/SearchView.test.tsx::the backfill card shows progress while it runs and starts it with one post"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+
+[[feature]]
+id = "search.language"
+area = "search"
+title = "German and English stemming with umlauts and sharp s folded, compounds found by title substring, typos tolerated in titles for a missing, extra or swapped letter"
+status = "done"
+endpoints = ["GET /search/instant"]
+tests = ["crates/core/tests/search/language.rs::german_stemming_folds_plurals_umlauts_and_verb_forms", "crates/core/tests/search/language.rs::english_stemming_folds_plurals_and_endings", "crates/core/tests/search/language.rs::german_compounds_are_found_through_the_title_lane_not_by_splitting", "crates/core/tests/search/language.rs::typos_in_titles_are_tolerated_for_a_missing_extra_and_swapped_letter", "crates/core/tests/search/language.rs::very_short_queries_stay_exact_and_cheap"]
+[feature.ui]
+route = "/home"
+control = "Search results, to be built"
+[[feature]]
+id = "projects.releases"
+area = "projects"
+title = "Versions with start and release dates, a description, released and archived states, and a releases page with the progress of their issues"
+status = "done"
+endpoints = ["GET /projects/{project}/releases", "POST /projects/{project}/config"]
+tests = ["server/tests/projects_releases.rs::releases_track_progress_dates_and_archiving_and_stay_inside_the_project"]
+[feature.ui]
+route = "/projects/{project}/releases"
+control = "Releases"
+[[feature]]
+id = "shell.notification-centre"
+area = "shell"
+title = "The bell groups notices by app, marks one, a group or everything read, opens the target and takes pushes from any app through one core call"
+status = "done"
+endpoints = ["POST /notifications/read"]
+tests = ["crates/core/tests/it/notifications.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read", "server/tests/sharing.rs::sharing_with_a_person_notifies_that_person", "server/tests/sharing.rs::links_and_bystanders_cause_no_notification"]
+[feature.ui]
+route = "/home"
+control = "Bell in the header"
+
+[[feature]]
+id = "shell.theme"
+area = "shell"
+title = "Light, dark or system theme chosen in the avatar menu or the account page, kept on the account and applied on every device"
+status = "done"
+endpoints = ["PUT /account/theme"]
+tests = ["crates/core/tests/it/notifications.rs::the_theme_is_kept_per_person_and_checked", "server/tests/home.rs::the_theme_is_saved_for_the_signed_in_person_only"]
+[feature.ui]
+route = "/home"
+control = "Theme in the avatar menu"
+
+[[feature]]
+id = "home.mail-chat"
+area = "home"
+title = "Home shows the inbox (unread count, latest conversations) and the chat rooms with unread messages, and the launcher shows unread badges"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries_unread_badges"]
+[feature.ui]
+route = "/home"
+control = "Mail and Chat sections, badges in the app launcher"
+
+[[feature]]
+id = "calendar.invitation-notices"
+area = "calendar"
+title = "Invitations, changes, cancellations and answers to an invitation appear in the notification bell of the people concerned and nobody else"
+status = "done"
+endpoints = ["POST /calendar/events", "PUT /calendar/calendars/{calendar}/events/{uid}", "DELETE /calendar/calendars/{calendar}/events/{uid}", "POST /calendar/calendars/{calendar}/events/{uid}/rsvp"]
+tests = ["server/tests/calendar_sharing/notices.rs::an_invitation_reaches_the_invitee_and_nobody_else", "server/tests/calendar_sharing/notices.rs::a_change_goes_to_the_invitee_and_the_answer_to_the_organiser", "server/tests/calendar_sharing/notices.rs::a_cancellation_goes_to_the_invitee_only"]
+[feature.ui]
+route = "/calendar"
+control = "Notification bell"
+
+[[feature]]
+id = "calendar.reminders"
+area = "calendar"
+title = "Alerts of events become reminders in the notification bell shortly before the event, once per occurrence"
+status = "done"
+endpoints = ["POST /notifications/read"]
+tests = ["crates/core/tests/it/calendar_reminders.rs::a_due_alert_reaches_the_owner_once_and_nobody_else"]
+[feature.ui]
+route = "/calendar"
+control = "Notification bell"
+
+[[feature]]
+id = "mail.web.folders.manage"
+area = "mail"
+title = "Create, nest, rename and delete mail folders, move conversations into them by dragging, with unread counts per folder"
+status = "done"
+endpoints = ["POST /mail/folders", "PUT /mail/folders/{id}", "DELETE /mail/folders/{id}"]
+tests = ["server/tests/mail_web/folders.rs::folders_are_created_nested_renamed_and_deleted", "server/tests/mail_web/folders.rs::messages_move_into_folders_and_never_into_the_folders_of_another_person", "server/tests/mail_web/folders.rs::a_person_cannot_rename_or_delete_the_folders_of_another_person", "server/resources/js/features/mail/model/folders.test.ts::nesting is read from the slashes of the name", "server/resources/e2e/mail.spec.ts::folders are created, nested, filled by dragging a conversation, renamed and deleted"]
+[feature.ui]
+route = "/mail"
+control = "Folders section of the mail sidebar with the plus button, the folder menu and drop targets"
+
+[[feature]]
+id = "shell.notification-preferences"
+area = "shell"
+title = "Choose per app whether it may notify you; wiki comments and mentions, new mail and file shares reach the bell"
+status = "done"
+endpoints = ["GET /account/notifications", "PUT /account/notifications"]
+tests = ["crates/core/tests/it/notifications.rs::a_muted_app_pushes_nothing_to_that_person_only", "server/tests/home.rs::notification_preferences_are_listed_and_saved_for_the_signed_in_person", "crates/core/tests/mail/mail_delivery.rs::a_message_in_the_inbox_notifies_only_its_recipient", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page"]
+[feature.ui]
+route = "/account/notifications"
+control = "Notifications in the account menu"
+
+[[feature]]
+id = "mail.web.signature"
+area = "mail"
+title = "A signature kept per person is added to new messages, replies and forwards"
+status = "done"
+endpoints = ["PUT /mail/settings"]
+tests = ["server/tests/mail_web/settings.rs::the_signature_is_kept_per_person_and_comes_with_the_page", "server/resources/js/features/mail/model/compose.test.ts::the signature sits above the quote of a reply and alone in a new message", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Mail settings dialog in the sidebar"
+
+[[feature]]
+id = "mail.web.suggestions"
+area = "mail"
+title = "Recipients are suggested from the person's contacts and earlier mail while typing"
+status = "done"
+endpoints = ["GET /mail/suggestions"]
+tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_history_only", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Suggestion list under the To, Cc and Bcc fields"
+
+[[feature]]
+id = "chat.bell"
+area = "chat"
+title = "Mentions and direct messages appear in the suite bell and open the room at the message; muted rooms stay silent"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_bell.rs::mentions_reach_the_bell_but_plain_room_messages_do_not", "server/tests/chat_bell.rs::direct_messages_reach_the_bell_and_open_the_room", "server/tests/chat_bell.rs::a_muted_room_stays_out_of_the_bell"]
+[feature.ui]
+route = "/home"
+control = "Notification bell of the suite header"
+
+[[feature]]
+id = "chat.matrix-thumbnails"
+area = "chat"
+title = "Matrix clients get a small WebP thumbnail made by the sandboxed renderer, only for people who can see the media"
+status = "done"
+endpoints = []
+tests = ["server/tests/matrix_media.rs::the_matrix_thumbnail_is_a_small_webp_for_the_room_only"]
+[feature.ui]
+route = "/chat"
+control = "Image messages in Element"
+
+[[feature]]
+id = "mail.web.files.attach"
+area = "mail"
+title = "Attach files from the person's Files to a message, and save a received attachment to the Files"
+status = "done"
+endpoints = ["POST /mail/messages/{mailbox}/{uid}/attachments/{index}/save"]
+tests = ["server/tests/mail_web/attachments.rs::an_attachment_is_saved_to_the_files_in_a_folder_and_numbered_on_repeat", "server/tests/mail_web/attachments.rs::files_are_attached_by_id_and_only_the_own_files", "server/resources/e2e/mail.spec.ts::formatting is sent as html and an attachment is saved to the files"]
+[feature.ui]
+route = "/mail"
+control = "Attach from Files button in the compose window and the Save to Files button beside each attachment"
+
+[[feature]]
+id = "mail.web.richtext"
+area = "mail"
+title = "Format messages with bold, italic, links, lists and quotes and insert inline pictures; they are sent as HTML with a plain-text alternative"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/web/main.rs::text_markup_becomes_safe_html_with_a_plain_alternative", "crates/mail/tests/web/main.rs::a_message_with_markup_and_a_picture_carries_both_bodies", "server/tests/mail_web/attachments.rs::formatted_text_goes_out_as_html_with_a_plain_alternative_and_inline_pictures", "server/resources/e2e/mail.spec.ts::formatting is sent as html and an attachment is saved to the files"]
+[feature.ui]
+route = "/mail"
+control = "Formatting bar above the message body in the compose window"
+
+[[feature]]
+id = "mail.web.rules"
+area = "mail"
+title = "Simple rules on from, to and subject move, mark as read or star arriving mail at delivery"
+status = "done"
+endpoints = ["POST /mail/rules", "PUT /mail/rules/{id}", "DELETE /mail/rules/{id}"]
+tests = ["crates/core/tests/mail/mail_rules.rs::rules_move_mark_and_star_at_delivery", "crates/core/tests/mail/mail_rules.rs::a_person_cannot_use_or_change_the_rules_or_folders_of_another", "server/tests/mail_web/rules.rs::rules_are_kept_per_person_and_come_with_the_page", "server/tests/mail_web/rules.rs::a_rule_cannot_move_mail_into_the_folder_of_another_person", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Rules and vacation dialog in the mail sidebar"
+
+[[feature]]
+id = "mail.web.vacation"
+area = "mail"
+title = "A vacation reply is sent once per sender and week, within its dates, and never to machines, lists or automatic mail"
+status = "done"
+endpoints = ["PUT /mail/vacation"]
+tests = ["crates/core/tests/mail/mail_rules.rs::the_vacation_reply_goes_once_per_sender_and_never_to_machines_or_lists", "server/tests/mail_web/rules.rs::the_vacation_answer_is_saved_per_person", "server/resources/js/features/mail/model/dates.test.ts::a day text becomes the first and the last second of that local day", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Vacation reply form in the rules dialog"
+
+[[feature]]
+id = "office.docs-headers-footers"
+area = "office"
+title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["crates/office/tests/features.rs::headers_and_footers_can_be_created_with_page_numbers_edited_and_removed", "server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Header, Footer, Page number"
+
+[[feature]]
+id = "office.docs-comments"
+area = "office"
+title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["crates/office/tests/comments.rs::comments_replies_and_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/office/tests/comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/office/tests/comments.rs::comment_anchors_of_a_file_report_their_comment_id", "server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Comment; View menu: Comments"
+
+[[feature]]
+id = "office.docs-find-replace"
+area = "office"
+title = "Find and replace in a document with match case, whole word and replace all"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["server/resources/js/features/office/docs/find/search.test.ts::skips matches inside longer words and keeps umlauts as letters", "server/resources/js/features/office/docs/find/search.test.ts::finds matches across formatting boundaries"]
+[feature.ui]
+route = "/office/{id}"
+control = "Find and replace bar (Ctrl+H)"
+
+[[feature]]
+id = "office.docs-structure"
+area = "office"
+title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
+status = "done"
+endpoints = ["PUT /office/{id}"]
+tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "crates/office/tests/features.rs::images_report_their_wrapping_and_can_be_floated_and_put_back_inline", "crates/office/tests/features.rs::a_page_break_block_is_saved_as_a_page_break_paragraph_and_read_back_as_one", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu: Table, Image; Tools menu: Word count; View menu: Outline"
+
+[[feature]]
+id = "office.sheet-tabs"
+area = "office"
+title = "Add, rename, delete, duplicate, reorder, colour, hide and unhide sheets from the tab bar with undo, saved to the XLSX with formulas following renames"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/sheetOps.test.ts::rename updates formulas and defined names, refuses bad names and undoes", "server/resources/js/features/office/sheets/engine/sheetOps.test.ts::merged changes cancel an added then deleted sheet and keep re-added content", "crates/office/tests/sheets_features.rs::tab_names_order_colour_and_hidden_state_survive_a_save"]
+[feature.ui]
+route = "/office/{id}"
+control = "Sheet tab bar: plus, all sheets menu, tab context menu and chevron"
+
+[[feature]]
+id = "office.sheet-merge"
+area = "office"
+title = "Merge and unmerge cells from the Format menu with undo"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/merge.test.ts::merge keeps the top left value, is sent as a merge list and unmerge and undo restore it"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu, Merge cells"
+
+[[feature]]
+id = "office.slides-open-save"
+area = "office"
+title = "Open a presentation in the slide editor, edit it and save it back as PPTX"
+status = "done"
+endpoints = ["GET /office/{id}","GET /office/{id}/model","PUT /office/{id}"]
+tests = ["server/tests/office/slides.rs::an_edited_presentation_saves_reopens_and_maps_new_slide_ids", "crates/office/tests/slides_editor.rs::an_edited_deck_with_a_new_two_column_slide_shapes_background_and_notes_saves_and_reopens"]
+[feature.ui]
+route = "/office/{id}"
+control = "File list, open a .pptx; slide editor with filmstrip, canvas and toolbar"
+
+[[feature]]
+id = "office.slides-filmstrip"
+area = "office"
+title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::duplicates, deletes and moves slides but keeps the last slide", "server/resources/js/features/office/slides/ops/ops.test.ts::adds a slide after another with placeholders of the layout", "crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
+[feature.ui]
+route = "/office/{id}"
+control = "Filmstrip, New slide button and slide context menu"
+
+[[feature]]
+id = "office.slides-shapes"
+area = "office"
+title = "Insert text boxes, rectangles, ellipses, lines, arrows and images; move, resize, rotate with handles, snap to guides and grid"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::builds rect, ellipse, text box, line and arrow in the middle of the slide", "server/resources/js/features/office/slides/edit/gestures.test.ts::snaps a moving box centre to the slide centre", "server/resources/js/features/office/slides/edit/gestures.test.ts::resizes from the north west corner and keeps a minimum size", "server/resources/js/features/office/slides/edit/gestures.test.ts::rotates by the pointer angle and snaps to 15 degrees"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu and toolbar; selection handles on the canvas"
+
+[[feature]]
+id = "office.slides-text"
+area = "office"
+title = "Edit text in boxes: bold, italic, underline, size, colour, alignment and bullet lists"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::describes a body for the editable box with sizes in pixels", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::turns parsed paragraphs back into runs in points and keeps paragraph properties", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns and bullets paragraphs", "server/resources/js/features/office/slides/ops/ops.test.ts::styles every run of the selected shapes and reports the toggle state"]
+[feature.ui]
+route = "/office/{id}"
+control = "Double click a text box; Format menu and toolbar"
+
+[[feature]]
+id = "office.slides-layout"
+area = "office"
+title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::applies a layout, keeps filled placeholders and drops empty ones that no longer exist", "server/resources/js/features/office/slides/ops/ops.test.ts::sets background and notes", "crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide menu, Layout and Background; notes pane under the canvas"
+
+[[feature]]
+id = "office.slides-history"
+area = "office"
+title = "Undo and redo of slide edits, one drag is one step, ids of new slides map to the saved file"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::undoes and redoes whole edits and reports each edit as one change", "server/resources/js/features/office/slides/ops/ops.test.ts::merges a drag gesture into a single undo step", "server/resources/js/features/office/slides/ops/ops.test.ts::maps client ids to the ids of the saved file in the model and in history"]
+[feature.ui]
+route = "/office/{id}"
+control = "Undo and Redo in the toolbar and Edit menu"
+
+[[feature]]
+id = "office.slides-present"
+area = "office"
+title = "Present mode in full screen with arrow keys, space, page keys, escape and a slide counter; read-only phone view with swipe"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::maps arrow keys, space, page keys, home and end to slides"]
+[feature.ui]
+route = "/office/{id}"
+control = "View menu, Present from start; toolbar present button"
+
+[[feature]]
+id = "office.slides-access"
+area = "office"
+title = "A viewer cannot save a presentation and a stranger cannot open it"
+status = "done"
+endpoints = ["PUT /office/{id}","GET /office/{id}/model"]
+tests = ["server/tests/office/slides.rs::a_viewer_cannot_save_a_presentation_and_a_stranger_cannot_open_it"]
+[feature.ui]
+route = "/office/{id}"
+control = "Share dialog roles"
+
+[[feature]]
+id = "office.slides-tables"
+area = "office"
+title = "New tables are written as PowerPoint tables and shown on the slide"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::a_new_table_is_written_as_a_graphic_frame_and_reopens_with_its_cells"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-move-media"
+area = "office"
+title = "A picture or linked shape moved to another slide keeps its image part and relationship"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::a_picture_moves_to_another_slide_and_keeps_its_image_part"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-master-text"
+area = "office"
+title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::takes sizes from the master styles and the layout override of the placeholder"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-links-fonts"
+area = "office"
+title = "Hyperlinks and font family on selected text in a slide, only web and mail addresses accepted"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::accepts web and mail links and rejects scripts", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::keeps a link on the run when editing"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.slides-libreoffice"
+area = "office"
+title = "Decks saved by the editor open in LibreOffice with their text, table, shapes and two column layout"
+status = "done"
+endpoints = []
+tests = ["crates/office/tests/libreoffice_slides.rs::libreoffice_opens_a_deck_with_editor_shapes_a_table_and_the_two_column_layout"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide canvas"
+
+[[feature]]
+id = "office.csp-nonce"
+area = "office"
+title = "Dialogs and toasts do not violate the style content security policy"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerStylesheet.test.ts::the installed sonner no longer injects an inline stylesheet", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Any dialog of the editors"
+
+[[feature]]
+id = "office.shortcuts-dialog"
+area = "office"
+title = "Keyboard shortcuts dialog from Ctrl+/ and the Help menu"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/office/shell/ShortcutsDialog.test.ts::lists only commands with a handler and a shortcut, split into general and editor groups", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Help menu, Keyboard shortcuts"
+
+[[feature]]
+id = "office.menubar-keys"
+area = "office"
+title = "F10 and Alt reach the menu bar, Escape returns to the editor"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/hooks/menuBarKeys.test.ts::F10 alone reaches the menu bar", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+[feature.ui]
+route = "/office/{id}"
+control = "Menu bar"
+
+[[feature]]
+id = "office.versions-dialog"
+area = "office"
+title = "Version history with loading, error, empty states and confirmed restore"
+status = "done"
+endpoints = ["GET /files/{id}/versions", "POST /versions/{id}/restore"]
+tests = ["server/resources/e2e/office-shell.spec.ts::the version history shows its load error with a retry, and an empty history"]
+[feature.ui]
+route = "/office/{id}"
+control = "Header, Version history"
+
+[[feature]]
+id = "office.phone-shell"
+area = "office"
+title = "Editor shell fits a 390 px phone and opens in view mode"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/office-shell.spec.ts::the shell fits 390 px and opens in view mode"]
+[feature.ui]
+route = "/office/{id}"
+control = "Header and toolbar on phones"
+
+[[feature]]
+id = "office.sheet-filter"
+area = "office"
+title = "Filter columns of a data range with a values checklist and conditions, hidden rows and criteria saved to the XLSX autoFilter"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::creating a filter finds the data region; value and condition filters hide rows and undo restores them", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back"]
+[feature.ui]
+route = "/office/{id}"
+control = "Data menu, Create a filter, filter buttons in the header row"
+
+[[feature]]
+id = "office.sheet-conditional"
+area = "office"
+title = "Highlight cells with greater, less, equal, between, text contains and duplicate rules, saved to the XLSX with dxf styles"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::cell rules, text rules and duplicates colour the right cells and are sent as formats", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back", "crates/office/tests/sheets_features.rs::existing_conditional_formats_and_filters_are_read_and_unsupported_rules_stay"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu, Conditional formatting"
+
+[[feature]]
+id = "office.sheet-charts"
+area = "office"
+title = "Insert a column or line chart from the selection, drawn over the grid and saved as drawing and chart parts of the XLSX"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::a chart is built from the region, reads its values, and delete and undo work", "crates/office/tests/sheets_features.rs::a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed", "crates/office/tests/sheets_features.rs::charts_from_other_programs_are_read_and_kept"]
+[feature.ui]
+route = "/office/{id}"
+control = "Insert menu, Insert chart and Line chart"
+
+[[feature]]
+id = "office.sheet-header-menus"
+area = "office"
+title = "Insert, delete, hide, show, sort and freeze from the context menu of row and column headers"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/structure.test.ts::insert shifts references at or below the new row; insert inside a range grows it; deleting rows shrinks ranges and breaks references to deleted cells; columns work the same and whole rows ignore column deletes; formulas change only references to the edited sheet", "crates/office/tests/sheets_features.rs::deleting_the_first_row_and_formatting_in_one_batch_keeps_rows_together"]
+[feature.ui]
+route = "/office/{id}"
+control = "Right click on a row or column header"
+
+[[feature]]
+id = "office.sheet-custom-format"
+area = "office"
+title = "Enter a custom number format code with a preview from the number format dropdown"
+status = "done"
+endpoints = ["PATCH /office/{id}"]
+tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::examples render in the locale; currency follows the locale; decimal buttons change the code"]
+[feature.ui]
+route = "/office/{id}"
+control = "Toolbar, More formats, Custom format"
+
+[[feature]]
+id = "admin.settings"
+area = "admin"
+title = "Set the name and logo of the server, the default language and start page, which apps are on, and the sharing policy for public links (off, expiry, password), enforced through an IAM rule"
+status = "done"
+endpoints = ["GET /admin/settings", "PUT /admin/settings", "POST /admin/settings/logo", "DELETE /admin/settings/logo", "GET /instance/logo"]
+tests = ["server/tests/instance_settings.rs::only_administrators_change_the_instance_and_every_page_carries_it", "server/tests/instance_settings.rs::a_switched_off_app_answers_not_found_for_members_but_not_for_administrators", "server/tests/instance_settings.rs::switching_links_off_blocks_them_through_an_iam_rule", "server/tests/instance_settings.rs::the_sharing_policy_fills_in_the_terms_of_new_links", "server/tests/instance_settings.rs::the_logo_is_validated_reencoded_and_served_publicly", "server/resources/js/features/admin/settings/SettingsView.test.tsx::the settings page edits name, logo, apps and the sharing policy, and tracks what changed"]
+[feature.ui]
+route = "/admin/settings"
+control = "Name, logo, apps and sharing policy"
+
+[[feature]]
+id = "account.avatar"
+area = "account"
+title = "Set or remove your picture, cropped square; anyone signed in sees it, only you change it"
+status = "done"
+endpoints = ["POST /account/avatar", "DELETE /account/avatar", "GET /avatars/{id}"]
+tests = ["server/tests/account_profile.rs::avatars_are_cropped_square_written_only_by_their_owner_and_read_by_signed_in_people"]
+[feature.ui]
+route = "/account"
+control = "Change picture"
+
+[[feature]]
+id = "account.identity"
+area = "account"
+title = "Edit your name, email address and time zone (name and email stay with the sign-in provider for linked accounts)"
+status = "done"
+endpoints = ["PUT /account/profile"]
+tests = ["server/tests/account_profile.rs::the_profile_keeps_name_email_and_time_zone_and_refuses_unknown_zones"]
+[feature.ui]
+route = "/account"
+control = "Basic info"
+
+[[feature]]
+id = "account.notifications"
+area = "account"
+title = "Choose which apps may notify you; switched-off apps stay out of the bell, security notices always show"
+status = "done"
+endpoints = ["PUT /account/notifications"]
+tests = ["server/tests/account_profile.rs::switched_off_apps_stay_out_of_the_notification_feed"]
+[feature.ui]
+route = "/account"
+control = "Notifications"
+
+[[feature]]
+id = "account.export"
+area = "account"
+title = "Download a zip of your profile, settings, contacts, calendars and the list of your files, three times an hour"
+status = "done"
+endpoints = ["GET /account/export.zip"]
+tests = ["server/tests/account_profile.rs::the_data_export_is_a_zip_for_the_signed_in_person_and_is_rate_limited"]
+[feature.ui]
+route = "/account"
+control = "Download my data"
+
+[[feature]]
+id = "account.delete"
+area = "account"
+title = "Delete your own account with your password; the data stays for the grace period the administrator sets and the last administrator cannot leave"
+status = "done"
+endpoints = ["DELETE /account"]
+tests = ["server/tests/account_profile.rs::deleting_your_account_needs_the_password_keeps_the_data_for_the_grace_period_and_spares_the_last_admin"]
+[feature.ui]
+route = "/account"
+control = "Delete account"
+
+[[feature]]
+id = "admin.health"
+area = "admin"
+title = "A system health page that probes the database, file storage, thumbnail and text programs, search queue, mail queue and LiveKit with plain explanations and a fix for each problem"
+status = "done"
+endpoints = ["GET /admin/health"]
+tests = ["server/tests/admin_health.rs::only_administrators_see_the_health_page", "server/tests/admin_health.rs::the_checks_name_each_part_and_the_database_passes", "server/src/support/health.rs::a_missing_binary_is_an_error_naming_the_path", "server/resources/js/features/admin/health/HealthView.test.tsx::shows each check with its explanation and a fix for what needs attention"]
+[feature.ui]
+route = "/admin/health"
+control = "Health checks list"
+
+[[feature]]
+id = "admin.storage-summary"
+area = "admin"
+title = "See stored files, trash and free disk space, who uses the most storage and who is close to their limit"
+status = "done"
+endpoints = ["GET /admin/team-folders"]
+tests = ["server/tests/team_folders.rs::team_folders_are_for_administrators_only"]
+[feature.ui]
+route = "/admin/team-folders"
+control = "Storage summary above the team folders"
+
+[[feature]]
+id = "admin.audit-export"
+area = "admin"
+title = "Filter the audit log by person, app, event, result and period, read a plain sentence for every event type, open the details and download the filtered log as CSV (formula cells defused, the export itself audited)"
+status = "done"
+endpoints = ["GET /admin/audit", "GET /admin/audit/export"]
+tests = ["server/tests/audit/export.rs::the_export_follows_the_filters_and_defuses_formulas", "server/tests/audit/export.rs::the_export_is_itself_audited", "server/tests/audit/export.rs::only_administrators_export_the_audit_log", "server/tests/audit/catalogue.rs::every_action_the_server_records_has_a_sentence_in_the_audit_page", "server/resources/js/features/audit/actions.test.ts::has a label and a plain sentence in both languages for every event type"]
+[feature.ui]
+route = "/admin/audit"
+control = "Audit toolbar with filter chips, row details and Export CSV"
+
+[[feature]]
+id = "admin.security-controls"
+area = "admin"
+title = "Set the minimum password length, sign everyone else out, and revoke all app passwords and agent tokens of a person"
+status = "done"
+endpoints = ["GET /admin/sso", "PUT /admin/security/password-policy", "DELETE /admin/security/sessions", "DELETE /admin/security/users/{id}/tokens"]
+tests = ["server/tests/admin_security.rs::only_administrators_change_the_security_settings", "server/tests/admin_security.rs::the_password_policy_changes_what_a_new_password_needs_and_is_audited", "server/tests/admin_security.rs::ending_every_session_keeps_mine", "server/tests/admin_security.rs::the_overview_counts_sessions_and_revoking_tokens_empties_a_person", "server/resources/js/features/sso/securityCards.test.tsx::show the policy, the sessions and the tokens with their counts"]
+[feature.ui]
+route = "/admin/sso"
+control = "Password policy, sessions and app token cards"

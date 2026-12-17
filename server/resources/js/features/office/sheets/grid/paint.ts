@@ -1,5 +1,6 @@
 import type { SheetStore } from '../engine/SheetStore'
 import { layoutOf } from './geometry'
+import { paintFilterButtons } from './paintFilter'
 import { paintRegion } from './paintCells'
 import { paintFormulaRefs, paintFrozenDivider, paintHeaders, paintMarching, paintSelection } from './paintChrome'
 import { SHEET_COLORS } from './theme'
@@ -17,6 +18,7 @@ export function paintGrid(ctx: CanvasRenderingContext2D, store: SheetStore, dpr:
   const layout = layoutOf(state, data)
   const showGrid = true
   for (const rows of layout.rows) for (const cols of layout.cols) paintRegion(ctx, store, layout, cols, rows, showGrid)
+  paintFilterButtons(ctx, layout)
   paintFormulaRefs(ctx, store, layout)
   paintSelection(ctx, store, layout)
   paintMarching(ctx, store, layout, phase)

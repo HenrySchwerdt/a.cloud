@@ -25,7 +25,7 @@ export function HomeShell({ apps, bottomItems, children }: Props) {
         <Brand icon={<LogoMark size={28} />} name={props.product} href="/home" />
         <BarEnd>
           {me ? <BarActions /> : null}
-          {me ? <AppSwitcher apps={apps} current="home" /> : null}
+          {me ? <AppSwitcher apps={apps} current="home" counts={{ mail: props.badges?.mail ?? 0, chat: props.badges?.chat ?? 0 }} /> : null}
           {me ? <UserMenu me={me} /> : null}
         </BarEnd>
       </TopBar>

@@ -52,6 +52,7 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `InlineInput` | `variant` (one of `plain`, `outlined`, `title`, `filled`), `multiline`, `width`, `height` |
 | | `DateField` | `plain`, `placeholder`, `compact`, `locale`, `label`, `value`, `onChange`, `openLabel`, `min`, `error` |
 | Layout | `Page` | `title`, `lead`, `actions`, `width` |
+| | `AppHeader` | `title`, `leading`, `heading` (`h1` or `h2`), `live`, `sticky`, `gap`, `actions`, `children`. The toolbar-height header of the canvas apps (calendar, projects, chat); `children` sit after the title, `actions` at the end |
 | | `NavItem` | `href`, `icon`, `label`, `active`, `drop`, `prefetch`, `count`, `trailing` |
 | | `NavSection` (new) | `title`, `action`, `children` |
 | | `TabLinks` (new) | `tabs` (each an `id`, `label` and `href`), `active`, `label` |
@@ -71,16 +72,38 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 
 The signal helpers in `ui/theme/signal` are `signalOf`, `LABEL_SIGNALS`, `AVATAR_SIGNALS` and `APP_SIGNALS`.
 
-## Still on MUI
+## Content security policy
 
-These are replaced during the migration and then MUI, Emotion and the MUI theme are removed:
+Pages run with `style-src 'self' 'nonce-…'`. A library that injects `<style>` elements gets the nonce from `ui/hooks/csp.ts` (`__webpack_nonce__`, read by Radix scroll lock) or from a build plugin (`scripts/sonnerNonce.ts`). Never add `'unsafe-inline'` to `style-src`; `e2e/office-shell.spec.ts` fails on CSP errors.
 
-- EmptyState, FileNodePicker, FileTypeIcon, ProgressBar, Skeleton, Snackbar (moving to sonner)
-- In `kit`: ChoiceGroup, ColorPicker, Combobox, DisclosureSection, FloatingBar, GridPicker, ListAction, MultiSelectField, Pressable, RadioChoices, SearchInput, SplitButton, Stepper, SuggestList, TileButton
+## Material UI
+
+Material UI and Emotion are gone: no `@mui` or `@emotion` package, no MUI theme, no Emotion cache and no `mui` cascade layer. ESLint rejects any import of them in every folder (`no-restricted-imports`, run by `cargo xtask verify`). The layer order is `theme, base, components, utilities`.
+
+Styling is Tailwind on the tokens only. `css/global.css` is a small scoped reset in the `base` layer (box-sizing, body font and colour, focus ring, selection, `sr-only`, reduced motion); Tailwind preflight stays off because it would restyle headings, lists and buttons in every app at once.
+
+The theme folder `ui/theme` holds only `tokens.ts` (sizes in pixels for the few places that need numbers) and `signal.ts`.
+
+## One component per job
+
+| Job | Component |
+| --- | --- |
+| Empty state, empty note, full-height blank | `Empty` (`layout` is `page`, `fill` or `note`; the icon is optional; text is `body` or `children`) |
+| Loading placeholders | `Skeleton` (one bar, or `rows` for a busy status block) |
+| Notices and undo toasts | `notify` and `notifyError` from `ui/hooks/snackbar`, shown by sonner; `useNotice` fires one from state |
+| One of several options as radios | `RadioList` (`label` may be a node; options take `hint` and `disabled`) |
+| One of several options as a segmented control | `SegmentedControl` (`items`, `block`, optional `shortcut` tooltips) |
+| Toggle buttons in a bordered group | `ChoiceGroup` |
+| Choose several from a list | `MultiSelectField` |
+| Type to filter one option | `Combobox` |
+| Keyboard navigation of rows | `useListKeys(searchSelector?, rows?)` |
+| Popups anchored to a rectangle | `FloatingBar` (toolbar) and `SuggestList` (suggestions), both on Radix Popover and never taking focus |
+
+Also in `ui/kit`: `DisclosureSection`, `GridPicker`, `SplitButton`, `Stepper`, `TileButton`, `ColorPicker`.
 
 ## Migrating a feature
 
-1. Replace every `@mui` import and `sx` with `ui/` components and Tailwind layout classes. Move a dialog together with the popups inside it, because the Radix focus trap and MUI menus fight.
+1. Use `ui/` components and Tailwind layout classes, never `sx`.
 2. Clean up while you are there:
    - Data comes as Inertia props, and changes are Inertia visits. Remove client caches, `useEffect` fetching and state that mirrors props.
    - Delete dead code, unused exports and unused i18n keys.

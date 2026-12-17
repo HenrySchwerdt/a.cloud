@@ -1,6 +1,7 @@
 mod absent;
 mod block;
 mod borders;
+mod comments;
 mod ctx;
 mod emit;
 mod emit_inline;

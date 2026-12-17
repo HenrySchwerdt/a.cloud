@@ -4,9 +4,10 @@ import type { BottomItem } from '@/features/shell'
 import { FilesNav, NewMenu, SearchBox } from '@/features/files/light'
 import { UploadCard } from '@/features/upload'
 import { WikiCreate, WikiSearch } from '@/features/wiki/light'
+import { MeetNav } from '@/features/meet/light'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
-import { CalendarDaysIcon, ClockIcon, HardDriveIcon, HouseIcon, StarIcon, UsersIcon } from 'lucide-react'
+import { CalendarDaysIcon, HardDriveIcon, HouseIcon, MailIcon, MessageSquareIcon } from 'lucide-react'
 
 export type SuiteApp = {
   id: AppId
@@ -21,19 +22,9 @@ export type SuiteApp = {
   Contribute?: ComponentType
   fab?: boolean
   Extras?: ComponentType
-  bottomItems?: (path: string, t: Translator) => BottomItem[]
 }
 
-const ContactsSearchLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsSearch })))
 const ContactsCreateLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsCreateButton })))
-
-function ContactsSearchSlot() {
-  return (
-    <Suspense fallback={null}>
-      <ContactsSearchLazy />
-    </Suspense>
-  )
-}
 
 function ContactsContribute() {
   return (
@@ -46,31 +37,23 @@ function ContactsContribute() {
 const AdminNav = lazy(() => import('@/features/admin').then((module) => ({ default: module.AdminNav })))
 const AccountNav = lazy(() => import('@/features/account').then((module) => ({ default: module.AccountNav })))
 
-function filesBottom(path: string, t: Translator): BottomItem[] {
-  const mine = path === '/files' || path.startsWith('/files/folders')
-  return [
-    { href: '/files', icon: HardDriveIcon, label: t('nav.myFiles.short'), active: mine },
-    { href: '/files/recent', icon: ClockIcon, label: t('nav.recent.short'), active: path === '/files/recent' },
-    { href: '/files/starred', icon: StarIcon, label: t('nav.starred'), active: path === '/files/starred' },
-    { href: '/files/shared', icon: UsersIcon, label: t('nav.shared.short'), active: path === '/files/shared' },
-  ]
-}
-
-export function suiteBottom(path: string, t: Translator): BottomItem[] {
+export function suiteBottom(path: string, t: Translator, counts: { mail?: number; chat?: number } = {}): BottomItem[] {
   return [
     { href: '/home', icon: HouseIcon, label: t('home.title'), active: path === '/home' },
     { href: '/files', icon: HardDriveIcon, label: t('app.files'), active: path.startsWith('/files') },
     { href: '/calendar', icon: CalendarDaysIcon, label: t('app.calendar'), active: path.startsWith('/calendar') },
+    { href: '/mail', icon: MailIcon, label: t('app.mail'), active: path.startsWith('/mail'), count: counts.mail },
+    { href: '/chat', icon: MessageSquareIcon, label: t('app.chat'), active: path.startsWith('/chat'), count: counts.chat },
   ]
 }
 
 export const APPS: readonly SuiteApp[] = [
   { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
-  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Contribute: NewMenu, fab: true, Extras: UploadCard, bottomItems: filesBottom },
-  { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
+  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Contribute: NewMenu, fab: true, Extras: UploadCard },
+  { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot, fab: true },
   { id: 'chat', label: 'app.chat', home: '/chat', prefix: '/chat', adminOnly: false, Nav: NavSlot },
-  { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, hidden: true, Nav: NavSlot },
-  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Search: ContactsSearchSlot, Contribute: ContactsContribute, fab: true },
+  { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, hidden: true, Nav: MeetNav },
+  { id: 'contacts', label: 'app.contacts', home: '/contacts', prefix: '/contacts', adminOnly: false, Nav: NavSlot, Contribute: ContactsContribute, fab: true },
   { id: 'wiki', label: 'app.wiki', home: '/wiki', prefix: '/wiki', adminOnly: false, Nav: NavSlot, Search: WikiSearch, Contribute: WikiCreate, fab: true },
   { id: 'mail', label: 'app.mail', home: '/mail', prefix: '/mail', adminOnly: false, Nav: NavSlot },
   { id: 'projects', label: 'app.projects', home: '/projects', prefix: '/projects', adminOnly: false, Nav: NavSlot, fab: true },
@@ -79,8 +62,8 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]
 
-export function visibleApps(isAdmin: boolean, calls = false): readonly SuiteApp[] {
-  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
+export function visibleApps(isAdmin: boolean, calls = false, disabled: readonly string[] = []): readonly SuiteApp[] {
+  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls) && (isAdmin || !disabled.includes(app.id)))
 }
 
 export function appForPath(path: string): SuiteApp {

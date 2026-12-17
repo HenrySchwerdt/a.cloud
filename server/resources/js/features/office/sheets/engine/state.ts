@@ -1,4 +1,4 @@
-import type { Cell, CellStyle } from '@/types/api'
+import type { Cell, CellStyle, DefinedName } from '@/types/api'
 import type { Pos, Range } from './addr'
 import type { Locale } from './formula'
 import type { SheetData } from './sheetData'
@@ -36,6 +36,9 @@ export type SheetsState = {
   marching: Marching | null
   zoom: number
   fillPreview: Range | null
+  filterMenu: { col: number; x: number; y: number } | null
+  chartMenu: string | null
+  panel: 'conditional' | 'chart' | null
   ready: boolean
   writable: boolean
   canUndo: boolean
@@ -45,4 +48,12 @@ export type SheetsState = {
 export type CellEdit = { before: Cell | null; after: Cell | null }
 export type HistoryEntry =
   | { kind: 'cells'; sheetId: string; cells: ReadonlyMap<number, CellEdit>; selection: Selection }
+  | { kind: 'tabs'; before: TabSnapshot; after: TabSnapshot }
   | { kind: 'sheets'; before: ReadonlyMap<string, SheetData>; after: ReadonlyMap<string, SheetData>; selection: Selection }
+
+export type TabSnapshot = {
+  sheets: readonly SheetMeta[]
+  data: ReadonlyMap<string, SheetData>
+  activeId: string
+  definedNames: readonly DefinedName[]
+}

@@ -1,4 +1,4 @@
-import type { ChatCallJoin, ChatUpload, TypingChatRoom } from '@/types/api'
+import type { ChatCallJoin, ChatUpload, FileEntry, TypingChatRoom } from '@/types/api'
 import { call } from './client'
 import { withQuery } from './url'
 
@@ -12,6 +12,7 @@ export const chatApi = {
   join: (room: string) => call<ChatCallJoin>('post', `/chat/rooms/${encodeURIComponent(room)}/call`),
   leave: (room: string, identity: string) =>
     fetch(`/chat/rooms/${encodeURIComponent(room)}/call`, { method: 'DELETE', headers: { 'x-chat-device': identity.slice(identity.lastIndexOf(':') + 1), ...(xsrf() ? { 'X-XSRF-TOKEN': xsrf() ?? '' } : {}) }, credentials: 'same-origin' }).then(() => undefined),
+  save: (media: string, folderId: number) => call<FileEntry>('post', `/chat/media/${encodeURIComponent(media)}/save`, { folderId }),
   upload: async (file: File): Promise<ChatUpload> => {
     const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': file.type || 'application/octet-stream' }
     const token = xsrf()

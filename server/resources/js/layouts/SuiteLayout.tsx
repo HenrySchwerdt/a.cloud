@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 import { Head, usePage } from '@inertiajs/react'
-import { APPS, appForPath, visibleApps } from '@/apps/registry'
+import { APPS, appForPath, suiteBottom, visibleApps } from '@/apps/registry'
 import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
 import { useT } from '@/i18n'
@@ -31,7 +31,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
       </Head>
       <Shell
         app={describe(app)}
-        apps={visibleApps(isAdmin, props.calls).map(describe)}
+        apps={visibleApps(isAdmin, props.calls, props.instance?.disabledApps).map(describe)}
         nav={
           <Suspense fallback={null}>
             <Nav />
@@ -40,7 +40,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
         contribute={Contribute ? <Contribute /> : undefined}
         search={Search && path !== '/files/home' ? <Search /> : undefined}
         fab={app.fab === true}
-        bottomItems={app.bottomItems?.(path, t)}
+        bottomItems={suiteBottom(path, t, { mail: props.badges?.mail, chat: props.badges?.chat })}
       >
         {children}
         {Extras ? <Extras /> : null}

@@ -4,6 +4,7 @@ import type { CalendarTranslator } from '../messages'
 import type { Formatter } from '../ui/format'
 import type { CalendarStore, StoreState } from './store'
 import type { Locale } from '@/i18n'
+import type { CalendarPrefs } from './prefs'
 
 export type ContextSlots = {
   files?: (event: CalendarEvent) => ReactNode
@@ -25,6 +26,8 @@ export type CalendarEnv = {
   fmt: Formatter
   now: number
   isSample: boolean
+  prefs: CalendarPrefs
+  reloadEvents: (calendarId?: string) => void
 }
 
 export const CalendarEnvContext = createContext<CalendarEnv | null>(null)

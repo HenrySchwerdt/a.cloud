@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a.cloud documentation</title>
+<meta name="description" content="Install, connect, back up and develop a.cloud.">
+<meta property="og:title" content="a.cloud documentation">
+<meta property="og:description" content="Install, connect, back up and develop a.cloud.">
+<meta property="og:image" content="https://henryschwerdt.github.io/a.cloud/media/share.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a>
+<nav aria-label="Main"><a href="./#apps" class="hide-s">Apps</a><a href="docs.html" aria-current="page">Docs</a><a href="https://github.com/HenrySchwerdt/a.cloud">GitHub</a></nav>
+<button class="btn" type="button" data-theme-toggle>Theme</button>
+</header>
+<div class="docs"><aside><nav aria-label="Documentation"><b>Start</b><a href="#start">Quick start</a><a href="#traefik">Behind Traefik</a><a href="#settings">Settings</a><b>Use</b><a href="#clients">Connect your devices</a><a href="#nextcloud">Bring data from Nextcloud</a><a href="#search">How search works</a><a href="#agents">AI agents</a><b>Run</b><a href="#backup">Backup and restore</a><a href="#mail">Mail</a><a href="#calls">Calls</a><a href="#sso">Single sign-on</a><a href="#storage">Where files live</a><b>Project</b><a href="#arch">How it is built</a><a href="#dev">Develop</a><a href="#limits">Known limits</a></nav></aside>
+<main id="main">
+<h1>Documentation</h1>
+<p>Everything needed to try a.cloud and to run it for a small group. The details live in the <a href="https://github.com/HenrySchwerdt/a.cloud#readme">readme</a> and in <a href="https://github.com/HenrySchwerdt/a.cloud/tree/main/docs"><code>docs/</code></a>.</p>
+<p class="note">There is no release yet. Use copies of your data and keep the original where it is.</p>
+<h2 id="start">Quick start</h2>
+<p>You need Docker with Compose v2. Running takes about 2 GB of memory: 1 GB for the server, 1 GB for PostgreSQL. The first build compiles the server and takes around ten minutes on a laptop.</p><pre><code>git clone https://github.com/HenrySchwerdt/a.cloud.git
+cd a.cloud
+deploy/setup.sh http://localhost:8080
+docker compose -f deploy/compose.yml up -d --build</code></pre>
+<p>Open <code>http://localhost:8080</code>. The first page creates the first administrator. <code>setup.sh</code> writes <code>deploy/.env</code> with generated secrets and never overwrites a value that is already there.</p><div class="has-dark"><img class="light-only" src="media/home.webp" width="1920" height="1200" alt="The home page after signing in" loading="lazy"><img class="dark-only" src="media/home-dark.webp" width="1920" height="1200" alt="The home page after signing in" loading="lazy"></div><h2 id="traefik">Behind Traefik</h2>
+<p>Set the host name in <code>deploy/.env</code> and add the second file. Traefik must join the network <code>acloud-edge</code> and nothing else may, because a.cloud believes client addresses only from there.</p><pre><code>ACLOUD_HOST=cloud.example.com
+APP_URL=https://cloud.example.com</code></pre>
+<pre><code>docker compose -f deploy/compose.yml \
+  -f deploy/compose.traefik.yml up -d</code></pre>
+<p>Raise the timeouts of the entry point, or Traefik cuts large uploads. The <a href="https://github.com/HenrySchwerdt/a.cloud#traefik">readme</a> has the exact lines.</p><h2 id="settings">Settings</h2>
+<div class="scroll"><table><tr><th>Variable</th><th>Meaning</th></tr><tr><td><code>APP_URL</code></td><td>Public address. Links and sign-in depend on it</td></tr><tr><td><code>APP_KEY</code></td><td>Encrypts secrets in the database. Keep it safe, a backup is useless without it</td></tr><tr><td><code>DATABASE_URL</code></td><td>PostgreSQL connection</td></tr><tr><td><code>DATA_DIR</code></td><td>Where file contents are stored. Shared by all copies of the server</td></tr><tr><td><code>TRUSTED_PROXIES</code></td><td>Addresses of your reverse proxy, never a whole private range</td></tr><tr><td><code>DB_MAX_CONNECTIONS</code></td><td>Per copy of the server. All together stay below the limit of PostgreSQL</td></tr></table></div><h2 id="clients">Connect your devices</h2>
+<h3>Files</h3><ol><li>Install the Nextcloud app for desktop or phone.</li><li>Enter your <code>APP_URL</code> as the server address.</li><li>Sign in on the page that opens and approve the device.</li></ol><h3>Other programs</h3><p>Create an app password under Account, Connected apps. With two-factor sign-in, only app passwords work here.</p><div class="scroll"><table><tr><th>For</th><th>Address</th></tr><tr><td>WebDAV</td><td><code>/remote.php/dav/files/&lt;user&gt;/</code></td></tr><tr><td>CalDAV and CardDAV</td><td><code>/remote.php/dav/</code>, found by most programs on their own</td></tr></table></div><h2 id="nextcloud">Bring data from Nextcloud</h2>
+<p>Copy in one direction and leave Nextcloud as it is. With <code>rclone</code>, add both servers as WebDAV remotes of the vendor <code>nextcloud</code>, each with an app password, then:</p><pre><code>rclone copy nextcloud: acloud: --progress --dry-run
+rclone copy nextcloud: acloud: --progress</code></pre>
+<p>The first line only shows what would happen. We have tested the same steps with our own WebDAV client, not with rclone itself. Calendars and contacts move as <code>.ics</code> and <code>.vcf</code> files: export them in Nextcloud, import them here.</p><p>Shares, old versions, comments and accounts do not move. Tasks in an <code>.ics</code> file are not imported yet.</p><h2 id="search">How search works</h2>
+<p>Every change is written to an index queue in the same transaction as the change itself, no matter whether it came from the browser, a sync client or WebDAV. A worker inside the server reads the text, also from Office files and PDFs. In our test a changed file was found by its content after three to six seconds.</p><p>Results are checked against your rights when you search. A share that ended is gone from the results at once.</p><div class="has-dark"><img class="light-only" src="media/search.webp" width="1920" height="1200" alt="Search results from several apps" loading="lazy"><img class="dark-only" src="media/search-dark.webp" width="1920" height="1200" alt="Search results from several apps" loading="lazy"></div><h2 id="agents">AI agents</h2>
+<p>a.cloud is a Model Context Protocol server at <code>/mcp</code>. Create a key under Account and choose the folders the agent may see. It gets nothing else.</p><h2 id="backup">Backup and restore</h2>
+<p>The command copies the database and every file while the server keeps running, and checks each file by its hash.</p><pre><code>sudo install -d -m 0700 -o 65532 -g 65532 /srv/acloud-backups
+docker compose -f deploy/compose.yml run --rm \
+  -v /srv/acloud-backups:/backups acloud \
+  backup:create /backups/$(date +%Y-%m-%d-%H%M)</code></pre>
+<p>To restore, start only the database of an empty installation with the old <code>APP_KEY</code>, then:</p><pre><code>docker compose -f deploy/compose.yml up -d db
+docker compose -f deploy/compose.yml run --rm \
+  -v /srv/acloud-backups:/backups:ro acloud \
+  backup:restore /backups/2026-12-16-0215
+docker compose -f deploy/compose.yml up -d</code></pre>
+<p>A backup holds password hashes and all files. Encrypt it and copy it to another machine.</p><h2 id="mail">Mail</h2>
+<p>The mail server is part of the same image and runs as its own process, switched on with the profile <code>mail</code>. Domains, addresses and signing keys are set up under Admin, Mail.</p><p class="note">Mail is young. Try it inside your own installation first and do not move a real domain to it yet.</p><p>Design and security rules: <a href="https://github.com/HenrySchwerdt/a.cloud/blob/main/docs/mail.md">mail.md</a>, <a href="https://github.com/HenrySchwerdt/a.cloud/blob/main/docs/mail-security.md">mail-security.md</a>.</p><div class="has-dark"><img class="light-only" src="media/mail.webp" width="1920" height="1200" alt="The mailbox" loading="lazy"><img class="dark-only" src="media/mail-dark.webp" width="1920" height="1200" alt="The mailbox" loading="lazy"></div><h2 id="calls">Calls</h2>
+<p>Audio and video need a LiveKit server beside a.cloud. Without one, calls are simply not shown. The setup is described in <a href="https://github.com/HenrySchwerdt/a.cloud/blob/main/deploy/calls.md">calls.md</a>.</p><h2 id="sso">Single sign-on</h2>
+<p>Keycloak, Authentik and other OpenID Connect services are added under Admin. Use these addresses at the provider, where <code>&lt;slug&gt;</code> is the short name you choose:</p><div class="scroll"><table><tr><th>Redirect</th><td><code>&lt;APP_URL&gt;/auth/sso/&lt;slug&gt;/callback</code></td></tr><tr><th>Back-channel logout</th><td><code>&lt;APP_URL&gt;/auth/sso/&lt;slug&gt;/backchannel-logout</code></td></tr></table></div><h2 id="storage">Where files live</h2>
+<p>Contents are stored by checksum, so the same file is kept once. Names, folders, rights and versions are in PostgreSQL. A file copied straight into the data directory is therefore not noticed. Put files in through the browser, a sync client or WebDAV.</p><h2 id="arch">How it is built</h2>
+<div class="scroll"><table><tr><th>Part</th><th>Holds</th></tr><tr><td><code>crates/core</code></td><td>All rules, all SQL, file contents</td></tr><tr><td><code>crates/dav</code></td><td>WebDAV, CalDAV, CardDAV</td></tr><tr><td><code>crates/mail</code></td><td>SMTP and IMAP</td></tr><tr><td><code>crates/matrix</code></td><td>Matrix client API</td></tr><tr><td><code>crates/office</code></td><td>Reading and writing Word, Excel and PowerPoint files</td></tr><tr><td><code>server</code></td><td>The Laravel Rust app with its React pages</td></tr></table></div><h2 id="dev">Develop</h2>
+<p>You need a current Rust toolchain, Node 24, pnpm and a PostgreSQL. One command checks the rules of the project:</p><pre><code>cargo xtask verify</code></pre>
+<p><a href="https://github.com/HenrySchwerdt/a.cloud/blob/main/AGENTS.md">AGENTS.md</a> explains the structure and the rules for people and for AI agents.</p><h2 id="limits">Known limits</h2>
+<ul><li>No release and no published image yet. You build it yourself.</li><li>Docs, Sheets and Slides miss many functions of the programs they resemble.</li><li>Chat rooms are not end-to-end encrypted in the browser. The room says so.</li><li>There is no task app yet. Tasks synced by a phone stay in the calendar data.</li><li>There was no security review by an outside firm. Do not put it openly on the internet with data that matters.</li></ul></main></div>
+<footer><div class="wrap">a.cloud is free software under AGPL-3.0. The people and the company in the pictures are invented. <a href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div></footer>
+</body>
+</html>

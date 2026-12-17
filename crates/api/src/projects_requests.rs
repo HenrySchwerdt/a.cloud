@@ -144,6 +144,21 @@ pub enum ProjectConfigChange {
         id: i64,
     },
     #[serde(rename_all = "camelCase")]
+    UpdateVersion {
+        #[ts(type = "number")]
+        id: i64,
+        name: String,
+        start_date: Option<String>,
+        release_date: Option<String>,
+        description: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    ArchiveVersion {
+        #[ts(type = "number")]
+        id: i64,
+        archived: bool,
+    },
+    #[serde(rename_all = "camelCase")]
     AddField {
         name: String,
         kind: String,
@@ -174,6 +189,8 @@ pub fn export_projects_types(config: &Config) -> Result<(), ExportError> {
     IssueImportRequest::export_all(config)?;
     ProjectRuleView::export_all(config)?;
     GadgetView::export_all(config)?;
+    ReleaseView::export_all(config)?;
+    EpicProgress::export_all(config)?;
     GadgetBucket::export_all(config)?;
     GadgetDataView::export_all(config)?;
     NewGadgetRequest::export_all(config)?;

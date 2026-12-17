@@ -154,7 +154,7 @@ fn empty_container(
 }
 
 pub fn splice(xml: &str, edits: &mut [(usize, usize, String)]) -> String {
-    edits.sort_by_key(|edit| edit.0);
+    edits.sort_by_key(|edit| (edit.0, edit.1));
     let mut out = String::with_capacity(xml.len());
     let mut cursor = 0;
     for (start, end, replacement) in edits.iter() {

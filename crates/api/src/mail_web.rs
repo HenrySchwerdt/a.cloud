@@ -142,6 +142,7 @@ pub enum MailDestination {
     Junk,
     Trash,
     Delete,
+    Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -155,6 +156,15 @@ pub struct MailMoveRequest {
     #[ts(type = "number | null")]
     pub thread_id: Option<i64>,
     pub to: MailDestination,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailFolderRequest {
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -179,6 +189,8 @@ pub struct MailComposeFields {
     pub source: Option<MailRef>,
     #[ts(type = "number[]")]
     pub keep: Vec<i64>,
+    #[ts(type = "number[]")]
+    pub file_ids: Vec<i64>,
     pub draft: Option<MailRef>,
 }
 
@@ -187,6 +199,73 @@ pub struct MailComposeFields {
 #[serde(rename_all = "camelCase")]
 pub struct MailDraftSaved {
     pub draft: MailRef,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSettingsView {
+    pub signature: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSuggestion {
+    pub name: String,
+    pub address: String,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailSavedFile {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub folder_id: i64,
+    pub name: String,
+    pub folder_name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRuleView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub field: String,
+    pub contains: String,
+    pub action: String,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailRuleRequest {
+    pub field: String,
+    pub contains: String,
+    pub action: String,
+    #[ts(type = "number | null")]
+    pub target_id: Option<i64>,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailVacationView {
+    pub enabled: bool,
+    pub subject: String,
+    pub body: String,
+    #[ts(type = "number | null")]
+    pub starts_at: Option<i64>,
+    #[ts(type = "number | null")]
+    pub ends_at: Option<i64>,
 }
 
 pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
@@ -202,8 +281,15 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailFlagRequest::export_all(config)?;
     MailDestination::export_all(config)?;
     MailMoveRequest::export_all(config)?;
+    MailFolderRequest::export_all(config)?;
     MailSenderView::export_all(config)?;
     MailComposeFields::export_all(config)?;
     MailDraftSaved::export_all(config)?;
+    MailSettingsView::export_all(config)?;
+    MailSuggestion::export_all(config)?;
+    MailSavedFile::export_all(config)?;
+    MailRuleView::export_all(config)?;
+    MailRuleRequest::export_all(config)?;
+    MailVacationView::export_all(config)?;
     Ok(())
 }

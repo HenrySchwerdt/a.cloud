@@ -57,7 +57,7 @@ pub async fn setup(app: &Application) -> Setup {
 pub fn fields(from: &str, to: &str, extra: Value) -> String {
     let mut base = json!({
         "from": from, "to": [to], "cc": [], "bcc": [], "subject": "Hello", "body": "Body text",
-        "replyTo": null, "source": null, "keep": [], "draft": null
+        "replyTo": null, "source": null, "keep": [], "fileIds": [], "draft": null
     });
     for (key, value) in extra.as_object().expect("object") {
         base[key] = value.clone();

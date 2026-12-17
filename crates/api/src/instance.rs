@@ -1,0 +1,101 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::{Config, ExportError, TS};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceInfo {
+    pub name: String,
+    pub language: String,
+    #[ts(type = "number | null")]
+    pub logo_version: Option<i64>,
+    pub disabled_apps: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceSettingsView {
+    pub name: String,
+    pub language: String,
+    pub start_page: String,
+    pub disabled_apps: Vec<String>,
+    pub switchable_apps: Vec<String>,
+    pub links_enabled: bool,
+    #[ts(type = "number")]
+    pub link_expiry_days: i64,
+    pub link_password_required: bool,
+    #[ts(type = "number | null")]
+    pub logo_version: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInstanceSettings {
+    pub name: String,
+    pub language: String,
+    pub start_page: String,
+    pub disabled_apps: Vec<String>,
+    pub links_enabled: bool,
+    #[ts(type = "number")]
+    pub link_expiry_days: i64,
+    pub link_password_required: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationPreferenceView {
+    pub app: String,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileView {
+    pub time_zone: String,
+    #[ts(type = "number | null")]
+    pub avatar_version: Option<i64>,
+    pub preferences: Vec<NotificationPreferenceView>,
+    pub has_password: bool,
+    pub can_edit_identity: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProfileRequest {
+    pub display_name: String,
+    pub email: Option<String>,
+    pub time_zone: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationPreferenceRequest {
+    pub app: String,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteAccountRequest {
+    pub password: Option<String>,
+    pub username: Option<String>,
+}
+
+pub fn export_instance_types(config: &Config) -> Result<(), ExportError> {
+    InstanceInfo::export_all(config)?;
+    InstanceSettingsView::export_all(config)?;
+    UpdateInstanceSettings::export_all(config)?;
+    NotificationPreferenceView::export_all(config)?;
+    ProfileView::export_all(config)?;
+    UpdateProfileRequest::export_all(config)?;
+    NotificationPreferenceRequest::export_all(config)?;
+    DeleteAccountRequest::export_all(config)?;
+    Ok(())
+}

@@ -10,6 +10,10 @@ export type AddressBookView = { id: string, name: string, isDefault: boolean, ow
 
 export type AdminNote = { kind: string, details: { [key in string]: string }, };
 
+export type AdminSecurityOverview = { passwordMinLength: number, totalSessions: number, sessionUsers: Array<SessionUsageView>, tokenUsers: Array<TokenUsageView>, };
+
+export type AdminSessionView = { id: number, device: string, ip: string, method: string, createdAt: number, lastSeenAt: number, isSso: boolean, };
+
 export type AdminUser = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, isDisabled: boolean, usage: Usage, createdAt: number, };
 
 export type AdmissionDecision = { admit: boolean, };
@@ -34,7 +38,15 @@ export type AuditPage = { events: Array<AuditEventView>, hasMore: boolean, };
 
 export type AuditSettings = { retentionDays: number, };
 
+export type AutoFilter = { range: string, columns: Array<FilterColumn>, };
+
+export type AutoFilterPatch = { filter: AutoFilter | null, };
+
 export type BacklogView = { issues: Array<IssueRowView>, epics: Array<IssueRowView>, sprints: Array<SprintView>, };
+
+export type BirthdayRange = { birthdays: Array<BirthdayView>, };
+
+export type BirthdayView = { id: string, uid: string, addressBookId: string, name: string, date: string, age: number | null, };
 
 export type BoardColumnView = { id: number, name: string, position: number, wipLimit: number | null, statusIds: number[], };
 
@@ -44,7 +56,7 @@ export type BookDuplicates = { book: string, group: DuplicateGroup, members: Arr
 
 export type BorderSide = { style: string, color?: string, };
 
-export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, delete: boolean, };
+export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, addLabel?: string, delete: boolean, };
 
 export type BulkResult = { changed: number, failed: number, };
 
@@ -58,6 +70,10 @@ export type BusyStatus = "busy" | "tentative";
 
 export type CalendarEventView = { id: string, uid: string, calendarId: string, recurrenceRules: Array<RecurrenceRule>, excludedRecurrenceRules: Array<RecurrenceRule>, recurrenceOverrides: { [key in string]: RecurrenceOverride }, sequence: number, updated: string, title: string, description: string, location: string, start: string, timeZone: string | null, duration: string, showWithoutTime: boolean, status: EventStatus, freeBusyStatus: FreeBusyStatus, privacy: Privacy, color: string | null, participants: { [key in string]: Participant }, links: { [key in string]: Link }, alerts: Array<AlertOffset>, kind: EventKind, bufferBefore: number, bufferAfter: number, };
 
+export type CalendarFeed = { url: string, refreshSeconds: number, lastFetchedMs: number | null, error: string | null, };
+
+export type CalendarImportResult = { added: number, updated: number, removed: number, skipped: number, };
+
 export type CalendarKind = "personal" | "team" | "resource" | "holidays" | "person" | "external";
 
 export type CalendarRights = { mayReadFreeBusy: boolean, mayReadItems: boolean, mayWriteAll: boolean, mayWriteOwn: boolean, mayUpdatePrivate: boolean, mayRSVP: boolean, mayAdmin: boolean, mayDelete: boolean, };
@@ -66,7 +82,9 @@ export type CalendarSearchAnswer = { hits: Array<CalendarSearchHit>, };
 
 export type CalendarSearchHit = { event: CalendarEventView, occurrence: Occurrence, isPast: boolean, };
 
-export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, };
+export type CalendarSettings = { weekStart: number, showWeekends: boolean, showWeekNumbers: boolean, workStart: number, workEnd: number, workDays: Array<number>, secondZone: string | null, defaultReminder: number | null, defaultView: string, };
+
+export type CalendarView = { id: string, name: string, color: string, kind: CalendarKind, rights: CalendarRights, isDefault: boolean, owner: string | null, timeZone: string | null, subscription: CalendarFeed | null, };
 
 export type CallToken = { token: string, url: string, identity: string, name: string, expiresAt: number, };
 
@@ -82,21 +100,33 @@ export type CellRef = { row: string, col: string, };
 
 export type CellStyle = { numFmt: string | null, font: CellFont | null, fill: string | null, border: CellBorder | null, align: CellAlign | null, };
 
+export type CfRule = { kind: string, operator?: string, formulas?: Array<string>, text?: string, style: CfStyle, };
+
+export type CfStyle = { fill?: string, color?: string, bold?: boolean, };
+
 export type ChallengeView = { hasTotp: boolean, hasPasskey: boolean, };
 
 export type ChangePasswordRequest = { currentPassword: string, newPassword: string, };
+
+export type Chart = { id: string, kind: string, title?: string, categories?: string, series: Array<ChartSeries>, from: ChartAnchor, to: ChartAnchor, };
+
+export type ChartAnchor = { col: number, row: number, };
+
+export type ChartSeries = { name?: string, values: string, };
 
 export type ChatCallJoin = { url: string, token: string, identity: string, room: string, };
 
 export type ChatCallState = { available: boolean, active: boolean, code: string | null, };
 
+export type ChatFileRef = { id: number, name: string, role: string, };
+
 export type ChatHome = { rooms: Array<ChatRoomView>, room: ChatRoomDetail | null, notifications: Array<ChatNotificationView>, people: Array<ChatPerson>, calls: boolean, pushEnabled: boolean, };
 
 export type ChatMedia = { id: string, name: string, mime: string, size: number, image: boolean, };
 
-export type ChatMember = { userId: string, username: string, name: string, membership: string, power: number, };
+export type ChatMember = { userId: string, role: string, username: string, name: string, membership: string, power: number, };
 
-export type ChatMessage = { id: string, sender: string, senderName: string, senderUsername: string, at: number, kind: string, body: string, own: boolean, edited: boolean, redacted: boolean, mentionsMe: boolean, encrypted: boolean, replyTo: ChatQuote | null, threadRoot: string | null, threadReplies: number, reactions: Array<ChatReaction>, media: ChatMedia | null, };
+export type ChatMessage = { id: string, sender: string, senderName: string, senderUsername: string, at: number, kind: string, body: string, own: boolean, edited: boolean, redacted: boolean, mentionsMe: boolean, encrypted: boolean, replyTo: ChatQuote | null, threadRoot: string | null, threadReplies: number, reactions: Array<ChatReaction>, media: ChatMedia | null, file: ChatFileRef | null, };
 
 export type ChatNotificationView = { roomId: string, roomName: string, eventId: string, senderName: string, body: string, highlight: boolean, read: boolean, at: number, };
 
@@ -106,9 +136,11 @@ export type ChatQuote = { id: string, senderName: string, body: string, };
 
 export type ChatReaction = { key: string, count: number, mine: boolean, names: Array<string>, };
 
-export type ChatRoomDetail = { id: string, name: string, topic: string, kind: string, encrypted: boolean, canSend: boolean, canInvite: boolean, members: Array<ChatMember>, messages: Array<ChatMessage>, hasMore: boolean, thread: ChatThread | null, typing: Array<string>, seenBy: Array<string>, firstUnread: string | null, call: ChatCallState, };
+export type ChatRoomDetail = { id: string, name: string, topic: string, kind: string, encrypted: boolean, canSend: boolean, canInvite: boolean, avatar: string | null, notifications: string, canManage: boolean, members: Array<ChatMember>, messages: Array<ChatMessage>, hasMore: boolean, window: number, thread: ChatThread | null, hits: Array<ChatSearchHit>, typing: Array<string>, seenBy: Array<string>, firstUnread: string | null, call: ChatCallState, };
 
-export type ChatRoomView = { id: string, name: string, kind: string, encrypted: boolean, invited: boolean, unread: number, highlights: number, preview: string, latestAt: number, peer: string | null, };
+export type ChatRoomView = { id: string, name: string, kind: string, encrypted: boolean, invited: boolean, unread: number, highlights: number, preview: string, latestAt: number, peer: string | null, avatar: string | null, };
+
+export type ChatSearchHit = { id: string, senderName: string, body: string, at: number, };
 
 export type ChatSetting = { chat: boolean, };
 
@@ -131,6 +163,8 @@ export type CommentRequest = { body: DocNode, };
 export type CompleteSprintRequest = { moveTo?: number, };
 
 export type ComponentView = { id: number, name: string, };
+
+export type ConditionalFormat = { range: string, rules: Array<CfRule>, };
 
 export type ConfirmationRequest = { currentPassword: string | null, code: string | null, };
 
@@ -170,7 +204,11 @@ export type CreateFolderRequest = { parentId: number, name: string, };
 
 export type CreateGroupRequest = { name: string, };
 
+export type CreateInvitationRequest = { email: string, displayName: string, groupIds: Array<number>, quotaBytes: number | null, validDays: number, };
+
 export type CreateIssueRequest = { typeId: number, summary: string, description?: DocNode, priority?: number, assigneeId?: number, parentId?: number, sprintId?: number, statusId?: number, labels: Array<string>, dueDate?: string, points?: number, componentIds: number[], versionIds: number[], };
+
+export type CreateMailAddressRequest = { domainId: number, localPart: string, userId: number, kind: string, };
 
 export type CreateMailDomainRequest = { name: string, };
 
@@ -192,6 +230,8 @@ export type CreatedAgentToken = { token: AgentTokenView, secret: string, };
 
 export type CreatedAppToken = { token: AppTokenView, secret: string, };
 
+export type CreatedInvitation = { invitation: InvitationView, link: string, };
+
 export type CreatedResolvedPoint = { at: number, created: number, resolved: number, };
 
 export type Crop = { l: number, t: number, r: number, b: number, };
@@ -202,6 +242,8 @@ export type CustomFieldView = { id: number, name: string, kind: string, options:
 
 export type DefinedName = { name: string, ref: string, sheet: string | null, };
 
+export type DeleteAccountRequest = { password: string | null, username: string | null, };
+
 export type DeleteUserRequest = { mode: DeletionMode, targetId: number | null, };
 
 export type DeletedAccountView = { id: number, username: string, displayName: string, deletedAt: number, purgeAt: number, files: number, bytes: number, };
@@ -210,7 +252,7 @@ export type DeletionMode = "keep" | "user" | "team";
 
 export type DeletionPlanView = { files: number, folders: number, bytes: number, trashedBytes: number, versionBytes: number, links: number, sharedWithOthers: number, appTokens: number, retentionDays: number, };
 
-export type DocComment = { id: string, author: string, date: string | null, doc: DocNode, };
+export type DocComment = { id: string, author: string, date: string | null, doc: DocNode, parent?: string, resolved: boolean, paraId?: string, };
 
 export type DocDefaults = { fontFamily: string, fontSize: number, paragraph: ParagraphFormat, };
 
@@ -230,6 +272,8 @@ export type EnrolledUser = { id: number, username: string, };
 
 export type EntryPage = { data: Array<FileEntry>, };
 
+export type EpicProgress = { epicId: number, total: number, done: number, };
+
 export type EventChange = { id: string, after: CalendarEventView | null, };
 
 export type EventChanges = { changeId: string, changes: Array<EventChange>, notNotified: Array<string>, };
@@ -244,6 +288,8 @@ export type EventRange = { fromMs: number, toMs: number, events: Array<CalendarE
 
 export type EventStatus = "confirmed" | "tentative" | "cancelled";
 
+export type FileComment = { id: number, authorId: number | null, author: string | null, body: string, createdAt: number, canDelete: boolean, };
+
 export type FileEntry = { id: number, name: string, isDir: boolean, size: number, mime: string, etag: string, modifiedAt: number, createdAt: number, trashedAt: number | null, owner: Person, modifiedBy: Person | null, canEdit: boolean, canDelete: boolean, canShare: boolean, isMount: boolean, isStarred: boolean, isShared: boolean, hasThumbnail: boolean, place: FilePlace | null, };
 
 export type FileList = { entries: Array<FileEntry>, next: string | null, };
@@ -254,7 +300,11 @@ export type FileVersion = { id: number, size: number, modifiedAt: number, };
 
 export type FilesHome = { folders: Array<FileEntry>, files: Array<Suggestion>, };
 
-export type Fill = { "type": "none" } | { "type": "solid", color: string, theme?: string, } | { "type": "opaque", label: string, ref: string, };
+export type Fill = { "type": "none" } | { "type": "solid", color: string, theme?: string, } | { "type": "opaque", label: string, ref: string, color?: string, };
+
+export type FilterColumn = { col: number, values?: Array<string>, conditions?: Array<FilterCondition>, all: boolean, };
+
+export type FilterCondition = { op: string, value: string, };
 
 export type FlowPoint = { at: number, todo: number, progress: number, done: number, };
 
@@ -276,6 +326,10 @@ export type GadgetView = { id: number, title: string, kind: string, query: strin
 
 export type Geometry = { x: number, y: number, cx: number, cy: number, rotation?: number, flipH?: boolean, flipV?: boolean, };
 
+export type GroupRuleRef = { id: number, name: string, effect: string, enabled: boolean, };
+
+export type GroupUsageView = { teamFolders: Array<string>, rules: Array<GroupRuleRef>, };
+
 export type GroupView = { id: number, name: string, memberCount: number, };
 
 export type GuestNameRequest = { name: string, };
@@ -284,6 +338,16 @@ export type GuestRequestView = { id: number, name: string, requestedAt: number, 
 
 export type HeaderFooter = { id: string, kind: string, variant: string, doc: DocNode, };
 
+export type HealthCheckView = { id: string, status: HealthStatus, facts: Array<HealthFact>, };
+
+export type HealthFact = { key: string, value: string, };
+
+export type HealthStatus = "ok" | "warning" | "error";
+
+export type HomeChat = { unread: number, rooms: Array<HomeChatRoom>, };
+
+export type HomeChatRoom = { id: string, name: string, unread: number, preview: string, latestAt: number, };
+
 export type HomeDay = "today" | "tomorrow";
 
 export type HomeEvent = { id: string, title: string, startMs: number, endMs: number, allDay: boolean, location: string, joinUrl: string | null, color: string, finished: boolean, };
@@ -291,6 +355,10 @@ export type HomeEvent = { id: string, title: string, startMs: number, endMs: num
 export type HomeEvents = { day: HomeDay, items: Array<HomeEvent>, tomorrow: HomeEvent | null, };
 
 export type HomeIssue = { key: string, projectKey: string, summary: string, priority: number, dueDate: string | null, };
+
+export type HomeMail = { unseen: number, latest: Array<HomeMailRow>, };
+
+export type HomeMailRow = { threadId: number, mailboxId: number, subject: string, from: string, sentAt: number, unseen: number, };
 
 export type HomeView = { events: HomeEvents | null, waiting: Array<WaitingItem> | null, recent: Array<FileEntry> | null, wiki: Array<WikiRecent> | null, notes: Array<AdminNote> | null, issues: Array<HomeIssue>, startPage: string, };
 
@@ -318,7 +386,7 @@ export type IamRoleView = { name: string, level: number, summary: string, action
 
 export type IamRuleRequest = { name: string, description: string | null, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, };
 
-export type IamRuleView = { id: number, name: string, description: string, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, builtIn: boolean, createdAt: number, updatedAt: number, };
+export type IamRuleView = { id: number, name: string, description: string, effect: string, actions: Array<string>, principal: IamPrincipalView | null, scope: IamResourceRef | null, condition: string, conditionRole: string | null, enabled: boolean, builtIn: boolean, builtinKey: string | null, createdAt: number, updatedAt: number, };
 
 export type IamStepView = { source: string, verdict: string, detail: string, ruleId: number | null, };
 
@@ -330,9 +398,25 @@ export type IamWhoCanRequest = { action: string, resource: IamResourceRef, };
 
 export type IdentityView = { id: number, provider: string, email: string | null, createdAt: number, lastLoginAt: number | null, };
 
+export type ImportProblemView = { field: string, code: string, detail: string, };
+
 export type ImportResult = { created: number, skipped: number, failed: Array<string>, changeId: string | null, };
 
+export type ImportRowView = { line: number, username: string, displayName: string, email: string | null, groups: Array<string>, quotaBytes: number | null, problems: Array<ImportProblemView>, created: boolean, generatedPassword: string | null, };
+
+export type ImportUsersRequest = { csv: string, dryRun: boolean, allOrNothing: boolean, };
+
+export type ImportUsersResult = { rows: Array<ImportRowView>, created: number, };
+
+export type InstanceInfo = { name: string, language: string, logoVersion: number | null, disabledApps: Array<string>, };
+
+export type InstanceSettingsView = { name: string, language: string, startPage: string, disabledApps: Array<string>, switchableApps: Array<string>, linksEnabled: boolean, linkExpiryDays: number, linkPasswordRequired: boolean, logoVersion: number | null, };
+
+export type InvitationView = { id: number, email: string, displayName: string, groups: Array<string>, quotaBytes: number | null, createdAt: number, expiresAt: number, };
+
 export type InviteChatMember = { username: string, };
+
+export type InviteView = { email: string, displayName: string, expiresAt: number, };
 
 export type IssueActivityView = { id: number, actorId: number | null, actorName: string | null, at: number, field: string, oldValue: string | null, newValue: string | null, };
 
@@ -398,11 +482,13 @@ export type LoginOptions = { sso: Array<SsoButton>, ssoOnly: boolean, error: str
 
 export type LoginRequest = { login: string, password: string, remember: boolean, };
 
+export type MailAddressView = { id: number, address: string, localPart: string, domain: string, userId: number, userName: string, kind: string, };
+
 export type MailAttachmentView = { index: number, name: string, contentType: string, size: number, };
 
-export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], draft: MailRef | null, };
+export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], fileIds: number[], draft: MailRef | null, };
 
-export type MailDestination = "inbox" | "archive" | "junk" | "trash" | "delete";
+export type MailDestination = "inbox" | "archive" | "junk" | "trash" | "delete" | "folder";
 
 export type MailDnsCheckView = { record: MailDnsRecordView, state: MailRecordState, };
 
@@ -418,11 +504,13 @@ export type MailFlag = "seen" | "flagged";
 
 export type MailFlagRequest = { mailboxId: number, uids: number[], threadId: number | null, flag: MailFlag, value: boolean, };
 
+export type MailFolderRequest = { name: string, };
+
 export type MailListView = { folder: number | null, query: string, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
 
 export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
 
-export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, };
+export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, targetId: number | null, };
 
 export type MailPerson = { name: string, address: string, };
 
@@ -432,15 +520,27 @@ export type MailRef = { mailboxId: number, uid: number, };
 
 export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
 
+export type MailRuleRequest = { field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
+
+export type MailRuleView = { id: number, field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
+
+export type MailSavedFile = { id: number, folderId: number, name: string, folderName: string, };
+
 export type MailSenderView = { name: string, address: string, };
 
+export type MailSettingsView = { signature: string, };
+
+export type MailSuggestion = { name: string, address: string, source: string, };
+
 export type MailThreadView = { threadId: number, subject: string, messages: Array<MailMessageView>, };
+
+export type MailVacationView = { enabled: boolean, subject: string, body: string, startsAt: number | null, endsAt: number | null, };
 
 export type MailboxView = { id: number, name: string, role: string | null, total: number, unseen: number, };
 
 export type Margins = { top: number, right: number, bottom: number, left: number, };
 
-export type Me = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, usage: Usage, startPage: string, };
+export type Me = { id: number, username: string, displayName: string, email: string | null, isAdmin: boolean, usage: Usage, startPage: string, timeZone: string, avatarVersion: number | null, };
 
 export type MediaRef = { part: string, mime: string, size: number, };
 
@@ -464,6 +564,8 @@ export type NDay = { day: Weekday, nthOfPeriod?: number, };
 
 export type NewCollectionGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, };
 
+export type NewFileComment = { body: string, };
+
 export type NewGadgetRequest = { title: string, kind: string, query: string, groupBy?: string, };
 
 export type NewProjectRuleRequest = { name: string, event: string, toStatusId?: number, action: string, argument: string, };
@@ -474,7 +576,13 @@ export type NoticeView = { id: number, kind: string, details: { [key in string]:
 
 export type NotificationFeed = { unread: number, items: Array<NotificationItem>, };
 
-export type NotificationItem = { id: string, source: string, kind: string, details: { [key in string]: string }, at: number, read: boolean, };
+export type NotificationItem = { id: string, app: string, kind: string, title: string, href: string | null, details: { [key in string]: string }, at: number, read: boolean, };
+
+export type NotificationPreference = { app: string, enabled: boolean, };
+
+export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
+
+export type NotificationPreferenceView = { app: string, enabled: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
@@ -516,6 +624,8 @@ export type PasskeyRequestOptions = Record<string, unknown>;
 
 export type PasskeyView = { id: number, name: string, createdAt: number, lastUsedAt: number | null, };
 
+export type PasswordPolicyRequest = { minLength: number, };
+
 export type PasswordUpdate = { "kind": "keep" } | { "kind": "clear" } | { "kind": "set", password: string, };
 
 export type PatchOfficeRequest = { revision: string, isCheckpoint: boolean, patch: SpreadsheetPatch, };
@@ -528,15 +638,19 @@ export type PlaceKind = "root" | "folder" | "team" | "shared";
 
 export type Placeholder = { type: string, idx: number | null, };
 
-export type PlaceholderBox = { type: string, idx: number | null, geometry: Geometry | null, prompt: string | null, };
+export type PlaceholderBox = { type: string, idx: number | null, geometry: Geometry | null, prompt: string | null, level?: TextLevel, };
 
 export type Point = { x: number, y: number, };
+
+export type Preferences = { theme: string, };
 
 export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts: Array<SlideLayout>, theme: ThemeInfo, };
 
 export type Privacy = "public" | "private" | "secret";
 
-export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
+export type ProfileView = { timeZone: string, avatarVersion: number | null, preferences: Array<NotificationPreferenceView>, hasPassword: boolean, canEditIdentity: boolean, };
+
+export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "updateVersion", id: number, name: string, startDate?: string, releaseDate?: string, description: string, } | { "action": "archiveVersion", id: number, archived: boolean, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
 
 export type ProjectConfigView = { types: Array<IssueTypeView>, statuses: Array<WorkflowStatusView>, transitions: Array<TransitionView>, columns: Array<BoardColumnView>, components: Array<ComponentView>, versions: Array<VersionView>, fields: Array<CustomFieldView>, members: Array<ProjectMemberView>, sprints: Array<SprintView>, };
 
@@ -544,7 +658,7 @@ export type ProjectMemberRequest = { userId?: number, groupId?: number, role: st
 
 export type ProjectMemberView = { id: number, userId: number | null, groupId: number | null, name: string, role: string, };
 
-export type ProjectReportView = { sprint: SprintView | null, burndown: Array<BurndownPoint>, flow: Array<FlowPoint>, velocity: Array<VelocityBar>, throughput: Array<CreatedResolvedPoint>, };
+export type ProjectReportView = { sprint: SprintView | null, sprintDone: number, sprintOpen: number, burndown: Array<BurndownPoint>, flow: Array<FlowPoint>, velocity: Array<VelocityBar>, throughput: Array<CreatedResolvedPoint>, };
 
 export type ProjectRuleView = { id: number, name: string, event: string, toStatusId: number | null, action: string, argument: string, };
 
@@ -566,6 +680,8 @@ export type ReactChatMessage = { key: string, };
 
 export type ReadChatRoom = { eventId: string, };
 
+export type ReadNotificationsRequest = { id: string | null, app: string | null, };
+
 export type ReadOnlyCode = "viewer" | "locked" | "cannot_keep" | "too_large";
 
 export type ReadOnlyReason = { code: ReadOnlyCode, message: string, };
@@ -577,6 +693,8 @@ export type RecurrenceOverride = { excluded?: boolean, title?: string, descripti
 export type RecurrenceRule = { frequency: Frequency, interval?: number, firstDayOfWeek?: Weekday, byDay?: Array<NDay>, byMonthDay?: Array<number>, byMonth?: Array<string>, byYearDay?: Array<number>, byWeekNo?: Array<number>, byHour?: Array<number>, byMinute?: Array<number>, bySetPosition?: Array<number>, count?: number, until?: string, };
 
 export type RelabelRequest = { uids: Array<string>, add: Array<string>, remove: Array<string>, };
+
+export type ReleaseView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, total: number, done: number, };
 
 export type RelocateRequest = { parentId: number, name: string, };
 
@@ -594,6 +712,8 @@ export type RsvpRequest = { status: ParticipationStatus, };
 
 export type RunFormat = { bold?: boolean, italic?: boolean, underline?: boolean, strike?: boolean, color?: string, fontFamily?: string, fontSize?: number, };
 
+export type SaveChatFile = { folderId: number, };
+
 export type SaveFilterRequest = { name: string, query: string, };
 
 export type SaveOfficeCopyRequest = { parentId: number, name: string, model: OfficeModel | null, };
@@ -604,7 +724,9 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, issues: Array<IssueHitView>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, reranked: boolean, tookMs: number, nextCursor: string | null, };
+
+export type SearchBackfill = { running: boolean, queued: number, total: number, source: string, startedAt: number, finishedAt: number, };
 
 export type SearchBacklog = { pending: number, claimed: number, dead: number, };
 
@@ -612,7 +734,7 @@ export type SearchChip = { operator: string, value: string, };
 
 export type SearchDateCount = { label: string, count: number, };
 
-export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmedBy: number | null, kinds: Array<SearchKind>, };
+export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmedBy: number | null, kinds: Array<SearchKind>, };
 
 export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
 
@@ -626,7 +748,7 @@ export type SearchKindCount = { kind: SearchKind, count: number, };
 
 export type SearchPersonCount = { id: number, name: string, count: number, };
 
-export type SearchSettings = { embeddings: SearchEmbeddingSettings, backlog: SearchBacklog, vectorsAvailable: boolean, embedderAvailable: boolean, };
+export type SearchSettings = { embeddings: SearchEmbeddingSettings, backlog: SearchBacklog, backfill: SearchBackfill, vectorsAvailable: boolean, embedderAvailable: boolean, };
 
 export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 
@@ -636,7 +758,13 @@ export type SelectedIds = { ids: number[], };
 
 export type SendChatMessage = { body: string, replyTo: string | null, threadRoot: string | null, mentions: Array<string>, mediaId: string | null, txn: string | null, };
 
+export type SessionUsageView = { id: number, displayName: string, sessions: number, };
+
 export type SessionView = { id: number, device: string, ip: string, method: string, createdAt: number, lastSeenAt: number, isCurrent: boolean, };
+
+export type SetChatNotifications = { mode: string, };
+
+export type SetChatRole = { role: string, };
 
 export type SetMembersRequest = { userIds: Array<number>, };
 
@@ -650,6 +778,8 @@ export type Shape = { "kind": "text", placeholder: Placeholder | null, preset: s
 
 export type ShapeBase = { id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, };
 
+export type ShareFileToChat = { fileId: number, role: string, };
+
 export type ShareFilterRequest = { userId?: number, groupId?: number, };
 
 export type ShareGrantee = { "kind": "user", person: Person, } | { "kind": "group", id: number, name: string, } | { "kind": "link", url: string, hasPassword: boolean, };
@@ -660,9 +790,9 @@ export type ShareTargets = { people: Array<Person>, groups: Array<GroupView>, };
 
 export type ShareView = { id: number, nodeId: number, grantee: ShareGrantee, role: Role, expiresAt: number | null, };
 
-export type Sheet = { id: string, name: string, state: string, tabColor?: string, rowIds: Array<string>, colIds: Array<string>, cells: { [key in string]: Cell }, rows: { [key in string]: RowInfo }, cols: { [key in string]: ColInfo }, merges: Array<Merge>, frozen: Frozen, showGrid: boolean, defaultRowHeight: number, defaultColWidth: number, };
+export type Sheet = { id: string, name: string, state: string, tabColor?: string, rowIds: Array<string>, colIds: Array<string>, cells: { [key in string]: Cell }, rows: { [key in string]: RowInfo }, cols: { [key in string]: ColInfo }, merges: Array<Merge>, frozen: Frozen, showGrid: boolean, defaultRowHeight: number, defaultColWidth: number, autoFilter?: AutoFilter, conditionalFormats?: Array<ConditionalFormat>, charts?: Array<Chart>, };
 
-export type SheetPatch = { id: string, name: string | null, state: string | null, rowIds: Array<string> | null, colIds: Array<string> | null, cells: { [key in string]: Cell | null }, rows: { [key in string]: RowInfo | null }, cols: { [key in string]: ColInfo | null }, merges: Array<Merge> | null, frozen: Frozen | null, };
+export type SheetPatch = { id: string, name: string | null, state: string | null, tabColor: string | null, rowIds: Array<string> | null, colIds: Array<string> | null, cells: { [key in string]: Cell | null }, rows: { [key in string]: RowInfo | null }, cols: { [key in string]: ColInfo | null }, merges: Array<Merge> | null, frozen: Frozen | null, autoFilter: AutoFilterPatch | null, conditionalFormats: Array<ConditionalFormat> | null, charts: Array<Chart> | null, };
 
 export type Slide = { id: string, layoutId: string, hidden: boolean, hasTransition: boolean, background: Fill | null, shapes: Array<Shape>, notes: TextBody | null, };
 
@@ -692,9 +822,17 @@ export type StartPageRequest = { page: string, };
 
 export type StartSprintRequest = { name?: string, goal: string, startsAt: number, endsAt: number, };
 
+export type StorageSummaryView = { used: number, trashed: number, diskFree: number | null, diskTotal: number | null, top: Array<StorageUserView>, nearQuota: Array<StorageUserView>, };
+
+export type StorageUserView = { id: number, username: string, displayName: string, used: number, trashed: number, quota: number | null, };
+
+export type SubscribeCalendarRequest = { name: string, color: string, url: string, refreshSeconds: number | null, };
+
 export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: number, by: Person | null, };
 
 export type SuggestionReason = "modified_by_me" | "modified_by_other" | "created_by_me" | "shared_with_me" | "opened_by_me";
+
+export type SuiteBadges = { mail: number, chat: number, };
 
 export type SystemStats = { users: number, files: number, storedBytes: number, admins: number, groups: number, teamFolders: number, sessions: number, mailDomains: number, providers: number, eventsToday: number, failuresToday: number, version: string, };
 
@@ -710,7 +848,13 @@ export type TeamRole = "viewer" | "editor" | "manager" | "custom";
 
 export type TextBody = { paragraphs: Array<SlideParagraph>, anchor?: string, wrap?: boolean, autofit?: string, };
 
-export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, };
+export type TextLevel = { size?: number, align?: string, bold?: boolean, bullet?: boolean, };
+
+export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string, minorFont: string, textStyles: { [style: string]: Array<TextLevel> }, };
+
+export type ThemeRequest = { theme: string, };
+
+export type TokenUsageView = { id: number, displayName: string, appPasswords: number, agentTokens: number, };
 
 export type TotpSetup = { secret: string, otpauthUrl: string, qrDataUri: string, };
 
@@ -718,7 +862,9 @@ export type TransitionView = { id: number, name: string, fromStatusId: number | 
 
 export type TypingChatRoom = { typing: boolean, };
 
-export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, };
+export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, refreshSeconds?: number, };
+
+export type UpdateChatRoom = { name: string | null, topic: string | null, avatarId: string | null, };
 
 export type UpdateCollectionShare = { role: ShareRole, };
 
@@ -726,11 +872,15 @@ export type UpdateContactRequest = { patch: ContactPatch, expectedEtag: string, 
 
 export type UpdateEventRequest = { scope: Scope, recurrenceId?: string, patch: EventPatch, recurrenceRules?: Array<RecurrenceRule>, moveToCalendar?: string, expectedSequence: number, };
 
+export type UpdateInstanceSettings = { name: string, language: string, startPage: string, disabledApps: Array<string>, linksEnabled: boolean, linkExpiryDays: number, linkPasswordRequired: boolean, };
+
 export type UpdateMailDomainRequest = { isEnabled: boolean, };
+
+export type UpdateProfileRequest = { displayName: string, email: string | null, timeZone: string, };
 
 export type UpdateProjectRequest = { name?: string, description?: string, color?: string, leadId?: number, archived?: boolean, };
 
-export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
+export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
 
 export type UpdateShareRequest = { role: Role, expiresAt: number | null, password: PasswordUpdate, };
 
@@ -742,9 +892,17 @@ export type UpdateUserRequest = { displayName: string, email: string | null, isA
 
 export type Usage = { used: number, trashed: number, quota: number | null, };
 
+export type UserDetailView = { user: AdminUser, groups: Array<GroupView>, sessions: Array<AdminSessionView>, factors: UserFactorsView, events: Array<AuditEventView>, };
+
+export type UserFactorsView = { totp: boolean, passkeys: number, recoveryRemaining: number, };
+
+export type UserFilterView = { role: string, status: string, group: number | null, factor: string, };
+
+export type UserGroupsRequest = { groupIds: Array<number>, };
+
 export type VelocityBar = { sprint: string, committed: number, completed: number, };
 
-export type VersionView = { id: number, name: string, releaseDate: string | null, released: boolean, };
+export type VersionView = { id: number, name: string, startDate: string | null, releaseDate: string | null, description: string, released: boolean, archived: boolean, };
 
 export type WaitingItem = { "kind": "invitation", id: string, eventId: string, calendarId: string, uid: string, title: string, startMs: number, organizer: string, } | { "kind": "shared", id: string, fileId: number, name: string, by: string, at: number, isDir: boolean, } | { "kind": "notice", id: string, noticeKind: string, details: { [key in string]: string }, at: number, } | { "kind": "storage", id: string, usedBytes: number, quotaBytes: number, };
 
@@ -814,7 +972,7 @@ export type WikiSaved = { savedAt: number, };
 
 export type WikiSpaceRequest = { key: string, name: string, description: string, emoji: string, color: string, defaultRole: WikiRole | null, starter: WikiStarter | null, locale: string | null, };
 
-export type WikiSpaceView = { id: number, key: string, name: string, description: string, emoji: string, color: string, personal: boolean, archived: boolean, defaultRole: WikiRole | null, homePageId: number | null, role: WikiRole, starred: boolean, };
+export type WikiSpaceView = { id: number, key: string, name: string, description: string, emoji: string, color: string, personal: boolean, archived: boolean, defaultRole: WikiRole | null, homePageId: number | null, role: WikiRole, starred: boolean, watching: boolean, };
 
 export type WikiStarter = "blank" | "team" | "knowledge" | "project";
 

@@ -94,4 +94,18 @@ impl Projects {
         .fetch_all(&self.db)
         .await?)
     }
+
+    pub async fn epic_progress(&self, user: i64, project: i64) -> Result<Vec<(i64, i64, i64)>> {
+        self.require(user, project, Role::Viewer).await?;
+        Ok(sqlx::query_as(
+            "SELECT c.parent_id, count(*), count(*) FILTER (WHERE s.category = 'done')
+             FROM issues c JOIN statuses s ON s.id = c.status_id
+             WHERE c.project_id = $1 AND c.parent_id IN (
+                 SELECT i.id FROM issues i JOIN issue_types t ON t.id = i.type_id WHERE i.project_id = $1 AND t.level = 0)
+             GROUP BY c.parent_id",
+        )
+        .bind(project)
+        .fetch_all(&self.db)
+        .await?)
+    }
 }

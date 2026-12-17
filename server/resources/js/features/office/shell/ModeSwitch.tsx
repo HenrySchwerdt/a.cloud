@@ -2,6 +2,7 @@ import { useT, type MessageKey } from '@/i18n'
 import { Menu } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
 import { OfficeIcon, type OfficeIconName } from '../icons/OfficeIcon'
+import { useRovingProps } from './RovingContext'
 import type { ModeId } from './types'
 
 type ModeEntry = { id: ModeId; icon: OfficeIconName; label: MessageKey; hint: MessageKey }
@@ -15,13 +16,14 @@ type Props = { mode: ModeId; onChange: (mode: ModeId) => void }
 
 export function ModeSwitch({ mode, onChange }: Props) {
   const t = useT()
+  const roving = useRovingProps('mode')
   const current = MODES.find((entry) => entry.id === mode) ?? MODES[0]
   if (!current) return null
   return (
     <Menu
       align="end"
       restoreFocus={false}
-      trigger={<ToolbarButton data-roving="mode" icon={<OfficeIcon name={current.icon} size={18} />} label={t('office.mode')} text={t(current.label)} menu />}
+      trigger={<ToolbarButton {...roving} icon={<OfficeIcon name={current.icon} size={18} />} label={t('office.mode')} text={t(current.label)} menu />}
       entries={MODES.map((entry) => ({
         id: entry.id,
         label: t(entry.label),

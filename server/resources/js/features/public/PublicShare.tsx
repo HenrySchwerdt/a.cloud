@@ -7,7 +7,7 @@ import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Viewer } from '@/features/viewer'
 import { Button, IconLink } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
@@ -18,11 +18,15 @@ import { ChevronRightIcon, DownloadIcon, FolderIcon, LockIcon } from 'lucide-rea
 
 type Props = { share: PublicShareData; view: FolderView | null }
 
-function Header({ title, children }: { title: string; children?: ReactNode }) {
+function Header({ title, owner, children }: { title: string; owner?: string; children?: ReactNode }) {
+  const t = useT()
   return (
     <header className="flex h-toolbar items-center gap-3 border-b border-border px-4 md:px-6">
       <LogoMark size={24} />
-      <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-lg leading-6 font-semibold">{title}</h1>
+        {owner ? <p className="truncate text-xs text-muted-foreground">{t('public.sharedBy', { name: owner })}</p> : null}
+      </div>
       {children}
       <LocaleSelect />
     </header>
@@ -43,7 +47,7 @@ export function PublicShare({ share, view }: Props) {
       <div className="flex min-h-dvh flex-col bg-background text-foreground">
         <Header title={t('public.protected')} />
         <main className="flex flex-1 flex-col items-center gap-4 p-6">
-          <EmptyState icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
+          <Empty icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
           <Form action={`/s/${token}/unlock`} method="post" className="flex w-full max-w-90 flex-col gap-3" resetOnError>
             {({ errors, processing }) => (
               <>
@@ -62,7 +66,7 @@ export function PublicShare({ share, view }: Props) {
   const viewerItems = rows.filter((row) => !row.isDir)
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <Header title={entry.name}>
+      <Header title={entry.name} owner={entry.owner.displayName}>
         {!entry.isDir ? (
           <Button variant="filled" icon={DownloadIcon} href={urls.publicContent(token, entry.id, true)} download>
             {t('files.action.download')}
@@ -70,7 +74,7 @@ export function PublicShare({ share, view }: Props) {
         ) : null}
       </Header>
       <main className="mx-auto w-full max-w-220 flex-1 px-4 py-3 md:px-6">
-        {entry.isDir && view ? (
+        {entry.isDir && view && view.crumbs.length > 1 ? (
           <nav aria-label={t('files.breadcrumbs')} className="mb-2 flex min-h-toolbar flex-wrap items-center text-base">
             {view.crumbs.map((crumb, index) => (
               <span key={crumb.id} className="inline-flex items-center">
@@ -87,11 +91,11 @@ export function PublicShare({ share, view }: Props) {
           </nav>
         ) : null}
         {rows.length === 0 ? (
-          <EmptyState icon={FolderIcon} title={t('empty.folder.title')} />
+          <Empty icon={FolderIcon} title={t('empty.folder.title')} />
         ) : (
-          <ul>
+          <ul className="p-0">
             {rows.map((row) => {
-              const meta = row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)
+              const meta = row.isDir ? format.modified(row.modifiedAt) : `${format.modified(row.modifiedAt)} · ${format.bytes(row.size)}`
               const body = (
                 <>
                   <FileTypeIcon mime={row.mime} name={row.name} isDir={row.isDir} size={20} />

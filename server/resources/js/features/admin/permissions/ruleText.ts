@@ -1,11 +1,17 @@
 import type { MessageKey, Translator } from '@/i18n'
-import { APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
+import type { IamRuleView } from '@/types/api'
+import { ACTION_LABELS, APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
 
 type Pieces = Pick<Draft, 'effect' | 'app' | 'actions' | 'who' | 'scope' | 'condition' | 'role'>
 
 export function appLabel(t: Translator, app: string): string {
   const key: MessageKey | undefined = APP_LABELS[app]
   return key ? t(key) : app
+}
+
+export function actionLabel(t: Translator, id: string): string {
+  const key: MessageKey | undefined = ACTION_LABELS[id]
+  return key ? t(key) : id
 }
 
 export function whoText(t: Translator, data: Data, who: string): string {
@@ -36,4 +42,20 @@ export function sentence(t: Translator, data: Data, pieces: Pieces): string {
     scope: scopeText(t, data, pieces),
     when: when ? t('admin.permissions.sentence.when', { condition: when }) : '',
   })
+}
+
+const BUILT_IN: Record<string, { name: MessageKey; note: MessageKey }> = {
+  'wiki.restrict-admins-only': { name: 'admin.permissions.builtin.wikiRestrict.name', note: 'admin.permissions.builtin.wikiRestrict.note' },
+}
+
+type Named = Pick<IamRuleView, 'name' | 'description' | 'builtinKey'>
+
+export function ruleName(t: Translator, rule: Named): string {
+  const key = rule.builtinKey ? BUILT_IN[rule.builtinKey] : undefined
+  return key ? t(key.name) : rule.name
+}
+
+export function ruleNote(t: Translator, rule: Named): string {
+  const key = rule.builtinKey ? BUILT_IN[rule.builtinKey] : undefined
+  return key ? t(key.note) : rule.description
 }

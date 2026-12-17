@@ -43,7 +43,8 @@ test(`an invitation reaches a real account ${withEmail ? 'with' : 'without'} an 
   const title = unique('Planung')
 
   await page.goto('/calendar')
-  await page.getByRole('button', { name: 'Create' }).first().click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Event' }).click()
   await page.getByPlaceholder('Add title and time').fill(title)
   await page.getByRole('button', { name: 'More options' }).click()
   await page.getByPlaceholder('Add guests').fill(name.split(' ')[0] ?? name)

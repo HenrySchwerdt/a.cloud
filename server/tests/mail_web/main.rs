@@ -3,7 +3,11 @@
 #[path = "../support/mod.rs"]
 mod support;
 
+mod attachments;
+mod folders;
 mod isolation;
 mod reading;
+mod rules;
+mod settings;
 mod world;
 mod writing;

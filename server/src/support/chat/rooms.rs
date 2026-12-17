@@ -129,6 +129,7 @@ pub async fn list(cloud: &Cloud, user_id: i64, viewer: &str) -> acloud_core::Res
                 .unwrap_or_default(),
             latest_at: last.map_or(0, |event| event.origin_server_ts),
             peer,
+            avatar: None,
         });
     }
     list.sort_by(|a, b| {

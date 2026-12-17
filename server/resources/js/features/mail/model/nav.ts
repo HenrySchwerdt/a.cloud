@@ -20,8 +20,13 @@ export function go(url: string): void {
   router.get(url, {}, { preserveState: true, preserveScroll: true })
 }
 
+export function flush(): void {
+  router.flushAll()
+}
+
 export function reload(): void {
-  router.reload({ only: ['mailboxes', 'list', 'thread'] })
+  flush()
+  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation'] })
 }
 
 export function neighbour(rows: MailRowView[], thread: number | null, step: number): MailRowView | null {
@@ -42,5 +47,5 @@ export const ROLE_KEYS: Record<string, MailKey> = {
 
 export function mailboxLabel(mailbox: MailboxView, t: MailTranslator): string {
   const key = ROLE_KEYS[mailbox.role ?? '']
-  return key ? t(key) : mailbox.name
+  return key ? t(key) : (mailbox.name.split('/').pop() ?? mailbox.name)
 }

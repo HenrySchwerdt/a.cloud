@@ -5,7 +5,7 @@ import { useT } from '@/i18n'
 import { serverError } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
 import { Page } from '@/ui/Page'
@@ -28,9 +28,9 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
         <span className="text-sm text-muted-foreground">{t('admin.groups.count', { n: groups.length })}</span>
       </Toolbar>
       {groups.length === 0 ? (
-        <EmptyNote title={t('admin.groups.empty.title')} action={add}>
+        <Empty layout="note" title={t('admin.groups.empty.title')} action={add}>
           {t('admin.groups.empty.body')}
-        </EmptyNote>
+        </Empty>
       ) : (
         <ul aria-label={t('admin.groups.title')} className="overflow-hidden rounded-md border border-border">
           {groups.map((group) => (

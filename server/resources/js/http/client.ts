@@ -1,17 +1,19 @@
 import { http } from '@inertiajs/react'
 import { HttpCancelledError, HttpResponseError } from '@inertiajs/core'
-import type { CreateAgentTokenRequest, CreatedAgentToken, DeletionPlanView, ApiError, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView, CreateShareRequest, UpdateShareRequest, CreatedAppToken, CreateAppTokenRequest, MailDomainView, MailDomainSetup, MailDnsCheckView, IamRuleRequest, IamRuleView, IamAccessCheckRequest, IamAccessCheckView, IamWhoCanRequest, IamWhoCanEntry, IamWhatCanView } from '@/types/api'
+import type { SearchSettings, UpdateSearchEmbeddings, CreateAgentTokenRequest, CreatedAgentToken, DeletionPlanView, ApiError, FileEntry, FileList, FileVersion, FolderView, ShareTargets, ShareView, CreateShareRequest, UpdateShareRequest, CreatedAppToken, CreateAppTokenRequest, MailDomainView, MailDomainSetup, MailDnsCheckView, IamRuleRequest, IamRuleView, IamAccessCheckRequest, IamAccessCheckView, IamWhoCanRequest, IamWhoCanEntry, IamWhatCanView, ImportUsersRequest, ImportUsersResult, CreateInvitationRequest, CreatedInvitation } from '@/types/api'
 import { withQuery } from './url'
 import { CONFIRMATION_REQUIRED, askConfirmation } from './confirmation'
 
 export class HttpFailure extends Error {
   readonly status: number
   readonly code: string
+  readonly field: string | null
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, field: string | null = null) {
     super(message)
     this.status = status
     this.code = code
+    this.field = field
   }
 }
 
@@ -20,7 +22,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 function failureOf(cause: unknown): HttpFailure {
   if (cause instanceof HttpResponseError) {
     const body = typeof cause.response.data === 'string' ? safeParse(cause.response.data) : {}
-    return new HttpFailure(cause.response.status, body.code ?? 'http_error', body.message ?? `HTTP ${cause.response.status}`)
+    return new HttpFailure(cause.response.status, body.code ?? 'http_error', body.message ?? `HTTP ${cause.response.status}`, body.field ?? null)
   }
   return new HttpFailure(0, 'network', 'Network error')
 }
@@ -69,6 +71,10 @@ export const httpApi = {
   removeDkim: (id: number) => call<void>('delete', `/admin/mail/domains/${id}/dkim`),
   mailRecords: (id: number) => call<MailDomainSetup>('get', `/admin/mail/domains/${id}/records`),
   checkMailDns: (id: number) => call<MailDnsCheckView[]>('get', `/admin/mail/domains/${id}/check`),
+  startSearchBackfill: () => call<SearchSettings>('post', '/admin/search/backfill'),
+  importUsers: (body: ImportUsersRequest) => call<ImportUsersResult>('post', '/admin/users/import', body),
+  createInvitation: (body: CreateInvitationRequest) => call<CreatedInvitation>('post', '/admin/invitations', body),
+  updateSearchSettings: (body: UpdateSearchEmbeddings) => call<SearchSettings>('put', '/admin/search/settings', body),
   createIamRule: (body: IamRuleRequest) => call<IamRuleView>('post', '/admin/iam/rules', body),
   updateIamRule: (id: number, body: IamRuleRequest) => call<IamRuleView>('put', `/admin/iam/rules/${id}`, body),
   checkAccess: (body: IamAccessCheckRequest) => call<IamAccessCheckView>('post', '/admin/iam/check', body),

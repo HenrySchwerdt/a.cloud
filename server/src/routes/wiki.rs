@@ -33,6 +33,10 @@ fn spaces(route: &mut Router) {
     route.get("/wiki/spaces/{id}/templates", wiki_json::templates);
     route.post("/wiki/spaces/{id}/archive", wiki_spaces::archive);
     route.put("/wiki/spaces/{id}/star", wiki_spaces::star);
+    route.put("/wiki/spaces/{id}/watch", wiki_spaces::watch);
+    route
+        .get("/wiki/spaces/{id}/export.pdf", wiki_exports::space_pdf)
+        .middleware(Throttle::per_minute(10).bucket("wiki-export"));
     route.put("/wiki/spaces/{id}/grants", wiki_spaces::grant);
     route.put("/wiki/spaces/{id}/home", wiki_spaces::home);
     route.post("/wiki/spaces/{id}/pages", wiki_page_actions::create);

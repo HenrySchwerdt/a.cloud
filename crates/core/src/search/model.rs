@@ -2,6 +2,7 @@ use serde::Serialize;
 
 use super::Kind;
 use super::operators::Chip;
+use super::targets::Target;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -42,8 +43,7 @@ pub struct Hit {
     pub author_name: Option<String>,
     pub modified_at: i64,
     pub score: f64,
-    pub parent_id: Option<i64>,
-    pub is_folder: bool,
+    pub target: Target,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -92,6 +92,7 @@ pub struct Answer {
     pub facets: Facets,
     pub parsed: Vec<Chip>,
     pub semantic: bool,
+    pub reranked: bool,
     pub late: Vec<Kind>,
     pub took_ms: u64,
     pub next_offset: Option<usize>,

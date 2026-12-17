@@ -2,8 +2,9 @@ use acloud_api::{
     WikiNode, WikiPageHit, WikiPublished, WikiRestriction, WikiSaved, WikiTemplate,
     WikiVersionContent,
 };
-use acloud_core::Cloud;
+use acloud_core::{Cloud, Error};
 use laravel::prelude::*;
+use serde_json::Value;
 
 use crate::http::Result;
 use crate::http::handlers::wiki_input::{DraftInput, PublishInput};
@@ -57,6 +58,14 @@ pub async fn templates(
     Ok(Json(found.into_iter().map(views::template).collect()))
 }
 
+fn document(model: Value) -> Result<Value> {
+    match model {
+        Value::String(text) => Ok(serde_json::from_str(&text)
+            .map_err(|_| Error::invalid("model", "the document is not valid JSON"))?),
+        other => Ok(other),
+    }
+}
+
 pub async fn save_draft(
     Authenticated(account): Authenticated<Account>,
     Params(id): Params<i64>,
@@ -68,8 +77,8 @@ pub async fn save_draft(
         .save_draft(
             account.user.id,
             id,
-            input.title.as_deref().unwrap_or_default(),
-            &input.model,
+            input.title.as_deref().unwrap_or_default().trim(),
+            &document(input.model)?,
         )
         .await?;
 
@@ -87,10 +96,10 @@ pub async fn publish(
         .publish(
             account.user.id,
             id,
-            Some(input.title),
-            Some(input.model),
+            Some(input.title.trim().to_owned()),
+            Some(document(input.model)?),
             input.expected_version,
-            input.summary.as_deref().unwrap_or_default(),
+            input.summary.as_deref().unwrap_or_default().trim(),
         )
         .await?;
 

@@ -114,15 +114,31 @@ fn apply_categories(node: &mut Node, patch: &ContactPatch) {
     }
 }
 
+pub fn normalized_birthday(day: &str) -> Option<String> {
+    if let Some(rest) = day.strip_prefix("--") {
+        let digits: String = rest.chars().filter(char::is_ascii_digit).collect();
+        let valid_shape = digits.len() == 4 && rest.chars().all(|c| c.is_ascii_digit() || c == '-');
+        let (month, date) = (
+            digits.get(..2)?.parse().ok()?,
+            digits.get(2..)?.parse().ok()?,
+        );
+        return (valid_shape && chrono::NaiveDate::from_ymd_opt(2000, month, date).is_some())
+            .then(|| format!("--{month:02}-{date:02}"));
+    }
+    chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d")
+        .ok()
+        .map(|_| day.to_owned())
+}
+
 fn apply_birthday(node: &mut Node, wanted: &Option<String>) -> Result<()> {
     match wanted {
         None => node.retain_props(|prop| base_name(prop) != "BDAY"),
         Some(day) => {
-            chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d")
-                .map_err(|_| bad("birthday", "use YYYY-MM-DD"))?;
-            if card::fields(node).birthday.as_deref() != Some(day) {
+            let day = normalized_birthday(day)
+                .ok_or_else(|| bad("birthday", "use YYYY-MM-DD or --MM-DD"))?;
+            if card::fields(node).birthday.as_deref() != Some(day.as_str()) {
                 node.retain_props(|prop| base_name(prop) != "BDAY");
-                node.push(Prop::new("BDAY", &[], day));
+                node.push(Prop::new("BDAY", &[], &day));
             }
         }
     }

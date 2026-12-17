@@ -96,7 +96,7 @@ export function Backlog({ backlog, selected }: { backlog: BacklogView; selected:
         drag={drag}
         extra={canEdit ? <Button variant="outlined" compact icon={PlusIcon} onClick={() => void act(() => projectsApi.createSprint(project.id, {}))}>{t('prj.sprint.create')}</Button> : null}
       />
-      {dialog ? <SprintDialog kind={dialog.kind} sprint={dialog.sprint} others={open.filter((sprint) => sprint.id !== dialog.sprint.id)} onClose={() => setDialog(null)} /> : null}
+      {dialog ? <SprintDialog kind={dialog.kind} sprint={dialog.sprint} others={open.filter((sprint) => sprint.id !== dialog.sprint.id)} counts={{ done: ofSprint(dialog.sprint.id).filter((issue) => issue.resolved).length, open: ofSprint(dialog.sprint.id).filter((issue) => !issue.resolved).length }} onClose={() => setDialog(null)} /> : null}
     </div>
   )
 }

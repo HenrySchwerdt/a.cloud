@@ -96,6 +96,8 @@ export type CalendarInfo = {
   isDefault?: boolean
   owner: string | null
   timeZone: string | null
+  virtual?: boolean
+  subscription?: { url: string; refreshSeconds: number; lastFetchedMs: number | null; error: string | null } | null
 }
 
 export type WorkingHours = Record<number, ReadonlyArray<readonly [number, number]>>

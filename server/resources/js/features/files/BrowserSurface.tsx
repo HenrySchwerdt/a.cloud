@@ -36,6 +36,7 @@ type Props = {
   entryMenu: (entry: FileEntry) => MenuEntry[]
 }
 
+const VIM_KEYS: Record<string, string> = { j: 'ArrowDown', k: 'ArrowUp' }
 const ROW_HEIGHT = 36
 const TILE_ROW_HEIGHT = 200
 
@@ -63,13 +64,14 @@ export function BrowserSurface(props: Props) {
   })
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (isNavKey(event.key)) {
+    const key = event.metaKey || event.ctrlKey || event.altKey ? event.key : (VIM_KEYS[event.key] ?? event.key)
+    if (isNavKey(key)) {
       event.preventDefault()
       event.stopPropagation()
       const height = scrollRef.current?.clientHeight ?? 0
       const columns = isGrid ? gridColumns(scrollRef.current) : 1
       const pageSize = Math.max(1, Math.floor(height / (isGrid ? TILE_ROW_HEIGHT : ROW_HEIGHT)))
-      const next = isGrid ? nextTileIndex(focusIndex, event.key, folders, entries.length - folders, columns, pageSize) : nextIndex(focusIndex, event.key, entries.length, 1, pageSize)
+      const next = isGrid ? nextTileIndex(focusIndex, key, folders, entries.length - folders, columns, pageSize) : nextIndex(focusIndex, key, entries.length, 1, pageSize)
       const target = entries[next]
       if (target) onSelection({ type: 'move', id: target.id, ordered, mode: event.shiftKey ? 'extend' : event.ctrlKey || event.metaKey ? 'focus' : 'select' })
       return
@@ -77,7 +79,9 @@ export function BrowserSurface(props: Props) {
     if (event.key === ' ' && selection.focus !== null) {
       event.preventDefault()
       event.stopPropagation()
-      onSelection({ type: 'click', id: selection.focus, ordered, modifiers: { shift: false, toggle: true } })
+      const focused = entries[focusIndex]
+      if (event.ctrlKey || event.metaKey) onSelection({ type: 'click', id: selection.focus, ordered, modifiers: { shift: false, toggle: true } })
+      else if (focused && !focused.isDir) onOpen(focused)
       return
     }
     props.onShortcut(event)

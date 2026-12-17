@@ -5,7 +5,6 @@ use crate::account::Person;
 use crate::calendar::CalendarEventView;
 use crate::calendar_requests::Occurrence;
 use crate::files::FileEntry;
-use crate::projects_more::IssueHitView;
 use crate::wiki::WikiPageHit;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -32,12 +31,12 @@ pub struct SearchAnswer {
     pub people: Vec<Person>,
     pub events: Vec<CalendarSearchHit>,
     pub pages: Vec<WikiPageHit>,
-    pub issues: Vec<IssueHitView>,
     pub late: Vec<String>,
     pub groups: Vec<SearchGroup>,
     pub facets: SearchFacets,
     pub parsed: Vec<SearchChip>,
     pub semantic: bool,
+    pub reranked: bool,
     #[ts(type = "number")]
     pub took_ms: u64,
     pub next_cursor: Option<String>,
@@ -145,6 +144,7 @@ pub struct SearchEmbeddingSettings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     #[ts(type = "number | null")]
     pub confirmed_by: Option<i64>,
     pub kinds: Vec<SearchKind>,
@@ -165,9 +165,26 @@ pub struct SearchBacklog {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
+pub struct SearchBackfill {
+    pub running: bool,
+    #[ts(type = "number")]
+    pub queued: i64,
+    #[ts(type = "number")]
+    pub total: i64,
+    pub source: String,
+    #[ts(type = "number")]
+    pub started_at: i64,
+    #[ts(type = "number")]
+    pub finished_at: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct SearchSettings {
     pub embeddings: SearchEmbeddingSettings,
     pub backlog: SearchBacklog,
+    pub backfill: SearchBackfill,
     pub vectors_available: bool,
     pub embedder_available: bool,
 }
@@ -180,6 +197,7 @@ pub struct UpdateSearchEmbeddings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     pub confirm_remote: bool,
     pub kinds: Option<Vec<SearchKind>>,
 }
@@ -199,6 +217,7 @@ pub fn export_search_types(config: &Config) -> Result<(), ExportError> {
     SearchChip::export_all(config)?;
     SearchEmbeddingSettings::export_all(config)?;
     SearchBacklog::export_all(config)?;
+    SearchBackfill::export_all(config)?;
     SearchSettings::export_all(config)?;
     UpdateSearchEmbeddings::export_all(config)?;
     Ok(())

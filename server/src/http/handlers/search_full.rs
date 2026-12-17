@@ -10,6 +10,7 @@ use crate::support::{Account, search_views};
 
 const DEFAULT_LIMIT: u32 = 20;
 const MAX_LIMIT: u32 = 50;
+const INSTANT_LIMIT: u32 = 3;
 
 pub async fn index(
     Authenticated(account): Authenticated<Account>,
@@ -44,4 +45,21 @@ pub async fn results(
     let answer: SearchAnswer = search_views::answer(&found, |offset| offset.to_string());
 
     Ok(inertia::render("search/Results", props! { query, answer }))
+}
+
+pub async fn instant(
+    Authenticated(account): Authenticated<Account>,
+    Query(term): Query<Term>,
+    cloud: Inject<Cloud>,
+) -> Result<Json<SearchAnswer>> {
+    let limit =
+        usize::try_from(term.limit.unwrap_or(INSTANT_LIMIT).clamp(1, INSTANT_LIMIT)).unwrap_or(3);
+    let found = cloud
+        .search
+        .search(&request(account.user.id, &term, Mode::Instant, limit))
+        .await?;
+
+    Ok(Json(search_views::answer(&found, |offset| {
+        offset.to_string()
+    })))
 }

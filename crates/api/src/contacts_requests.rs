@@ -126,6 +126,26 @@ pub struct ImportResult {
     pub change_id: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct BirthdayView {
+    pub id: String,
+    pub uid: String,
+    pub address_book_id: String,
+    pub name: String,
+    pub date: String,
+    #[ts(type = "number | null")]
+    pub age: Option<i32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct BirthdayRange {
+    pub birthdays: Vec<BirthdayView>,
+}
+
 pub fn export_contact_types(config: &Config) -> Result<(), ExportError> {
     LabeledValue::export_all(config)?;
     Address::export_all(config)?;
@@ -148,5 +168,7 @@ pub fn export_contact_types(config: &Config) -> Result<(), ExportError> {
     ContactChange::export_all(config)?;
     ContactChanges::export_all(config)?;
     ImportResult::export_all(config)?;
+    BirthdayView::export_all(config)?;
+    BirthdayRange::export_all(config)?;
     Ok(())
 }

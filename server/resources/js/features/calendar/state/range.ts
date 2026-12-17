@@ -1,9 +1,9 @@
-import { addMonthsToDay, dayNumberOf, monthStartDay, startOfWeekDay } from '../engine/time'
+import { addMonthsToDay, dayNumberOf, dayOfYmd, monthStartDay, startOfWeekDay, ymdOfDay } from '../engine/time'
 
-export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'agenda'
+export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'year' | 'agenda'
 
 export const GRID_VIEWS: readonly ViewKind[] = ['day', '4days', 'week', 'workweek']
-export const VIEW_ORDER: readonly ViewKind[] = ['day', '4days', 'week', 'workweek', 'month', 'agenda']
+export const VIEW_ORDER: readonly ViewKind[] = ['day', '4days', 'week', 'workweek', 'month', 'year', 'agenda']
 
 export function isGridView(view: ViewKind): boolean {
   return GRID_VIEWS.includes(view)
@@ -29,6 +29,10 @@ export function visibleRange(view: ViewKind, anchor: number, weekStart: number):
     const first = weeks[0] ?? anchor
     return { fromDay: first, toDay: first + weeks.length * 7 }
   }
+  if (view === 'year') {
+    const year = ymdOfDay(anchor).year
+    return { fromDay: dayOfYmd(year, 1, 1), toDay: dayOfYmd(year + 1, 1, 1) }
+  }
   if (view === 'agenda') return { fromDay: anchor, toDay: anchor + 14 }
   const days = gridDays(view, anchor, weekStart)
   return { fromDay: days[0] ?? anchor, toDay: (days[days.length - 1] ?? anchor) + 1 }
@@ -47,6 +51,8 @@ export function stepAnchor(view: ViewKind, anchor: number, direction: 1 | -1): n
       return anchor + 14 * direction
     case 'month':
       return addMonthsToDay(anchor, direction)
+    case 'year':
+      return addMonthsToDay(anchor, 12 * direction)
   }
 }
 

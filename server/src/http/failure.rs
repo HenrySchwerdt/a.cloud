@@ -74,7 +74,7 @@ impl IntoResponse for Failure {
 }
 
 fn invalid_code(field: &str, reason: &str) -> String {
-    let minimum = acloud_core::users::MIN_PASSWORD_LENGTH;
+    let minimum = acloud_core::users::minimum_password_length();
     match (field, reason) {
         ("password", reason) if reason.starts_with("use at least") => {
             format!("password_too_short:{minimum}")

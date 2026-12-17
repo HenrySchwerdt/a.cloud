@@ -29,6 +29,12 @@ fn run_save(kind: OfficeKind, original: &[u8], model: &[u8]) -> Vec<u8> {
     done.stdout
 }
 
+fn reading(framed: &[u8]) -> (String, serde_json::Value) {
+    let (meta, model) = split_open(framed).expect("split");
+    let meta = serde_json::to_string(&meta).expect("meta");
+    (meta, serde_json::from_slice(model).expect("model json"))
+}
+
 #[test]
 fn the_frame_of_a_saved_file_splits_back_into_the_file_and_its_reading() {
     let framed = frame_saved(b"file bytes", Some(b"meta\nmodel"));
@@ -55,8 +61,8 @@ fn the_converter_returns_the_saved_file_together_with_its_reading() {
         let (file, opened) = split_saved(&output).expect("saved frame");
         let again = frame_open(open(kind, file.to_vec(), &limits).expect("reopen")).expect("frame");
         assert_eq!(
-            opened.expect("the converter read its own result"),
-            again.as_slice(),
+            reading(opened.expect("the converter read its own result")),
+            reading(&again),
             "the reading handed back equals opening the saved file afresh"
         );
     }

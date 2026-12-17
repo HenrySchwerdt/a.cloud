@@ -35,7 +35,7 @@ function Suggestions({ entry, list, q, role, onDone }: { entry: FileEntry; list:
   }
   if (people.length + groups.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t('share.noMatches')}</p>
   return (
-    <ul role="listbox" aria-label={t('share.suggestions')} className="scroll-thin max-h-56 overflow-y-auto">
+    <ul role="listbox" aria-label={t('share.suggestions')} className="p-0 scroll-thin max-h-56 overflow-y-auto">
       {people.map((person) => (
         <li key={`u${person.id}`} role="option" aria-selected={false}>
           <RowButton className="h-12 gap-3 px-2" onClick={() => create({ kind: 'user', id: person.id })}>

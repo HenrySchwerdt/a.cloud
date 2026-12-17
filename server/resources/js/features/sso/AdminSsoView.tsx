@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import type { EnrolledUser, ProviderView, SsoSettings } from '@/types/api'
+import type { AdminSecurityOverview, EnrolledUser, ProviderView, SsoSettings } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
 import { Card } from '@/ui/Card'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
 import { SettingRow } from '@/ui/SettingRow'
+import { PasswordPolicyCard } from './PasswordPolicyCard'
+import { SessionsCard } from './SessionsCard'
+import { TokensCard } from './TokensCard'
 import { AdminSecurityCard } from './AdminSecurityCard'
 import { ProviderCard } from './ProviderCard'
 import { ProviderDialog } from './ProviderDialog'
@@ -16,7 +20,9 @@ import { PlusIcon } from 'lucide-react'
 
 type Editing = { id: number | null; provider: ProviderView | null } | null
 
-export function AdminSsoView({ providers, settings, enrolled }: { providers: ProviderView[]; settings: SsoSettings; enrolled: EnrolledUser[] }) {
+type Props = { providers: ProviderView[]; settings: SsoSettings; enrolled: EnrolledUser[]; security: AdminSecurityOverview }
+
+export function AdminSsoView({ providers, settings, enrolled, security }: Props) {
   const t = useT()
   const [editing, setEditing] = useState<Editing>(null)
   const add = (
@@ -29,9 +35,9 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
       <div className="grid gap-4">
         <Card title={t('admin.sso.providers')} description={t('admin.sso.providersBody')} actions={providers.length > 0 ? add : undefined}>
           {providers.length === 0 ? (
-            <EmptyNote title={t('admin.sso.noneTitle')} action={add}>
+            <Empty layout="note" title={t('admin.sso.noneTitle')} action={add}>
               {t('admin.sso.none')}
-            </EmptyNote>
+            </Empty>
           ) : (
             <div className="grid gap-3">
               {providers.map((provider) => (
@@ -46,7 +52,11 @@ export function AdminSsoView({ providers, settings, enrolled }: { providers: Pro
           </SettingRow>
           <p className="text-sm text-muted-foreground">{t('admin.sso.internal', { state: settings.allowPrivateNetworks ? t('admin.sso.internal.on') : t('admin.sso.internal.off') })}</p>
         </Card>
+        <PasswordPolicyCard minLength={security.passwordMinLength} />
         <AdminSecurityCard settings={settings} enrolled={enrolled} />
+        <SessionsCard overview={security} />
+        <TokensCard users={security.tokenUsers} />
+        <Callout title={t('admin.security.rateTitle')}>{t('admin.security.rateBody')}</Callout>
       </div>
       {editing ? <ProviderDialog key={editing.id ?? 'new'} id={editing.id} initial={editing.provider ? draftOf(editing.provider) : emptyDraft} callback={editing.provider?.callbackUrl ?? null} onClose={() => setEditing(null)} /> : null}
     </Page>

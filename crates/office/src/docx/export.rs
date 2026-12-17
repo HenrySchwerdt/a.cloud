@@ -25,6 +25,7 @@ pub fn save(package: &mut Package, model: &DocumentModel, limits: &Limits) -> Re
     headers::rewrite_existing(package, &mut analysis, model)?;
     let section = headers::section_with_headers(package, &mut analysis, model)?;
     rewrite_body(package, &mut analysis, model, section)?;
+    super::comments::rewrite(package, &mut analysis, model)?;
     for media in std::mem::take(&mut analysis.ctx.new_media) {
         if let Some(extension) = media.part.rsplit('.').next() {
             ensure_default(package, extension, mime_of(&media.part))?;

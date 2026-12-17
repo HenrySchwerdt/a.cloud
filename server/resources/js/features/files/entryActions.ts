@@ -27,13 +27,13 @@ export function availableActions(entries: readonly FileEntry[], context: ActionC
   }
   const actions: ActionId[] = []
   if (single) actions.push('open')
-  if (single && !single.isDir) actions.push('download')
-  if (single?.canShare) actions.push('share')
+  actions.push('download')
+  if (entries.every((entry) => entry.canShare)) actions.push('share')
   actions.push(entries.every((entry) => entry.isStarred) ? 'unstar' : 'star')
   const editable = context.inFolder && entries.every((entry) => entry.canEdit && !entry.isMount)
   if (single && editable) actions.push('rename')
   if (editable) actions.push('move')
-  if (context.inFolder && entries.every((entry) => !entry.isDir && entry.canEdit)) actions.push('copy')
+  if (context.inFolder && entries.every((entry) => entry.canEdit)) actions.push('copy')
   if (single) actions.push('details')
   if (entries.every((entry) => entry.canDelete && !entry.isMount)) actions.push('trash')
   return actions

@@ -3,7 +3,7 @@ import { useT } from '@/i18n'
 import { TagChip } from '@/ui/kit'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
-import { Loading } from '@/ui/Empty'
+import { Skeleton } from '@/ui/Skeleton'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiRestriction } from '@/types/api'
 import { send, wikiApi } from '../data/api'
@@ -46,21 +46,22 @@ export function RestrictionsDialog({ pageId, onClose }: Props) {
       }
     >
       {viewers === null || editors === null ? (
-        <Loading rows={4} />
+        <Skeleton rows={4} />
       ) : (
         <div className="grid gap-6 pt-1">
-          <Section title={t('wiki.restrict.view')} empty={t('wiki.restrict.everyone')} list={viewers} onChange={setView} />
-          <Section title={t('wiki.restrict.edit')} empty={t('wiki.restrict.everyoneEdit')} list={editors} onChange={setEdit} />
+          <Section title={t('wiki.restrict.view')} hint={t('wiki.restrict.viewHint')} empty={t('wiki.restrict.everyone')} list={viewers} onChange={setView} />
+          <Section title={t('wiki.restrict.edit')} hint={t('wiki.restrict.editHint')} empty={t('wiki.restrict.everyoneEdit')} list={editors} onChange={setEdit} />
         </div>
       )}
     </Dialog>
   )
 }
 
-function Section({ title, empty, list, onChange }: { title: string; empty: string; list: Grantee[]; onChange: (next: Grantee[]) => void }) {
+function Section({ title, hint, empty, list, onChange }: { title: string; hint: string; empty: string; list: Grantee[]; onChange: (next: Grantee[]) => void }) {
   return (
     <section className="grid gap-2">
       <h3 className="text-sm font-medium">{title}</h3>
+      <p className="text-xs text-muted-foreground">{hint}</p>
       <div className="flex flex-wrap gap-1.5">
         {list.length === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : null}
         {list.map((entry) => (

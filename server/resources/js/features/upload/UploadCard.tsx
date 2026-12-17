@@ -85,7 +85,7 @@ export function UploadCard() {
         {finished ? <IconButton icon={XIcon} label={t('common.close')} onClick={() => uploads.clearFinished()} tip={false} /> : null}
       </div>
       {collapsed ? null : (
-        <ul className="scroll-thin max-h-66 overflow-y-auto">
+        <ul className="p-0 scroll-thin max-h-66 overflow-y-auto">
           {items.map((item) => (
             <Row key={item.id} item={item} />
           ))}

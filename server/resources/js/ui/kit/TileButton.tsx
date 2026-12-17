@@ -1,24 +1,14 @@
 import type { ReactNode } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
+import { cn } from '../shadcn/utils'
 
 export function TileButton({ children, onClick, outlined = false }: { children: ReactNode; onClick: () => void; outlined?: boolean }) {
   return (
-    <ButtonBase onClick={onClick} sx={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: 1.5,
-      minWidth: 0,
-      height: 48,
-      px: 2,
-      borderRadius: 2,
-      textAlign: 'left',
-      bgcolor: 'background.paper',
-      border: '1px solid',
-      borderColor: outlined ? 'outlineVariant' : 'divider',
-      '&:hover': { bgcolor: 'action.hover' },
-    }}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn('flex h-12 min-w-0 cursor-pointer items-center justify-start gap-3 rounded-md border bg-background px-4 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', outlined ? 'border-input' : 'border-border')}
+    >
       {children}
-    </ButtonBase>
+    </button>
   )
 }

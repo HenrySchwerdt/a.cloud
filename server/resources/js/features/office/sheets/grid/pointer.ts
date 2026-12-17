@@ -6,6 +6,7 @@ import type { SheetStore } from '../engine/SheetStore'
 import { fillCells } from '../engine/fill'
 import { frame } from '@/ui/timers'
 import { resizeAxis } from '../engine/axisOps'
+import { filterButtonAt } from './paintFilter'
 import { autofitAxis } from './autofit'
 import { hitTest, layoutOf, nearEdge, rangeRect, HEADER_H, HEADER_W, type Hit } from './geometry'
 
@@ -45,6 +46,11 @@ export class GridPointer {
     return Math.abs(x - (rect.x + rect.width)) <= HANDLE_GRAB && Math.abs(y - (rect.y + rect.height)) <= HANDLE_GRAB
   }
 
+  hitAt(event: { clientX: number; clientY: number }): Hit {
+    const { x, y } = this.local(event)
+    return hitTest(this.layout(), x, y)
+  }
+
   hover(event: { clientX: number; clientY: number }): string {
     if (this.drag) return this.drag.kind === 'resize' ? (this.drag.axis === 'col' ? 'col-resize' : 'row-resize') : 'default'
     const { x, y } = this.local(event)
@@ -64,6 +70,11 @@ export class GridPointer {
     const layout = this.layout()
     if (this.onHandle(x, y)) {
       this.drag = { kind: 'fill', source: lastRange(this.store.state.selection) }
+      return true
+    }
+    const filterCol = layout.data.autoFilter ? filterButtonAt(layout, x, y) : null
+    if (filterCol !== null) {
+      this.store.set({ filterMenu: { col: filterCol, x: event.clientX, y: event.clientY } })
       return true
     }
     const hit = hitTest(layout, x, y)

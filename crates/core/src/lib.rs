@@ -12,22 +12,28 @@ pub mod contacts;
 mod error;
 pub mod files;
 pub mod groups;
+pub mod health;
 pub mod home;
 pub mod iam;
 pub mod identity;
+pub mod instance;
 pub mod jobs;
 pub mod locks;
 pub mod mail;
+pub mod notifications;
 mod passwords;
 mod pipeline;
 pub mod projects;
 pub mod transfers;
 pub use pipeline::{BlobStream, Tap};
+pub mod profile;
 pub mod properties;
 pub mod search;
 pub mod secret;
+pub mod security_overview;
 pub mod settings;
 pub mod shares;
+pub mod storage_summary;
 pub mod teams;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -88,9 +94,12 @@ pub struct Cloud {
     pub home: home::Home,
     pub iam: Iam,
     pub identity: Identity,
+    pub instance: instance::Instance,
+    pub profiles: profile::Profiles,
     pub jobs: Jobs,
     pub locks: Locks,
     pub mail: Mail,
+    pub notifications: notifications::Notifications,
     pub projects: projects::Projects,
     pub properties: Properties,
     pub search: search::Search,
@@ -130,7 +139,9 @@ impl Cloud {
             })
             .connect(&config.database_url)
             .await?;
-        Self::with_pool(db, &config.data)
+        let cloud = Self::with_pool(db, &config.data)?;
+        security_overview::load_password_policy(&cloud.settings).await?;
+        Ok(cloud)
     }
 
     pub fn with_pool(db: PgPool, data: &Path) -> Result<Self> {
@@ -143,12 +154,12 @@ impl Cloud {
         let chat = Chat::new(db.clone(), Arc::clone(&blobs));
         let users = Users::new(db.clone(), files.gate().clone());
         auth_events::listen(db.clone(), users.clone());
-
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
+        let notifications = notifications::Notifications::new(db.clone());
         let wiki = Wiki::new(
             db.clone(),
-            identity.notices.clone(),
+            notifications.clone(),
             iam.clone(),
             Arc::clone(&blobs),
         );
@@ -162,25 +173,26 @@ impl Cloud {
         Ok(Self {
             agents: Agents::new(db.clone(), files.clone()),
             backups,
-            calendars: Calendars::new(Collections::new(db.clone(), iam.clone())),
+            calendars: calendars_of(&db, &iam, &notifications),
             chat,
             calls: Calls::new(db.clone()),
             collections: Collections::new(db.clone(), iam.clone()),
             contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
             groups: Groups::new(db.clone()),
-            home: home::Home::new(
+            home: home_of(&db, &files, &iam, &identity, &wiki, &users, &notifications),
+            instance: instance::Instance::new(
                 db.clone(),
-                files.clone(),
-                Calendars::new(Collections::new(db.clone(), iam.clone())),
-                identity.notices.clone(),
-                wiki.clone(),
-                users.clone(),
+                settings.clone(),
+                iam.clone(),
+                identity.audit.clone(),
             ),
             iam: iam.clone(),
+            profiles: profile::Profiles::new(db.clone(), users.clone()),
             identity,
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
+            notifications,
             projects: projects::Projects::new(db.clone(), files.clone(), iam.clone()),
             properties: Properties::new(db.clone()),
             search,
@@ -196,4 +208,30 @@ impl Cloud {
             db,
         })
     }
+}
+
+fn home_of(
+    db: &PgPool,
+    files: &Files,
+    iam: &Iam,
+    identity: &Identity,
+    wiki: &Wiki,
+    users: &Users,
+    notifications: &notifications::Notifications,
+) -> home::Home {
+    home::Home::new(
+        db.clone(),
+        files.clone(),
+        calendars_of(db, iam, notifications),
+        identity.notices.clone(),
+        wiki.clone(),
+        users.clone(),
+    )
+}
+
+fn calendars_of(db: &PgPool, iam: &Iam, notifications: &notifications::Notifications) -> Calendars {
+    Calendars::new(
+        Collections::new(db.clone(), iam.clone()),
+        notifications.clone(),
+    )
 }

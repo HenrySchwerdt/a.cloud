@@ -1,6 +1,7 @@
 import type { LiveTile } from '@/ui/hooks/liveSnapshot'
 import { VideoTrack } from '@/ui/MediaTrack'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { featuredTile, otherTiles, type StageLayout } from './layout'
 import { LABEL, Tile } from './Tile'
 import type { MeetTranslator } from './messages'
 
@@ -11,7 +12,7 @@ export function columnsFor(count: number): number {
   return 4
 }
 
-export function Stage({ tiles, t }: { tiles: LiveTile[]; t: MeetTranslator }) {
+export function Stage({ tiles, t, layout = 'grid' }: { tiles: LiveTile[]; t: MeetTranslator; layout?: StageLayout }) {
   const phone = useIsPhone()
   const presenter = tiles.find((tile) => tile.screen !== null)
   if (presenter?.screen) {
@@ -24,6 +25,19 @@ export function Stage({ tiles, t }: { tiles: LiveTile[]; t: MeetTranslator }) {
         </div>
         <div className="flex w-56 flex-col gap-3 overflow-y-auto max-md:w-auto max-md:flex-row">
           {tiles.map((tile) => (
+            <Tile key={tile.identity} tile={tile} className="aspect-video flex-none max-md:w-40" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+  if (layout === 'speaker' && tiles.length > 1) {
+    const featured = featuredTile(tiles)
+    return (
+      <div className="flex min-w-0 flex-1 gap-3 max-md:flex-col">
+        {featured ? <Tile key={featured.identity} tile={featured} className="flex-1" /> : null}
+        <div className="flex w-56 flex-col gap-3 overflow-y-auto max-md:w-auto max-md:flex-row">
+          {otherTiles(tiles, featured).map((tile) => (
             <Tile key={tile.identity} tile={tile} className="aspect-video flex-none max-md:w-40" />
           ))}
         </div>

@@ -7,7 +7,7 @@ import { serverError } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { TextField } from '@/ui/Fields'
-import { Segmented } from '@/ui/Segmented'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { getPasskey } from '@/ui/hooks/passkey'
 import { AuthLayout } from './AuthLayout'
 
@@ -28,12 +28,12 @@ export function ChallengeForm({ challenge }: { challenge: ChallengeView }) {
   }
   return (
     <AuthLayout title={t('challenge.title')} subtitle={t(method === 'passkey' ? 'challenge.subtitle.passkey' : method === 'recovery' ? 'challenge.subtitle.recovery' : 'challenge.subtitle.code')}>
-      <Segmented<Method>
+      <SegmentedControl<Method>
         block
         label={t('challenge.methods')}
         value={method}
         onChange={setMethod}
-        options={[
+        items={[
           ...(challenge.hasTotp ? [{ id: 'code' as const, label: t('challenge.method.code') }] : []),
           ...(challenge.hasPasskey ? [{ id: 'passkey' as const, label: t('challenge.method.passkey') }] : []),
           { id: 'recovery' as const, label: t('challenge.method.recovery') },

@@ -19,6 +19,8 @@ pub struct Compose {
     fields: String,
     #[validate(max_items(20), max_kilobytes(20480))]
     files: Option<Vec<UploadedFile>>,
+    #[validate(max_items(10))]
+    inline: Option<Vec<UploadedFile>>,
 }
 
 fn people(field: &str, texts: &[String]) -> Result<Vec<Recipient>> {
@@ -46,6 +48,60 @@ fn media_type(claimed: Option<&str>) -> String {
         Some((kind, subtype)) if is_token(kind) && is_token(subtype) => essence,
         _ => "application/octet-stream".to_owned(),
     }
+}
+
+async fn from_files(
+    cloud: &Cloud,
+    user_id: i64,
+    ids: &[i64],
+    total: &mut usize,
+) -> Result<Vec<Attachment>> {
+    let mut found = Vec::new();
+    for id in ids {
+        let entry = cloud.files.find(user_id, *id).await?;
+        let blob = entry
+            .node
+            .blob
+            .as_deref()
+            .filter(|_| !entry.node.is_dir)
+            .ok_or(Error::NotFound)?;
+        *total += usize::try_from(entry.node.size).unwrap_or(usize::MAX);
+        if *total > MAX_ATTACHMENT_BYTES {
+            return Err(Failure::invalid("files", "too_large"));
+        }
+        let data = tokio::fs::read(cloud.files.blobs().path(blob)?)
+            .await
+            .map_err(|error| laravel::Error::msg(error.to_string()))?;
+        found.push(Attachment {
+            name: entry.name.clone(),
+            content_type: media_type(Some(&entry.node.mime)),
+            data,
+        });
+    }
+    Ok(found)
+}
+
+const RASTER: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+async fn pictures(files: &[UploadedFile]) -> Result<Vec<Attachment>> {
+    let mut found = Vec::new();
+    for file in files {
+        let kind = file.content_type().unwrap_or_default().to_owned();
+        if !RASTER.contains(&kind.as_str()) {
+            return Err(Failure::invalid("inline", "not_a_picture"));
+        }
+        let data = file
+            .bytes()
+            .await
+            .map_err(|error| laravel::Error::msg(error.to_string()))?
+            .to_vec();
+        found.push(Attachment {
+            name: file.client_name().to_owned(),
+            content_type: kind,
+            data,
+        });
+    }
+    Ok(found)
 }
 
 async fn carried(
@@ -85,6 +141,7 @@ async fn carried(
     if total > MAX_ATTACHMENT_BYTES {
         return Err(Failure::invalid("files", "too_large"));
     }
+    found.extend(from_files(cloud, user_id, &fields.file_ids, &mut total).await?);
     Ok(found)
 }
 
@@ -108,6 +165,7 @@ async fn outgoing(
     account: &Account,
     fields: &MailComposeFields,
     files: &[UploadedFile],
+    inline: &[UploadedFile],
 ) -> Result<Outgoing> {
     let mut from = web::recipient(&fields.from).map_err(|_| Failure::invalid("from", "address"))?;
     from.name.clone_from(&account.user.display_name);
@@ -126,6 +184,7 @@ async fn outgoing(
         in_reply_to,
         references,
         attachments: carried(cloud, account.user.id, fields, files).await?,
+        inline_images: pictures(inline).await?,
     })
 }
 
@@ -179,6 +238,7 @@ pub async fn send(
         &account,
         &fields,
         form.files.as_deref().unwrap_or_default(),
+        form.inline.as_deref().unwrap_or_default(),
     )
     .await?;
     let report = webmail.send(me, &message).await.map_err(refused)?;
@@ -205,6 +265,7 @@ pub async fn draft(
         &account,
         &fields,
         form.files.as_deref().unwrap_or_default(),
+        form.inline.as_deref().unwrap_or_default(),
     )
     .await?;
     let saved = webmail.save_draft(me, &message).await.map_err(refused)?;

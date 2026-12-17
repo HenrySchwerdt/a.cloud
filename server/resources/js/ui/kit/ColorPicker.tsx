@@ -42,7 +42,7 @@ export function ColorPicker({ value, documentColors = [], resetLabel, documentLa
   const [hex, setHex] = useState('')
   const parsed = HEX.exec(hex.trim())
   return (
-    <div className="grid w-max gap-2">
+    <div className="flex w-60 flex-col gap-2">
       <Button variant="text" compact icon={CircleXIcon} onClick={() => onPick(null)}>
         {resetLabel}
       </Button>
@@ -58,16 +58,16 @@ export function ColorPicker({ value, documentColors = [], resetLabel, documentLa
       {documentColors.length > 0 ? (
         <div>
           <p className="mb-1 text-sm text-muted-foreground">{documentLabel}</p>
-          <div className="flex max-w-60 flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1">
             {documentColors.map((color) => (
               <Swatch key={color} color={color} selected={value === color} onPick={onPick} onHighlight={onHighlight} />
             ))}
           </div>
         </div>
       ) : null}
-      <div className="flex items-end gap-2">
+      <div className="flex min-w-0 items-end gap-2">
         <span aria-hidden className={cn('mb-0.5 size-7 shrink-0 rounded-full border border-border', !parsed?.[1] && 'bg-transparent')} style={parsed?.[1] ? { backgroundColor: `#${parsed[1]}` } : undefined} />
-        <TextField label={customLabel} value={hex} onChange={(event) => setHex(event.target.value)} />
+        <TextField className="min-w-0 flex-1" label={customLabel} value={hex} onChange={(event) => setHex(event.target.value)} />
         <IconButton icon={PlusIcon} label={addLabel} disabled={!parsed} onClick={() => parsed?.[1] && onPick(`#${parsed[1].toLowerCase()}`)} />
       </div>
     </div>

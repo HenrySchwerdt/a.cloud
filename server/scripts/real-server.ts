@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '..')
 const binary = process.env.ACLOUD_BIN ?? resolve(root, '../target/debug/acloud')
 const port = process.env.E2E_PORT ?? '4020'
 const host = process.env.E2E_HOST ?? 'localhost'
-const database = 'acloud_e2e'
+const database = process.env.E2E_DB ?? 'acloud_e2e'
 const admin = process.env.E2E_DB_ADMIN ?? 'postgres://acloud@127.0.0.1:5499/postgres'
 
 function psql(sql: string): void {

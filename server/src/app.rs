@@ -49,33 +49,43 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_commands(|commands, _| crate::console::register(commands))
         .with_errors(errors::configure)
-        .with_ticks(|ticks, config| {
-            let interval = config.section::<CloudConfig>().sweep_interval;
-            ticks
-                .every(interval, crate::console::sweep)
-                .name("sweep-storage")
-                .when(|host| matches!(host, Host::Command(_)));
-            ticks
-                .every(
-                    seconds(EXPIRE_REQUESTS_SECONDS),
-                    crate::console::expire_requests,
-                )
-                .name("expire-meeting-requests")
-                .when(|host| matches!(host, Host::Command(_)));
-            ticks
-                .every(seconds(60), crate::console::chat_upkeep)
-                .name("chat-upkeep")
-                .when(|host| matches!(host, Host::Command(_)));
-            ticks
-                .every(seconds(SEARCH_TICK_SECONDS), crate::console::search_work)
-                .name("search-work")
-                .when(|host| matches!(host, Host::Command(_)));
-            ticks
-                .every(interval, crate::console::remind_due)
-                .name("project-reminders")
-                .when(|host| matches!(host, Host::Command(_)));
-        })
+        .with_ticks(register_ticks)
         .booted(|container| async move { validate(&container).await })
+}
+
+fn register_ticks(ticks: &mut laravel::task::Ticks, config: &laravel::config::Config) {
+    let interval = config.section::<CloudConfig>().sweep_interval;
+    ticks
+        .every(interval, crate::console::sweep)
+        .name("sweep-storage")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(
+            seconds(EXPIRE_REQUESTS_SECONDS),
+            crate::console::expire_requests,
+        )
+        .name("expire-meeting-requests")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(seconds(60), crate::console::chat_upkeep)
+        .name("chat-upkeep")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(seconds(SEARCH_TICK_SECONDS), crate::console::search_work)
+        .name("search-work")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(seconds(300), crate::console::refresh_feeds)
+        .name("calendar-feeds")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(seconds(60), crate::console::remind_events)
+        .name("calendar-reminders")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
+        .every(interval, crate::console::remind_due)
+        .name("project-reminders")
+        .when(|host| matches!(host, Host::Command(_)));
 }
 
 fn seconds(count: u64) -> laravel::time::ExactDuration {

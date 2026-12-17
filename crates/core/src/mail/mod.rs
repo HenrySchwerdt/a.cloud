@@ -13,10 +13,13 @@ mod notify;
 mod queue;
 mod queue_work;
 mod raw;
+mod rules;
 mod search;
 mod sequence;
+mod settings;
 mod summary;
 mod threads;
+mod vacation;
 
 use sqlx::PgPool;
 
@@ -41,8 +44,10 @@ pub use queue::{
     DSN_RETENTION_SECONDS, MAX_QUEUE_RECIPIENTS, NewQueued, QUEUE_LIFETIME_SECONDS, QueueItem,
     QueueRecipient, RecipientState,
 };
+pub use rules::{NewRule, Rule};
 pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};
+pub use vacation::Vacation;
 
 pub const NOTIFY_CHANNEL: &str = "mail";
 

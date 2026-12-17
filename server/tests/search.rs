@@ -185,6 +185,24 @@ async fn instant_search_is_titles_only_and_strangers_and_guests_get_nothing(app:
         .json();
     assert_eq!(instant["groups"][0]["hits"][0]["title"], "Planung 2026.txt");
     assert_eq!(instant["files"], json!([]));
+    let quick = app
+        .get("/search/instant?q=planu")
+        .with_cookies_from(&alice)
+        .await
+        .json();
+    let open = quick["groups"][0]["hits"][0]["open"]
+        .as_str()
+        .expect("open");
+    assert!(
+        open.starts_with("/files/folders/") && open.contains("?select="),
+        "{open}"
+    );
+    let nothing = app
+        .get("/search/instant?q=planu")
+        .with_cookies_from(&bob)
+        .await
+        .json();
+    assert_eq!(nothing["groups"], json!([]));
     app.get("/search/full?q=planung")
         .header("accept", "application/json")
         .await
@@ -199,18 +217,18 @@ async fn only_administrators_read_and_change_the_embedding_settings_and_remote_n
     support::member(&app, "alice", false).await;
     let admin = sign_in(&app, "root").await;
     let member = sign_in(&app, "alice").await;
-    app.get("/admin/search/settings")
+    app.get("/admin/search")
         .with_cookies_from(&member)
         .header("accept", "application/json")
         .await
         .assert_status(403);
-    let shown = app
-        .get("/admin/search/settings")
+    app.get("/admin/search")
         .with_cookies_from(&admin)
         .await
-        .json();
-    assert_eq!(shown["embeddings"]["enabled"], false);
-    assert_eq!(shown["backlog"]["dead"], 0);
+        .assert_inertia()
+        .component("admin/Search")
+        .equals("settings.embeddings.enabled", false)
+        .equals("settings.backlog.dead", 0);
     let remote = |confirmed: bool| {
         json!({"enabled": true, "remote": true, "endpoint": "https://api.example.org/v1",
                "model": "text-embedding-3-small", "confirmRemote": confirmed})
@@ -231,4 +249,23 @@ async fn only_administrators_read_and_change_the_embedding_settings_and_remote_n
     assert_eq!(changed["embeddings"]["model"], "text-embedding-3-small");
     assert!(!changed["embeddings"]["kinds"].to_string().contains("mail"));
     assert!(!changed["embeddings"]["kinds"].to_string().contains("chat"));
+}
+
+#[laravel::test(app = support::app)]
+async fn only_administrators_start_the_backfill_and_it_reports_running(app: Application) {
+    support::member(&app, "root", true).await;
+    support::member(&app, "alice", false).await;
+    let admin = sign_in(&app, "root").await;
+    let member = sign_in(&app, "alice").await;
+    app.post("/admin/search/backfill")
+        .with_cookies_from(&member)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+    let started = app
+        .post("/admin/search/backfill")
+        .with_cookies_from(&admin)
+        .await;
+    started.assert_ok();
+    assert_eq!(started.json()["backfill"]["running"], true);
 }

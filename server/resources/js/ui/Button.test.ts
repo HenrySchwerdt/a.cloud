@@ -1,13 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ThemeProvider } from '@mui/material/styles'
 import { describe, expect, test } from 'vitest'
 import { Button, IconLink } from './Button'
 import { isRouterHref } from './linkTarget'
-import { theme } from './theme'
 import { DownloadIcon } from 'lucide-react'
 
-const render = (node: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(ThemeProvider, { theme }, node))
+const render = (node: ReturnType<typeof createElement>) => renderToStaticMarkup(node)
 
 describe('isRouterHref', () => {
   test('internal paths are router visits', () => {
