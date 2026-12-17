@@ -2,6 +2,10 @@ import type { enApps } from '../en/apps'
 
 export const deApps: Record<keyof typeof enApps, string> = {
   'share.title': '„{name}“ freigeben',
+  'share.bulk.title.one': '1 Element teilen',
+  'share.bulk.title.other': '{n} Elemente teilen',
+  'share.bulk.done.one': '1 Element mit {name} geteilt',
+  'share.bulk.done.other': '{n} Elemente mit {name} geteilt',
   'share.done': 'Fertig',
   'share.addPeople': 'Personen oder Gruppen hinzufügen',
   'share.suggestions': 'Personen und Gruppen',

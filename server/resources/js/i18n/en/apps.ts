@@ -1,5 +1,9 @@
 export const enApps = {
   'share.title': 'Share “{name}”',
+  'share.bulk.title.one': 'Share 1 item',
+  'share.bulk.title.other': 'Share {n} items',
+  'share.bulk.done.one': 'Shared 1 item with {name}',
+  'share.bulk.done.other': 'Shared {n} items with {name}',
   'share.done': 'Done',
   'share.addPeople': 'Add people or groups',
   'share.suggestions': 'People and groups',
