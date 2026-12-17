@@ -26,7 +26,7 @@ export function flush(): void {
 
 export function reload(): void {
   flush()
-  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation', 'labels'] })
+  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation', 'labels', 'badges'] })
 }
 
 export function neighbour(rows: MailRowView[], thread: number | null, step: number): MailRowView | null {

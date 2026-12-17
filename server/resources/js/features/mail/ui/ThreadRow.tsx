@@ -37,7 +37,7 @@ export function ThreadRow({ row, selected, archiveLabel, removeLabel, onOpen, on
         )}
       >
         <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', unread ? 'bg-primary' : 'bg-transparent')} />
-        <span className={cn('w-36 shrink-0 truncate text-base', unread ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+        <span className={cn('w-28 shrink-0 sm:w-36 truncate text-base', unread ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
           {row.draft ? <span className="text-destructive">{t('mail.draft')}: </span> : null}
           {row.from || t('mail.unknownSender')}
           {row.count > 1 ? <span className="ml-1 text-sm font-normal text-subtle">{row.count}</span> : null}
@@ -53,7 +53,7 @@ export function ThreadRow({ row, selected, archiveLabel, removeLabel, onOpen, on
         ))}
         {row.flagged ? <StarIcon className="size-3.5 shrink-0 fill-signal-amber text-signal-amber" aria-label={t('mail.starred')} /> : null}
         {row.hasAttachment ? <PaperclipIcon className="size-3.5 shrink-0 text-subtle" aria-label={t('mail.hasAttachment')} /> : null}
-        <time className="w-14 shrink-0 text-right text-xs text-subtle tabular-nums group-hover/row:invisible group-focus-within/row:invisible">{format.modified(row.sentAt)}</time>
+        <time className="w-16 shrink-0 whitespace-nowrap text-right text-xs text-subtle tabular-nums group-hover/row:invisible group-focus-within/row:invisible">{format.modified(row.sentAt)}</time>
       </RowButton>
       <div className="absolute top-1/2 right-2 -translate-y-1/2 hidden items-center rounded-md bg-background shadow-xs group-hover/row:flex group-focus-within/row:flex">
         <IconButton small icon={ArchiveIcon} label={archiveLabel} onClick={onArchive} />

@@ -2994,3 +2994,14 @@ tests = ["crates/mail/tests/smtp/smtp_outbound.rs::an_unsigned_message_from_a_do
 [feature.ui]
 route = "/admin/mail"
 control = "DKIM key of the domain in the mail domains table"
+
+[[feature]]
+id = "mail.web.badge"
+area = "mail"
+title = "New mail raises a bell notification with a link to the conversation and an unread badge on the Mail app in the launcher, counting only the person's own inbox"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_web/badges.rs::the_launcher_badge_counts_unread_mail_of_the_person_only", "server/tests/mail_web/badges.rs::arriving_mail_notifies_the_recipient_with_a_link_to_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Unread count on the Mail app in the app launcher and the bell in the header"
