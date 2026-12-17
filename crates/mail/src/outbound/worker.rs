@@ -51,6 +51,7 @@ impl Worker {
     }
 
     pub async fn run_once(&self) -> usize {
+        self.purge_old_keys().await;
         let items = match self.cloud.mail.claim_due(self.config.batch).await {
             Ok(items) => items,
             Err(error) => {
@@ -59,14 +60,24 @@ impl Worker {
             }
         };
         let handled = items.len();
+        self.deliver_all(items).await;
+        self.send_notices().await;
+        handled
+    }
+
+    async fn purge_old_keys(&self) {
+        if let Err(error) = self.cloud.mail.purge_retired_dkim().await {
+            tracing::warn!(%error, "old DKIM keys could not be removed");
+        }
+    }
+
+    async fn deliver_all(&self, items: Vec<QueueItem>) {
         let mut running = JoinSet::new();
         for item in items {
             let worker = self.clone();
             running.spawn(async move { worker.deliver_item(item).await });
         }
         while running.join_next().await.is_some() {}
-        self.send_notices().await;
-        handled
     }
 
     pub(super) async fn read_blob(&self, hash: &str) -> Option<Vec<u8>> {

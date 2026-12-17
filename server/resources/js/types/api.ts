@@ -508,9 +508,11 @@ export type MailFlagRequest = { mailboxId: number, uids: number[], threadId: num
 
 export type MailFolderRequest = { name: string, };
 
-export type MailListView = { folder: number | null, query: string, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
+export type MailLabelRequest = { mailboxId: number, uids: number[], threadId: number | null, label: string, value: boolean, };
 
-export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
+export type MailListView = { folder: number | null, query: string, label: string | null, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
+
+export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, labels: Array<string>, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
 
 export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, targetId: number | null, };
 
@@ -520,7 +522,7 @@ export type MailRecordState = "found" | "missing" | "unknown";
 
 export type MailRef = { mailboxId: number, uid: number, };
 
-export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
+export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, labels: Array<string>, };
 
 export type MailRuleRequest = { field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
 

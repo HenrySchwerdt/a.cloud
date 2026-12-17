@@ -1357,6 +1357,39 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
+id = "mail.limits.persistent"
+area = "mail"
+title = "Hourly sending limits per account for messages and recipients are kept in the database, so they hold across restarts, and apply to submission and to sending from the web"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::sending_counts_survive_a_restart_and_start_over_after_the_window", "crates/mail/tests/smtp/smtp_auth.rs::sb_14_a_burst_of_messages_is_cut_by_the_hourly_limit"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.queue.statistics"
+area = "mail"
+title = "The outbound queue reports how many messages are open, deferred, due and failed without a notice, and the age of the oldest, for the administration health page"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::queue_statistics_count_open_deferred_due_and_unreported_failures", "crates/core/tests/mail/mail_rates.rs::a_released_failure_notice_is_claimed_again"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.setup.dkim-rotation"
+area = "mail"
+title = "A new DKIM key replaces the old one for signing while the old public key stays published for seven days, shown and checked as a retired record, then is dropped"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_domains.rs::a_second_key_retires_the_first_which_stays_published_during_the_overlap", "crates/mail/tests/smtp/smtp_setup.rs::a_retired_key_stays_published_and_checked_beside_the_new_one", "crates/core/tests/mail/mail_rates.rs::a_retired_dkim_key_is_listed_until_its_overlap_ends"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
 id = "mail.outbound.mta-sts-dane"
 area = "mail"
 title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
@@ -3049,3 +3082,47 @@ tests = ["server/tests/projects_sprints.rs::logged_work_adds_up_lowers_the_remai
 [feature.ui]
 route = "/projects/{project}/issues/{key}"
 control = "Work log"
+
+[[feature]]
+id = "mail.web.labels"
+area = "mail"
+title = "Label conversations with coloured labels, see them in the list and filter by a label from the sidebar"
+status = "done"
+endpoints = ["POST /mail/messages/labels"]
+tests = ["server/tests/mail_web/labels.rs::labels_are_set_listed_filtered_and_removed", "server/tests/mail_web/labels.rs::labels_stay_with_their_owner_and_must_be_plain_words", "server/resources/js/features/mail/model/labels.test.ts::a typed name becomes a lower case word the server accepts", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Labels menu in the reading toolbar, label chips in rows and the Labels section of the sidebar"
+
+[[feature]]
+id = "mail.web.original"
+area = "mail"
+title = "Show the original message as plain text, download it as .eml and open a print page, never rendered or scripted"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/source", "GET /mail/messages/{mailbox}/{uid}/print"]
+tests = ["server/tests/mail_web/reading.rs::the_raw_message_is_shown_as_text_and_the_print_page_is_sandboxed", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Show original, Download original and Print entries in the message menu"
+
+[[feature]]
+id = "mail.vacation.signing"
+area = "mail"
+title = "Unsigned mail that leaves the queue, such as vacation replies, is DKIM signed when its domain has a key"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::an_unsigned_message_from_a_domain_with_a_key_is_signed_when_it_leaves_the_queue"]
+[feature.ui]
+route = "/admin/mail"
+control = "DKIM key of the domain in the mail domains table"
+
+[[feature]]
+id = "mail.web.badge"
+area = "mail"
+title = "New mail raises a bell notification with a link to the conversation and an unread badge on the Mail app in the launcher, counting only the person's own inbox"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_web/badges.rs::the_launcher_badge_counts_unread_mail_of_the_person_only", "server/tests/mail_web/badges.rs::arriving_mail_notifies_the_recipient_with_a_link_to_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Unread count on the Mail app in the app launcher and the bell in the header"
