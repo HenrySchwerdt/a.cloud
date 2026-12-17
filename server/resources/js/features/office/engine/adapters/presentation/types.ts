@@ -27,3 +27,7 @@ export type DeckView = {
 }
 
 export type Point = { x: number; y: number }
+
+export function isDeckView(value: unknown): value is DeckView {
+  return typeof value === 'object' && value !== null && 'slides' in value && Array.isArray(value.slides) && 'shapes' in value && Array.isArray(value.shapes) && 'slideSize' in value
+}

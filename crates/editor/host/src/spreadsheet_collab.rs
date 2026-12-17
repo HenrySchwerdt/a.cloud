@@ -1,5 +1,5 @@
 use crate::EditorError;
-use crate::host::{CommittedOp, Outcome};
+use crate::host::{CommittedOp, Outcome, PendingOp};
 use crate::spreadsheet::SpreadsheetEditor;
 use gridcraft_engine::core::{CellRef, RangeRef, split_areas, split_sheet};
 use serde_json::{Map, Value, json};
@@ -273,6 +273,52 @@ impl SpreadsheetEditor {
     }
 
     pub(crate) fn apply_committed_op(&mut self, op: &CommittedOp) -> Result<Outcome, EditorError> {
+        self.apply_op(
+            Some(op.seq),
+            op.base_seq,
+            &op.author,
+            &op.command,
+            &op.params,
+        )
+    }
+
+    pub(crate) fn apply_pending_op(&mut self, op: &PendingOp) -> Result<Outcome, EditorError> {
+        if self.pending.is_none() {
+            self.pending = self.session.active().cloned();
+        }
+        self.apply_op(None, op.base_seq, &op.author, &op.command, &op.params)
+    }
+
+    pub(crate) fn rewind_pending_op(&mut self) -> Result<Outcome, EditorError> {
+        let changed = self.pending.is_some();
+        if let (Some(saved), Some(doc)) = (self.pending.take(), self.session.active_mut()) {
+            *doc = saved;
+            doc.undo.clear();
+            doc.redo.clear();
+        }
+        if changed {
+            self.revision += 1;
+        }
+        self.run_checked("sheet.activate", json!({"sheet": self.active_sheet_name()}))
+    }
+
+    fn apply_op(
+        &mut self,
+        seq: Option<i64>,
+        base_seq: i64,
+        author: &str,
+        command: &str,
+        params: &Value,
+    ) -> Result<Outcome, EditorError> {
+        let op = CommittedOp {
+            seq: seq.unwrap_or(i64::MAX),
+            base_seq,
+            author: author.to_string(),
+            name: String::new(),
+            command: command.to_string(),
+            params: params.clone(),
+        };
+        let op = &op;
         let mut fields = match &op.params {
             Value::Object(f) => f.clone(),
             _ => Map::new(),
@@ -306,11 +352,13 @@ impl SpreadsheetEditor {
         let params = Value::Object(fields);
         let effect = self.effect_of(&op.command, &params, &sheet);
         let outcome = self.run_checked(&op.command, params)?;
-        self.applied.push(Applied {
-            seq: op.seq,
-            author: op.author.clone(),
-            effect,
-        });
+        if seq.is_some() {
+            self.applied.push(Applied {
+                seq: op.seq,
+                author: op.author.clone(),
+                effect,
+            });
+        }
         Ok(outcome)
     }
 

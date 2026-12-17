@@ -1,11 +1,15 @@
+import { useGridView } from './useGridView'
 import { useT } from '@/i18n'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { EMPTY_GRID } from './empty'
-import { useGridView } from './useGridView'
+import type { GridView } from './types'
 
 export function Status({ session }: AdapterContext) {
+  return <StatusView view={useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)} />
+}
+
+export function StatusView({ view }: { view: GridView }) {
   const t = useT()
-  const view = useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)
   const stats = view.stats
   const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 })
   return (

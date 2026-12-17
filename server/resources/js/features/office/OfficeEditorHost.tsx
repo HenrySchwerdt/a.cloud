@@ -1,22 +1,16 @@
 import { lazy, Suspense } from 'react'
 import { PlatformContext } from './commands/platform'
 import type { DocsChange, DocsModel } from './docs/model'
-import type { SheetsChange, SheetsModel } from './sheets/model'
 import type { OfficeSession } from './session'
 
 const DocsEditor = lazy(() => import('./docs/DocsEditor'))
-const SheetsEditor = lazy(() => import('./sheets/SheetsEditor'))
 
-export type OfficeEditorHostProps =
-  | { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange>; apple: boolean }
-  | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange>; apple: boolean }
+export type OfficeEditorHostProps = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange>; apple: boolean }
 
 function Editor(props: OfficeEditorHostProps) {
   switch (props.kind) {
     case 'docs':
       return <DocsEditor session={props.session} />
-    case 'sheets':
-      return <SheetsEditor session={props.session} />
   }
 }
 

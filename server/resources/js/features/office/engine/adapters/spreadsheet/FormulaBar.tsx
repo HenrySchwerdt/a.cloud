@@ -1,43 +1,44 @@
+import { useState, useSyncExternalStore } from 'react'
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react'
 import { useT } from '@/i18n'
-import { Input } from '@/ui/shadcn/input'
-import type { AdapterContext } from '@/ui/editor/adapter'
-import { runCommand } from '@/ui/editor/model/run'
-import { EMPTY_GRID } from './empty'
-import type { GridView } from './types'
 import { useGridView } from './useGridView'
+import { ToolbarButton } from '@/ui/kit'
+import { Input, Textarea } from '@/ui/shadcn/input'
+import { Separator } from '@/ui/shadcn/separator'
+import { cn } from '@/ui/shadcn/utils'
+import type { AdapterContext } from '@/ui/editor/adapter'
+import { EMPTY_GRID } from './empty'
+import { accept, editOf, withFunction } from './edit'
+import { FunctionPicker } from './FunctionPicker'
+import { NameBox } from './NameBox'
 
-export function FormulaBar(props: AdapterContext) {
-  const view = useGridView(props.session, { rows: 1, cols: 1 }, EMPTY_GRID)
-  return <Fields key={`${view.active}:${view.revision}:${view.formula}`} {...props} view={view} />
-}
-
-function Fields({ session, readOnly, view }: AdapterContext & { view: GridView }) {
+export function FormulaBar({ session, readOnly }: AdapterContext) {
   const t = useT()
+  const view = useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)
+  const store = editOf(session)
+  const edit = useSyncExternalStore(store.subscribe, store.get, store.get)
+  const [expanded, setExpanded] = useState(false)
+  const shown = edit.active ? edit.text : view.formula
+  const formula = shown.startsWith('=')
+  const field = { 'aria-label': t('office.grid.formula'), 'data-testid': 'formula-input', readOnly, value: shown, className: cn('text-sm', formula && 'font-mono') }
+  const keys = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && !(expanded && event.shiftKey)) {
+      event.preventDefault()
+      accept(session, { dr: 1, dc: 0 })
+    } else if (event.key === 'Escape') store.cancel()
+  }
   return (
-    <div data-testid="formula-bar" className="flex h-dense items-center gap-2 border-b border-border bg-background px-3">
-      <Input
-        aria-label={t('office.grid.reference')}
-        data-testid="name-box"
-        className="h-6 w-24 px-2 text-sm"
-        defaultValue={view.active}
-        onKeyDown={(event) => {
-          const typed = event.currentTarget.value.trim()
-          if (event.key === 'Enter' && typed) runCommand(session, 'edit.goTo', { reference: typed })
-          if (event.key === 'Escape') event.currentTarget.value = view.active
-        }}
-      />
-      <span aria-hidden className="text-sm text-muted-foreground italic">fx</span>
-      <Input
-        aria-label={t('office.grid.formula')}
-        data-testid="formula-input"
-        className="h-6 min-w-0 flex-1 px-2 text-sm"
-        defaultValue={view.formula}
-        readOnly={readOnly}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !readOnly) runCommand(session, 'cell.set', { cell: view.active, input: event.currentTarget.value })
-          if (event.key === 'Escape') event.currentTarget.value = view.formula
-        }}
-      />
+    <div data-testid="formula-bar" className="relative flex h-10 shrink-0 items-center gap-2 border-b border-border bg-background px-2">
+      <NameBox session={session} view={view} />
+      <Separator orientation="vertical" className="h-5" />
+      <ToolbarButton label={t('office.grid.cancel')} icon={<XIcon className="size-4" />} disabled={!edit.active} onClick={() => store.cancel()} data-testid="formula-cancel" />
+      <ToolbarButton label={t('office.grid.accept')} icon={<CheckIcon className="size-4" />} disabled={!edit.active} onClick={() => accept(session, null)} data-testid="formula-accept" />
+      <FunctionPicker disabled={readOnly} onPick={(name) => store.type(withFunction(edit, name))} />
+      <Input {...field} onChange={(event) => store.type(event.target.value)} onKeyDown={keys} className={cn(field.className, 'min-w-0 flex-1')} />
+      <ToolbarButton label={expanded ? t('office.grid.collapse') : t('office.grid.expand')} icon={expanded ? <ChevronUpIcon className="size-4" /> : <ChevronDownIcon className="size-4" />} onClick={() => setExpanded(!expanded)} data-testid="formula-expand" />
+      {expanded ? (
+        <Textarea {...field} data-testid="formula-area" rows={3} className={cn(field.className, 'absolute top-full right-2 left-2 z-20 mt-1 resize-none shadow-md')} onChange={(event) => store.type(event.target.value)} onKeyDown={keys} />
+      ) : null}
     </div>
   )
 }

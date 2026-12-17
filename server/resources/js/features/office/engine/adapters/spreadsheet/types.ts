@@ -37,6 +37,7 @@ export type GridView = {
   cells: GridCell[]
   stats: { count: number; numeric: number; sum: number; average: number | null }
   sheetName: string
+  names: { name: string; refers: string }[]
 }
 
 export type Scroll = { row: number; col: number }
@@ -46,3 +47,7 @@ export type Span = { start: number; size: number }
 export type Rect = { left: number; top: number; width: number; height: number }
 
 export type Axis = { index: readonly number[]; sizes: readonly number[] }
+
+export function isGridView(value: unknown): value is GridView {
+  return typeof value === 'object' && value !== null && 'cells' in value && Array.isArray(value.cells) && 'active' in value && typeof value.active === 'string' && 'colWidths' in value
+}

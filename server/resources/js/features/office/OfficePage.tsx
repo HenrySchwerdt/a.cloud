@@ -12,11 +12,10 @@ import { mergeDocsChange, type DocsChange, type DocsModel } from './docs/model'
 import type { OfficeEditorProps } from './pageProps'
 import { createHttpPort } from './port/httpPort'
 import { createSession, type OfficeSession, type SessionActions } from './session'
-import { mergeSheetsChange, type SheetsChange, type SheetsModel } from './sheets/model'
 
 const EnginePage = lazy(() => import('./engine/EnginePage'))
 
-type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> } | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> }
+type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> }
 const sessions = new Map<number, Session>()
 
 function forget(id: number): void {
@@ -77,11 +76,6 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
       ...base, file: { ...base.file, kind: 'docs' },
       port: createHttpPort<DocsModel, DocsChange>(editor.file.id, (change) => change.build()),
     }, mergeDocsChange) }
-  } else if (editor.kind === 'spreadsheet') {
-    created = { kind: 'sheets', session: createSession<SheetsModel, SheetsChange>({
-      ...base, file: { ...base.file, kind: 'sheets' },
-      port: createHttpPort<SheetsModel, SheetsChange>(editor.file.id, (change) => change, true),
-    }, mergeSheetsChange) }
   } else {
     throw new Error(`no classic editor for ${editor.kind}`)
   }
@@ -92,7 +86,7 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const { url } = usePage()
   const core = new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
-  return core || editor.kind === 'presentation' ? <Suspense fallback={null}><EnginePage editor={editor} /></Suspense> : <ClassicPage editor={editor} />
+  return core || editor.kind === 'spreadsheet' || editor.kind === 'presentation' ? <Suspense fallback={null}><EnginePage editor={editor} /></Suspense> : <ClassicPage editor={editor} />
 }
 
 function ClassicPage({ editor }: { editor: OfficeEditorProps }) {
@@ -103,7 +97,6 @@ function ClassicPage({ editor }: { editor: OfficeEditorProps }) {
   return (
     <>
       {current.kind === 'docs' ? <OfficeEditorHost kind="docs" session={current.session} apple={isApplePlatform()} /> : null}
-      {current.kind === 'sheets' ? <OfficeEditorHost kind="sheets" session={current.session} apple={isApplePlatform()} /> : null}
       {panel === 'share' ? <Suspense fallback={null}><ShareDialog entry={editor.file} onClose={() => setPanel(null)} /></Suspense> : null}
       {panel === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setPanel(null)} onRestored={() => { forget(editor.file.id); router.reload() }} /> : null}
     </>

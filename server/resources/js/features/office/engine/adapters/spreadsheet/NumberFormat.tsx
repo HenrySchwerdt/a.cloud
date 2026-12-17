@@ -5,6 +5,7 @@ import { Select, ToolbarButton, type SelectOption } from '@/ui/kit'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { recordOf } from '@/ui/editor/model/formatState'
+import { EMPTY_GRID } from './empty'
 import { cellName, parseCell } from './model'
 
 const FORMATS = ['General', 'Number', 'Currency', 'Accounting', 'Short Date', 'Long Date', 'Time', 'Percentage', 'Fraction', 'Scientific', 'Text'] as const
@@ -21,7 +22,7 @@ export function NumberFormat({ session, readOnly, format }: AdapterContext) {
   const style = recordOf(recordOf(format.cell).style)
   const code = recordOf(style.num_fmt).code ?? style.code
   const options: SelectOption<Format>[] = FORMATS.map((value) => ({ value, label: t(`office.grid.format.${value}`) }))
-  const frozen = useGridView(session, { rows: 1, cols: 1 }, { freeze: null, active: 'A1' })
+  const frozen = useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)
   const cell = parseCell(frozen.active)
   return (
     <>

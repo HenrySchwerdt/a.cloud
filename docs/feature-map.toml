@@ -669,7 +669,7 @@ area = "office"
 title = "Select cells like Google Sheets: click, shift, cmd-click, whole rows and columns, select all, arrows, cmd-arrows to the data edge, tab, enter, home, end, page keys and the name box"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/selection.test.ts::shift extends from the anchor and keeps the active cell; cmd-click adds ranges; edge jump follows blocks of data like Sheets; enter and tab move inside a multi cell range; steps stop at the sheet edge and columns select whole", "server/resources/js/features/office/sheets/engine/navigation.test.ts::cell, range and whole column", "server/resources/e2e/office.spec.ts::selection works like Google Sheets: click, shift, ctrl, headers, name box"]
+tests = ["server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::arrows move and extend, Ctrl jumps to the edge of the data", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::Enter and Tab walk the selection, Shift reverses", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::the name box jumps to a cell and to a range"]
 [feature.ui]
 route = "/office/{id}"
 control = "Spreadsheet grid and name box"
@@ -679,8 +679,8 @@ id = "office.sheet-editing"
 area = "office"
 title = "Edit cells like Google Sheets: type to overwrite, F2, escape, tab and enter, delete, undo and redo, with the saved file true to what is shown"
 status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/resources/js/features/office/sheets/engine/cellInput.test.ts::types; edit text round trips; german numbers"]
+endpoints = []
+tests = ["server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::accept writes the edited text into the active cell and cancel leaves it as it was", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::accept with a move continues on the next row, like Enter", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::only single printable characters without Ctrl or Alt start typing", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
 [feature.ui]
 route = "/office/{id}"
 control = "Cell editor and formula bar"
@@ -691,21 +691,10 @@ area = "office"
 title = "Fill handle, Ctrl+D and Ctrl+R continue series and adjust formulas"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/fill.test.ts::a single number is copied, two numbers continue the series; weekdays and numbered text; formulas adjust references; filling upwards reverses the series; style is kept on filled cells", "server/resources/e2e/office.spec.ts::fill handle and Ctrl+D continue series and adjust formulas"]
+tests = ["server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::dragging mostly down extends the rows and never shrinks the source", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::dragging mostly right extends the columns", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel"]
 [feature.ui]
 route = "/office/{id}"
 control = "Fill handle on the selection"
-
-[[feature]]
-id = "office.sheet-clipboard"
-area = "office"
-title = "Copy, cut and paste cells as text and html between a.cloud, Excel and Google Sheets, paste values only"
-status = "done"
-endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/clipboardText.test.ts::quoted cells with tabs, quotes and newlines survive a round trip; trailing newline does not add a row; windows line endings", "server/resources/e2e/office.spec.ts::copy and paste carry values, formulas and text through the clipboard"]
-[feature.ui]
-route = "/office/{id}"
-control = "Edit menu and keyboard"
 
 [[feature]]
 id = "office.sheet-formulas"
@@ -713,21 +702,10 @@ area = "office"
 title = "Formulas calculate in a worker with the IronCalc engine, German and English function names and separators, references shift on fill and paste"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/formula.test.ts::german input becomes canonical; english names are accepted in a german sheet; canonical shows in the locale; sheet references and whole columns are refs; relative parts move, absolute stay; leaving the sheet gives #REF!; F4 cycles through the four forms", "server/resources/js/features/office/sheets/calc/engine.test.ts::formulas calculate and report changes once; text that looks like a number stays text and errors are reported; precision is kept for formula results; inserting rows moves references and formula positions; a hundred thousand cells load in under a second", "server/resources/e2e/office.spec.ts::German formula names and separators are accepted"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::editing through the session recalculates, undoes and saves a workbook that opens again", "server/resources/e2e/editor-sheet-real.spec.ts::the budget opens with its formatting and a frozen header, the formula row edits and the function picker inserts"]
 [feature.ui]
 route = "/office/{id}"
 control = "Cells and formula bar"
-
-[[feature]]
-id = "office.sheet-autocomplete"
-area = "office"
-title = "Function autocomplete with German descriptions while typing a formula, Tab takes the suggestion, signature help highlights the current argument"
-status = "done"
-endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/suggest.test.ts::=SU lists german names with the shortest first; english prefixes find german names in a german sheet; cell references and plain text give nothing; tab inserts name and parenthesis; signature help follows the argument"]
-[feature.ui]
-route = "/office/{id}"
-control = "Suggestion list under the cell or formula bar"
 
 [[feature]]
 id = "office.sheet-formats"
@@ -735,7 +713,7 @@ area = "office"
 title = "Number formats (automatic, number, percent, currency, date, time), decimals buttons, font, size, bold, italic, strike, colours, alignment and wrap from the toolbar"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::examples render in the locale; currency follows the locale; decimal buttons change the code", "server/resources/js/features/office/sheets/engine/numberFormat.test.ts::general; fixed decimals and grouping; percent and currency; dates"]
+tests = ["crates/editor/host/tests/fixture.rs::the_budget_fixture_is_generated_and_opens_with_its_formatting", "server/resources/e2e/editor-sheet-real.spec.ts::the budget opens with its formatting and a frozen header, the formula row edits and the function picker inserts"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar of the spreadsheet editor"
@@ -745,8 +723,8 @@ id = "office.sheet-structure"
 area = "office"
 title = "Insert and delete rows and columns with references that follow, sort a range, freeze rows and columns"
 status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/structure.test.ts::insert shifts references at or below the new row; insert inside a range grows it; deleting rows shrinks ranges and breaks references to deleted cells; columns work the same and whole rows ignore column deletes; formulas change only references to the edited sheet", "server/resources/js/features/office/sheets/engine/sort.test.ts::numbers before text before booleans, blanks last in both directions; text sorts without case and numbers inside text count as numbers"]
+endpoints = []
+tests = ["crates/editor/host/tests/spreadsheet_collab.rs::an_edit_follows_its_row_when_another_author_inserts_a_row_above", "crates/editor/host/tests/spreadsheet_collab.rs::deleting_the_row_another_author_edits_makes_the_edit_land_where_the_row_was", "server/resources/e2e/editor-sheet-real.spec.ts::two browsers edit one workbook: a typed cell reaches the other, a row inserted by one moves the cells of the other, and both end with the same stored file"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert, Data and View menus"
@@ -768,7 +746,7 @@ area = "office"
 title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
 status = "done"
 endpoints = ["PUT /office/{id}", "PATCH /office/{id}"]
-tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell", "server/tests/editing/saves.rs::a_checkpoint_of_a_stranger_a_full_quota_a_lock_or_a_revoked_share_stores_nothing", "server/tests/editing/saves.rs::bytes_written_through_the_engine_route_follow_the_same_rights", "server/tests/editing/saves.rs::the_old_model_save_of_a_document_is_gone_and_names_the_editing_route"]
+tests = ["server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell"]
 [feature.ui]
 route = "/office/{id}"
 control = "Saved state in the editor title bar"
@@ -2659,22 +2637,11 @@ id = "office.sheet-tabs"
 area = "office"
 title = "Add, rename, delete, duplicate, reorder, colour, hide and unhide sheets from the tab bar with undo, saved to the XLSX with formulas following renames"
 status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/sheetOps.test.ts::rename updates formulas and defined names, refuses bad names and undoes", "server/resources/js/features/office/sheets/engine/sheetOps.test.ts::merged changes cancel an added then deleted sheet and keep re-added content", "crates/office/tests/sheets_features.rs::tab_names_order_colour_and_hidden_state_survive_a_save"]
+endpoints = []
+tests = ["crates/editor/host/tests/spreadsheet_collab.rs::a_rename_by_another_author_redirects_later_ops_on_the_old_name", "crates/editor/host/tests/spreadsheet_collab.rs::an_op_on_a_sheet_another_author_deleted_is_dropped_on_every_replica"]
 [feature.ui]
 route = "/office/{id}"
 control = "Sheet tab bar: plus, all sheets menu, tab context menu and chevron"
-
-[[feature]]
-id = "office.sheet-merge"
-area = "office"
-title = "Merge and unmerge cells from the Format menu with undo"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/merge.test.ts::merge keeps the top left value, is sent as a merge list and unmerge and undo restore it"]
-[feature.ui]
-route = "/office/{id}"
-control = "Format menu, Merge cells"
 
 [[feature]]
 id = "office.slides-open-save"
@@ -2895,61 +2862,6 @@ tests = ["server/resources/e2e/office-shell.spec.ts::the shell fits 390 px and o
 [feature.ui]
 route = "/office/{id}"
 control = "Header and toolbar on phones"
-
-[[feature]]
-id = "office.sheet-filter"
-area = "office"
-title = "Filter columns of a data range with a values checklist and conditions, hidden rows and criteria saved to the XLSX autoFilter"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::creating a filter finds the data region; value and condition filters hide rows and undo restores them", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back"]
-[feature.ui]
-route = "/office/{id}"
-control = "Data menu, Create a filter, filter buttons in the header row"
-
-[[feature]]
-id = "office.sheet-conditional"
-area = "office"
-title = "Highlight cells with greater, less, equal, between, text contains and duplicate rules, saved to the XLSX with dxf styles"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::cell rules, text rules and duplicates colour the right cells and are sent as formats", "crates/office/tests/sheets_features.rs::filters_and_conditional_formats_are_written_and_read_back", "crates/office/tests/sheets_features.rs::existing_conditional_formats_and_filters_are_read_and_unsupported_rules_stay"]
-[feature.ui]
-route = "/office/{id}"
-control = "Format menu, Conditional formatting"
-
-[[feature]]
-id = "office.sheet-charts"
-area = "office"
-title = "Insert a column or line chart from the selection, drawn over the grid and saved as drawing and chart parts of the XLSX"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/features.test.ts::a chart is built from the region, reads its values, and delete and undo work", "crates/office/tests/sheets_features.rs::a_new_chart_is_written_with_its_parts_and_read_back_then_edited_and_removed", "crates/office/tests/sheets_features.rs::charts_from_other_programs_are_read_and_kept"]
-[feature.ui]
-route = "/office/{id}"
-control = "Insert menu, Insert chart and Line chart"
-
-[[feature]]
-id = "office.sheet-header-menus"
-area = "office"
-title = "Insert, delete, hide, show, sort and freeze from the context menu of row and column headers"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/structure.test.ts::insert shifts references at or below the new row; insert inside a range grows it; deleting rows shrinks ranges and breaks references to deleted cells; columns work the same and whole rows ignore column deletes; formulas change only references to the edited sheet", "crates/office/tests/sheets_features.rs::deleting_the_first_row_and_formatting_in_one_batch_keeps_rows_together"]
-[feature.ui]
-route = "/office/{id}"
-control = "Right click on a row or column header"
-
-[[feature]]
-id = "office.sheet-custom-format"
-area = "office"
-title = "Enter a custom number format code with a preview from the number format dropdown"
-status = "done"
-endpoints = ["PATCH /office/{id}"]
-tests = ["server/resources/js/features/office/sheets/engine/formats.test.ts::examples render in the locale; currency follows the locale; decimal buttons change the code"]
-[feature.ui]
-route = "/office/{id}"
-control = "Toolbar, More formats, Custom format"
 
 [[feature]]
 id = "editing.sequencer"
@@ -3397,7 +3309,7 @@ area = "editing"
 title = "Spreadsheets open on the gridcraft engine in the browser: cell grid with sheet tabs, formula bar and name box, selection and keyboard, typing into cells, fill handle, freeze panes, number formats and the engine's commands in menus and palette"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.wasm.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid", "server/resources/js/features/office/engine/adapters/spreadsheet/Status.wasm.test.tsx::shows the sheet, the selection and count, sum and average of the numbers in it", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.wasm.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid", "server/resources/js/features/office/engine/adapters/spreadsheet/Status.wasm.test.tsx::shows the sheet, the selection and count, sum and average of the numbers in it", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::the name box jumps to a cell and to a range", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::accept writes the edited text into the active cell and cancel leaves it as it was", "server/resources/js/features/office/engine/adapters/spreadsheet/edit.wasm.test.ts::the function picker starts a formula or continues the one being typed", "crates/editor/host/tests/fixture.rs::the_budget_fixture_is_generated_and_opens_with_its_formatting", "crates/editor/host/tests/spreadsheet_collab.rs::a_pending_edit_is_applied_rewound_and_replayed_after_a_remote_edit", "server/resources/e2e/editor-sheet-real.spec.ts::the budget opens with its formatting and a frozen header, the formula row edits and the function picker inserts", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
 [feature.ui]
 route = "/office/{id}"
 control = "Cell grid, formula bar and sheet tabs of the spreadsheet editor"
