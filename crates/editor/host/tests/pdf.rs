@@ -123,15 +123,8 @@ fn a_selection_is_copied_as_text() -> Check {
 }
 
 fn same(x: Vec<u8>, y: Vec<u8>) {
-    if let Some(at) = x.iter().zip(&y).position(|(p, q)| p != q) {
-        let lo = at.saturating_sub(80);
-        panic!(
-            "differ at {at}: {:?} vs {:?}",
-            String::from_utf8_lossy(&x[lo..at + 40]),
-            String::from_utf8_lossy(&y[lo..at + 40])
-        );
-    }
     assert_eq!(x.len(), y.len());
+    assert!(x == y, "the saved files differ");
 }
 
 fn annotate(e: &mut PdfEditor) -> Check {
