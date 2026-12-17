@@ -1,5 +1,6 @@
 #[cfg(feature = "document")]
 mod anchor;
+mod classify;
 #[cfg(feature = "document")]
 mod committed;
 #[cfg(feature = "document")]
@@ -20,6 +21,7 @@ mod spreadsheet_collab;
 #[cfg(feature = "spreadsheet")]
 mod spreadsheet_view;
 
+pub use classify::collab_class;
 pub use error::EditorError;
 pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, Raster};
 pub use kind::{Kind, open};

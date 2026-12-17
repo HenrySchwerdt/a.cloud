@@ -200,7 +200,7 @@ impl Editor for SpreadsheetEditor {
                     disabled_reason: c.disabled_reason,
                     replayable: undoable,
                     local_only: !undoable,
-                    collab: class_of(c.id, undoable),
+                    collab: class_of(c.id, undoable).into(),
                 }
             })
             .collect()

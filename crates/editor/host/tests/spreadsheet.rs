@@ -113,13 +113,18 @@ fn the_registry_classes_every_command() -> Check {
     let commands = e.commands();
     assert!(commands.len() > 200);
     for c in &commands {
-        match c.collab {
+        match c.collab.as_str() {
             "local" => assert!(c.local_only && !c.replayable, "{}", c.id),
             "anchored" | "exclusive" => assert!(c.replayable && !c.local_only, "{}", c.id),
             other => return Err(EditorError::Command(format!("{} has class {other}", c.id))),
         }
     }
-    let class = |id: &str| commands.iter().find(|c| c.id == id).map(|c| c.collab);
+    let class = |id: &str| {
+        commands
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.collab.as_str())
+    };
     let table = [
         ("cell.set", "anchored"),
         ("home.bold", "anchored"),
@@ -243,5 +248,37 @@ fn the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part() -> Check
         checked += 1;
     }
     assert!(checked > 20);
+    Ok(())
+}
+
+#[test]
+fn the_table_of_collaboration_classes_in_the_docs_matches_the_registry() -> Check {
+    let e = editor()?;
+    let mut rows: Vec<String> = e
+        .commands()
+        .iter()
+        .map(|c| {
+            format!(
+                "{}\t{}\t{}",
+                c.id,
+                c.collab,
+                if c.replayable { "edits" } else { "no edit" }
+            )
+        })
+        .collect();
+    rows.sort();
+    let table = rows.join("\n") + "\n";
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/editor-collab-classes-spreadsheet.tsv"
+    );
+    if std::env::var("UPDATE_COLLAB_TABLE").is_ok() {
+        std::fs::write(path, &table).map_err(|e| EditorError::Open(e.to_string()))?;
+    }
+    let recorded = std::fs::read_to_string(path).map_err(|e| EditorError::Open(e.to_string()))?;
+    assert_eq!(
+        recorded, table,
+        "a command was added or reclassified: review it, then regenerate with UPDATE_COLLAB_TABLE=1"
+    );
     Ok(())
 }

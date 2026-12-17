@@ -39,6 +39,10 @@ export function createHandler(glue) {
       const text = origin === 'remote' ? session.runRemote(command, JSON.stringify(params)) : session.run(command, JSON.stringify(params))
       return JSON.parse(record(command, params, text))
     },
+    setAutocorrect({ on }) {
+      session.setAutocorrect(on)
+      return null
+    },
     setAuthor({ author }) {
       session.setAuthor(author)
       return null

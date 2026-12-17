@@ -153,6 +153,7 @@ impl Editing {
             .bind(connection)
             .execute(&mut *tx)
             .await?;
+        super::locks::drop_connection(&mut tx, file_id, connection).await?;
         hub::notify(&mut tx, &format!("p:{file_id}")).await?;
         tx.commit().await?;
         Ok(())

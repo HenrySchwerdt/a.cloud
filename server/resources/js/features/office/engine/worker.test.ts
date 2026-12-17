@@ -75,6 +75,13 @@ describe.skipIf(!built)('engine worker protocol', () => {
     expect(field(second.result, 'changed')).toBe(true)
   })
 
+  test('commands carry a collaboration class and autocorrect can be switched', async () => {
+    const list = await send('commands')
+    const classes = new Set(Array.isArray(list.result) ? list.result.map((c: unknown) => field(c, 'collab')) : [])
+    expect([...classes].sort()).toEqual(['anchored', 'exclusive', 'local'])
+    expect((await send('setAutocorrect', { on: false })).ok).toBe(true)
+  })
+
   test('save returns the file bytes as a transferable', async () => {
     const reply = await send('save', { format: 'docx' })
     expect(reply.ok).toBe(true)

@@ -64,3 +64,22 @@ export async function replayCheckpoint(fileId: number, position: CheckpointPosit
   if (!response.ok) throw new HttpFailure(response.status, 'http_error', `HTTP ${response.status}`)
   return response.json()
 }
+
+export type LockState = { held: boolean; by?: string; expiresAt: number }
+
+export async function acquireLock(fileId: number, connection: string): Promise<LockState> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const token = xsrf()
+  if (token) headers['X-XSRF-TOKEN'] = token
+  const response = await fetch(`/editing/${fileId}/lock?connection=${encodeURIComponent(connection)}`, { method: 'POST', headers, credentials: 'same-origin' })
+  if (!response.ok) throw new HttpFailure(response.status, 'http_error', `HTTP ${response.status}`)
+  return response.json()
+}
+
+export async function releaseLock(fileId: number, connection: string): Promise<void> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const token = xsrf()
+  if (token) headers['X-XSRF-TOKEN'] = token
+  const response = await fetch(`/editing/${fileId}/lock?connection=${encodeURIComponent(connection)}`, { method: 'DELETE', headers, credentials: 'same-origin' })
+  if (!response.ok) throw new HttpFailure(response.status, 'http_error', `HTTP ${response.status}`)
+}

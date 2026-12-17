@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '@/i18n'
 import { Input } from '@/ui/shadcn/input'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
@@ -17,26 +17,27 @@ function activeCell(view: GridView): { row: number; col: number } {
   return parseCell(view.active) ?? { row: 0, col: 0 }
 }
 
-function reduceScroll(_: Scroll, next: Scroll): Scroll {
+type Position = { scroll: Scroll; seen: string }
+
+function reducePosition(_: Position, next: Position): Position {
   return next
 }
 
 export function GridCanvas({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
+  useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
   const frame = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
-  const [scroll, setScroll] = useReducer(reduceScroll, { row: 0, col: 0 })
+  const [position, setPosition] = useReducer(reducePosition, { scroll: { row: 0, col: 0 }, seen: '' })
+  const { scroll } = position
+  const setScroll = (next: Scroll) => setPosition({ scroll: next, seen: position.seen })
   const [edit, setEdit] = useState<Edit>(null)
   const drag = useRef<Drag>(null)
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20)
   const cols = visibleCount(box.width - HEADER_WIDTH, 64)
-  const view = useMemo(() => session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols }), [session, version, scroll, rows, cols])
+  const view = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols })
   const active = activeCell(view)
-  useEffect(() => {
-    const next = revealed(scroll, active, { rows, cols }, view.freeze)
-    if (next.row !== scroll.row || next.col !== scroll.col) setScroll(next)
-  }, [active.row, active.col, rows, cols])
+  if (position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
   }

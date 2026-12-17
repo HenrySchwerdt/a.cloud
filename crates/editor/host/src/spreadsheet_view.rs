@@ -1,5 +1,6 @@
 use crate::EditorError;
 use crate::spreadsheet::SpreadsheetEditor;
+use gridcraft_engine::DocState;
 use gridcraft_engine::core::{CellRef, RangeRef, Value as Cell};
 use gridcraft_engine::display::{cell_text, edit_text};
 use gridcraft_engine::model::style::{Color, HAlign, Underline};
@@ -97,6 +98,43 @@ fn visible(sheet: &Sheet) -> bool {
     sheet.visibility == Visibility::Visible
 }
 
+fn sheets_json(workbook: &Workbook) -> Vec<Value> {
+    workbook
+        .sheets
+        .iter()
+        .map(|s| {
+            json!({
+                "name": s.name, "visible": visible(s),
+                "tabColor": s.tab_color.as_ref().and_then(|c| hex(c, workbook)),
+            })
+        })
+        .collect()
+}
+
+fn pages_json(workbook: &Workbook) -> Vec<Value> {
+    workbook
+        .sheets
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let extent = s
+                .used_range()
+                .map_or((0, 0), |u| (u.end.col + 1, u.end.row + 1));
+            json!({"w": extent.0, "h": extent.1, "number": i + 1})
+        })
+        .collect()
+}
+
+fn selection_json(doc: &DocState, index: usize) -> Vec<Value> {
+    doc.selection
+        .ranges
+        .iter()
+        .map(|r| {
+            json!({"page": index, "x": r.start.col, "y": r.start.row, "w": r.width(), "h": r.height()})
+        })
+        .collect()
+}
+
 impl SpreadsheetEditor {
     pub(crate) fn window(&mut self, query: &Value) -> Result<Value, EditorError> {
         let doc = self
@@ -138,17 +176,10 @@ impl SpreadsheetEditor {
         Ok(json!({
             "revision": self.revision,
             "sheet": index,
-            "sheets": workbook.sheets.iter().map(|s| json!({
-                "name": s.name, "visible": visible(s), "tabColor": s.tab_color.as_ref().and_then(|c| hex(c, workbook)),
-            })).collect::<Vec<_>>(),
-            "pages": workbook.sheets.iter().enumerate().map(|(i, s)| {
-                let extent = s.used_range().map_or((0, 0), |u| (u.end.col + 1, u.end.row + 1));
-                json!({"w": extent.0, "h": extent.1, "number": i + 1})
-            }).collect::<Vec<_>>(),
+            "sheets": sheets_json(workbook),
+            "pages": pages_json(workbook),
             "caret": {"page": index, "x": active.col, "top": active.row, "height": 1, "width": 1},
-            "selection": doc.selection.ranges.iter().map(|r| json!({
-                "page": index, "x": r.start.col, "y": r.start.row, "w": r.width(), "h": r.height(),
-            })).collect::<Vec<_>>(),
+            "selection": selection_json(doc, index),
             "active": active.a1(),
             "ranges": doc.selection.ranges.iter().map(RangeRef::a1).collect::<Vec<_>>(),
             "layoutMs": 0,
