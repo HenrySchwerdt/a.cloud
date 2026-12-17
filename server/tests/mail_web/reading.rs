@@ -144,3 +144,43 @@ async fn search_finds_messages_in_every_mailbox_by_subject_sender_and_preview(ap
             .equals("list.query", term);
     }
 }
+
+#[laravel::test(app = crate::support::app)]
+async fn the_raw_message_is_shown_as_text_and_the_print_page_is_sandboxed(app: Application) {
+    let s = setup(&app).await;
+    let base = format!("/mail/messages/{}/{}", s.inbox, s.uid);
+    let raw = app.get(format!("{base}/source")).acting_as(&s.alice).await;
+    raw.assert_ok()
+        .assert_header_contains("content-type", "text/plain")
+        .assert_header("x-content-type-options", "nosniff");
+    assert!(
+        raw.text().contains("Subject: Quarterly report")
+            && raw.text().contains("<script>alert(1)</script>")
+    );
+    let saved = app
+        .get(format!("{base}/source?download=1"))
+        .acting_as(&s.alice)
+        .await;
+    saved
+        .assert_header("content-type", "message/rfc822")
+        .assert_header_contains("content-disposition", "attachment");
+    let print = app.get(format!("{base}/print")).acting_as(&s.alice).await;
+    print.assert_ok();
+    let policy = print
+        .header("content-security-policy")
+        .expect("csp")
+        .to_owned();
+    assert!(
+        policy.contains("sandbox")
+            && !policy.contains("allow-scripts")
+            && !policy.contains("https:")
+    );
+    let page = print.text();
+    assert!(page.contains("<th>Subject</th><td>Quarterly report</td>") && page.contains("Carol"));
+    for kind in ["source", "print"] {
+        app.get(format!("{base}/{kind}"))
+            .acting_as(&s.bob)
+            .await
+            .assert_not_found();
+    }
+}

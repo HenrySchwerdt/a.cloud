@@ -52,6 +52,7 @@ pub struct MailRowView {
     pub flagged: bool,
     pub has_attachment: bool,
     pub draft: bool,
+    pub labels: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -95,6 +96,7 @@ pub struct MailMessageView {
     pub flagged: bool,
     pub answered: bool,
     pub draft: bool,
+    pub labels: Vec<String>,
     pub text: String,
     pub has_html: bool,
     pub has_remote_content: bool,
@@ -268,6 +270,20 @@ pub struct MailVacationView {
     pub ends_at: Option<i64>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct MailLabelRequest {
+    #[ts(type = "number")]
+    pub mailbox_id: i64,
+    #[ts(type = "number[]")]
+    pub uids: Vec<i64>,
+    #[ts(type = "number | null")]
+    pub thread_id: Option<i64>,
+    pub label: String,
+    pub value: bool,
+}
+
 pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailboxView::export_all(config)?;
     MailPerson::export_all(config)?;
@@ -288,6 +304,7 @@ pub fn export_mail_web_types(config: &Config) -> Result<(), ExportError> {
     MailSettingsView::export_all(config)?;
     MailSuggestion::export_all(config)?;
     MailSavedFile::export_all(config)?;
+    MailLabelRequest::export_all(config)?;
     MailRuleView::export_all(config)?;
     MailRuleRequest::export_all(config)?;
     MailVacationView::export_all(config)?;

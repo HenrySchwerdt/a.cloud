@@ -21,7 +21,13 @@ pub fn routes(route: &mut Router) {
     route.delete("/mail/folders/{id}", mail_folders::destroy);
     route.post("/mail/messages/flags", mail_messages::flags);
     route.post("/mail/messages/move", mail_messages::relocate);
+    route.post("/mail/messages/labels", mail_messages::labels);
     route.get("/mail/messages/{mailbox}/{uid}/body", mail_messages::body);
+    route.get(
+        "/mail/messages/{mailbox}/{uid}/source",
+        mail_messages::source,
+    );
+    route.get("/mail/messages/{mailbox}/{uid}/print", mail_messages::print);
     route.get(
         "/mail/messages/{mailbox}/{uid}/attachments/{index}",
         mail_messages::attachment,

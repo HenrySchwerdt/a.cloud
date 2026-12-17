@@ -191,6 +191,16 @@ impl Mail {
         )
     }
 
+    pub async fn labels(&self, user_id: i64) -> Result<Vec<String>> {
+        Ok(sqlx::query_scalar(
+            "SELECT DISTINCT k FROM mail_mailbox_messages x JOIN mail_mailboxes b ON b.id = x.mailbox_id, \
+             unnest(x.keywords) k WHERE b.user_id = $1 ORDER BY k LIMIT 200",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await?)
+    }
+
     pub async fn mailbox_by_role(&self, user_id: i64, role: Role) -> Result<Mailbox> {
         let mut conn = self.db.acquire().await?;
         ensure_special(&mut conn, user_id).await?;

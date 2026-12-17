@@ -6,6 +6,7 @@ mod support;
 mod attachments;
 mod folders;
 mod isolation;
+mod labels;
 mod reading;
 mod rules;
 mod settings;
