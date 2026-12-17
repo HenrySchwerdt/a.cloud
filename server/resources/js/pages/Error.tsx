@@ -13,7 +13,7 @@ export default function Error({ error }: Props) {
   const t = useT()
   const status = error?.status ?? 500
   const { url } = usePage()
-  if (status === 404 && /^\/meet\/[^/?]/.test(url)) return <MeetUnavailable />
+  if (status === 404 && /^\/meet(\/|$|\?)/.test(url)) return <MeetUnavailable />
   if ((status === 403 || status === 404) && /^\/chat\/[^/?]/.test(url)) {
     return (
       <SuiteLayout>
