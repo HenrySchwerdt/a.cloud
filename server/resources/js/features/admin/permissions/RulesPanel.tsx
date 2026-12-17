@@ -5,7 +5,7 @@ import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { StatusChip, Tag } from '@/ui/kit'
 import { TableCard } from '@/ui/TableCard'
@@ -49,9 +49,9 @@ export function RulesPanel({ data, highlight }: { data: Data; highlight: number 
         <span className="text-sm text-muted-foreground">{t.plural('admin.permissions.rules.count', data.rules.length)}</span>
       </Toolbar>
       {data.rules.length === 0 ? (
-        <EmptyNote title={t('admin.permissions.rules.empty')} action={add}>
+        <Empty layout="note" title={t('admin.permissions.rules.empty')} action={add}>
           {t('admin.permissions.rules.emptyBody')}
-        </EmptyNote>
+        </Empty>
       ) : (
         <TableCard>
           <Table aria-label={t('admin.permissions.tab.rules')}>

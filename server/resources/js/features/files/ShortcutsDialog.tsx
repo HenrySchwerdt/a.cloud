@@ -3,9 +3,10 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 
 const SHORTCUTS = [
-  ['↑ ↓ ← →', 'shortcuts.move'],
+  ['↑ ↓ ← → / J K', 'shortcuts.move'],
   ['Shift + ↑ ↓', 'shortcuts.extend'],
-  ['Space', 'shortcuts.toggle'],
+  ['Space', 'shortcuts.preview'],
+  ['Ctrl/⌘ + Space', 'shortcuts.toggle'],
   ['Enter', 'shortcuts.open'],
   ['Ctrl/⌘ + A', 'shortcuts.selectAll'],
   ['Esc', 'shortcuts.clear'],

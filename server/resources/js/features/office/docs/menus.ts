@@ -4,8 +4,8 @@ import type { MenuSpec } from '../shell/types'
 export const DOCS_MENUS: readonly MenuSpec[] = [
   { id: 'file', label: 'office.menu.file', entries: [cmd('new'), cmd('makeCopy'), SEP, cmd('save'), cmd('share'), cmd('download'), SEP, cmd('rename'), cmd('move'), cmd('trash'), SEP, cmd('history'), SEP, cmd('pageSetup'), cmd('print')] },
   { id: 'edit', label: 'office.menu.edit', entries: [...cmds('undo', 'redo'), SEP, ...cmds('cut', 'copy', 'paste', 'pastePlain'), SEP, cmd('selectAll'), SEP, cmd('find'), cmd('findReplace')] },
-  { id: 'view', label: 'office.menu.view', entries: [...cmds('rulers', 'outline'), SEP, cmd('fullscreen'), subi('office.cmd.zoom', 'zoom_in', ...cmds('zoomIn', 'zoomOut', 'zoomFit'))] },
-  { id: 'insert', label: 'office.menu.insert', entries: [cmd('image'), subi('office.cmd.table', 'table_chart', custom('tableGrid')), ...cmds('rule', 'link', 'pageBreak'), SEP, ...cmds('insertDate', 'symbols'), SEP, cmd('comment')] },
+  { id: 'view', label: 'office.menu.view', entries: [...cmds('rulers', 'outline', 'comments'), SEP, cmd('fullscreen'), subi('office.cmd.zoom', 'zoom_in', ...cmds('zoomIn', 'zoomOut', 'zoomFit'))] },
+  { id: 'insert', label: 'office.menu.insert', entries: [cmd('image'), subi('office.cmd.table', 'table_chart', custom('tableGrid')), ...cmds('rule', 'link', 'pageBreak'), SEP, ...cmds('header', 'footer', 'pageNumber'), SEP, ...cmds('insertDate', 'symbols'), SEP, cmd('comment')] },
   {
     id: 'format',
     label: 'office.menu.format',

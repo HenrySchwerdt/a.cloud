@@ -8,6 +8,7 @@ export type Dialog =
   | { kind: 'newFolder' }
   | { kind: 'transfer'; entries: readonly FileEntry[]; mode: TransferMode }
   | { kind: 'share'; entry: FileEntry }
+  | { kind: 'shareMany'; entries: readonly FileEntry[] }
   | { kind: 'purge'; entries: readonly FileEntry[] }
   | { kind: 'emptyTrash' }
   | { kind: 'shortcuts' }

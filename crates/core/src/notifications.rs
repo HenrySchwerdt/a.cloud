@@ -7,6 +7,7 @@ use crate::secret::unix_now;
 use crate::{Error, Result};
 
 const MAX_LIST: i64 = 100;
+pub const NOTIFYING_APPS: [&str; 3] = ["files", "wiki", "mail"];
 
 #[derive(Clone, Debug)]
 pub struct NewNotification<'a> {
@@ -46,6 +47,9 @@ impl Notifications {
         {
             return Err(Error::invalid("href", "must be a path of this server"));
         }
+        if self.is_muted(user_id, notification.app).await? {
+            return Ok(0);
+        }
         Ok(sqlx::query_scalar(
             "INSERT INTO suite_notifications (user_id, app, kind, title, details, href, created_at)
              VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
@@ -59,6 +63,45 @@ impl Notifications {
         .bind(unix_now())
         .fetch_one(&self.db)
         .await?)
+    }
+
+    async fn is_muted(&self, user_id: i64, app: &str) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM user_preferences WHERE user_id = $1 AND key = $2 AND value = 'off')",
+        )
+        .bind(user_id)
+        .bind(format!("notify.{app}"))
+        .fetch_one(&self.db)
+        .await?)
+    }
+
+    pub async fn enabled_apps(&self, user_id: i64) -> Result<Vec<(String, bool)>> {
+        let muted: Vec<String> = sqlx::query_scalar(
+            "SELECT key FROM user_preferences WHERE user_id = $1 AND key LIKE 'notify.%' AND value = 'off'",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await?;
+        Ok(NOTIFYING_APPS
+            .iter()
+            .map(|app| ((*app).to_owned(), !muted.contains(&format!("notify.{app}"))))
+            .collect())
+    }
+
+    pub async fn set_enabled(&self, user_id: i64, app: &str, enabled: bool) -> Result<()> {
+        if !NOTIFYING_APPS.contains(&app) {
+            return Err(Error::invalid("app", "unknown app"));
+        }
+        sqlx::query(
+            "INSERT INTO user_preferences (user_id, key, value) VALUES ($1, $2, $3)
+             ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .bind(user_id)
+        .bind(format!("notify.{app}"))
+        .bind(if enabled { "on" } else { "off" })
+        .execute(&self.db)
+        .await?;
+        Ok(())
     }
 
     pub async fn list(&self, user_id: i64, limit: i64) -> Result<Vec<Notification>> {

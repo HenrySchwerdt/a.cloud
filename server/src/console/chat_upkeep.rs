@@ -16,11 +16,15 @@ pub async fn chat_upkeep(cloud: Inject<Cloud>, matrix: Inject<Matrix>) -> larave
         .chat
         .prune_notifications(unix_now() - NOTIFICATION_DAYS * SECONDS_PER_DAY)
         .await?;
+    let queued = cloud
+        .chat
+        .prune_push_queue(unix_now() - SECONDS_PER_DAY)
+        .await?;
     let newest = cloud.chat.max_device_list_pos().await?;
     let changes = cloud
         .chat
         .prune_device_list_changes(newest - DEVICE_LIST_KEEP)
         .await?;
-    tracing::info!(left, notifications, changes, "chat upkeep done");
+    tracing::info!(left, notifications, queued, changes, "chat upkeep done");
     Ok(())
 }

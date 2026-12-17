@@ -1,7 +1,9 @@
-import { FileIcon, LockIcon, PhoneIcon } from 'lucide-react'
+import { FileIcon, FolderOpenIcon, LockIcon, PhoneIcon } from 'lucide-react'
 import type { ChatMedia, ChatMessage } from '@/types/api'
 import { Icon } from '@/ui/Icon'
-import { mediaPath } from './actions'
+import { Tag } from '@/ui/kit'
+import { fileHref, fileRoleOf } from './model/files'
+import { mediaPath, thumbnailPath } from './actions'
 import { sizeText } from './clock'
 import { bodyParts } from './model/mentions'
 import { useMessageContext } from './context'
@@ -33,7 +35,7 @@ export function Attachment({ media }: { media: ChatMedia }) {
   if (media.image) {
     return (
       <a href={mediaPath(media.id)} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full">
-        <img src={mediaPath(media.id)} alt={media.name} loading="lazy" className="max-h-72 max-w-full rounded-md border border-border object-contain" />
+        <img src={thumbnailPath(media.id, 1024)} alt={media.name} loading="lazy" className="max-h-72 max-w-full rounded-md border border-border object-contain" />
       </a>
     )
   }
@@ -42,6 +44,17 @@ export function Attachment({ media }: { media: ChatMedia }) {
       <Icon icon={FileIcon} size={16} />
       <span className="min-w-0 truncate font-medium">{media.name}</span>
       <span className="shrink-0 text-xs text-muted-foreground">{sizeText(media.size)}</span>
+    </a>
+  )
+}
+
+function FileChip({ file }: { file: NonNullable<ChatMessage['file']> }) {
+  const { t } = useMessageContext()
+  return (
+    <a href={fileHref(file.id)} aria-label={`${t('chat.files.open')}: ${file.name}`} className="flex h-row w-fit max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm no-underline hover:bg-sidebar">
+      <Icon icon={FolderOpenIcon} size={16} />
+      <span className="min-w-0 truncate font-medium">{file.name}</span>
+      <Tag>{t(`chat.files.role.${fileRoleOf(file.role)}`)}</Tag>
     </a>
   )
 }
@@ -65,6 +78,7 @@ export function MessageBody({ message }: { message: ChatMessage }) {
       </p>
     )
   }
+  if (message.file) return <FileChip file={message.file} />
   const text = message.kind === 'emote' ? `${message.senderName} ${message.body}` : message.body
   return (
     <div className="flex flex-col gap-1">

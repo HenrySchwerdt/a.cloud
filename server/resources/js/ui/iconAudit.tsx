@@ -1,12 +1,10 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ThemeProvider } from '@mui/material/styles'
-import { theme } from './theme'
 
 const ICON_LIKE = [/^[a-z0-9]+(_[a-z0-9]+)+$/, /^[A-Z][A-Za-z0-9]*Icon$/, /^lucide(-[a-z0-9]+)+$/]
 
 export function renderWithTheme(node: ReactElement): string {
-  return renderToStaticMarkup(<ThemeProvider theme={theme}>{node}</ThemeProvider>)
+  return renderToStaticMarkup(node)
 }
 
 export function drawnIcons(html: string): string[] {

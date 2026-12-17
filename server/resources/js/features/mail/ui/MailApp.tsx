@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import type { MailListView, MailMessageView, MailSenderView, MailThreadView, MailboxView } from '@/types/api'
+import type { MailListView, MailMessageView, MailSenderView, MailSettingsView, MailThreadView, MailboxView } from '@/types/api'
 import { useFormat } from '@/i18n'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
@@ -14,7 +14,7 @@ import { ListPane } from './ListPane'
 import { MailNav } from './MailNav'
 import { NothingOpen, ReaderPane, type ReaderActions } from './ReaderPane'
 
-type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[] }
+type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView }
 
 function useWords(): { words: ComposeWords; when: (message: MailMessageView) => string } {
   const t = useMailT()
@@ -29,7 +29,7 @@ function useWords(): { words: ComposeWords; when: (message: MailMessageView) => 
   return { words, when: (message) => format.dateTime(message.sentAt) }
 }
 
-export function MailApp({ mailboxes, list, thread, senders }: Props) {
+export function MailApp({ mailboxes, list, thread, senders, settings }: Props) {
   const navSlot = useSlot(NAV_SLOT)
   const compose = useCompose()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -42,8 +42,8 @@ export function MailApp({ mailboxes, list, thread, senders }: Props) {
 
   const targets = () => (thread ? threadTargets(thread.messages, list.folder) : [])
   const reader: ReaderActions = {
-    reply: (message, all) => openCompose(reply(message, senders, all, words, when(message))),
-    forward: (message) => openCompose(forward(message, senders, words, when(message))),
+    reply: (message, all) => openCompose(reply(message, senders, all, words, when(message), settings.signature)),
+    forward: (message) => openCompose(forward(message, senders, words, when(message), settings.signature)),
     edit: (message) => openCompose(fromDraft(message, senders)),
     star: (message) => void actions.flag([{ mailboxId: message.message.mailboxId, uids: [message.message.uid], threadId: null }], 'flagged', !message.flagged),
     unread: (message) => void actions.flag([{ mailboxId: message.message.mailboxId, uids: [message.message.uid], threadId: null }], 'seen', false),
@@ -62,7 +62,7 @@ export function MailApp({ mailboxes, list, thread, senders }: Props) {
     {
       j: () => step(1),
       k: () => step(-1),
-      c: () => senders.length > 0 && openCompose(blank(senders)),
+      c: () => senders.length > 0 && openCompose(blank(senders, settings.signature)),
       '/': () => void focusFirst('[role="search"] input'),
       e: () => thread && reader.archive(),
       '#': () => thread && reader.remove(),
@@ -77,7 +77,7 @@ export function MailApp({ mailboxes, list, thread, senders }: Props) {
   )
   return (
     <>
-      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} onCompose={() => openCompose(blank(senders))} canCompose={senders.length > 0} />, navSlot) : null}
+      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} onCompose={() => openCompose(blank(senders, settings.signature))} canCompose={senders.length > 0} settings={settings} />, navSlot) : null}
       <div className="flex h-full min-h-0">
         <ListPane mailboxes={mailboxes} list={list} openThread={open} actions={actions} searchRef={searchRef} hideOnPhone={thread !== null} />
         {thread ? <ReaderPane thread={thread} actions={reader} /> : <NothingOpen />}

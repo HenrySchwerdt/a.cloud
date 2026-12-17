@@ -257,3 +257,20 @@
 .surface :global(.ProseMirror-selectednode) {
   outline: 2px solid var(--doc-accent);
 }
+
+.field {
+  background: var(--doc-panel);
+  border-radius: 2px;
+}
+
+.commentActive {
+  background: color-mix(in srgb, var(--signal-amber) 45%, white);
+}
+
+.commentRange {
+  background: color-mix(in srgb, var(--signal-amber) 25%, white);
+}
+
+.commentResolved {
+  background: transparent;
+}

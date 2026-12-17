@@ -39,7 +39,7 @@ export function FindBar({ engine, mode, onMode }: Props) {
             placeholder={t('office.find.find')}
             label={t('office.find.find')}
             width="100%"
-            onChange={(event) => engine.setFind(event.target.value, find.matchCase)}
+            onChange={(event) => engine.setFind(event.target.value, find.matchCase, find.wholeWord)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') engine.stepFind(event.shiftKey ? -1 : 1)
               if (event.key === 'Escape') close()
@@ -66,8 +66,9 @@ export function FindBar({ engine, mode, onMode }: Props) {
           </Button>
         </div>
       ) : null}
-      <div className="flex items-center pl-9">
-        <Checkbox checked={find.matchCase} label={t('office.find.matchCase')} onChange={(event) => engine.setFind(find.query, event.target.checked)} />
+      <div className="flex items-center gap-4 pl-9">
+        <Checkbox checked={find.matchCase} label={t('office.find.matchCase')} onChange={(event) => engine.setFind(find.query, event.target.checked, find.wholeWord)} />
+        <Checkbox checked={find.wholeWord} label={t('office.find.wholeWord')} onChange={(event) => engine.setFind(find.query, find.matchCase, event.target.checked)} />
       </div>
     </div>
   )

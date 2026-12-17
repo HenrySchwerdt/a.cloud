@@ -29,7 +29,7 @@ export type PageSetup = { width: number; height: number; margin: { top: number; 
 
 export type HeaderFooter = { id: string; kind: 'header' | 'footer'; variant: 'default' | 'first' | 'even'; doc: DocNode }
 
-export type DocComment = { id: string; author: string; date: string | null; doc: DocNode }
+export type DocComment = { id: string; author: string; date: string | null; doc: DocNode; parent?: string; resolved: boolean; paraId?: string }
 
 export type MediaRef = { part: string; mime: string; size: number }
 

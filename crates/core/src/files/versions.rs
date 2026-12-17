@@ -11,6 +11,8 @@ const PUSH_CURRENT: &str = include_str!("../../sql/files/push_current_version.sq
 
 const SWAP_CONTENT: &str = include_str!("../../sql/files/swap_content.sql");
 
+const FIND_VERSION: &str = "SELECT id, node_id, blob, size, mtime FROM versions WHERE id = $1";
+
 const LIST_VERSIONS: &str = include_str!("../../sql/files/list_versions.sql");
 
 #[derive(sqlx::FromRow)]
@@ -28,6 +30,18 @@ impl Files {
             .bind(node_id)
             .fetch_all(&mut *conn)
             .await?)
+    }
+
+    pub async fn version(&self, user_id: i64, version_id: i64) -> Result<(Entry, Version)> {
+        let version: Version = sqlx::query_as(FIND_VERSION)
+            .bind(version_id)
+            .fetch_optional(&self.db)
+            .await?
+            .ok_or(Error::NotFound)?;
+        let mut conn = self.db.acquire().await?;
+        let entry = read::find(&mut conn, user_id, version.node_id).await?;
+
+        Ok((entry, version))
     }
 
     pub async fn restore_version(&self, user_id: i64, version_id: i64) -> Result<Entry> {

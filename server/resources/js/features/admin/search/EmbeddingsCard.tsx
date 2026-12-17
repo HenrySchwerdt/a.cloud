@@ -9,7 +9,8 @@ import { Callout } from '@/ui/Callout'
 import { Card } from '@/ui/Card'
 import { TextField, Switch } from '@/ui/Fields'
 import { SettingRow } from '@/ui/SettingRow'
-import { RadioChoices, StatusChip } from '@/ui/kit'
+import { RadioList } from '@/ui/RadioList'
+import { StatusChip } from '@/ui/kit'
 import { notify } from '@/ui/hooks/snackbar'
 import { ConfirmRemoteDialog } from './ConfirmRemoteDialog'
 import { draftOf, isReady, needsConfirmation, requestOf, startingKinds, type Draft } from './model'
@@ -60,7 +61,7 @@ export function EmbeddingsCard({ settings }: { settings: SearchSettings }) {
       {draft.enabled ? (
         <div className="grid gap-3 border-t border-border pt-3">
           <p className="text-sm font-medium">{t('admin.search.where')}</p>
-          <RadioChoices
+          <RadioList
             label={t('admin.search.where')}
             value={draft.remote ? 'remote' : 'local'}
             onChange={(next) => patch({ remote: next === 'remote' })}

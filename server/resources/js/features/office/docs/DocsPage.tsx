@@ -12,17 +12,18 @@ import { setIndent } from './commands/paragraph'
 import { HorizontalMarkers, VerticalMarkers } from './RulerMarkers'
 import { TableControls } from './table/TableControls'
 import { ImageControls } from './image/ImageControls'
-import type { UiAction } from './uiState'
+import type { HfTarget, UiAction } from './uiState'
+import { PageBands } from './PageBands'
 import type { MenuEntry } from '@/ui/Menu'
 import { ContextMenu } from '@/ui/Menu'
 import { PAGE_GAP_PX } from './pagination/geometry'
 import { PX_PER_PT } from './schema/units'
 
-type Props = { engine: DocsEngine; zoom: number; showRulers: boolean; onOutline: () => void; dispatch: Dispatch<UiAction>; contextEntries: readonly MenuEntry[]; children?: ReactNode }
+type Props = { engine: DocsEngine; readOnly: boolean; zoom: number; showRulers: boolean; onOutline: () => void; dispatch: Dispatch<UiAction>; contextEntries: readonly MenuEntry[]; hf: HfTarget | null; children?: ReactNode }
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
 
-export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onOutline, dispatch, contextEntries, children }: Props) {
+export function DocsPage({ engine, readOnly, zoom: requested, showRulers: wantsRulers, onOutline, dispatch, contextEntries, hf, children }: Props) {
   const t = useT()
   const phone = useIsPhone()
   const scroller = useRef<HTMLDivElement>(null)
@@ -32,8 +33,9 @@ export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onO
   const heightPx = page.height * PX_PER_PT
   const left = page.margin.left * PX_PER_PT
   const right = page.margin.right * PX_PER_PT
-  const top = page.margin.top * PX_PER_PT
-  const bottom = page.margin.bottom * PX_PER_PT
+  const effective = useSyncExternalStore(engine.subscribe, engine.getEffectivePage, engine.getEffectivePage)
+  const top = effective.margin.top * PX_PER_PT
+  const bottom = effective.margin.bottom * PX_PER_PT
   const pages = useSyncExternalStore(engine.subscribe, engine.getPages, engine.getPages)
   const toolbar = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
   const zoom = phone && area.width > 0 ? Math.min(requested, (area.width - 16) / widthPx) : requested
@@ -80,7 +82,9 @@ export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onO
             <div className={styles.stack} style={stackVars}>
               <div className={styles.scaler}>
                 {Array.from({ length: pages }, (_, index) => (
-                  <div key={index} aria-hidden className="absolute left-0 box-border border border-input bg-white print:border-0" style={{ top: `calc(${index} * (${heightPx}px + var(--page-gap)))`, width: widthPx, height: heightPx }} />
+                  <div key={index} role="presentation" className="absolute left-0 box-border border border-input bg-white print:border-0" style={{ top: `calc(${index} * (${heightPx}px + var(--page-gap)))`, width: widthPx, height: heightPx }}>
+                    <PageBands engine={engine} index={index} total={pages} editable={!phone && !readOnly} hf={hf} dispatch={dispatch} />
+                  </div>
                 ))}
                 <ContextMenu entries={contextEntries} disabled={contextEntries.length === 0}>
                   <article className="absolute" style={{ left, top, width: widthPx - left - right }}>

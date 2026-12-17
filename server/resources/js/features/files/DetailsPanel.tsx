@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { ClockIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
+import { ClockIcon, DownloadIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
 import type { FileEntry, FileVersion, ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { urls } from '@/http/url'
 import { tNow, useFormat, useT } from '@/i18n'
 import { AccessSentence } from '@/features/share'
 import { Avatar } from '@/ui/Avatar'
-import { Button, IconButton } from '@/ui/Button'
+import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { Properties, Property } from '@/ui/kit'
 import { PanelTabs } from '@/ui/PanelTabs'
 import { fileKind } from '@/ui/fileKind'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { notify } from '@/ui/hooks/snackbar'
+import { CommentsTab } from './CommentsTab'
 import { isPanel, type Panel } from './viewState'
 
 type Props = {
@@ -60,7 +61,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
   const format = useFormat()
   const [reloads, setReloads] = useState(0)
   const versions = useAsyncResult<FileVersion[] | null>(`${entry.id}:${reloads}`, () => httpApi.versions(entry.id), null, 0)
-  if (versions === null) return <Placeholder className="h-24" />
+  if (versions === null) return <Skeleton className="h-24" />
   if (versions.length === 0) return <p className="text-sm text-muted-foreground">{t('details.versions.none')}</p>
   const restore = (id: number) =>
     router.post(`/versions/${id}/restore`, {}, {
@@ -74,7 +75,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
       },
     })
   return (
-    <ul>
+    <ul className="p-0">
       {versions.map((version, index) => (
         <li key={version.id} className="flex h-12 items-center gap-3">
           <span className="inline-flex text-subtle"><Icon icon={ClockIcon} size={20} /></span>
@@ -82,6 +83,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
             <p className="truncate text-sm">{format.dateTime(version.modifiedAt)}</p>
             <p className="truncate text-xs text-muted-foreground">{index === 0 ? t('details.versions.current') : format.bytes(version.size)}</p>
           </div>
+          {index > 0 ? <IconLink icon={DownloadIcon} label={t('files.action.download')} href={`/versions/${version.id}/content`} download /> : null}
           {index > 0 && entry.canEdit ? <Button compact onClick={() => restore(version.id)}>{t('details.versions.restore')}</Button> : null}
         </li>
       ))}
@@ -94,7 +96,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
   const shares = useAsyncResult<ShareView[] | null>(String(entry.id), () => httpApi.shares(entry.id), null, 0)
   return (
     <>
-      <ul>
+      <ul className="p-0">
         <li className="flex h-12 items-center gap-3">
           <Avatar name={entry.owner.displayName} id={entry.owner.id} size={32} />
           <div className="min-w-0">
@@ -131,7 +133,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
 
 export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
   const t = useT()
-  const tabs: readonly Panel[] = entry.isDir ? ['details', 'access'] : ['details', 'versions', 'access']
+  const tabs: readonly Panel[] = entry.isDir ? ['details', 'comments', 'access'] : ['details', 'versions', 'comments', 'access']
   const active = tabs.includes(tab) ? tab : 'details'
   return (
     <aside aria-label={t('files.action.details')} className="flex w-panel flex-none flex-col border-l border-border bg-background">
@@ -144,6 +146,7 @@ export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
       <div role="tabpanel" className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
         {active === 'details' ? <DetailsTab entry={entry} /> : null}
         {active === 'versions' ? <VersionsTab key={entry.id} entry={entry} /> : null}
+        {active === 'comments' ? <CommentsTab key={entry.id} entry={entry} /> : null}
         {active === 'access' ? <AccessTab entry={entry} onShare={onShare} /> : null}
       </div>
     </aside>

@@ -114,8 +114,30 @@ fn emit_node(node: &DocNode, wrappers: &[DocMark], ctx: &mut Ctx) -> Result<Vec<
         "image" => Ok(vec![emit_image(node, ctx)?]),
         "opaqueInline" => emit_opaque(node, ctx),
         "field" => emit_field(node, ctx),
+        "commentAnchor" => Ok(emit_anchor(node)),
         other => Err(OfficeError::Model(format!("unknown inline node {other}"))),
     }
+}
+
+fn emit_anchor(node: &DocNode) -> Vec<Element> {
+    let id = attr_str(node, "commentId").unwrap_or_default();
+    if attr_str(node, "edge") == Some("start") {
+        let mut start = Element::new("w:commentRangeStart");
+        start.set_attr("w:id", id);
+        return vec![start];
+    }
+    let mut end = Element::new("w:commentRangeEnd");
+    end.set_attr("w:id", id);
+    let mut style = Element::new("w:rStyle");
+    style.set_attr("w:val", "CommentReference");
+    let mut rpr = Element::new("w:rPr");
+    rpr.push(style);
+    let mut reference = Element::new("w:commentReference");
+    reference.set_attr("w:id", id);
+    let mut run = Element::new("w:r");
+    run.push(rpr);
+    run.push(reference);
+    vec![end, run]
 }
 
 fn emit_opaque(node: &DocNode, ctx: &Ctx) -> Result<Vec<Element>> {

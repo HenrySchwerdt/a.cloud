@@ -20,7 +20,9 @@ describe('viewer navigation', () => {
 
   test('classifies media types', () => {
     expect(viewerKind({ mime: 'application/pdf', name: 'a' })).toBe('pdf')
-    expect(viewerKind({ mime: 'text/markdown', name: 'a' })).toBe('text')
+    expect(viewerKind({ mime: 'text/markdown', name: 'a' })).toBe('markdown')
+    expect(viewerKind({ mime: 'application/octet-stream', name: 'Notes.MD' })).toBe('markdown')
+    expect(viewerKind({ mime: 'text/plain', name: 'a.txt' })).toBe('text')
     expect(viewerKind({ mime: 'application/zip', name: 'a' })).toBe('none')
   })
 })

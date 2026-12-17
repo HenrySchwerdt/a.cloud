@@ -32,11 +32,13 @@ function paragraphDom(tag: string, attrs: Record<string, unknown>, level: number
   return [tag, dom, 0]
 }
 
+import { imageWrapCss } from './imageWrap'
+
 export type MediaUrl = (src: string) => string
 
 export function buildNodes(media: MediaUrl): Record<string, NodeSpec> {
   return {
-    doc: { content: 'block+' },
+    doc: { content: 'block+', attrs: { comments: { default: [] } } },
     paragraph: {
       group: 'block',
       content: 'inline*',
@@ -135,16 +137,32 @@ export function buildNodes(media: MediaUrl): Record<string, NodeSpec> {
       group: 'inline',
       inline: true,
       draggable: true,
-      attrs: { src: { default: '' }, alt: { default: null }, width: { default: 100 }, height: { default: 100 }, id: { default: null } },
+      attrs: { src: { default: '' }, alt: { default: null }, width: { default: 100 }, height: { default: 100 }, id: { default: null }, wrap: { default: 'inline' }, margin: { default: null } },
       parseDOM: [{ tag: 'img[src]', getAttrs: (dom) => parsedImage(dom) }],
-      toDOM: (node) => ['img', { src: media(String(node.attrs.src)), alt: String(node.attrs.alt ?? ''), style: `width:${node.attrs.width}pt;height:${node.attrs.height}pt` }],
+      toDOM: (node) => ['img', { src: media(String(node.attrs.src)), alt: String(node.attrs.alt ?? ''), style: `width:${node.attrs.width}pt;height:${node.attrs.height}pt;${imageWrapCss(node.attrs.wrap, node.attrs.margin)}` }],
+    },
+    field: {
+      group: 'inline',
+      inline: true,
+      atom: true,
+      selectable: true,
+      attrs: { field: { default: 'PAGE' }, text: { default: '1' }, ref: { default: null } },
+      toDOM: (node) => ['span', { class: styles.field, 'data-field': String(node.attrs.field), contenteditable: 'false' }, String(node.attrs.text ?? '1')],
+    },
+    commentAnchor: {
+      group: 'inline',
+      inline: true,
+      atom: true,
+      selectable: false,
+      attrs: { commentId: { default: '' }, edge: { default: 'start' } },
+      toDOM: (node) => ['span', { class: styles.silentMarker, 'data-comment-anchor': String(node.attrs.commentId), 'data-edge': String(node.attrs.edge), contenteditable: 'false' }],
     },
     opaqueInline: {
       group: 'inline',
       inline: true,
       atom: true,
       selectable: true,
-      attrs: { label: { default: '' }, ref: { default: '' }, text: { default: null } },
+      attrs: { label: { default: '' }, ref: { default: '' }, text: { default: null }, commentId: { default: null } },
       toDOM: (node) => opaqueInlineDom(String(node.attrs.label), String(node.attrs.ref), node.attrs.text),
     },
   }

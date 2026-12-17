@@ -6,7 +6,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { RowButton } from '@/ui/kit'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { TransferMode } from './dialogState'
@@ -34,7 +34,7 @@ function Browser({ view, moving, disableAt, onOpen, onChoose }: BrowserProps) {
         {parent ? <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
         <h3 className="text-base font-semibold">{name}</h3>
       </div>
-      <ul className="scroll-thin h-60 overflow-y-auto rounded-md border border-border">
+      <ul className="p-0 scroll-thin h-60 overflow-y-auto rounded-md border border-border">
         {folders.map((folder) => (
           <li key={folder.id}>
             <RowButton className="h-9 px-3 disabled:opacity-50" disabled={moving.has(folder.id)} onClick={() => onOpen(folder.id)}>
@@ -74,7 +74,7 @@ export function TransferDialog({ entries, mode, startId, onClose }: Props) {
       width={480}
       actions={<Button onClick={onClose}>{t('common.cancel')}</Button>}
     >
-      {ready ? <Browser view={ready} moving={moving} disableAt={mode === 'move' ? startId : null} onOpen={setBrowsing} onChoose={choose} /> : <Placeholder className="h-56" />}
+      {ready ? <Browser view={ready} moving={moving} disableAt={mode === 'move' ? startId : null} onOpen={setBrowsing} onChoose={choose} /> : <Skeleton className="h-56" />}
     </Dialog>
   )
 }

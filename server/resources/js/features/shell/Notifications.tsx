@@ -20,6 +20,9 @@ function textOf(item: NotificationItem, t: Translator, when: (seconds: number) =
   if (item.app === 'account' && item.kind === 'new_device') {
     return t('notices.newDevice', { device: deviceLabel(t, details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: details.address ?? '' })
   }
+  if (item.app === 'files' && item.kind === 'shared') return t('shell.notifications.files.shared', { by: details.by ?? '', name: details.name ?? '' })
+  if (item.app === 'wiki' && (item.kind === 'comment' || item.kind === 'mention' || item.kind === 'page')) return t(`shell.notifications.wiki.${item.kind}`, { by: details.by ?? '', title: details.title ?? '' })
+  if (item.app === 'mail' && item.kind === 'received') return t('shell.notifications.mail.received', { from: details.from ?? '', subject: details.subject ?? '' })
   if (item.app === 'projects') {
     const known = PROJECT_KINDS.find((kind) => kind === item.kind)
     if (known) return t(`shell.notifications.project.${known}`, { actor: details.actor || '—', key: details.key ?? '', summary: details.summary ?? '' })
@@ -77,7 +80,7 @@ export function Notifications() {
                 {t('shell.notifications.readAll')}
               </Button>
             ) : null}
-            <IconButton small icon={SettingsIcon} label={t('shell.notifications.settings')} onClick={() => { setOpen(false); router.visit('/account/security') }} />
+            <IconButton small icon={SettingsIcon} label={t('shell.notifications.settings')} onClick={() => { setOpen(false); router.visit('/account/notifications') }} />
           </div>
         </div>
         {items.length === 0 ? (

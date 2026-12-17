@@ -84,4 +84,12 @@ export const enMeet = {
   'meet.calendar.add': 'Add a.cloud Meet',
   'meet.calendar.remove': 'Remove a.cloud Meet',
   'meet.calendar.join': 'Join with a.cloud Meet',
+  'meet.layout.grid': 'Grid view',
+  'meet.layout.speaker': 'Speaker view',
+  'meet.status.failedTitle': 'Call not connected',
+  'meet.status.connectingTitle': 'Connecting…',
+  'meet.landing.join': 'Join with a code',
+  'meet.landing.start': 'Start now',
+  'meet.keys': 'Keys: M mute, V camera, S share screen, H raise hand, L layout, C chat, P people',
+  'meet.waiting.cancel': 'Cancel',
 } as const

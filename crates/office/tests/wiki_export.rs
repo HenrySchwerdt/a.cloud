@@ -220,3 +220,23 @@ fn long_documents_break_into_pages_and_stay_capped() {
         .expect("count");
     assert!((2..=400).contains(&pages));
 }
+
+#[test]
+fn embeds_and_due_dates_degrade_to_links_and_text() {
+    let model = json!({
+        "kind": "document",
+        "doc": {"type": "doc", "content": [
+            {"type": "fileEmbed", "attrs": {"name": "plan.pdf", "href": "/files/folders/3?select=9"}},
+            {"type": "issueEmbed", "attrs": {"key": "WEB-12", "title": "Login fails", "href": "/projects/WEB/issues/WEB-12"}},
+            {"type": "paragraph", "content": [{"type": "text", "text": "Ship "}, {"type": "due", "attrs": {"date": "2026-12-24"}}]}
+        ]},
+        "styles": [], "headers": [], "comments": [], "media": []
+    });
+    let plain = plain_document(&model, "");
+    let text = plain.to_string();
+    assert!(text.contains("plan.pdf"));
+    assert!(text.contains("WEB-12 Login fails"));
+    assert!(text.contains("[2026-12-24]"));
+    assert!(!text.contains("fileEmbed"));
+    assert!(!text.contains("\"due\""));
+}

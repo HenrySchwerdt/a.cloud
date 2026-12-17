@@ -15,7 +15,11 @@ import { fieldsOf, merge, start, type Form, type SaveState } from '../model/form
 import { reload } from '../model/nav'
 import { useMailT, type MailKey } from '../messages'
 import { closeCompose, toggleLarge, toggleMinimized } from '../state/compose'
-import { MaximizeIcon, MinimizeIcon, MinusIcon, PaperclipIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { FileNodePicker } from '@/ui/FileNodePicker'
+import { httpApi } from '@/http/client'
+import { FormatBar } from './FormatBar'
+import { RecipientRow } from './RecipientRow'
+import { FolderOpenIcon, MaximizeIcon, MinimizeIcon, MinusIcon, PaperclipIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = { init: ComposeInit; senders: MailSenderView[]; large: boolean; minimized: boolean }
 
@@ -32,6 +36,10 @@ function errorText(cause: unknown, t: ReturnType<typeof useMailT>): string {
   if (!(cause instanceof HttpFailure)) return t('mail.error.network')
   const key = ERRORS[cause.code]
   return t(key ?? 'mail.error.network')
+}
+
+async function searchFiles(query: string) {
+  return (await httpApi.suggest(query)).entries.filter((entry) => !entry.isDir)
 }
 
 const AUTOSAVE_MS = 2000
@@ -51,8 +59,9 @@ function Row({ label, value, onChange, trailing }: { label: string; value: strin
 export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const t = useMailT()
   const picker = useRef<HTMLInputElement>(null)
+  const bodyBox = useRef<HTMLTextAreaElement>(null)
   const [form, patch] = useReducer(merge, init, start)
-  const { from, to, cc, bcc, subject, body, files, kept, extra, busy, touched, saved } = form
+  const { from, to, cc, bcc, subject, body, files, kept, cloud, extra, busy, touched, saved, picking } = form
   const draft = useRef<MailRef | null>(init.draft)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const fail = (cause: unknown) => notifyError(errorText(cause, t))
@@ -60,7 +69,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
     queue.current = queue.current.then(async () => {
       patch({ saved: 'saving' })
       try {
-        const result = await mailApi.saveDraft(composeForm(fieldsOf(next, init, draft.current), next.files))
+        const result = await mailApi.saveDraft(composeForm(fieldsOf(next, init, draft.current), next.files, next.inline))
         draft.current = result.draft
         patch({ saved: 'saved' })
       } catch {
@@ -78,7 +87,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
     patch({ busy: true })
     await queue.current
     try {
-      await mailApi.send(composeForm(fieldsOf(form, init, draft.current), files))
+      await mailApi.send(composeForm(fieldsOf(form, init, draft.current), files, form.inline))
       closeCompose()
       notify(t('mail.sent'))
       reload()
@@ -98,7 +107,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const discard = async () => {
     await queue.current
     const current = draft.current
-    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete' }).catch(fail)
+    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete', targetId: null }).catch(fail)
     closeCompose()
     reload()
   }
@@ -114,6 +123,19 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
         <IconButton small icon={large ? MinimizeIcon : MaximizeIcon} label={t('mail.compose.enlarge')} onClick={toggleLarge} />
         <IconButton small icon={XIcon} label={t('mail.compose.close')} disabled={busy} onClick={() => void close()} />
       </header>
+      {picking ? (
+        <FileNodePicker
+          title={t('mail.attachFromFiles')}
+          placeholder={t('mail.files.search')}
+          emptyText={t('mail.files.none')}
+          search={searchFiles}
+          onClose={() => patch({ picking: false })}
+          onPick={(entry) => {
+            patch({ picking: false })
+            if (!cloud.some((other) => other.id === entry.id)) edit({ cloud: [...cloud, { id: entry.id, name: entry.name }] })
+          }}
+        />
+      ) : null}
       {minimized ? null : (
         <>
           <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -128,20 +150,26 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
                 </SelectField>
               </div>
             ) : null}
-            <Row label={t('mail.to')} value={to} onChange={(value) => edit({ to: value })} trailing={extra ? null : <Button variant="text" compact onClick={() => patch({ extra: true })}>{t('mail.ccBcc')}</Button>} />
+            <RecipientRow label={t('mail.to')} value={to} onChange={(value) => edit({ to: value })} trailing={extra ? null : <Button variant="text" compact onClick={() => patch({ extra: true })}>{t('mail.ccBcc')}</Button>} />
             {extra ? (
               <>
-                <Row label={t('mail.cc')} value={cc} onChange={(value) => edit({ cc: value })} />
-                <Row label={t('mail.bcc')} value={bcc} onChange={(value) => edit({ bcc: value })} />
+                <RecipientRow label={t('mail.cc')} value={cc} onChange={(value) => edit({ cc: value })} />
+                <RecipientRow label={t('mail.bcc')} value={bcc} onChange={(value) => edit({ bcc: value })} />
               </>
             ) : null}
             <Row label={t('mail.subject')} value={subject} onChange={(value) => edit({ subject: value })} />
-            <InlineInput multiline variant="plain" label={t('mail.body')} value={body} onChange={(event) => edit({ body: event.target.value })} height={240} autoFocus={Boolean(init.to)} />
-            {kept.length + files.length > 0 ? (
+            <FormatBar target={bodyBox} images={form.inline.length} onEdit={(change, picture) => edit({ body: change.value, inline: picture ? [...form.inline, picture] : form.inline })} />
+            <InlineInput multiline textareaRef={bodyBox} variant="plain" label={t('mail.body')} value={body} onChange={(event) => edit({ body: event.target.value })} height={240} autoFocus={Boolean(init.to)} />
+            {kept.length + files.length + cloud.length > 0 ? (
               <ul className="m-0 flex list-none flex-wrap gap-1 px-3 pb-2">
                 {kept.map((item) => (
                   <li key={`k${item.index}`}>
                     <TagChip label={item.name} onDelete={() => edit({ kept: kept.filter((other) => other.index !== item.index) })} />
+                  </li>
+                ))}
+                {cloud.map((file) => (
+                  <li key={`c${file.id}`}>
+                    <TagChip label={file.name} onDelete={() => edit({ cloud: cloud.filter((other) => other.id !== file.id) })} />
                   </li>
                 ))}
                 {files.map((file, at) => (
@@ -158,6 +186,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
             </Button>
             <FilePicker ref={picker} multiple onFiles={(list) => edit({ files: [...files, ...Array.from(list)] })} />
             <IconButton icon={PaperclipIcon} label={t('mail.attach')} onClick={() => picker.current?.click()} />
+            <IconButton icon={FolderOpenIcon} label={t('mail.attachFromFiles')} onClick={() => patch({ picking: true })} />
             <span className="flex-1 truncate text-right text-sm text-subtle" role="status">
               {saved === 'idle' ? '' : t(SAVE_KEYS[saved])}
             </span>

@@ -302,3 +302,58 @@ async fn notifications_are_listed_for_the_recipient_only(app: Application) {
     let (_, empty) = json_call(&world.router, "GET", list, Some(&world.alice), json!({})).await;
     assert_eq!(empty["notifications"], json!([]));
 }
+
+fn png() -> Vec<u8> {
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(640, 480, image::Rgb([94, 106, 210]))
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .expect("png");
+    bytes.into_inner()
+}
+
+#[laravel::test(app = support::app)]
+async fn the_matrix_thumbnail_is_a_small_webp_for_the_room_only(app: Application) {
+    let world = world(&app).await;
+    let original = png();
+    let path = "/_matrix/media/v3/upload?filename=big.png";
+    let (_, answer) = send(
+        &world.router,
+        "POST",
+        path,
+        Some(&world.alice),
+        original.clone(),
+        "image/png",
+    )
+    .await;
+    let found: Value = serde_json::from_slice(&answer).expect("json");
+    let uri = found["content_uri"].as_str().expect("uri").to_owned();
+    let thumb = format!(
+        "/_matrix/client/v1/media/thumbnail/{}?width=96&height=96",
+        uri.trim_start_matches("mxc://")
+    );
+    let (own, bytes) = send(
+        &world.router,
+        "GET",
+        &thumb,
+        Some(&world.alice),
+        Vec::new(),
+        "text/plain",
+    )
+    .await;
+    assert_eq!(own, StatusCode::OK);
+    assert!(bytes.len() < original.len());
+    assert_eq!(&bytes[..4], b"RIFF");
+    assert_eq!(
+        send(
+            &world.router,
+            "GET",
+            &thumb,
+            Some(&world.bob),
+            Vec::new(),
+            "text/plain"
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+}

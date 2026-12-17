@@ -4,7 +4,7 @@ use sqlx::FromRow;
 use super::Wiki;
 use super::model::{DraftState, PageNode, PageView, PersonRef, Reaction, Role};
 use super::pages::clean_title;
-use super::text::blank_document;
+use super::text::{blank_document, repair_document};
 use super::versions::write_version;
 use crate::secret::unix_now;
 use crate::{Error, Result};
@@ -72,13 +72,14 @@ impl Wiki {
         .fetch_all(&self.db)
         .await?;
         let (viewers, restricted, backlinks) = self.page_extras(user, row.id).await?;
-        let doc = match row.doc {
+        let mut doc = match row.doc {
             Some(doc) => doc,
             None => self
                 .own_draft(row.id, user)
                 .await?
                 .map_or_else(blank_document, |d| d.doc),
         };
+        repair_document(&mut doc);
         Ok(PageView {
             id: row.id,
             space_id: row.space_id,
@@ -148,14 +149,19 @@ impl Wiki {
         .bind(user)
         .fetch_optional(&self.db)
         .await?;
-        Ok(row.map(|(title, doc, base_number, updated_at)| DraftState {
-            title,
-            doc,
-            base_number,
-            updated_at,
-            from_draft: true,
-            version: base_number,
-        }))
+        Ok(
+            row.map(|(title, mut doc, base_number, updated_at)| DraftState {
+                title,
+                doc: {
+                    repair_document(&mut doc);
+                    doc
+                },
+                base_number,
+                updated_at,
+                from_draft: true,
+                version: base_number,
+            }),
+        )
     }
 
     pub async fn edit_state(&self, user: i64, page: i64) -> Result<DraftState> {
@@ -173,7 +179,11 @@ impl Wiki {
         }
         Ok(DraftState {
             title: current.0,
-            doc: current.1.unwrap_or_else(blank_document),
+            doc: {
+                let mut doc = current.1.unwrap_or_else(blank_document);
+                repair_document(&mut doc);
+                doc
+            },
             base_number: current.2,
             updated_at: unix_now(),
             from_draft: false,

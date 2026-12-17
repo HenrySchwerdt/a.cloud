@@ -1,4 +1,4 @@
-import type { Cell, ColInfo, RowInfo, Sheet } from '@/types/api'
+import type { AutoFilter, Cell, Chart, ColInfo, ConditionalFormat, RowInfo, Sheet } from '@/types/api'
 import { keyCol, keyRow, posKey } from './addr'
 import { Axis } from './axis'
 import { CellMap } from './CellMap'
@@ -35,6 +35,9 @@ export type SheetData = {
   colCount: number
   merges: readonly { top: number; left: number; bottom: number; right: number }[]
   frozen: { rows: number; cols: number }
+  autoFilter: AutoFilter | null
+  conditionalFormats: readonly ConditionalFormat[]
+  charts: readonly Chart[]
 }
 
 export const DEFAULT_ROW_HEIGHT = 21
@@ -99,6 +102,9 @@ export function loadSheet(sheet: Sheet): SheetData {
     colCount: Math.max(MIN_COLS, maxCol + 5),
     merges,
     frozen: sheet.frozen,
+    autoFilter: sheet.autoFilter ?? null,
+    conditionalFormats: sheet.conditionalFormats ?? [],
+    charts: sheet.charts ?? [],
   }
 }
 

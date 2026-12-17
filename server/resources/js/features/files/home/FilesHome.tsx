@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '@/i18n'
 import { Page } from '@/ui/Page'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
 import { Section, SegmentedIcons } from '@/ui/kit'
 import { FilterChips } from '../FilterChips'
@@ -31,10 +31,10 @@ export function FilesHome({ home }: { home: Home }) {
             </div>
           ) : null}
         </div>
-        {entries.length === 0 ? <EmptyState icon={FolderIcon} title={t('files.home.empty')} /> : (
+        {entries.length === 0 ? <Empty icon={FolderIcon} title={t('files.home.empty')} /> : (
           <>
             {isFiltering(filters) && folders.length === 0 && files.length === 0 ? (
-              <EmptyState icon={FolderIcon} title={t('files.home.noMatches')} />
+              <Empty icon={FolderIcon} title={t('files.home.noMatches')} />
             ) : null}
             {folders.length > 0 ? (
               <Section title={t('files.home.folders')}>

@@ -5,13 +5,13 @@ import { urls } from '@/http/url'
 import { useT } from '@/i18n'
 import { useLocale } from '@/i18n/locale'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useStoredValue, writeStored } from '@/ui/hooks/useStoredValue'
 import { collectDropped, uploads } from '@/features/upload'
 import { Viewer } from '@/features/viewer'
-import { ShareDialog } from '@/features/share'
+import { BulkShareDialog, ShareDialog } from '@/features/share'
 import { BrowserSurface } from './BrowserSurface'
 import { Breadcrumbs } from './Breadcrumbs'
 import { FilesEmpty } from './EmptyViews'
@@ -171,7 +171,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
           canDropFiles={canUpload}
           canDropEntries={parentId !== null && view !== 'trash'}
           label={title}
-          empty={isFiltering(filters) ? <EmptyState icon={SearchIcon} title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
+          empty={isFiltering(filters) ? <Empty icon={SearchIcon} title={t('files.filter.none')} /> : <FilesEmpty view={view} query={source.query} canUpload={canUpload} />}
           menu={menuFor(selected.length > 0 ? selected : [])}
           onSort={changeSorting}
           onSelection={dispatchSelection}
@@ -209,6 +209,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
             }}
           />
         ) : null}
+        {dialog.kind === 'shareMany' ? <BulkShareDialog entries={dialog.entries} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
         {dialog.kind === 'share' ? <ShareDialog entry={dialog.entry} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
       </Suspense>
       <Suspense fallback={null}>

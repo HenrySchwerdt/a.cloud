@@ -123,3 +123,146 @@ async fn live_updates_wake_a_watching_member_and_change_the_digest(app: Applicat
     );
     app.get("/chat/events").await.assert_redirect();
 }
+
+fn png() -> Vec<u8> {
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(640, 480, image::Rgb([94, 106, 210]))
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .expect("png");
+    bytes.into_inner()
+}
+
+#[laravel::test(app = support::app)]
+async fn images_get_a_small_thumbnail_for_the_room_and_nobody_else(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    let original = png();
+    let sent = app
+        .post("/chat/uploads?name=big.png&mime=image/png")
+        .acting_as(&alice)
+        .body(original.clone())
+        .await;
+    let id = sent.json()["mediaId"].as_str().expect("id").to_owned();
+    let url = format!("/chat/media/{id}/thumbnail?size=256");
+    app.get(&url).acting_as(&bob).await.assert_not_found();
+    say(&app, &alice, &room, json!({ "mediaId": id })).await;
+    let small = app.get(&url).acting_as(&bob).await;
+    small
+        .assert_ok()
+        .assert_header("content-type", "image/webp");
+    assert!(small.text().len() < original.len());
+    app.get(&url).acting_as(&carol).await.assert_not_found();
+}
+
+#[laravel::test(app = support::app)]
+async fn only_images_have_thumbnails(app: Application) {
+    let (alice, _, _) = trio(&app).await;
+    let sent = app
+        .post("/chat/uploads?name=a.txt&mime=text/plain")
+        .acting_as(&alice)
+        .body("hello")
+        .await;
+    let id = sent.json()["mediaId"].as_str().expect("id").to_owned();
+    app.get(format!("/chat/media/{id}/thumbnail"))
+        .acting_as(&alice)
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test(app = support::app)]
+async fn sharing_a_file_into_a_room_gives_its_members_exactly_that_access(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let home = cloud.files.root(alice.user.id).await.expect("home").node;
+    let stored = cloud
+        .files
+        .blobs()
+        .store(
+            futures_util::stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from("plan"))]),
+            None,
+        )
+        .await
+        .expect("blob");
+    let put = acloud_core::files::Put::new(home.id, "plan.txt", stored);
+    let file = cloud
+        .files
+        .put(alice.user.id, put)
+        .await
+        .expect("file")
+        .entry
+        .node
+        .id;
+    app.get(format!("/files/{file}/content"))
+        .acting_as(&bob)
+        .await
+        .assert_not_found();
+    app.post(format!("/chat/rooms/{room}/files"))
+        .acting_as(&carol)
+        .json(json!({ "fileId": file, "role": "viewer" }))
+        .await
+        .assert_not_found();
+    app.post(format!("/chat/rooms/{room}/files"))
+        .acting_as(&alice)
+        .json(json!({ "fileId": file, "role": "viewer" }))
+        .await
+        .assert_redirect();
+    app.get(format!("/files/{file}/content"))
+        .acting_as(&bob)
+        .await
+        .assert_ok();
+    app.get(format!("/files/{file}/content"))
+        .acting_as(&carol)
+        .await
+        .assert_not_found();
+    let shown = page(&app, &bob, &room).await;
+    let message = shown["room"]["messages"]
+        .as_array()
+        .expect("m")
+        .iter()
+        .find(|m| m["file"].is_object())
+        .expect("file message")
+        .clone();
+    assert_eq!(message["file"]["name"], "plan.txt");
+    assert_eq!(message["file"]["role"], "viewer");
+}
+
+#[laravel::test(app = support::app)]
+async fn a_chat_file_is_saved_to_files_only_by_people_who_can_see_it(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    let sent = app
+        .post("/chat/uploads?name=notes.txt&mime=text/plain")
+        .acting_as(&alice)
+        .body("meeting notes")
+        .await;
+    let id = sent.json()["mediaId"].as_str().expect("id").to_owned();
+    say(&app, &alice, &room, json!({ "mediaId": id })).await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let folder = |user: &app::support::Account| {
+        let cloud = cloud.clone();
+        let user = user.user.id;
+        async move { cloud.files.root(user).await.expect("home").node.id }
+    };
+    let url = format!("/chat/media/{id}/save");
+    let bob_home = folder(&bob).await;
+    let saved = app
+        .post(&url)
+        .acting_as(&bob)
+        .json(json!({ "folderId": bob_home }))
+        .await;
+    saved.assert_successful();
+    assert_eq!(saved.json()["name"], "notes.txt");
+    let again = app
+        .post(&url)
+        .acting_as(&bob)
+        .json(json!({ "folderId": bob_home }))
+        .await;
+    assert_eq!(again.json()["name"], "notes (1).txt");
+    let carol_home = folder(&carol).await;
+    app.post(&url)
+        .acting_as(&carol)
+        .json(json!({ "folderId": carol_home }))
+        .await
+        .assert_not_found();
+}

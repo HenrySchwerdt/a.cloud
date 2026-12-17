@@ -1,13 +1,8 @@
-import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
-import Paper from '@mui/material/Paper'
-import Popper from '@mui/material/Popper'
-import Typography from '@mui/material/Typography'
+import type { ReactElement, ReactNode } from 'react'
 import { glyph, type LucideIcon } from '../Icon'
-import type { ReactElement } from 'react'
-import { tokens } from '../theme/tokens'
-import type { Rect } from './FloatingBar'
+import { Popover, PopoverAnchor, PopoverContent } from '../shadcn/popover'
+import { cn } from '../shadcn/utils'
+import { rectAnchor, type Rect } from './FloatingBar'
 
 export type Suggestion = { id: string; label: string; description?: string; icon?: LucideIcon | ReactElement; trailing?: ReactNode; group?: string }
 
@@ -23,49 +18,34 @@ type Props = {
 }
 
 export function SuggestList({ open, rect, label, items, active, emptyText, onPick, onHover }: Props) {
-  const anchor = rect
-    ? { getBoundingClientRect: () => ({ ...rect, x: rect.left, y: rect.top, right: rect.left + rect.width, bottom: rect.top + rect.height, toJSON: () => rect }) }
-    : null
   return (
-    <Popper open={open && anchor !== null} anchorEl={anchor} placement="bottom-start" modifiers={[{ name: 'flip', enabled: true }, { name: 'preventOverflow', options: { padding: 8 } }, { name: 'offset', options: { offset: [0, 6] } }]} sx={{ zIndex: 'modal' }}>
-      <Paper role="listbox" aria-label={label} elevation={tokens.elevation.surface} sx={{ width: 300, maxHeight: 340, overflowY: 'auto', borderRadius: `${tokens.radius.surface}px`, py: 0.5 }}>
-        {items.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
-            {emptyText}
-          </Typography>
-        ) : null}
+    <Popover open={open && rect !== null}>
+      {rect ? <PopoverAnchor virtualRef={{ current: rectAnchor(rect) }} /> : null}
+      <PopoverContent role="listbox" aria-label={label} side="bottom" align="start" sideOffset={6} collisionPadding={8} onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-85 w-75 overflow-y-auto py-1 px-0">
+        {items.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">{emptyText}</p> : null}
         {items.map((item, index) => (
-          <Box key={item.id}>
-            {item.group && item.group !== items[index - 1]?.group ? (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, pt: 1, pb: 0.25 }}>
-                {item.group}
-              </Typography>
-            ) : null}
-            <ButtonBase
+          <div key={item.id}>
+            {item.group && item.group !== items[index - 1]?.group ? <p className="block px-3 pt-2 pb-0.5 text-xs text-muted-foreground">{item.group}</p> : null}
+            <button
+              type="button"
               role="option"
               aria-selected={index === active}
               tabIndex={-1}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => onHover?.(index)}
               onClick={() => onPick(index)}
-              sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: '100%', justifyContent: 'flex-start', textAlign: 'left', px: 2, py: 0.75, bgcolor: index === active ? 'secondaryContainer.main' : 'transparent' }}
+              className={cn('flex w-full cursor-pointer items-center justify-start gap-3 px-3 py-1.5 text-left text-sm', index === active && 'bg-accent')}
             >
-              {item.icon ? <Box sx={{ display: 'flex', color: 'text.secondary' }}>{glyph(item.icon)}</Box> : null}
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="body2" noWrap>
-                  {item.label}
-                </Typography>
-                {item.description ? (
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                    {item.description}
-                  </Typography>
-                ) : null}
-              </Box>
+              {item.icon ? <span className="flex text-muted-foreground">{glyph(item.icon)}</span> : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{item.label}</span>
+                {item.description ? <span className="block truncate text-xs text-muted-foreground">{item.description}</span> : null}
+              </span>
               {item.trailing}
-            </ButtonBase>
-          </Box>
+            </button>
+          </div>
         ))}
-      </Paper>
-    </Popper>
+      </PopoverContent>
+    </Popover>
   )
 }

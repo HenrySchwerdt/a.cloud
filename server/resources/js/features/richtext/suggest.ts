@@ -1,6 +1,6 @@
 import { call, httpApi } from '@/http/client'
 import type { WikiPageHit } from '@/types/api'
-import type { Suggestion } from '@/ui/kit'
+import type { Suggestion } from '@/ui/SuggestMenu'
 import { FileTextIcon, UserIcon } from 'lucide-react'
 
 export type PersonChoice = { id: number; name: string }

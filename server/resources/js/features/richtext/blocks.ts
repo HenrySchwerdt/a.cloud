@@ -55,6 +55,32 @@ export function insertCodeBlock(): Command {
   }
 }
 
+export function insertDue(date: string): Command {
+  return (state, dispatch, view) => {
+    const type = node(state.schema, 'due')
+    if (!type) return false
+    const { from, to } = state.selection
+    return replaceRange(from, to, type.create({ date }))(state, dispatch, view)
+  }
+}
+
+export function insertEmbed(name: 'fileEmbed' | 'issueEmbed', attrs: Record<string, string | boolean>): Command {
+  return (state, dispatch, view) => {
+    const type = node(state.schema, name)
+    if (!type) return false
+    return insertTop([type.create(attrs)], 'after')(state, dispatch, view)
+  }
+}
+
+export function setCodeLanguage(language: string): Command {
+  return (state, dispatch) => {
+    const { $from } = state.selection
+    if ($from.parent.type.name !== 'codeBlock') return false
+    if (dispatch) dispatch(state.tr.setNodeMarkup($from.before(), undefined, { ...$from.parent.attrs, language }).setMeta('addToHistory', false))
+    return true
+  }
+}
+
 export function insertAtom(name: 'toc' | 'childList'): Command {
   return (state, dispatch, view) => {
     const type = node(state.schema, name)

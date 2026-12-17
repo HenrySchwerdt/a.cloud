@@ -126,6 +126,10 @@ pub struct CreatedResolvedPoint {
 #[serde(rename_all = "camelCase")]
 pub struct ProjectReportView {
     pub sprint: Option<SprintView>,
+    #[ts(type = "number")]
+    pub sprint_done: i64,
+    #[ts(type = "number")]
+    pub sprint_open: i64,
     pub burndown: Vec<BurndownPoint>,
     pub flow: Vec<FlowPoint>,
     pub velocity: Vec<VelocityBar>,
@@ -253,6 +257,18 @@ pub struct NewGadgetRequest {
     pub query: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_by: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct EpicProgress {
+    #[ts(type = "number")]
+    pub epic_id: i64,
+    #[ts(type = "number")]
+    pub total: i64,
+    #[ts(type = "number")]
+    pub done: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

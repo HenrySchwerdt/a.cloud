@@ -16,7 +16,8 @@ export function PreJoin({ room, access, choice, onChange, onJoin }: Props) {
   const note = preview.problem === 'denied' ? t('meet.prejoin.denied') : preview.problem === 'unavailable' ? t('meet.prejoin.unavailable') : null
   const showVideo = choice.camOn && preview.stream !== null && preview.stream.getVideoTracks().length > 0
   return (
-    <main className="mx-auto grid min-h-dvh max-w-280 items-center gap-6 bg-background px-6 py-5 text-foreground max-md:gap-4 max-md:p-3 md:grid-cols-5">
+    <div className="min-h-dvh bg-background text-foreground">
+    <main className="mx-auto grid min-h-dvh max-w-280 items-center gap-6 px-6 py-5 max-md:gap-4 max-md:p-3 md:grid-cols-5">
       <section className="md:col-span-3">
         <div className="relative grid aspect-video place-items-center overflow-hidden rounded-md bg-muted">
           {showVideo && preview.stream ? <StreamVideo stream={preview.stream} mirror label={t('meet.you')} /> : <Avatar name={access.name} size={96} />}
@@ -38,5 +39,6 @@ export function PreJoin({ room, access, choice, onChange, onJoin }: Props) {
         </div>
       </section>
     </main>
+    </div>
   )
 }

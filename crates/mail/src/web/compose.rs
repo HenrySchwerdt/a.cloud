@@ -1,3 +1,4 @@
+use super::markup;
 use acloud_core::mail::parse_address;
 use mail_builder::MessageBuilder;
 use mail_builder::headers::address::Address;
@@ -36,6 +37,7 @@ pub struct Outgoing {
     pub in_reply_to: Option<String>,
     pub references: Vec<String>,
     pub attachments: Vec<Attachment>,
+    pub inline_images: Vec<Attachment>,
 }
 
 fn plain(text: &str) -> String {
@@ -101,7 +103,13 @@ pub fn build(outgoing: &Outgoing, with_bcc: bool) -> Result<Vec<u8>, ComposeErro
         .date(outgoing.date)
         .from(listed(std::slice::from_ref(&outgoing.from)))
         .subject(plain(&outgoing.subject))
-        .text_body(outgoing.body.replace("\r\n", "\n").replace('\r', "\n"));
+        .text_body(markup::to_plain(
+            &outgoing.body.replace("\r\n", "\n").replace('\r', "\n"),
+        ))
+        .html_body(markup::to_html(
+            &outgoing.body,
+            outgoing.inline_images.len(),
+        ));
     if !outgoing.to.is_empty() {
         builder = builder.to(listed(&outgoing.to));
     }
@@ -117,6 +125,13 @@ pub fn build(outgoing: &Outgoing, with_bcc: bool) -> Result<Vec<u8>, ComposeErro
     if !outgoing.references.is_empty() {
         let skip = outgoing.references.len().saturating_sub(MAX_REFERENCES);
         builder = builder.references(outgoing.references[skip..].to_vec());
+    }
+    for (index, image) in outgoing.inline_images.iter().enumerate() {
+        builder = builder.inline(
+            image.content_type.clone(),
+            format!("inline{}", index + 1),
+            image.data.clone(),
+        );
     }
     for attachment in &outgoing.attachments {
         builder = builder.attachment(
