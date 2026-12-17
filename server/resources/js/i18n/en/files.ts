@@ -113,6 +113,7 @@ export const enFiles = {
   'viewer.position': '{index} of {total}',
   'viewer.loadFailed': 'This file could not be loaded.',
   'shortcuts.preview': 'Preview the focused file',
+  'public.sharedBy': 'Shared by {name}',
   'viewer.noPreview': 'No preview available for this file type.',
   'files.filter.type': 'Type',
   'files.filter.people': 'People',

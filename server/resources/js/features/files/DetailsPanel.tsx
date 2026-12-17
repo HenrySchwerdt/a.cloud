@@ -75,7 +75,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
       },
     })
   return (
-    <ul className="p-0 p-0">
+    <ul className="p-0">
       {versions.map((version, index) => (
         <li key={version.id} className="flex h-12 items-center gap-3">
           <span className="inline-flex text-subtle"><Icon icon={ClockIcon} size={20} /></span>
@@ -96,7 +96,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
   const shares = useAsyncResult<ShareView[] | null>(String(entry.id), () => httpApi.shares(entry.id), null, 0)
   return (
     <>
-      <ul className="p-0 p-0">
+      <ul className="p-0">
         <li className="flex h-12 items-center gap-3">
           <Avatar name={entry.owner.displayName} id={entry.owner.id} size={32} />
           <div className="min-w-0">
