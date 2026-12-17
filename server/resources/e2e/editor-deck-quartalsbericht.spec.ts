@@ -101,6 +101,27 @@ test('the slide show runs from the View tab, arrow keys move through the slides 
   await expect(page.getByTestId('slide-show')).toHaveCount(0)
 })
 
+test('a selected shape is resized from its handles and rotated by a quarter turn', async ({ page }) => {
+  const id = await upload(page)
+  await open(page, id)
+  const at = await titleOnStage(page)
+  await page.mouse.click(at.x, at.y)
+  const selection = page.getByTestId('shape-selection')
+  await expect(selection).toBeVisible()
+  const before = await selection.boundingBox()
+  const handle = await page.getByTestId('handle-se').boundingBox()
+  if (!before || !handle) throw new Error('no selection')
+  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 80, from.y + 40, { steps: 6 })
+  await page.mouse.up()
+  await expect.poll(async () => (await selection.boundingBox())?.width ?? 0).toBeGreaterThan(before.width + 60)
+  const grown = await selection.boundingBox()
+  await page.getByRole('button', { name: /Nach rechts drehen|Rotate right/ }).click()
+  await expect.poll(async () => Math.round((await selection.boundingBox())?.height ?? 0)).toBe(Math.round(grown?.width ?? -1))
+})
+
 for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-1440-light'], ['dark', 1440, 900, 'presentation-1440-dark'], ['light', 390, 844, 'presentation-390']] as const) {
   test(`screenshot ${name} in german`, async ({ page }) => {
     await page.setViewportSize({ width, height })

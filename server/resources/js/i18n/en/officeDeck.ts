@@ -11,5 +11,6 @@ export const enOfficeDeck = {
   'office.deck.selected': '{n} selected',
   'office.deck.shapeText': 'Shape text',
   'office.deck.present': 'Present',
+  'office.deck.rotate': 'Rotate right',
   'office.deck.notes': 'Speaker notes',
 } as const

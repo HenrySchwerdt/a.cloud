@@ -13,5 +13,6 @@ export const deOfficeDeck: Record<keyof typeof enOfficeDeck, string> = {
   'office.deck.selected': '{n} ausgewählt',
   'office.deck.shapeText': 'Formtext',
   'office.deck.present': 'Präsentieren',
+  'office.deck.rotate': 'Nach rechts drehen',
   'office.deck.notes': 'Sprechernotizen',
 }

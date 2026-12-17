@@ -5,8 +5,10 @@ import { Textarea } from '@/ui/shadcn/input'
 import { cn } from '@/ui/shadcn/utils'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
+import { ShapeHandles } from './ShapeHandles'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
+import { resizable } from './resizeModel'
 import { useDeckView } from './useDeckView'
 import type { DeckShape, Point } from './types'
 
@@ -77,6 +79,8 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   }
   const shift = drag ? dragDelta(drag.from, drag.now, 1) : { x: 0, y: 0 }
   const editedShape = view.shapes.find((shape) => shape.id === editing)
+  const only = view.selected.length === 1 ? view.shapes.find((shape) => shape.id === view.selected[0]) : undefined
+  const handled = only && !readOnly && resizable(only) ? only : null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={frame} tabIndex={0} data-testid="slide-viewport" aria-label={t('office.deck.slide')} className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset" onKeyDown={onKeyDown}>
@@ -99,10 +103,22 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
                 data-testid="shape-selection"
                 data-shape-id={shape.id}
                 className={cn('pointer-events-none absolute border-2 border-primary', dragging && 'bg-primary/10')}
-                style={{ left: (shape.x + (dragging ? shift.x : 0)) * scale, top: (shape.y + (dragging ? shift.y : 0)) * scale, width: shape.w * scale, height: shape.h * scale }}
+                style={{ left: (shape.x + (dragging ? shift.x : 0)) * scale, top: (shape.y + (dragging ? shift.y : 0)) * scale, width: shape.w * scale, height: shape.h * scale, transform: shape.rot === 0 ? undefined : `rotate(${shape.rot}deg)` }}
               />
             )
           })}
+          {handled && !editing && !drag ? (
+            <ShapeHandles
+              key={`${handled.id}:${view.revision}`}
+              shape={handled}
+              scale={scale}
+              onResize={(next) => {
+                run('shape.resize', { ids: [handled.id], w: next.w, h: next.h })
+                if (next.x !== handled.x || next.y !== handled.y) run('shape.move', { ids: [handled.id], dx: next.x - handled.x, dy: next.y - handled.y })
+              }}
+              onRotate={() => run('arrange.rotateRight', { ids: [handled.id] })}
+            />
+          ) : null}
           {editedShape ? (
             <Textarea
               autoFocus
