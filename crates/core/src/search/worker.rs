@@ -39,6 +39,8 @@ impl Search {
                 }
             }
         }
+        let stepped = self.backfill_tick().await.unwrap_or(false);
+        report.done += usize::from(stepped);
         report.embedded = self.embed_pending(EMBED_BATCH).await.unwrap_or(0);
         Ok(report)
     }

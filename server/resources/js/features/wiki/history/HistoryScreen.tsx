@@ -3,8 +3,8 @@ import { Head } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
-import { Loading } from '@/ui/Empty'
-import { RowButton } from '@/ui/kit'
+import { Skeleton } from '@/ui/Skeleton'
+import { RowButton, Select } from '@/ui/kit'
 import { cn } from '@/ui/shadcn/utils'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/types/api'
@@ -25,16 +25,17 @@ async function compare(pageId: number, key: string): Promise<Line[]> {
 export function HistoryScreen({ page, versions }: Props) {
   const t = useT()
   const format = useFormat()
-  const [chosen, setSelected] = useState<number | null>(null)
-  const selected = chosen ?? versions[0]?.number ?? 0
+  const [pair, setPair] = useState<{ to: number | null; from: number | null }>({ to: null, from: null })
+  const selected = pair.to ?? versions[0]?.number ?? 0
   const index = versions.findIndex((entry) => entry.number === selected)
-  const previous = versions[index + 1]?.number ?? 0
+  const previous = pair.from ?? versions[index + 1]?.number ?? 0
   const current = versions[index]
+  const older = versions.filter((entry) => entry.number < selected)
   const lines = useAsyncResult<Line[] | null>(selected ? `${selected}:${previous}` : null, (key) => compare(page.id, key), null, 0)
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col md:flex-row">
       <Head title={`${page.title} – ${t('wiki.page.history')}`} />
-      <div className="scroll-thin min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+      <div className="scroll-thin min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
         <div className="max-w-240">
           <header className="mb-2 flex min-h-toolbar flex-wrap items-center gap-2">
             <h1 className="min-w-60 flex-1 text-xl font-semibold tracking-tight">{t('wiki.history.title', { title: page.title })}</h1>
@@ -42,9 +43,15 @@ export function HistoryScreen({ page, versions }: Props) {
               {t('wiki.history.back')}
             </Button>
           </header>
-          {current ? <p className="mb-4 text-sm text-muted-foreground">{t('wiki.history.compare', { number: current.number, previous: previous || '–' })}</p> : null}
+          {current ? (
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <Select label={t('wiki.history.to')} field width={140} value={String(selected)} options={versions.map((entry) => ({ value: String(entry.number), label: t('wiki.history.version', { number: entry.number }) }))} onChange={(value) => setPair({ to: Number(value), from: null })} />
+              <span>{t('wiki.history.against')}</span>
+              <Select label={t('wiki.history.from')} field width={140} value={String(previous)} options={[{ value: '0', label: t('wiki.history.none') }, ...older.map((entry) => ({ value: String(entry.number), label: t('wiki.history.version', { number: entry.number }) }))]} onChange={(value) => setPair({ to: selected, from: Number(value) })} />
+            </div>
+          ) : null}
           {lines === null ? (
-            <Loading rows={6} />
+            <Skeleton rows={6} />
           ) : (
             <div role="region" aria-label={t('wiki.history.changes')} className="grid gap-0.5">
               {lines.map((line, position) => (
@@ -54,11 +61,11 @@ export function HistoryScreen({ page, versions }: Props) {
           )}
         </div>
       </div>
-      <aside aria-label={t('wiki.page.history')} className="scroll-thin w-80 shrink-0 overflow-y-auto border-l border-border p-2">
+      <aside aria-label={t('wiki.page.history')} className="scroll-thin max-h-60 shrink-0 overflow-y-auto border-t border-border p-2 md:max-h-none md:w-80 md:border-t-0 md:border-l">
         <ul className="m-0 list-none p-0 grid gap-px">
           {versions.map((entry) => (
             <li key={entry.number}>
-              <RowButton aria-current={entry.number === selected ? 'true' : undefined} onClick={() => setSelected(entry.number)} className={cn('items-start gap-3 p-2', entry.number === selected && 'bg-accent')}>
+              <RowButton aria-current={entry.number === selected ? 'true' : undefined} onClick={() => setPair({ to: entry.number, from: null })} className={cn('items-start gap-3 p-2', entry.number === selected && 'bg-accent')}>
                 <Avatar name={entry.author?.name ?? '?'} id={entry.author?.id ?? 0} size={24} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{t('wiki.history.version', { number: entry.number })}</span>

@@ -26,4 +26,10 @@ describe('RadioList', () => {
     expect(html).toContain('Every occurrence')
     expect(html.match(/text-muted-foreground/g)).toHaveLength(1)
   })
+
+  test('a disabled option disables its radio', () => {
+    const html = renderToStaticMarkup(<RadioList label="Scope" value="all" options={[{ id: 'all', label: 'All' }, { id: 'x', label: 'X', disabled: true }]} onChange={() => undefined} />)
+    expect(html.match(/data-disabled=""/g)?.length).toBeGreaterThan(0)
+    expect(html).toMatch(/value="x"[^>]*disabled|disabled[^>]*value="x"/)
+  })
 })

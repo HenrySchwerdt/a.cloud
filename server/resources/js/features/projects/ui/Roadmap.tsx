@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import type { EpicProgress, IssueRowView } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { RowButton, ToggleChip } from '@/ui/kit'
 import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
@@ -89,7 +89,7 @@ export function Roadmap({ epics, progress }: { epics: IssueRowView[]; progress: 
     if (next.end < next.start) return
     void act(() => projectsApi.patch(epic.id, { startDate: iso(next.start), dueDate: iso(next.end) }), 'epics')
   }
-  if (epics.length === 0) return <div className="px-6 py-4"><EmptyState icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></div>
+  if (epics.length === 0) return <div className="px-6 py-4"><Empty icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></div>
   return (
     <div className="px-6 py-4">
       <div className="mb-3 flex items-center gap-2">

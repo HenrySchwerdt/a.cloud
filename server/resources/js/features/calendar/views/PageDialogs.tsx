@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react'
 import type { Dispatch } from 'react'
-import { Toast } from '@/ui/Toast'
+import { notify, notifyError } from '@/ui/hooks/snackbar'
+import { useNotice } from '@/ui/hooks/useNotice'
 import { useEnv } from '../state/env'
 import { calendarLabel } from '../ui/calendarNames'
 import { DEFAULT_COLOR } from '../ui/palette'
@@ -40,6 +41,15 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
   const calendar = model.state.calendars.find((candidate) => candidate.id === popover?.calendarId)
   const action = model.state.lastAction
   const toastOpen = action !== null && view.dismissedAction !== action
+  useNotice(toastOpen ? action : null, (done) => {
+    const what = toastLabel(done.label, t)
+    notify(done.kind === 'commit' ? what : t(done.kind === 'undo' ? 'cal.toast.undone' : 'cal.toast.redone', { what }), { action: { label: done.kind === 'undo' ? t('cal.redo') : t('cal.undo'), run: () => (done.kind === 'undo' ? store.redo() : store.undo()) } })
+    dispatch({ type: 'dismiss', value: done })
+  })
+  useNotice(model.state.failure, (failure) => {
+    notifyError(t(failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed'))
+    store.clearFailure()
+  })
 
   const commitScope = (scope: 'this' | 'following' | 'all') => {
     const pending = view.scope
@@ -124,13 +134,6 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
       <ScopeDialog key={view.scope ? 'edit' : 'x'} open={view.scope !== null} heading={t('cal.scope.title')} onChoose={commitScope} onCancel={() => dispatch({ type: 'scope', value: null })} />
       <ScopeDialog key={view.deleting ? 'del' : 'y'} open={view.deleting !== null} heading={t('cal.delete')} onChoose={deleteScope} onCancel={() => dispatch({ type: 'deleting', value: null })} />
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
-      <Toast
-        open={toastOpen}
-        message={action ? (action.kind === 'commit' ? toastLabel(action.label, t) : t(action.kind === 'undo' ? 'cal.toast.undone' : 'cal.toast.redone', { what: toastLabel(action.label, t) })) : ''}
-        action={action ? { label: action.kind === 'undo' ? t('cal.redo') : t('cal.undo'), run: () => (action.kind === 'undo' ? store.redo() : store.undo()) } : undefined}
-        onClose={() => dispatch({ type: 'dismiss', value: action })}
-      />
-      <Toast open={model.state.failure !== null} tone="error" message={t(model.state.failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed')} closeAfter={8000} onClose={() => store.clearFailure()} />
     </>
   )
 }

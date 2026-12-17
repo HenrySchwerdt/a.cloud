@@ -12,6 +12,7 @@
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
 "GET /files/trash" = { page = "files/Collection", props = "collection: 'trash', entries: FileEntry[]", access = "session" }
 "GET /search/results" = { page = "search/Results", props = "query: string, answer: SearchAnswer; ?q=&kinds=&cursor=&from=&to=&in=", access = "session" }
+"GET /account/notifications" = { page = "account/Notifications", props = "apps: NotificationPreference[]", access = "session" }
 "GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=&place=root|shared|<folder id>", access = "session" }
 "GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
 "GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
@@ -23,9 +24,9 @@
 "GET /admin/audit" = { page = "admin/Audit", props = "page: AuditPage, settings: AuditSettings; ?actor=&action=&object=&outcome=&q=&from=&to=&before=", access = "admin" }
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
-"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
-"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
-"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[]; ?q=&offset=&thread=", access = "session" }
+"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
+"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
+"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -52,7 +53,8 @@
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
 "GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
-"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; 404 for a room the member is not in", access = "session" }
+"GET /chat/hit/{position}" = { redirect = "/chat/{room}?around={event}, for a search hit of the platform search; 404 when the member cannot see it", access = "session" }
+"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; ?window= widens the history to that many events (at most 1000); ?around= loads everything from that event on; ?since= everything from that time on (unix milliseconds); ?q= searches the room's unencrypted messages into room.hits; 404 for a room the member is not in", access = "session" }
 "GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
 "GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
 
@@ -80,6 +82,7 @@ me = "Me | null"
 "POST /s/{token}/unlock" = { input = "PublicPasswordRequest", access = "public" }
 "PUT /account/start-page" = { input = "StartPageRequest", access = "session" }
 "PUT /account/theme" = { input = "ThemeRequest", access = "session" }
+"PUT /account/notifications" = { input = "NotificationPreferenceRequest", access = "session" }
 "POST /notifications/read" = { input = "ReadNotificationsRequest", output = "204; id = account-N, project-N or suite-N for one notification, app for all of one app, neither for everything; only the signed-in person's own", access = "session" }
 "PUT /account/password" = { input = "ChangePasswordRequest", access = "session" }
 "DELETE /account/agents/{id}" = { access = "session" }
@@ -116,6 +119,7 @@ me = "Me | null"
 "DELETE /files/{id}" = { access = "session" }
 "DELETE /files/trash" = { access = "session" }
 "POST /versions/{id}/restore" = { access = "session" }
+"GET /versions/{id}/content" = { output = "the bytes of an older version, as a download; 404 for versions of files the person cannot read", access = "session" }
 "POST /admin/users" = { input = "CreateUserRequest", access = "admin" }
 "PUT /admin/users/{id}" = { input = "UpdateUserRequest", access = "admin" }
 "PUT /admin/users/{id}/password" = { input = "ResetPasswordRequest", access = "admin" }
@@ -144,6 +148,13 @@ me = "Me | null"
 "POST /chat/rooms/{room}/messages/{event}/reactions" = { input = "ReactChatMessage", access = "session" }
 "POST /chat/rooms/{room}/read" = { input = "ReadChatRoom", access = "session" }
 "POST /chat/rooms/{room}/members" = { input = "InviteChatMember", access = "session" }
+"PUT /chat/rooms/{room}" = { input = "UpdateChatRoom", access = "session" }
+"PUT /chat/rooms/{room}/members/{username}" = { input = "SetChatRole", access = "session" }
+"DELETE /chat/rooms/{room}/members/{username}" = { access = "session" }
+"POST /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"DELETE /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"PUT /chat/rooms/{room}/notifications" = { input = "SetChatNotifications", access = "session" }
+"POST /chat/rooms/{room}/files" = { input = "ShareFileToChat", access = "session" }
 "POST /chat/rooms/{room}/join" = { access = "session" }
 "POST /chat/rooms/{room}/leave" = { access = "session" }
 
@@ -152,6 +163,7 @@ me = "Me | null"
 "PUT /wiki/spaces/{id}" = { input = "WikiSpaceRequest", access = "session" }
 "POST /wiki/spaces/{id}/archive" = { input = "WikiToggleRequest", access = "session" }
 "PUT /wiki/spaces/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/watch" = { input = "WikiToggleRequest", access = "session" }
 "PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
 "PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
 "POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
@@ -178,6 +190,8 @@ me = "Me | null"
 "POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
 "DELETE /chat/rooms/{room}/call" = { access = "session" }
 "GET /chat/media/{id}" = { output = "bytes; only for members of a room the media was posted in, or its uploader; nosniff; active types as attachment in a sandbox", access = "session" }
+"POST /chat/media/{id}/save" = { input = "SaveChatFile", output = "FileEntry", access = "session" }
+"GET /chat/media/{id}/thumbnail" = { output = "image/webp; ?size=256|1024; same access as the media; images only", access = "session" }
 "POST /chat/uploads" = { input = "raw body; ?name=&mime=, limited by the member's media quota", output = "ChatUpload", access = "session" }
 "POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }
 "POST /login/passkey/options" = { input = "PasskeyLoginRequest", output = "PasskeyRequestOptions", access = "guest" }
@@ -243,9 +257,14 @@ me = "Me | null"
 "DELETE /projects/dashboard/gadgets/{id}" = { output = "204", access = "session" }
 "POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
 "POST /mail/messages/flags" = { input = "MailFlagRequest", output = "204; 404 for a mailbox of another person", access = "session" }
-"POST /mail/messages/move" = { input = "MailMoveRequest", output = "204; destination delete or trash from the trash removes for good; 404 for a mailbox of another person", access = "session" }
+"POST /mail/messages/move" = { input = "MailMoveRequest", output = "204; destination folder needs targetId; delete or trash from the trash removes for good; 404 for a mailbox of another person", access = "session" }
 "GET /mail/messages/{mailbox}/{uid}/body" = { output = "html for a sandboxed iframe with a strict content security policy, remote images only with ?images=1; 404 for another person", access = "session" }
 "GET /mail/messages/{mailbox}/{uid}/attachments/{index}" = { output = "bytes as a download with the declared content type; ?inline=1 for raster images; 404 for another person", access = "session" }
+"POST /mail/folders" = { input = "MailFolderRequest", output = "MailboxView; 201; the name may nest with a slash; 422 when it exists", access = "session" }
+"PUT /mail/folders/{id}" = { input = "MailFolderRequest", output = "MailboxView; children follow the new name; 404 for a mailbox of another person; 422 for a special mailbox", access = "session" }
+"DELETE /mail/folders/{id}" = { output = "204; only empty custom mailboxes without children; 404 for a mailbox of another person", access = "session" }
+"PUT /mail/settings" = { input = "MailSettingsView", output = "MailSettingsView", access = "session" }
+"GET /mail/suggestions" = { output = "MailSuggestion[]; ?q= matches contacts of the person and earlier recipients, at most 8", access = "session" }
 "POST /mail/send" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "204; 422 for a bad address, a sender that is not the person's own or an undeliverable local recipient; 429 over the hourly limit", access = "session" }
 "POST /mail/drafts" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "MailDraftSaved", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }
@@ -320,12 +339,14 @@ me = "Me | null"
 "DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
 "PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds; rerank switches the reranker", access = "admin" }
+"POST /admin/search/backfill" = { output = "SearchSettings; starts the backfill of all existing files, pages, issues, events, contacts, mail and chat messages unless one is running; the worker queues it in batches of 1,000 and waits while more than 5,000 jobs are pending; settings.backfill shows queued of total and the source in progress", access = "admin", caller = "admin search page, button Index everything" }
 
 [streams]
 "GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }
 "POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
 "GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
 "GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }
+"GET /wiki/spaces/{id}/export.pdf" = { output = "one portable document with every published page of the space the person may see, in tree order, at most 200 pages; readers of the space", access = "session" }
 "GET /wiki/pages/{id}/export.pdf" = { output = "a portable document as a download with text, headings, lists and tables; readers of the page", access = "session" }
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }

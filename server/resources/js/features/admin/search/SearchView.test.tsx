@@ -6,11 +6,13 @@ import { httpApi } from '@/http/client'
 import type { SearchSettings } from '@/types/api'
 import { RemoteConfirmation } from './ConfirmRemoteDialog'
 import { draftOf, needsConfirmation, requestOf, startingKinds } from './model'
+import { BackfillCard } from './BackfillCard'
 import { BacklogCard } from './BacklogCard'
 
 const OFF: SearchSettings = {
   embeddings: { enabled: false, remote: false, endpoint: '', model: '', confirmedBy: null, kinds: [], rerank: false },
   backlog: { pending: 12, claimed: 2, dead: 1 },
+  backfill: { running: false, queued: 0, total: 0, source: '', startedAt: 0, finishedAt: 0 },
   vectorsAvailable: true,
   embedderAvailable: true,
 }
@@ -55,4 +57,19 @@ test('the search page keeps remote endpoints behind an explicit confirmation', a
 
   const backlog = renderToStaticMarkup(<BacklogCard backlog={OFF.backlog} />)
   expect(backlog).toContain('Dead letters')
+})
+
+test('the backfill card shows progress while it runs and starts it with one post', async () => {
+  const running = { running: true, queued: 250, total: 1000, source: 'wiki', startedAt: 1_700_000_000, finishedAt: 0 }
+  const html = renderToStaticMarkup(<BackfillCard backfill={running} />)
+  expect(html).toContain('width:25%')
+  expect(html).toContain('250')
+  expect(html).toContain('disabled')
+  const idle = renderToStaticMarkup(<BackfillCard backfill={{ ...running, running: false, finishedAt: 1_700_000_100 }} />)
+  expect(idle).not.toContain('role="progressbar"')
+  const seen = serve({ ...OFF, backfill: running })
+  const started = await httpApi.startSearchBackfill()
+  expect(started.backfill.running).toBe(true)
+  expect(seen[0]?.method).toBe('post')
+  expect(seen[0]?.url).toContain('/admin/search/backfill')
 })

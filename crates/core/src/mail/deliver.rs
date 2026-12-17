@@ -5,6 +5,7 @@ use super::append::{Appended, Placement, Prepared, check_quota, insert_and_place
 use super::flags::Flags;
 use super::lock::{lock_one, user_turn};
 use super::mailboxes::Role;
+use crate::notifications::{NewNotification, Notifications};
 use crate::{Error, Result};
 
 pub const MAX_MESSAGE_BYTES: i64 = 50 * 1024 * 1024;
@@ -89,6 +90,11 @@ impl Mail {
                     RecipientOutcome::Temporary
                 }
             };
+            if role == Role::Inbox
+                && let RecipientOutcome::Delivered(appended) = &outcome
+            {
+                self.announce(*user_id, appended, &prepared).await;
+            }
             outcomes.push((*user_id, outcome));
         }
         Ok(DeliveryReport {
@@ -96,6 +102,33 @@ impl Mail {
             size: prepared.blob.size,
             recipients: outcomes,
         })
+    }
+
+    async fn announce(&self, user_id: i64, appended: &Appended, prepared: &Prepared) {
+        let href = format!(
+            "/mail/folders/{}?thread={}",
+            appended.mailbox_id, appended.thread_id
+        );
+        let from = prepared.summary.from_text.clone();
+        let subject = prepared.summary.subject.clone();
+        let pushed = Notifications::new(self.db.clone())
+            .push(
+                user_id,
+                NewNotification {
+                    app: "mail",
+                    kind: "received",
+                    title: &format!("{from}: {subject}"),
+                    details: std::collections::BTreeMap::from([
+                        ("from".to_owned(), from),
+                        ("subject".to_owned(), subject),
+                    ]),
+                    href: Some(&href),
+                },
+            )
+            .await;
+        if let Err(error) = pushed {
+            tracing::warn!(%error, user_id, "new mail could not be announced");
+        }
     }
 
     async fn deliver_one(

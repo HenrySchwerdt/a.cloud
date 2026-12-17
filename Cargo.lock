@@ -191,6 +191,7 @@ dependencies = [
  "bytes",
  "futures-util",
  "http-body-util",
+ "reqwest",
  "ruma",
  "serde",
  "serde_json",

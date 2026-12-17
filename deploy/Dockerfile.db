@@ -2,8 +2,10 @@ ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e3195
 
 FROM ${POSTGRES_IMAGE} AS build
 ARG PGVECTOR_VERSION=0.8.1
+ARG PGVECTOR_SHA256
 RUN apk add --no-cache --virtual .build-deps build-base clang19 llvm19 curl \
     && curl -fsSL -o /tmp/pgvector.tar.gz "https://github.com/pgvector/pgvector/archive/refs/tags/v${PGVECTOR_VERSION}.tar.gz" \
+    && if [ -n "${PGVECTOR_SHA256}" ]; then echo "${PGVECTOR_SHA256}  /tmp/pgvector.tar.gz" | sha256sum -c -; else echo "pgvector sha256: $(sha256sum /tmp/pgvector.tar.gz)"; fi \
     && mkdir /tmp/pgvector \
     && tar -xzf /tmp/pgvector.tar.gz -C /tmp/pgvector --strip-components=1 \
     && make -C /tmp/pgvector OPTFLAGS="" \

@@ -15,6 +15,7 @@ import { fieldsOf, merge, start, type Form, type SaveState } from '../model/form
 import { reload } from '../model/nav'
 import { useMailT, type MailKey } from '../messages'
 import { closeCompose, toggleLarge, toggleMinimized } from '../state/compose'
+import { RecipientRow } from './RecipientRow'
 import { MaximizeIcon, MinimizeIcon, MinusIcon, PaperclipIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = { init: ComposeInit; senders: MailSenderView[]; large: boolean; minimized: boolean }
@@ -98,7 +99,7 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const discard = async () => {
     await queue.current
     const current = draft.current
-    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete' }).catch(fail)
+    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete', targetId: null }).catch(fail)
     closeCompose()
     reload()
   }
@@ -128,11 +129,11 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
                 </SelectField>
               </div>
             ) : null}
-            <Row label={t('mail.to')} value={to} onChange={(value) => edit({ to: value })} trailing={extra ? null : <Button variant="text" compact onClick={() => patch({ extra: true })}>{t('mail.ccBcc')}</Button>} />
+            <RecipientRow label={t('mail.to')} value={to} onChange={(value) => edit({ to: value })} trailing={extra ? null : <Button variant="text" compact onClick={() => patch({ extra: true })}>{t('mail.ccBcc')}</Button>} />
             {extra ? (
               <>
-                <Row label={t('mail.cc')} value={cc} onChange={(value) => edit({ cc: value })} />
-                <Row label={t('mail.bcc')} value={bcc} onChange={(value) => edit({ bcc: value })} />
+                <RecipientRow label={t('mail.cc')} value={cc} onChange={(value) => edit({ cc: value })} />
+                <RecipientRow label={t('mail.bcc')} value={bcc} onChange={(value) => edit({ bcc: value })} />
               </>
             ) : null}
             <Row label={t('mail.subject')} value={subject} onChange={(value) => edit({ subject: value })} />

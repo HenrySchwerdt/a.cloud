@@ -1,6 +1,8 @@
 export type ChildLink = { id: number; title: string; emoji: string }
 
 export type RichContext = {
+  lang: string
+  readOnly: boolean
   tocTitle: string
   childrenTitle: string
   children: () => readonly ChildLink[]

@@ -774,6 +774,17 @@ route = "/files"
 control = "Download in the selection bar"
 
 [[feature]]
+id = "files.version-download"
+area = "files"
+title = "An older version of a file downloads from the details panel, for people who can read the file"
+status = "done"
+endpoints = ["GET /versions/{id}/content"]
+tests = ["server/tests/version_downloads.rs::an_older_version_downloads_for_the_owner_and_nobody_else"]
+[feature.ui]
+route = "/files"
+control = "Download in the versions tab"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
@@ -1027,6 +1038,17 @@ route = "/wiki/pages/{id}/edit"
 control = "Slash menu in the page editor"
 
 [[feature]]
+id = "wiki.editor_blocks"
+area = "wiki"
+title = "Editor blocks: code with syntax highlighting and a language picker, tasks with due date chips and assignees by mention, and embeds of files and Projekt issues that degrade to links in DOCX and PDF export"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/richtext/code/languages.test.ts::code languages", "server/resources/js/features/richtext/embeds.test.ts::embeds", "server/resources/js/features/richtext/serialize.test.ts::rich nodes", "crates/office/tests/wiki_export.rs::embeds_and_due_dates_degrade_to_links_and_text", "server/tests/wiki.rs::a_document_sent_as_text_keeps_the_spaces_around_its_inline_nodes", "crates/core/tests/wiki/search.rs::embedded_issues_and_files_are_searchable_by_their_names"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Slash menu: Code block, Task with due date, Due date, File, Issue"
+
+[[feature]]
 id = "wiki.export"
 area = "wiki"
 title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter, PDF with embedded Unicode font subsets and the images of the page"
@@ -1047,6 +1069,28 @@ tests = ["crates/core/tests/wiki/home.rs::the_start_page_names_recent_pages_but_
 [feature.ui]
 route = "/home"
 control = "Today page, Wiki card"
+
+[[feature]]
+id = "wiki.space_watch"
+area = "wiki"
+title = "Watch a space and be notified of new and changed pages the person may see, never of their own edits and never of restricted pages"
+status = "done"
+endpoints = ["PUT /wiki/spaces/{id}/watch"]
+tests = ["crates/core/tests/wiki/space_watch.rs::watching_a_space_is_personal_and_needs_access_to_it", "crates/core/tests/wiki/space_watch.rs::space_watchers_hear_of_new_and_changed_pages_they_may_see_but_not_their_own", "crates/core/tests/wiki/space_watch.rs::people_who_watch_the_space_and_the_page_hear_of_a_change_once", "server/tests/wiki_space.rs::watching_a_space_is_a_toggle_only_members_can_use"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Watch space"
+
+[[feature]]
+id = "wiki.space_export"
+area = "wiki"
+title = "Export a whole space as one PDF with every published page the person may see in tree order"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/export.pdf"]
+tests = ["crates/core/tests/wiki/space_watch.rs::a_space_export_lists_published_pages_in_tree_order_without_restricted_ones", "server/tests/wiki_space.rs::a_space_exports_as_one_pdf_for_readers_without_restricted_pages"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Export space as PDF"
 
 [[feature]]
 id = "wiki.attachments"
@@ -2062,6 +2106,28 @@ route = "/mail"
 control = "Keyboard shortcuts in the mail app"
 
 [[feature]]
+id = "chat.web-history"
+area = "chat"
+title = "Page back beyond the latest 80 events, jump to the first unread message or to a date"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/tests/chat_rooms_admin.rs::older_history_is_reached_by_widening_the_window_or_jumping"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Load earlier messages, jump to unread, date jump"
+
+[[feature]]
+id = "chat.web-room-settings"
+area = "chat"
+title = "Room settings: name, topic, members with plain roles, invite, remove, ban and unban, leave, notifications per room (all, mentions, muted)"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}", "PUT /chat/rooms/{room}/members/{username}", "DELETE /chat/rooms/{room}/members/{username}", "POST /chat/rooms/{room}/bans/{username}", "DELETE /chat/rooms/{room}/bans/{username}", "PUT /chat/rooms/{room}/notifications"]
+tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_topic_and_members_cannot", "server/tests/chat_rooms_admin.rs::roles_change_what_a_member_may_do", "server/tests/chat_rooms_admin.rs::kicked_and_banned_people_lose_the_room", "server/tests/chat_rooms_admin.rs::notification_modes_silence_a_room_per_person"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Settings tab of the right panel"
+
+[[feature]]
 id = "mail.admin.addresses"
 area = "mail"
 title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
@@ -2094,6 +2160,50 @@ tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits
 route = "/home"
 control = "Administration, Search, to be built"
 
+[[feature]]
+id = "chat.push-gateway"
+area = "chat"
+title = "Push notifications are delivered to registered http pushers by the server: ids and counts only, retried with backoff, rejected push keys removed, private and plain-http targets never called"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_push.rs::a_notification_is_posted_to_the_pusher_with_ids_and_counts_only", "server/tests/chat_push.rs::a_pushkey_the_gateway_rejects_is_removed", "server/tests/chat_push.rs::a_failing_gateway_is_retried_later_and_the_pusher_stays", "server/tests/chat_push.rs::local_addresses_are_never_called_and_plain_http_is_refused", "server/tests/chat_push.rs::people_without_a_pusher_cost_no_requests"]
+[feature.ui]
+route = "/chat"
+control = "Phones and Element receive notifications; the bell lists them in the app"
+
+[[feature]]
+id = "chat.web-thumbnails"
+area = "chat"
+title = "Images in a room are shown as small thumbnails made by the sandboxed renderer, the original opens on click"
+status = "done"
+endpoints = ["GET /chat/media/{id}/thumbnail"]
+tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room_and_nobody_else", "server/tests/chat_extras.rs::only_images_have_thumbnails"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Image messages"
+
+[[feature]]
+id = "chat.web-search"
+area = "chat"
+title = "Search a room's unencrypted messages, and open a platform search hit at its message in the room"
+status = "done"
+endpoints = ["GET /chat/{room}", "GET /chat/hit/{position}"]
+tests = ["server/tests/chat_rooms_admin.rs::room_search_finds_messages_for_members_only", "server/tests/chat_rooms_admin.rs::a_platform_search_hit_opens_its_message_in_the_room"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Search field in the room header"
+
+[[feature]]
+id = "chat.web-files"
+area = "chat"
+title = "Share a file from Files into a room with a chosen role for its members, and save a chat file to a Files folder"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/files", "POST /chat/media/{id}/save"]
+tests = ["server/tests/chat_extras.rs::sharing_a_file_into_a_room_gives_its_members_exactly_that_access", "server/tests/chat_extras.rs::a_chat_file_is_saved_to_files_only_by_people_who_can_see_it"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files; Save to Files on a file message"
+
 
 [[feature]]
 id = "search.hit-targets"
@@ -2111,8 +2221,8 @@ id = "search.freshness"
 area = "search"
 title = "A renamed, moved, unshared, trashed or deleted item disappears from the results within one outbox cycle, and a backfill command queues all existing files, pages, issues, events, contacts, mail and chat messages in small steps"
 status = "done"
-endpoints = ["GET /search/full"]
-tests = ["crates/core/tests/search/freshness.rs::renamed_moved_unshared_and_deleted_items_leave_the_old_results_within_one_cycle", "crates/core/tests/search/freshness.rs::wiki_issue_event_and_contact_edits_and_deletes_follow_within_one_cycle", "crates/core/tests/search/freshness.rs::the_backfill_queues_existing_data_once_and_the_worker_indexes_it", "crates/core/tests/search/freshness.rs::the_backfill_walks_its_sources_in_small_steps"]
+endpoints = ["GET /search/full", "POST /admin/search/backfill"]
+tests = ["crates/core/tests/search/freshness.rs::renamed_moved_unshared_and_deleted_items_leave_the_old_results_within_one_cycle", "crates/core/tests/search/freshness.rs::wiki_issue_event_and_contact_edits_and_deletes_follow_within_one_cycle", "crates/core/tests/search/freshness.rs::the_backfill_queues_existing_data_once_and_the_worker_indexes_it", "crates/core/tests/search/freshness.rs::the_backfill_walks_its_sources_in_small_steps", "crates/core/tests/search/freshness.rs::the_backfill_runs_in_the_worker_reports_progress_and_can_start_only_once", "server/tests/search.rs::only_administrators_start_the_backfill_and_it_reports_running", "server/resources/js/features/admin/search/SearchView.test.tsx::the backfill card shows progress while it runs and starts it with one post"]
 [feature.ui]
 route = "/home"
 control = "Search results, to be built"
@@ -2143,7 +2253,7 @@ area = "shell"
 title = "The bell groups notices by app, marks one, a group or everything read, opens the target and takes pushes from any app through one core call"
 status = "done"
 endpoints = ["POST /notifications/read"]
-tests = ["crates/core/tests/it/home.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read"]
+tests = ["crates/core/tests/it/notifications.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read", "server/tests/sharing.rs::sharing_with_a_person_notifies_that_person", "server/tests/sharing.rs::links_and_bystanders_cause_no_notification"]
 [feature.ui]
 route = "/home"
 control = "Bell in the header"
@@ -2154,7 +2264,7 @@ area = "shell"
 title = "Light, dark or system theme chosen in the avatar menu or the account page, kept on the account and applied on every device"
 status = "done"
 endpoints = ["PUT /account/theme"]
-tests = ["crates/core/tests/it/home.rs::the_theme_is_kept_per_person_and_checked", "server/tests/home.rs::the_theme_is_saved_for_the_signed_in_person_only"]
+tests = ["crates/core/tests/it/notifications.rs::the_theme_is_kept_per_person_and_checked", "server/tests/home.rs::the_theme_is_saved_for_the_signed_in_person_only"]
 [feature.ui]
 route = "/home"
 control = "Theme in the avatar menu"
@@ -2169,3 +2279,46 @@ tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries
 [feature.ui]
 route = "/home"
 control = "Mail and Chat sections, badges in the app launcher"
+[[feature]]
+id = "mail.web.folders.manage"
+area = "mail"
+title = "Create, nest, rename and delete mail folders, move conversations into them by dragging, with unread counts per folder"
+status = "done"
+endpoints = ["POST /mail/folders", "PUT /mail/folders/{id}", "DELETE /mail/folders/{id}"]
+tests = ["server/tests/mail_web/folders.rs::folders_are_created_nested_renamed_and_deleted", "server/tests/mail_web/folders.rs::messages_move_into_folders_and_never_into_the_folders_of_another_person", "server/tests/mail_web/folders.rs::a_person_cannot_rename_or_delete_the_folders_of_another_person", "server/resources/js/features/mail/model/folders.test.ts::nesting is read from the slashes of the name", "server/resources/e2e/mail.spec.ts::folders are created, nested, filled by dragging a conversation, renamed and deleted"]
+[feature.ui]
+route = "/mail"
+control = "Folders section of the mail sidebar with the plus button, the folder menu and drop targets"
+
+[[feature]]
+id = "shell.notification-preferences"
+area = "shell"
+title = "Choose per app whether it may notify you; wiki comments and mentions, new mail and file shares reach the bell"
+status = "done"
+endpoints = ["GET /account/notifications", "PUT /account/notifications"]
+tests = ["crates/core/tests/it/notifications.rs::a_muted_app_pushes_nothing_to_that_person_only", "server/tests/home.rs::notification_preferences_are_listed_and_saved_for_the_signed_in_person", "crates/core/tests/mail/mail_delivery.rs::a_message_in_the_inbox_notifies_only_its_recipient", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page"]
+[feature.ui]
+route = "/account/notifications"
+control = "Notifications in the account menu"
+
+[[feature]]
+id = "mail.web.signature"
+area = "mail"
+title = "A signature kept per person is added to new messages, replies and forwards"
+status = "done"
+endpoints = ["PUT /mail/settings"]
+tests = ["server/tests/mail_web/settings.rs::the_signature_is_kept_per_person_and_comes_with_the_page", "server/resources/js/features/mail/model/compose.test.ts::the signature sits above the quote of a reply and alone in a new message", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Mail settings dialog in the sidebar"
+
+[[feature]]
+id = "mail.web.suggestions"
+area = "mail"
+title = "Recipients are suggested from the person's contacts and earlier mail while typing"
+status = "done"
+endpoints = ["GET /mail/suggestions"]
+tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_history_only", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Suggestion list under the To, Cc and Bcc fields"

@@ -22,12 +22,13 @@ export function messageOf(overrides: Partial<ChatMessage> = {}): ChatMessage {
     threadReplies: 0,
     reactions: [],
     media: null,
+    file: null,
     ...overrides,
   }
 }
 
 export function memberOf(name: string, username: string, overrides: Partial<ChatMember> = {}): ChatMember {
-  return { userId: `@${username}:example.test`, username, name, membership: 'join', power: 0, ...overrides }
+  return { userId: `@${username}:example.test`, username, name, membership: 'join', power: 0, role: 'member', ...overrides }
 }
 
 export function reactionOf(key: string, count: number, mine = false, names: string[] = []): ChatReaction {

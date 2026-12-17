@@ -79,6 +79,7 @@ export function ListPane({ mailboxes, list, openThread, actions, searchRef, hide
               onArchive={() => void archive(row)}
               onRemove={() => void remove(row)}
               onStar={() => void star(row)}
+              payload={rowTarget(row, list.folder)}
             />
           ))}
         </ul>

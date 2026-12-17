@@ -1,6 +1,8 @@
 import { useReducer } from 'react'
 import type { ChatPerson } from '@/types/api'
 import { Button } from '@/ui/Button'
+import { LockOpenIcon } from 'lucide-react'
+import { Icon } from '@/ui/Icon'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
 import { ToggleChip } from '@/ui/kit'
@@ -40,6 +42,10 @@ export function NewChatDialog({ open, onOpenChange, people, t }: Props) {
           <ToggleChip label={t('chat.kind.direct')} pressed={direct} onChange={() => dispatch({ type: 'kind', direct: true })} />
           <ToggleChip label={t('chat.kind.group')} pressed={!direct} onChange={() => dispatch({ type: 'kind', direct: false })} />
         </div>
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground" data-plain>
+          <Icon icon={LockOpenIcon} size={14} />
+          {direct ? t('chat.plain.dm') : t('chat.plain.room')}
+        </p>
         {direct ? null : (
           <>
             <TextField label={t('chat.roomName')} value={name} maxLength={120} onChange={(event) => dispatch({ type: 'name', name: event.target.value })} />

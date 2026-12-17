@@ -172,3 +172,29 @@ async fn a_space_with_its_optional_fields_left_empty_is_created(app: Application
         .await
         .assert_redirect_to("/wiki/spaces/PROD");
 }
+
+#[laravel::test(app = support::app)]
+async fn a_document_sent_as_text_keeps_the_spaces_around_its_inline_nodes(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let wiki = team_space(&app, alice.user.id, "SPC").await;
+    let page = format!("/wiki/pages/{}", wiki.home);
+    let mut model = document("Ship ");
+    model["doc"]["content"][0]["content"] = json!([
+        {"type": "text", "text": "Ship "},
+        {"type": "due", "attrs": {"date": "2026-12-24"}},
+        {"type": "text", "text": " "}
+    ]);
+
+    app.post(format!("{page}/publish"))
+        .acting_as(&alice)
+        .json(json!({"title": "Plan", "model": model.to_string(), "expectedVersion": null, "summary": " one "}))
+        .await
+        .assert_ok();
+    let stored = app
+        .get(format!("{page}/versions/2"))
+        .acting_as(&alice)
+        .await;
+    let content = &stored.json()["model"]["doc"]["content"][0]["content"];
+    assert_eq!(content[0]["text"], "Ship ");
+    assert_eq!(content[2]["text"], " ");
+}

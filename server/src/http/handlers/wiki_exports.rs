@@ -1,6 +1,8 @@
 use acloud_core::Cloud;
 use acloud_core::wiki::is_inline_image;
-use acloud_office::{OfficeKind, document_pdf, pdf_image_ids, plain_document};
+use acloud_office::{
+    MAX_PICTURES, OfficeKind, document_pdf, documents_pdf, pdf_image_ids, plain_document,
+};
 use axum::response::Response;
 use futures_util::StreamExt;
 use laravel::prelude::*;
@@ -82,4 +84,37 @@ pub async fn pdf(
         .map_err(laravel::Error::from)?;
 
     files::download(&files::file_name(&title, "pdf"), "application/pdf", bytes)
+}
+
+pub async fn space_pdf(
+    Authenticated(account): Authenticated<Account>,
+    Params(id): Params<i64>,
+    cloud: Inject<Cloud>,
+) -> Result<Response> {
+    let user = account.user.id;
+    let space = cloud.wiki.space(user, id).await?;
+    let pages = cloud.wiki.space_export(user, id).await?;
+    let mut images = Vec::new();
+    for page in &pages {
+        if images.len() >= MAX_PICTURES {
+            break;
+        }
+        let wanted = pdf_image_ids(&page.doc);
+        images.extend(page_images(&cloud, user, page.id, &wanted).await?);
+    }
+    let bytes = tokio::task::spawn_blocking(move || {
+        let entries: Vec<(&str, &serde_json::Value)> = pages
+            .iter()
+            .map(|page| (page.title.as_str(), &page.doc))
+            .collect();
+        documents_pdf(&entries, &images)
+    })
+    .await
+    .map_err(laravel::Error::from)?;
+
+    files::download(
+        &files::file_name(&space.name, "pdf"),
+        "application/pdf",
+        bytes,
+    )
 }

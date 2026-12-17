@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import type { ContactList, ContactSummary } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyHint } from '@/ui/EmptyHint'
+import { Empty as EmptyBlock } from '@/ui/Empty'
 import { RowCheck } from '@/ui/RowCheck'
 import { moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
 import type { ContactsTranslator } from '../messages'
@@ -60,7 +60,7 @@ function Empty({ view }: { view: ListView }) {
   const { t, go, defaultBook } = useContacts()
   if (!view.q && !view.label && !view.book) {
     return (
-      <EmptyHint
+      <EmptyBlock
         icon={UsersIcon}
         title={t('con.empty.title')}
         body={t('con.empty.body')}
@@ -73,7 +73,7 @@ function Empty({ view }: { view: ListView }) {
       />
     )
   }
-  return <EmptyHint icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
+  return <EmptyBlock icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
 }
 
 export function ListScreen({ list, view }: { list: ContactList; view: ListView }) {

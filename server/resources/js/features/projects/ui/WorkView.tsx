@@ -1,6 +1,6 @@
 import type { IssueRowView, ProjectWorkView } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { Page } from '@/ui/Page'
 import { RowItem, RowList } from '@/ui/RowList'
 import { StatusChip } from '@/ui/kit'
@@ -36,7 +36,7 @@ export function WorkView({ work }: { work: ProjectWorkView }) {
   const idle = work.assigned.length === 0 && work.recent.length === 0
   return (
     <Page title={t('prj.nav.work')} width="narrow" actions={<Button variant="filled" icon={PlusIcon} onClick={() => openCreate()}>{t('prj.issue.create')}</Button>}>
-      {idle ? <EmptyState icon={ClockIcon} title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : (
+      {idle ? <Empty icon={ClockIcon} title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : (
         <div className="grid gap-6">
           <List title={t('prj.work.assigned')} issues={work.assigned} empty={t('prj.work.noneAssigned')} />
           {work.recent.length > 0 ? <List title={t('prj.work.recent')} issues={work.recent} empty="" /> : null}

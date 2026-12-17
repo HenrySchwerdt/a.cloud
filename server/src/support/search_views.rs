@@ -39,14 +39,11 @@ fn open(hit: &Hit) -> String {
         (Target::File { .. }, _) => format!("/files/search?q={title}"),
         (Target::Issue { project_key, key }, _) => format!("/projects/{project_key}/issues/{key}"),
         (Target::Mail { mailbox, thread }, _) => format!("/mail/folders/{mailbox}?thread={thread}"),
-        (Target::Chat { room }, _) => {
-            format!("/chat/{}", utf8_percent_encode(room, NON_ALPHANUMERIC))
-        }
+        (Target::Chat { .. }, _) | (_, Kind::Chat) => format!("/chat/hit/{}", hit.id),
         (_, Kind::Wiki) => format!("/wiki/pages/{}", hit.id),
         (_, Kind::Event) => "/calendar".to_owned(),
         (_, Kind::Contact | Kind::Person) => format!("/contacts?q={title}"),
         (_, Kind::Mail) => format!("/mail/search?q={title}"),
-        (_, Kind::Chat) => "/chat".to_owned(),
         (_, Kind::File | Kind::Issue) => "/home".to_owned(),
     }
 }

@@ -162,3 +162,38 @@ async fn a_person_can_only_mark_their_own_notifications_read(app: Application) {
         .await
         .assert_unprocessable();
 }
+
+#[laravel::test(app = support::app)]
+async fn notification_preferences_are_listed_and_saved_for_the_signed_in_person(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+
+    app.get("/account/notifications")
+        .acting_as(&alice)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("account/Notifications")
+        .equals("apps.0.app", "files")
+        .equals("apps.0.enabled", true);
+    app.put("/account/notifications")
+        .acting_as(&alice)
+        .from("/account/notifications")
+        .json(json!({"app": "files", "enabled": false}))
+        .await
+        .assert_redirect_back();
+    app.put("/account/notifications")
+        .acting_as(&alice)
+        .from("/account/notifications")
+        .json(json!({"app": "nonsense", "enabled": false}))
+        .await
+        .assert_unprocessable();
+
+    let enabled = |user| {
+        let cloud = cloud.clone();
+        async move { cloud.notifications.enabled_apps(user).await.expect("apps") }
+    };
+    assert!(!enabled(alice.user.id).await[0].1);
+    assert!(enabled(bob.user.id).await[0].1);
+}

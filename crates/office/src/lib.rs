@@ -30,7 +30,7 @@ pub use error::{OfficeError, Result};
 pub use limits::Limits;
 pub use model::*;
 pub use package::Package;
-pub use pdf::{document_pdf, pdf_image_ids};
+pub use pdf::{MAX_PICTURES, document_pdf, documents_pdf, pdf_image_ids};
 pub use plain::plain_document;
 pub use xlsx::apply_patch;
 pub use xml::{canonical, parse_xml};
