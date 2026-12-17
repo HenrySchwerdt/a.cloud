@@ -604,7 +604,7 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, reranked: boolean, tookMs: number, nextCursor: string | null, };
 
 export type SearchBacklog = { pending: number, claimed: number, dead: number, };
 
