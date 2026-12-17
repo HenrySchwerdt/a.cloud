@@ -86,4 +86,37 @@ impl Groups {
         tx.commit().await?;
         Ok(())
     }
+
+    pub async fn of_user(&self, user_id: i64) -> Result<Vec<Group>> {
+        Ok(sqlx::query_as(
+            "SELECT id, name, (SELECT count(*) FROM group_members WHERE group_id = groups.id) AS member_count
+             FROM groups WHERE id IN (SELECT group_id FROM group_members WHERE user_id = $1)
+             ORDER BY lower(name)",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await?)
+    }
+
+    pub async fn set_for_user(&self, user_id: i64, group_ids: &[i64]) -> Result<()> {
+        let mut tx = self.db.begin().await?;
+        sqlx::query_scalar::<_, i64>("SELECT id FROM users WHERE id = $1 AND NOT is_team FOR UPDATE")
+            .bind(user_id)
+            .fetch_one(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM group_members WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "INSERT INTO group_members (group_id, user_id)
+             SELECT id, $1 FROM groups WHERE id = ANY($2)",
+        )
+        .bind(user_id)
+        .bind(group_ids)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
 }

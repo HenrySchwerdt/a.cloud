@@ -12,8 +12,10 @@ pub mod contacts;
 mod error;
 pub mod files;
 pub mod groups;
+pub mod health;
 pub mod home;
 pub mod iam;
+pub mod instance;
 pub mod identity;
 pub mod jobs;
 pub mod locks;
@@ -23,6 +25,7 @@ mod pipeline;
 pub mod projects;
 pub mod transfers;
 pub use pipeline::{BlobStream, Tap};
+pub mod profile;
 pub mod properties;
 pub mod search;
 pub mod secret;
@@ -87,6 +90,8 @@ pub struct Cloud {
     pub home: home::Home,
     pub iam: Iam,
     pub identity: Identity,
+    pub instance: instance::Instance,
+    pub profiles: profile::Profiles,
     pub jobs: Jobs,
     pub locks: Locks,
     pub mail: Mail,
@@ -176,6 +181,13 @@ impl Cloud {
                 users.clone(),
             ),
             iam: iam.clone(),
+            instance: instance::Instance::new(
+                db.clone(),
+                settings.clone(),
+                iam.clone(),
+                identity.audit.clone(),
+            ),
+            profiles: profile::Profiles::new(db.clone(), users.clone()),
             identity,
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),

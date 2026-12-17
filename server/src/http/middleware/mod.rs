@@ -1,4 +1,5 @@
 mod admin_only;
+mod app_enabled;
 mod calls_enabled;
 mod compression;
 mod csp;
@@ -7,6 +8,7 @@ mod precompressed;
 mod recording;
 
 pub use admin_only::ensure_admin;
+pub use app_enabled::ensure_app_enabled;
 pub use calls_enabled::ensure_calls;
 pub use compression::compression;
 pub use csp::{cache_build_assets, csp_headers};

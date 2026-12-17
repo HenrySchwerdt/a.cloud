@@ -1,5 +1,6 @@
 mod account;
 mod admin;
+mod admin_users;
 mod agents;
 mod calendar;
 mod calendar_requests;
@@ -11,9 +12,11 @@ mod contacts_requests;
 mod deletion;
 mod error;
 mod files;
+mod health;
 mod home;
 mod iam;
 mod identity;
+mod instance;
 mod mail;
 mod mail_web;
 mod notifications;
@@ -36,6 +39,12 @@ pub use account::{
 pub use admin::{
     AdminUser, CreateGroupRequest, CreateUserRequest, GroupView, ResetPasswordRequest,
     SetMembersRequest, SystemStats, UpdateUserRequest,
+};
+pub use admin_users::{
+    AdminSessionView, CreateInvitationRequest, CreatedInvitation, GroupRuleRef, GroupUsageView,
+    ImportProblemView, ImportRowView, ImportUsersRequest, ImportUsersResult, InvitationView,
+    InviteView, UserDetailView, UserFactorsView, UserFilterView, UserGroupsRequest,
+    export_admin_user_types,
 };
 pub use agents::{
     AgentCallView, AgentFolderOption, AgentTokenView, CreateAgentTokenRequest, CreatedAgentToken,
@@ -82,6 +91,11 @@ pub use files::{
     PlaceKind, RelocateRequest, SelectedIds, StarRequest,
 };
 pub use home::{FilesHome, Suggestion, SuggestionReason};
+pub use instance::{
+    DeleteAccountRequest, InstanceInfo, InstanceSettingsView, NotificationPreferenceRequest,
+    NotificationPreferenceView, ProfileView, UpdateInstanceSettings, UpdateProfileRequest,
+    export_instance_types,
+};
 pub use iam::{
     IamAccessCheckRequest, IamAccessCheckView, IamActionView, IamAppView, IamCatalogueView,
     IamDecisionView, IamHoldingView, IamPrincipalView, IamResourceOption, IamResourceRef,
@@ -138,3 +152,4 @@ pub use wiki_requests::{
     WikiRestrictionsRequest, WikiSaved, WikiSpaceRequest, WikiStarter, WikiStateRequest,
     WikiTemplateRequest, WikiToggleRequest,
 };
+pub use health::{HealthCheckView, HealthFact, HealthStatus, export_health_types};

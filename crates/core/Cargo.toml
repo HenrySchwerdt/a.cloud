@@ -13,6 +13,7 @@ bytes.workspace = true
 futures-util.workspace = true
 mime_guess.workspace = true
 rand.workspace = true
+rustix = { version = "1.1", features = ["fs"] }
 sqlx.workspace = true
 serde.workspace = true
 serde_json.workspace = true

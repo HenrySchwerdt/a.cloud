@@ -14,7 +14,7 @@ pub async fn render_in_child(kind: Kind, input: &Path, size: u32) -> Result<Vec<
     render_with(&child_program()?, kind, input, size).await
 }
 
-fn child_program() -> Result<PathBuf, RenderError> {
+pub fn child_program() -> Result<PathBuf, RenderError> {
     Ok(acloud_sandbox::child_program(CHILD_BINARY)?)
 }
 

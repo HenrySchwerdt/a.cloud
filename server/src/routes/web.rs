@@ -3,7 +3,7 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, address_books, admin, admin_audit, admin_mail, admin_search,
+    account_passwords, account_profile, admin_settings, address_books, admin, admin_audit, admin_health, admin_mail, admin_search,
     admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events, calendar_freebusy,
     calendar_page, calendar_search, calendar_shares, calendars, contact_shares, contact_transfers,
     contacts, contacts_page, file_content, file_copies, file_relocations, file_restores,
@@ -16,7 +16,7 @@ use crate::http::handlers::{
     setup, share_targets, shared_files, shares, starred_files, team_folder_groups, team_folders,
     trashed_files, user_deletions, user_passwords, users, version_restores,
 };
-use crate::http::middleware::ensure_admin;
+use crate::http::middleware::{ensure_admin, ensure_app_enabled};
 use crate::identity::guard::bound_session;
 use crate::routes::{chat, identity, mail, meet, wiki};
 
@@ -28,7 +28,7 @@ pub fn routes(route: &mut Router) {
     meet::routes(route);
     chat::routes(route);
     route
-        .middleware((Authenticate, bound_session))
+        .middleware((Authenticate, bound_session, ensure_app_enabled))
         .group(|route| {
             identity::authenticated(route);
             route.post("/logout", sessions::destroy);
@@ -63,6 +63,7 @@ fn guests(route: &mut Router) {
 }
 
 fn public(route: &mut Router) {
+    route.get("/instance/logo", admin_settings::logo_show);
     route.get("/s/{token}", public_shares::show);
     route.get("/s/{token}/folders/{id}", public_shares::folder);
     route.post("/s/{token}/unlock", public_shares::unlock);
@@ -155,6 +156,13 @@ fn account(route: &mut Router) {
     route.post("/account/apps", app_tokens::store);
     route.delete("/account/apps/{id}", app_tokens::destroy);
     route.put("/account/password", account_passwords::update);
+    route.put("/account/profile", account_profile::update);
+    route.put("/account/notifications", account_profile::preference);
+    route.post("/account/avatar", account_profile::avatar_store);
+    route.delete("/account/avatar", account_profile::avatar_destroy);
+    route.get("/avatars/{id}", account_profile::avatar_show);
+    route.get("/account/export.zip", account_profile::export);
+    route.delete("/account", account_profile::destroy);
 }
 
 fn calendar(route: &mut Router) {
@@ -296,6 +304,10 @@ fn administration(route: &mut Router) {
     route.get("/", admin::home);
     route.get("/users", users::index);
     route.get("/permissions", iam::page);
+    route.get("/settings", admin_settings::show);
+    route.put("/settings", admin_settings::update);
+    route.post("/settings/logo", admin_settings::logo_store);
+    route.delete("/settings/logo", admin_settings::logo_destroy);
     route.post("/users", users::store);
     route.put("/users/{id}", users::update);
     route.delete("/users/{id}", users::destroy);
@@ -342,5 +354,6 @@ fn administration(route: &mut Router) {
     route.get("/audit", admin_audit::index);
     route.put("/audit/settings", admin_audit::update_settings);
     route.get("/search", admin_search::show);
+    route.get("/health", admin_health::show);
     route.put("/search/settings", admin_search::update);
 }

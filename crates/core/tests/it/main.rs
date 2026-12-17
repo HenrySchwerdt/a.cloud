@@ -1,6 +1,7 @@
 #![expect(clippy::expect_used, clippy::unwrap_used)]
 
 mod accounts;
+mod admin_users;
 mod accounts_review;
 mod agents;
 mod app_token_login;

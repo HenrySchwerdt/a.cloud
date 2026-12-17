@@ -24,7 +24,7 @@ pub const fn usage(usage: Usage) -> api::Usage {
     }
 }
 
-pub fn me(user: &User, used: Usage) -> api::Me {
+pub fn me(user: &User, used: Usage, time_zone: String, avatar_version: Option<i64>) -> api::Me {
     api::Me {
         id: user.id,
         username: user.username.clone(),
@@ -33,6 +33,8 @@ pub fn me(user: &User, used: Usage) -> api::Me {
         is_admin: user.is_admin,
         usage: usage(used),
         start_page: user.start_page.clone(),
+        time_zone,
+        avatar_version,
     }
 }
 

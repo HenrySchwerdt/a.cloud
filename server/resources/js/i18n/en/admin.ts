@@ -1,9 +1,11 @@
+import { enAdminHealth } from './adminHealth'
 import { enAdminMail } from './adminMail'
 import { enAdminSearch } from './adminSearch'
 import { enAudit } from './audit'
 import { enPermissions } from './permissions'
 
 export const enAdmin = {
+  ...enAdminHealth,
   ...enAdminMail,
   ...enAdminSearch,
   ...enAudit,

@@ -1,0 +1,109 @@
+use acloud_api::{InstanceSettingsView, UpdateInstanceSettings};
+use acloud_core::instance::{InstanceChange, InstanceSettings, SWITCHABLE_APPS};
+use acloud_core::{Cloud, Error};
+use axum::body::{Body, to_bytes};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::Response;
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+
+use crate::http::{Failure, Result};
+use crate::support::{Account, pictures};
+
+const LOGO_UPLOAD_LIMIT: usize = 1024 * 1024;
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsInput {
+    #[validate(required.message("required"), max_length(60).message("max_length::max"))]
+    name: String,
+    #[validate(required.message("required"))]
+    language: String,
+    #[validate(required.message("required"))]
+    start_page: String,
+    disabled_apps: Vec<String>,
+    links_enabled: bool,
+    link_expiry_days: i64,
+    link_password_required: bool,
+}
+
+fn view(found: InstanceSettings) -> InstanceSettingsView {
+    InstanceSettingsView {
+        name: found.name,
+        language: found.language,
+        start_page: found.start_page,
+        disabled_apps: found.disabled_apps,
+        switchable_apps: SWITCHABLE_APPS.iter().map(|app| (*app).to_owned()).collect(),
+        links_enabled: found.links_enabled,
+        link_expiry_days: found.link_expiry_days,
+        link_password_required: found.link_password_required,
+        logo_version: found.logo_version,
+    }
+}
+
+pub async fn show(cloud: Inject<Cloud>) -> Result<Page> {
+    let settings = view(cloud.instance.read().await?);
+
+    Ok(inertia::render("admin/Settings", props! { settings }))
+}
+
+pub async fn update(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<SettingsInput>,
+) -> Result<Redirect> {
+    let change = InstanceChange {
+        name: input.name,
+        language: input.language,
+        start_page: input.start_page,
+        disabled_apps: input.disabled_apps,
+        links_enabled: input.links_enabled,
+        link_expiry_days: input.link_expiry_days,
+        link_password_required: input.link_password_required,
+    };
+    cloud.instance.update(account.user.id, &change).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn logo_store(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    body: Body,
+) -> Result<StatusCode> {
+    let bytes = to_bytes(body, LOGO_UPLOAD_LIMIT)
+        .await
+        .map_err(|_| Failure::invalid("logo", "too_large"))?;
+    let png = tokio::task::spawn_blocking(move || pictures::logo(&bytes))
+        .await
+        .map_err(|error| laravel::Error::msg(error.to_string()))??;
+    cloud
+        .instance
+        .set_logo(account.user.id, "image/png", &png)
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn logo_destroy(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+) -> Result<Redirect> {
+    cloud.instance.remove_logo(account.user.id).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn logo_show(cloud: Inject<Cloud>) -> Result<Response> {
+    let logo = cloud.instance.logo().await?.ok_or(Error::NotFound)?;
+    let response = Response::builder()
+        .header(header::CONTENT_TYPE, HeaderValue::from_static("image/png"))
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(header::CACHE_CONTROL, "public, max-age=3600")
+        .header(header::ETAG, format!("\"{}\"", logo.version))
+        .body(Body::from(logo.bytes))
+        .map_err(|error| laravel::Error::msg(error.to_string()))?;
+
+    Ok(response)
+}

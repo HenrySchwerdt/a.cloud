@@ -4,6 +4,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use sqlx::{PgConnection, PgPool};
 
 pub mod deletion;
+mod csv;
+mod filter;
+pub mod import;
+pub mod invitations;
+
+pub use filter::UserFilter;
 
 use crate::files::txn::Gate;
 pub use crate::passwords::MIN_PASSWORD_LENGTH;
