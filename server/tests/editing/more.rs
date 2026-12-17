@@ -101,6 +101,48 @@ async fn reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn op_events_carry_the_base_seq_live_and_on_catch_up() {
+    let mut w = world().await;
+    let file = w.file;
+    let (mut live, hello) = open_at(&mut w.server, file).await;
+    let epoch = hello["epoch"].as_i64().expect("epoch");
+    let conn = hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let ops = [
+        append("1", 0, "a"),
+        append("2", 1, "b"),
+        append("3", 1, "c"),
+    ];
+    assert_eq!(
+        post_ops(&mut w.server, file, &conn, epoch, &ops).await.0,
+        200
+    );
+    let mut seen = Vec::new();
+    for _ in 0..3 {
+        let op = live.until("op").await;
+        seen.push((op["seq"].as_i64(), op["baseSeq"].as_i64()));
+    }
+    assert_eq!(
+        seen,
+        [(Some(1), Some(0)), (Some(2), Some(1)), (Some(3), Some(1))]
+    );
+    let mut again = Stream::open(
+        &w.server,
+        &format!("/editing/{file}/stream?since=0&epoch={epoch}"),
+    )
+    .await;
+    again.until("hello").await;
+    let mut caught = Vec::new();
+    for _ in 0..3 {
+        let op = again.until("op").await;
+        caught.push((op["seq"].as_i64(), op["baseSeq"].as_i64()));
+    }
+    assert_eq!(caught, seen);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn limits_answer_413_422_and_429_with_a_retry_hint() {
     let mut w = world().await;
     let file = w.file;

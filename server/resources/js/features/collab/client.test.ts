@@ -75,6 +75,7 @@ class Server {
             type: 'op' as const,
             seq: this.log.length + 1,
             clientOpId: op.clientOpId,
+            baseSeq: op.baseSeq,
             connection: submit.connection,
             userId: user,
             command: op.command,

@@ -359,3 +359,20 @@ fn rewinding_with_nothing_pending_changes_nothing() -> Check {
     assert!(!a.rewind_pending()?.changed);
     Ok(())
 }
+
+#[test]
+fn two_tabs_of_one_user_typing_at_the_same_offset_converge_when_each_connection_is_an_author()
+-> Check {
+    let original = paragraph_one()?;
+    let (mut a, mut b) = (replica("conn-a")?, replica("conn-b")?);
+    a.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    b.run("caret.set", json!({"pos": pos(&[1], 5)}))?;
+    let x = authored(&mut a, 1, 0, "conn-a", "text.insert", json!({"text": "X"}));
+    let y = authored(&mut b, 2, 0, "conn-b", "text.insert", json!({"text": "Y"}));
+    let (outline, _) = converge(&[x, y])?;
+    assert_eq!(
+        outline[1],
+        format!("{}XY{}", &original[..5], &original[5..])
+    );
+    Ok(())
+}
