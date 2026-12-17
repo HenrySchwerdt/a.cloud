@@ -435,3 +435,10 @@ Benchmark (added): `cargo xtask search-bench [--chunks N]` runs `crates/core/tes
 
 Not done: the web interface for search, "Fragen", windows of chat messages.
 The vector tests in `crates/core/tests/search/vectors.rs` return early when pgvector 0.8 is missing; they have not run in the environment that wrote them.
+
+## 16. Overnight additions
+
+- Hit targets: `Hit.target` (file in its folder, issue by project key, mail thread in a mailbox of the person, chat room) is read only for verified hits; `GET /search/instant` is the titles-only endpoint with at most 3 hits per type.
+- Backfill: `acloud search:backfill` queues all existing data in batches of 1,000 and waits while more than 5,000 jobs are pending; `search:work` or `serve` indexes them.
+- Language checks: `crates/core/tests/search/language.rs`. German compounds are not split; `Zahlung` does find `Zahlungen` by stem, `nummer` finds `Rechnungsnummer` only through the title substring lane.
+- CI: the PostgreSQL service container is replaced by a step that builds `deploy/Dockerfile.db` on the official image from `public.ecr.aws/docker/library/postgres:17-alpine` and adds pgvector 0.8.1 from the GitHub release tarball, so no Docker Hub image is needed and the vector tests run in CI. Not run here (no Docker daemon): if the tarball download or the build fails in CI, the fallback is to skip the vector tests there and run them locally, because they return early without the extension.
