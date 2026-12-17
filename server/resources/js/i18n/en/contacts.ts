@@ -212,4 +212,6 @@ export const enContacts = {
   'con.share.removeFor': 'Remove access for {name}',
   'con.retry': 'Try again',
   'con.loading': 'Loading…',
+  'con.export.preparing': 'Preparing the export…',
+  'con.export.ready': 'Export downloaded',
 } as const

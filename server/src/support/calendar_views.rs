@@ -71,6 +71,7 @@ fn view_of(
         time_zone: Some(collection.timezone.clone()).filter(|zone| !zone.is_empty()),
         subscription: feed.map(|feed| api::CalendarFeed {
             url: feed.url.clone(),
+            refresh_seconds: u32::try_from(feed.refresh_seconds).unwrap_or(0),
             last_fetched_ms: feed.last_fetched_at.map(|seconds| seconds * 1000),
             error: Some(feed.last_error.clone()).filter(|error| !error.is_empty()),
         }),

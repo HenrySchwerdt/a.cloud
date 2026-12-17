@@ -36,7 +36,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   const organiser = me?.[1].roles.includes('owner') === true
   const count = (status: ParticipationStatus) => guests.filter(([, participant]) => !participant.roles.includes('owner') && participant.participationStatus === status).length
   const links = Object.entries(event.links)
-  const kinds: Array<Link['kind']> = ['file', 'mail', 'chat']
+  const kinds: Array<Link['kind']> = ['file', 'mail', 'chat', 'other']
   const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
   const myStatus = occurrence.myStatus
   return (
@@ -79,7 +79,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
         </Properties>
         {links.length > 0 || slots.files || slots.mail || slots.chat
           ? kinds.map((kind) => {
-              const custom = slots[kind === 'file' ? 'files' : kind === 'mail' ? 'mail' : 'chat']
+              const custom = kind === 'other' ? undefined : slots[kind === 'file' ? 'files' : kind === 'mail' ? 'mail' : 'chat']
               const own = links.filter(([, link]) => link.kind === kind)
               if (custom) return <div key={kind}>{custom(event)}</div>
               if (own.length === 0) return null

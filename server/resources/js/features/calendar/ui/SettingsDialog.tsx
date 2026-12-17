@@ -1,10 +1,11 @@
-import { useReducer } from 'react'
+import { useReducer, useState } from 'react'
 import { router } from '@inertiajs/react'
 import type { CalendarSettings } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Checkbox, Switch } from '@/ui/Fields'
 import { Dialog } from '@/ui/Dialog'
 import { Select } from '@/ui/kit/Select'
+import { notificationState, requestNotifications, type NotificationState } from '@/ui/hooks/browserNotifications'
 import { settingsApi } from '../data/settings'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER } from '../state/range'
@@ -18,7 +19,7 @@ const merge = (state: CalendarSettings, change: Partial<CalendarSettings>): Cale
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-row items-center justify-between gap-3 border-b border-border last:border-b-0">
-      <span className="text-sm">{label}</span>
+      <span className="min-w-0 text-sm">{label}</span>
       {children}
     </div>
   )
@@ -27,6 +28,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function SettingsDialog({ settings, zones, onClose }: Props) {
   const { t, fmt } = useEnv()
   const [draft, patch] = useReducer(merge, settings)
+  const [permission, setPermission] = useState<NotificationState>(notificationState)
   const day = (iso: number) => fmt.weekdayLong(iso + 3)
   const times = Array.from({ length: 49 }, (_, i) => i * 30)
   const time = (minutes: number) => fmt.hourLabelIn(Date.UTC(2024, 0, 1, 0, minutes), 'UTC')
@@ -43,6 +45,7 @@ export function SettingsDialog({ settings, zones, onClose }: Props) {
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={t('cal.settings.title')}
       width={480}
+      focusFirstField={false}
       actions={
         <>
           <Button onClick={onClose}>{t('cal.cancel')}</Button>
@@ -78,6 +81,15 @@ export function SettingsDialog({ settings, zones, onClose }: Props) {
         </div>
         <Row label={t('cal.zone.second')}>
           <Select field label={t('cal.zone.second')} value={draft.secondZone ?? ''} width={200} options={[{ value: '', label: t('cal.zone.none') }, ...zones.map((zone) => ({ value: zone, label: zone }))]} onChange={(value) => patch({ secondZone: value === '' ? null : value })} />
+        </Row>
+        <Row label={t('cal.settings.browserAlerts')}>
+          {permission === 'granted' ? (
+            <span className="text-sm text-muted-foreground">{t('cal.settings.browserAlertsOn')}</span>
+          ) : permission === 'unsupported' || permission === 'denied' ? (
+            <span className="text-sm text-muted-foreground">{t(permission === 'denied' ? 'cal.settings.browserAlertsDenied' : 'cal.settings.browserAlertsNone')}</span>
+          ) : (
+            <Button onClick={() => void requestNotifications().then(setPermission)}>{t('cal.settings.browserAlertsAsk')}</Button>
+          )}
         </Row>
         <Row label={t('cal.settings.reminder')}>
           <Select

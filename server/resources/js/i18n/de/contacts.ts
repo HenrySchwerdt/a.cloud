@@ -45,7 +45,7 @@ export const deContacts: Record<keyof typeof enContacts, string> = {
   'con.search.clear': 'Suche löschen',
   'con.nav.label': 'Navigation der Kontakte',
   'con.nav.all': 'Kontakte',
-  'con.nav.merge': 'Zusammenführen und korrigieren',
+  'con.nav.merge': 'Duplikate',
   'con.nav.import': 'Importieren',
   'con.nav.labels': 'Labels',
   'con.nav.books': 'Adressbücher',
@@ -214,4 +214,6 @@ export const deContacts: Record<keyof typeof enContacts, string> = {
   'con.share.removeFor': 'Zugriff für {name} entfernen',
   'con.retry': 'Erneut versuchen',
   'con.loading': 'Lädt…',
+  'con.export.preparing': 'Export wird vorbereitet…',
+  'con.export.ready': 'Export heruntergeladen',
 }

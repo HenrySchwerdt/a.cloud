@@ -11,6 +11,8 @@ use crate::{Error, Result};
 
 pub const MAX_SUBSCRIPTIONS: i64 = 20;
 pub const DEFAULT_REFRESH_SECONDS: i64 = 6 * 3600;
+pub const MIN_REFRESH_SECONDS: i64 = 900;
+pub const MAX_REFRESH_SECONDS: i64 = 604_800;
 pub const RETRY_SECONDS: i64 = 3600;
 const MAX_URL_BYTES: usize = 2048;
 const CHUNK: usize = 400;
@@ -59,7 +61,31 @@ pub fn normalize_url(raw: &str) -> Result<String> {
     Ok(url)
 }
 
+fn check_refresh(seconds: Option<i64>) -> Result<i32> {
+    let wanted = seconds.unwrap_or(DEFAULT_REFRESH_SECONDS);
+    if !(MIN_REFRESH_SECONDS..=MAX_REFRESH_SECONDS).contains(&wanted) {
+        return Err(Error::invalid(
+            "refreshSeconds",
+            "between 15 minutes and 7 days",
+        ));
+    }
+    i32::try_from(wanted).map_err(|_| Error::invalid("refreshSeconds", "too large"))
+}
+
 impl Calendars {
+    pub async fn set_refresh(&self, user: i64, home: &str, seconds: i64) -> Result<()> {
+        let refresh = check_refresh(Some(seconds))?;
+        let due = self.subscription_of(user, home).await?;
+        sqlx::query(
+            "UPDATE calendar_subscriptions SET refresh_seconds = $2 WHERE collection_id = $1",
+        )
+        .bind(due.collection_id)
+        .bind(refresh)
+        .execute(self.collections.pool())
+        .await?;
+        Ok(())
+    }
+
     pub async fn subscription(&self, collection_id: i64) -> Result<Option<Subscription>> {
         Ok(sqlx::query_as(
             "SELECT collection_id, url, refresh_seconds, last_fetched_at, next_fetch_at, last_error \
@@ -105,9 +131,11 @@ impl Calendars {
         name: &str,
         color: &str,
         url: &str,
+        refresh_seconds: Option<i64>,
     ) -> Result<(crate::collections::Collection, Due)> {
         super::checks::check_calendar(Some(name), Some(color), None)?;
         let url = normalize_url(url)?;
+        let refresh = check_refresh(refresh_seconds)?;
         let held: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM calendar_subscriptions s \
              JOIN dav_collections c ON c.id = s.collection_id WHERE c.owner_id = $1",
@@ -133,7 +161,7 @@ impl Calendars {
         )
         .bind(collection.id)
         .bind(&url)
-        .bind(i32::try_from(DEFAULT_REFRESH_SECONDS).unwrap_or(21_600))
+        .bind(refresh)
         .bind(unix_now())
         .execute(self.collections.pool())
         .await?;

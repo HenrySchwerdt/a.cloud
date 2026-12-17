@@ -94,7 +94,7 @@ function Detail({ view }: { view: ContactView }) {
         {writable ? null : <p role="note" className="text-sm text-muted-foreground">{t('con.readonly')}</p>}
         <QuickActions view={view} />
         <section aria-label={t('con.detail.info')} className="border-t border-border pt-4">
-          <Properties label={t('con.detail.info')}>
+          <Properties top label={t('con.detail.info')}>
             {row('emails')}
             {row('phones')}
             <AddressRows {...props} adding={adding === 'addresses'} onAdded={() => setAdding(null)} />

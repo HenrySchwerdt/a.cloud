@@ -74,7 +74,13 @@ async fn subscribed(
     let cloud = app.resolve::<Cloud>().await;
     cloud
         .calendars
-        .subscribe(user, "Feiertage", "#1a73e8", "webcal://example.com/de.ics")
+        .subscribe(
+            user,
+            "Feiertage",
+            "#1a73e8",
+            "webcal://example.com/de.ics",
+            None,
+        )
         .await
         .expect("subscribe")
 }
@@ -261,4 +267,31 @@ async fn broken_settings_are_refused_with_a_422(app: Application) {
             .await
             .assert_status(422);
     }
+}
+
+#[laravel::test(app = support::app)]
+async fn the_refresh_interval_is_kept_and_limited(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let session = sign_in(&app, "alice").await;
+    let (collection, _) = subscribed(&app, alice.user.id).await;
+    let path = format!("/calendar/calendars/{}", collection.uri);
+    let changed = app
+        .put(&path)
+        .with_cookies_from(&session)
+        .json(json!({ "refreshSeconds": 3600 }))
+        .await;
+    changed.assert_ok();
+    assert_eq!(changed.json()["subscription"]["refreshSeconds"], 3600);
+    for seconds in [60, 10_000_000] {
+        app.put(&path)
+            .with_cookies_from(&session)
+            .json(json!({ "refreshSeconds": seconds }))
+            .await
+            .assert_status(422);
+    }
+    app.post("/calendar/subscriptions")
+        .with_cookies_from(&session)
+        .json(json!({ "name": "Zu oft", "color": "#1a73e8", "url": "https://example.com/x.ics", "refreshSeconds": 30 }))
+        .await
+        .assert_status(422);
 }

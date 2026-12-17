@@ -15,6 +15,7 @@ import type { CalendarStore } from '../state/store'
 import type { CalendarSettings } from '@/types/api'
 import type { CalendarPrefs } from '../state/prefs'
 import { SettingsDialog } from '../ui/SettingsDialog'
+import { BIRTHDAYS_ID, rememberBirthdays } from '../data/birthdays'
 import { useReminders } from './useReminders'
 import type { BusyInterval, Person } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
@@ -196,7 +197,10 @@ export function CalendarPage(props: CalendarPageProps) {
       onFindTime={() => dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })}
       onPick={(day) => dispatch({ type: 'goto', day })}
       onMonth={(day) => dispatch({ type: 'goto', day })}
-      onToggle={(id, visible) => store.setCalendarVisible(id, visible)}
+      onToggle={(id, visible) => {
+        store.setCalendarVisible(id, visible)
+        if (id === BIRTHDAYS_ID) rememberBirthdays(visible)
+      }}
     />
   )
 

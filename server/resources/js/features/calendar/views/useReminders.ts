@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { showNotification } from '@/ui/hooks/browserNotifications'
 import { notify } from '@/ui/hooks/snackbar'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { indexFor, occurrencesBetween } from '../engine/index'
@@ -6,10 +7,6 @@ import { MS_DAY, MS_MINUTE } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
 
 const LOOKAHEAD_MS = MS_DAY + 60 * MS_MINUTE
-
-function system(title: string, body: string): void {
-  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification(title, { body })
-}
 
 export function useReminders(env: CalendarEnv): void {
   const fired = useRef(new Set<string>())
@@ -26,7 +23,7 @@ export function useReminders(env: CalendarEnv): void {
         fired.current.add(key)
         const message = env.t('cal.reminder.soon', { title: o.title || env.t('cal.noTitle'), time: env.fmt.time(o.startMs) })
         notify(message)
-        system(o.title, message)
+        showNotification(o.title, message)
       }
     }
   })

@@ -8,6 +8,9 @@ import { ensureTemporal } from './engine/temporal'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { CalendarStore } from './state/store'
 import { CalendarPage } from './views/CalendarPage'
+import { birthdayCalendar, loadBirthdays } from './data/birthdays'
+import { calendarTranslator } from './messages'
+import { useLocale } from '@/i18n'
 import { loadBusy, loadDirectory, workingHoursOf } from './data/people'
 import type { BusyInterval, Person } from './engine/model'
 import { prefsOf } from './state/prefs'
@@ -33,7 +36,9 @@ export function CalendarApp({ calendars, settings }: { calendars: CalendarView[]
   const setBusy = (found: ReadonlyMap<string, readonly BusyInterval[]>) => patch({ busy: found })
   use(ready)
   const me = usePage().props.me
-  const [store] = useState(() => new CalendarStore([], [], httpCalendarPort))
+  const locale = useLocale()
+  const t = calendarTranslator(locale)
+  const [store] = useState(() => new CalendarStore([], [birthdayCalendar(t('cal.birthdays'))], httpCalendarPort))
   useLoadOnChange(calendars.map((calendar) => calendar.id).join(','), () => {
     if (calendars.length > 0) store.setCalendars(calendars)
     else void calendarsApi.list().then((listed) => store.setCalendars(listed))
@@ -61,7 +66,9 @@ export function CalendarApp({ calendars, settings }: { calendars: CalendarView[]
       isSample={false}
       zones={ZONES}
       onRange={(range) => {
-        void loadRange(range.fromMs, range.toMs, store.getState().calendars.map((calendar) => calendar.id)).then((events) => store.mergeEvents(events))
+        const ids = store.getState().calendars.filter((calendar) => !calendar.virtual).map((calendar) => calendar.id)
+        void loadRange(range.fromMs, range.toMs, ids).then((events) => store.mergeEvents(events))
+        void loadBirthdays(range.fromMs, range.toMs, t('cal.birthdays.open')).then((events) => store.mergeEvents(events), () => undefined)
       }}
     />
   )

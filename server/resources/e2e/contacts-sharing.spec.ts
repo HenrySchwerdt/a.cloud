@@ -62,10 +62,12 @@ test('sharing an address book with a second account: read only, then write, then
 
   expect((await page.request.put(`/contacts/shares/${share.id}`, { data: { role: 'edit' }, headers })).status()).toBeLessThan(300)
   await open()
-  await guest.getByRole('button', { name: 'Edit' }).click()
+  await guest.getByRole('button', { name: 'Edit in form' }).click()
+  await expect(guest.getByRole('heading', { name: 'Edit contact' })).toBeVisible()
   await guest.getByLabel('Phone', { exact: true }).fill('777')
   await guest.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(guest.getByText('777')).toBeVisible()
+  await expect(guest.getByRole('button', { name: 'Edit in form' })).toBeVisible()
+  await expect(guest.getByLabel('Phone', { exact: true })).toHaveValue('777')
   const seen: { phones: { value: string }[] } = await (await page.request.get(`/contacts/books/${shared.id}/cards/s-${tag}`, { headers })).json()
   expect(seen.phones[0]?.value).toBe('777')
 

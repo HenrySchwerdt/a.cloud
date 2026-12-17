@@ -81,7 +81,8 @@ export class CalendarStore {
 
   setCalendars(calendars: readonly Omit<CalendarInfo, 'isVisible'>[]): void {
     const known = new Map(this.state.calendars.map((calendar) => [calendar.id, calendar.isVisible]))
-    this.set({ calendars: calendars.map((calendar) => ({ ...calendar, isVisible: known.get(calendar.id) ?? true })) })
+    const virtual = this.state.calendars.filter((calendar) => calendar.virtual)
+    this.set({ calendars: [...calendars.map((calendar) => ({ ...calendar, isVisible: known.get(calendar.id) ?? true })), ...virtual] })
   }
 
   clearFailure(): void {

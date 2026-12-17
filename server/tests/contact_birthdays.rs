@@ -34,33 +34,29 @@ async fn birthdays(app: &Application, session: &TestResponse, query: &str) -> Te
         .await
 }
 
-#[laravel::test(app = support::app)]
-async fn birthdays_are_derived_from_visible_contacts_only(app: Application) {
-    support::member(&app, "alice", false).await;
-    let bob = support::member(&app, "bob", false).await.user.id;
-    let alice_session = sign_in(&app, "alice").await;
-    let bob_session = sign_in(&app, "bob").await;
+async fn seed(app: &Application, session: &TestResponse) {
     add(
-        &app,
-        &alice_session,
+        app,
+        session,
         "contacts",
         card("Eva Berg", json!("1990-04-12")),
     )
     .await;
     app.post("/contacts/books/contacts/import")
-        .with_cookies_from(&alice_session)
+        .with_cookies_from(session)
         .body("BEGIN:VCARD\r\nVERSION:3.0\r\nUID:karl\r\nFN:Karl Klein\r\nN:Klein;Karl;;;\r\nBDAY:--0412\r\nEND:VCARD\r\n")
         .await
         .assert_created();
-    add(
-        &app,
-        &alice_session,
-        "contacts",
-        card("Ohne Datum", Value::Null),
-    )
-    .await;
+    add(app, session, "contacts", card("Ohne Datum", Value::Null)).await;
+}
 
-    let mine = birthdays(&app, &alice_session, "from=2026-04-01&to=2027-04-30").await;
+#[laravel::test(app = support::app)]
+async fn birthdays_are_listed_by_date_with_the_age_when_the_year_is_known(app: Application) {
+    support::member(&app, "alice", false).await;
+    let session = sign_in(&app, "alice").await;
+    seed(&app, &session).await;
+
+    let mine = birthdays(&app, &session, "from=2026-04-01&to=2027-04-30").await;
     mine.assert_ok();
     let found = mine.json()["birthdays"].clone();
     assert_eq!(found.as_array().map(Vec::len), Some(4));
@@ -70,6 +66,15 @@ async fn birthdays_are_derived_from_visible_contacts_only(app: Application) {
     assert_eq!(found[1]["name"], "Karl Klein");
     assert_eq!(found[1]["age"], Value::Null);
     assert_eq!(found[2]["date"], "2027-04-12");
+}
+
+#[laravel::test(app = support::app)]
+async fn another_person_sees_birthdays_only_after_the_book_is_shared(app: Application) {
+    support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await.user.id;
+    let alice_session = sign_in(&app, "alice").await;
+    let bob_session = sign_in(&app, "bob").await;
+    seed(&app, &alice_session).await;
 
     let none = birthdays(&app, &bob_session, "from=2026-04-01&to=2027-04-30").await;
     assert_eq!(none.json()["birthdays"], json!([]));
@@ -80,11 +85,9 @@ async fn birthdays_are_derived_from_visible_contacts_only(app: Application) {
         .await
         .assert_created();
     let shared = birthdays(&app, &bob_session, "from=2026-04-01&to=2026-04-30").await;
-    assert_eq!(shared.json()["birthdays"].as_array().map(Vec::len), Some(2));
-    assert_eq!(
-        shared.json()["birthdays"][0]["addressBookId"],
-        "contacts_shared_by_alice"
-    );
+    let found = shared.json()["birthdays"].clone();
+    assert_eq!(found.as_array().map(Vec::len), Some(2));
+    assert_eq!(found[0]["addressBookId"], "contacts_shared_by_alice");
 }
 
 #[laravel::test(app = support::app)]

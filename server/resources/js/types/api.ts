@@ -62,7 +62,7 @@ export type BusyStatus = "busy" | "tentative";
 
 export type CalendarEventView = { id: string, uid: string, calendarId: string, recurrenceRules: Array<RecurrenceRule>, excludedRecurrenceRules: Array<RecurrenceRule>, recurrenceOverrides: { [key in string]: RecurrenceOverride }, sequence: number, updated: string, title: string, description: string, location: string, start: string, timeZone: string | null, duration: string, showWithoutTime: boolean, status: EventStatus, freeBusyStatus: FreeBusyStatus, privacy: Privacy, color: string | null, participants: { [key in string]: Participant }, links: { [key in string]: Link }, alerts: Array<AlertOffset>, kind: EventKind, bufferBefore: number, bufferAfter: number, };
 
-export type CalendarFeed = { url: string, lastFetchedMs: number | null, error: string | null, };
+export type CalendarFeed = { url: string, refreshSeconds: number, lastFetchedMs: number | null, error: string | null, };
 
 export type CalendarImportResult = { added: number, updated: number, removed: number, skipped: number, };
 
@@ -702,7 +702,7 @@ export type StartPageRequest = { page: string, };
 
 export type StartSprintRequest = { name?: string, goal: string, startsAt: number, endsAt: number, };
 
-export type SubscribeCalendarRequest = { name: string, color: string, url: string, };
+export type SubscribeCalendarRequest = { name: string, color: string, url: string, refreshSeconds: number | null, };
 
 export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: number, by: Person | null, };
 
@@ -730,7 +730,7 @@ export type TransitionView = { id: number, name: string, fromStatusId: number | 
 
 export type TypingChatRoom = { typing: boolean, };
 
-export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, };
+export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, refreshSeconds?: number, };
 
 export type UpdateCollectionShare = { role: ShareRole, };
 

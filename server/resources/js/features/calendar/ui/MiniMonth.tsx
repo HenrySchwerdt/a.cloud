@@ -17,8 +17,8 @@ export function MiniMonth({ anchorDay, today, onPick, onMonth }: Props) {
     <div role="group" aria-label={t('cal.mini.label')} className="px-1">
       <div className="flex h-dense items-center pl-1">
         <span className="flex-1 text-sm font-medium">{fmt.monthYear(anchorDay)}</span>
-        <IconButton small icon={ChevronLeftIcon} label={t('cal.previous')} onClick={() => onMonth(addMonthsToDay(anchorDay, -1))} />
-        <IconButton small icon={ChevronRightIcon} label={t('cal.next')} onClick={() => onMonth(addMonthsToDay(anchorDay, 1))} />
+        <IconButton small icon={ChevronLeftIcon} label={t('cal.mini.previous')} onClick={() => onMonth(addMonthsToDay(anchorDay, -1))} />
+        <IconButton small icon={ChevronRightIcon} label={t('cal.mini.next')} onClick={() => onMonth(addMonthsToDay(anchorDay, 1))} />
       </div>
       <div className={cn('mt-1 grid text-center', numbers ? 'grid-cols-8' : 'grid-cols-7')}>
         {numbers ? <span className="h-6" /> : null}

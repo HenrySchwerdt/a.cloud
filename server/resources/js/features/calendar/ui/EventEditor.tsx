@@ -64,7 +64,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
         <InlineInput autoFocus label={title} placeholder={title} variant="title" height={32} width="100%" value={draft.title} onChange={(event) => set({ title: event.target.value })} />
         <Properties>
           <Property label={start}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="w-36">
                 <DateField compact locale={locale} label={start} openLabel={start} value={draft.startDate} onChange={(date) => date && set({ startDate: date, endDate: draft.endDate < date ? date : draft.endDate })} />
               </div>
@@ -76,7 +76,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
             </div>
           </Property>
           <Property label={end}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="w-36">
                 <DateField compact locale={locale} label={end} openLabel={end} min={draft.startDate} value={draft.endDate} onChange={(date) => date && date >= draft.startDate && set({ endDate: date })} />
               </div>
@@ -85,7 +85,7 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
                   <TimeField compact label={`${end} · ${t('cal.time')}`} openLabel={end} value={parseTimeText(draft.endTime)} onChange={(minutes) => set({ endTime: formatTimeText(minutes) })} />
                 </div>
               )}
-              {draft.allDay ? null : <span className="text-sm text-subtle">{displayZone}</span>}
+              {draft.allDay ? null : <span className="text-sm text-subtle max-sm:hidden">{displayZone}</span>}
             </div>
           </Property>
           <Property label={t('cal.allDay')}>

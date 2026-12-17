@@ -63,6 +63,7 @@ pub struct CalendarView {
 #[serde(rename_all = "camelCase")]
 pub struct CalendarFeed {
     pub url: String,
+    pub refresh_seconds: u32,
     #[ts(type = "number | null")]
     pub last_fetched_ms: Option<i64>,
     pub error: Option<String>,
@@ -75,6 +76,7 @@ pub struct SubscribeCalendarRequest {
     pub name: String,
     pub color: String,
     pub url: String,
+    pub refresh_seconds: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -121,6 +123,8 @@ pub struct UpdateCalendarRequest {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_zone: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh_seconds: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

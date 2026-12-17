@@ -11,7 +11,7 @@ use crate::support::{Account, calendar_views};
 
 const MAX_IMPORT_BYTES: usize = calendar_feed::MAX_FEED_BYTES;
 
-async fn view(cloud: &Cloud, collection: &Collection) -> Result<CalendarView> {
+pub async fn view(cloud: &Cloud, collection: &Collection) -> Result<CalendarView> {
     let feed = cloud.calendars.subscription(collection.id).await?;
     Ok(match feed {
         Some(feed) => calendar_views::subscribed(collection, &feed),
@@ -29,7 +29,13 @@ pub async fn subscribe(
     calendar_feed::check(&url).map_err(|message| Failure::invalid("url", message))?;
     let (collection, due) = cloud
         .calendars
-        .subscribe(account.user.id, &input.name, &input.color, &url)
+        .subscribe(
+            account.user.id,
+            &input.name,
+            &input.color,
+            &url,
+            input.refresh_seconds.map(i64::from),
+        )
         .await?;
     pull(&cloud, &due).await;
     Ok((StatusCode::CREATED, Json(view(&cloud, &collection).await?)).into_response())

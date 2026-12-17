@@ -8,16 +8,25 @@ import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { SegmentedControl } from '@/ui/SegmentedControl'
+import { Select } from '@/ui/kit/Select'
 import { TextField } from '@/ui/Fields'
 import { calendarsApi } from '../data/calendars'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
+import type { CalendarMessageKey } from '../messages'
 import { CALENDAR_COLORS, DEFAULT_COLOR, signalFor } from './palette'
 import { CheckIcon } from 'lucide-react'
 
+const REFRESH: ReadonlyArray<{ seconds: number; key: CalendarMessageKey }> = [
+  { seconds: 3600, key: 'cal.subscribe.every.3600' },
+  { seconds: 21_600, key: 'cal.subscribe.every.21600' },
+  { seconds: 86_400, key: 'cal.subscribe.every.86400' },
+  { seconds: 604_800, key: 'cal.subscribe.every.604800' },
+]
+
 export type ManageTarget = { kind: 'create' } | { kind: 'edit'; calendar: CalendarInfo } | { kind: 'delete'; calendar: CalendarInfo }
 
-type State = { name: string; color: string; url: string; subscribe: boolean; error: string | null; busy: boolean }
+type State = { name: string; color: string; url: string; refresh: number; subscribe: boolean; error: string | null; busy: boolean }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
 
 export function CalendarManager({ target, onClose }: { target: ManageTarget; onClose: () => void }) {
@@ -25,7 +34,7 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
   const { store, t } = env
   const product = useT()
   const own = target.kind === 'create' ? null : target.calendar
-  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? DEFAULT_COLOR, url: '', subscribe: false, error: null, busy: false })
+  const [state, patch] = useReducer(merge, { name: own?.name ?? '', color: own?.color ?? DEFAULT_COLOR, url: '', refresh: own?.subscription?.refreshSeconds ?? 21_600, subscribe: false, error: null, busy: false })
   const refresh = () => calendarsApi.list().then((calendars) => store.setCalendars(calendars))
   const done = () => refresh().then(() => (state.subscribe ? env.reloadEvents() : undefined)).then(onClose)
   const fail = (cause: unknown) => patch({ busy: false, error: cause instanceof HttpFailure ? (cause.status === 422 && cause.field === 'url' ? t('cal.subscribe.refused') : failureText(product, cause)) : t('cal.toast.failed') })
@@ -34,9 +43,9 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
     const name = state.name.trim()
     const request =
       target.kind === 'edit'
-        ? calendarsApi.update(target.calendar.id, { name, color: state.color })
+        ? calendarsApi.update(target.calendar.id, { name, color: state.color, ...(target.calendar.subscription ? { refreshSeconds: state.refresh } : {}) })
         : state.subscribe
-          ? calendarsApi.subscribe({ name, color: state.color, url: state.url.trim() })
+          ? calendarsApi.subscribe({ name, color: state.color, url: state.url.trim(), refreshSeconds: state.refresh })
           : calendarsApi.create({ name, color: state.color, timeZone: null })
     request.then(done, fail)
   }
@@ -88,6 +97,16 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
           />
         ) : null}
         <TextField label={t('cal.manage.name')} value={state.name} onChange={(event) => patch({ name: event.target.value })} autoFocus error={state.subscribe ? null : state.error} />
+        {state.subscribe || own?.subscription ? (
+          <Select
+            field
+            label={t('cal.subscribe.refresh.label')}
+            value={String(state.refresh)}
+            width={200}
+            options={REFRESH.map((option) => ({ value: String(option.seconds), label: t(option.key) }))}
+            onChange={(value) => patch({ refresh: Number(value) })}
+          />
+        ) : null}
         {state.subscribe ? <TextField label={t('cal.subscribe.url')} type="url" inputMode="url" value={state.url} onChange={(event) => patch({ url: event.target.value })} helper={t('cal.subscribe.help')} error={state.error} /> : null}
         <div role="radiogroup" aria-label={t('cal.manage.color')} className="flex flex-wrap gap-2">
           {CALENDAR_COLORS.map((color) => (

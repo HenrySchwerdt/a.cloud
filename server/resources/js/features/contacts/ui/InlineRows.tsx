@@ -48,7 +48,7 @@ export function ValueRows({ kind, fields, save, writable, adding, onAdded }: Pro
             />
           </div>
           {entry && writable ? (
-            <LabelSelect label={t('con.type.label')} value={entry.label} presets={presets} onChange={(label) => void replace(index, { label })} />
+            <LabelSelect inline label={t('con.type.label')} value={entry.label} presets={presets} onChange={(label) => void replace(index, { label })} />
           ) : entry ? (
             <span className="px-2 text-xs text-subtle">{labelText(entry.label, t)}</span>
           ) : null}
@@ -104,21 +104,21 @@ export function AddressRows({ fields, save, writable, adding, onAdded }: Address
     )
     return (
       <Property key={entry ? index : 'new'} label={index === 0 ? t('con.field.address') : ''}>
-        <div className="group/value flex w-full min-w-0 items-start gap-1">
-          <div className="flex min-w-0 flex-1 flex-col">
+        <div className="group/value flex w-full min-w-0 flex-wrap items-start gap-1">
+          <div className="flex min-w-48 flex-1 flex-col">
             {field('street', entry === null)}
-            <div className="grid grid-cols-3">
+            <div className="grid sm:grid-cols-3">
               {field('postalCode')}
-              <div className="col-span-2">{field('locality')}</div>
+              <div className="sm:col-span-2">{field('locality')}</div>
             </div>
-            <div className="grid grid-cols-2">
+            <div className="grid sm:grid-cols-2">
               {field('region')}
               {field('country')}
             </div>
           </div>
           {entry && writable ? (
-            <div className="flex flex-col">
-              <LabelSelect label={t('con.type.label')} value={entry.label} presets={PRESET_LABELS} onChange={(next) => void replace(index, { label: next })} />
+            <div className="flex flex-row items-center">
+              <LabelSelect inline label={t('con.type.label')} value={entry.label} presets={PRESET_LABELS} onChange={(next) => void replace(index, { label: next })} />
               <span className={reveal}>
                 <IconLink href={mapsHref(addressLines(entry))} icon={ExternalLinkIcon} label={t('con.open', { name: addressLines(entry).join(', ') })} target="_blank" />
                 <IconButton small icon={XIcon} label={t('con.row.remove')} onClick={() => void save({ addresses: rows.filter((_, at) => at !== index) })} />

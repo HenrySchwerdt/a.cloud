@@ -64,6 +64,7 @@ export function Sidebar(props: Props) {
     )
   }
   const menuOf = (calendar: CalendarInfo) => {
+    if (calendar.virtual) return undefined
     const feed = calendar.subscription != null
     const owned = calendar.rights.mayAdmin
     return [
