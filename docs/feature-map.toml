@@ -2693,7 +2693,7 @@ area = "office"
 title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::duplicates, deletes and moves slides but keeps the last slide", "server/resources/js/features/office/slides/ops/ops.test.ts::adds a slide after another with placeholders of the layout", "crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
+tests = ["crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
 [feature.ui]
 route = "/office/{id}"
 control = "Filmstrip, New slide button and slide context menu"
@@ -2704,7 +2704,7 @@ area = "office"
 title = "Insert text boxes, rectangles, ellipses, lines, arrows and images; move, resize, rotate with handles, snap to guides and grid"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::builds rect, ellipse, text box, line and arrow in the middle of the slide", "server/resources/js/features/office/slides/edit/gestures.test.ts::snaps a moving box centre to the slide centre", "server/resources/js/features/office/slides/edit/gestures.test.ts::resizes from the north west corner and keeps a minimum size", "server/resources/js/features/office/slides/edit/gestures.test.ts::rotates by the pointer angle and snaps to 15 degrees"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a selected shape is resized from its handles and rotated by a quarter turn", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a text box is drawn on the slide after arming the tool in the Insert tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu and toolbar; selection handles on the canvas"
@@ -2715,7 +2715,7 @@ area = "office"
 title = "Edit text in boxes: bold, italic, underline, size, colour, alignment and bullet lists"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::describes a body for the editable box with sizes in pixels", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::turns parsed paragraphs back into runs in points and keeps paragraph properties", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns and bullets paragraphs", "server/resources/js/features/office/slides/ops/ops.test.ts::styles every run of the selected shapes and reports the toggle state"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload"]
 [feature.ui]
 route = "/office/{id}"
 control = "Double click a text box; Format menu and toolbar"
@@ -2726,7 +2726,7 @@ area = "office"
 title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::applies a layout, keeps filled placeholders and drops empty ones that no longer exist", "server/resources/js/features/office/slides/ops/ops.test.ts::sets background and notes", "crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
+tests = ["crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide menu, Layout and Background; notes pane under the canvas"
@@ -2737,7 +2737,7 @@ area = "office"
 title = "Undo and redo of slide edits, one drag is one step, ids of new slides map to the saved file"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::undoes and redoes whole edits and reports each edit as one change", "server/resources/js/features/office/slides/ops/ops.test.ts::merges a drag gesture into a single undo step", "server/resources/js/features/office/slides/ops/ops.test.ts::maps client ids to the ids of the saved file in the model and in history"]
+tests = ["crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it"]
 [feature.ui]
 route = "/office/{id}"
 control = "Undo and Redo in the toolbar and Edit menu"
@@ -2748,7 +2748,7 @@ area = "office"
 title = "Present mode in full screen with arrow keys, space, page keys, escape and a slide counter; read-only phone view with swipe"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::maps arrow keys, space, page keys, home and end to slides"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves"]
 [feature.ui]
 route = "/office/{id}"
 control = "View menu, Present from start; toolbar present button"
@@ -2781,7 +2781,7 @@ area = "office"
 title = "Insert a table with a size picker, edit its cells, add and delete rows and columns on a slide, saved into the PPTX table"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted", "server/resources/js/features/office/slides/ops/tableOps.test.ts::inserts and deletes rows and columns and keeps the frame in step"]
+tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Table; table bar above a selected table"
@@ -2792,7 +2792,7 @@ area = "office"
 title = "Resize and rotate several shapes together, align and distribute, outline weight and style, shadow and a slide sorter view on slides"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/slides/edit/groupTransform.test.ts::scales every shape with the union box", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns to the selection and distributes evenly", "crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
+tests = ["crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Arrange, Shadow, Outline weight; View menu: Slide sorter"
@@ -2825,18 +2825,7 @@ area = "office"
 title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
 status = "done"
 endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::takes sizes from the master styles and the layout override of the placeholder"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-links-fonts"
-area = "office"
-title = "Hyperlinks and font family on selected text in a slide, only web and mail addresses accepted"
-status = "done"
-endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::accepts web and mail links and rejects scripts", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::keeps a link on the run when editing"]
+tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide canvas"
