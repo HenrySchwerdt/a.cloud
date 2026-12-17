@@ -34,8 +34,9 @@ fn open(hit: &Hit) -> String {
         Kind::Wiki => format!("/wiki/pages/{}", hit.id),
         Kind::Issue => format!("/projects/search?issue={}", hit.id),
         Kind::Event => "/calendar".to_owned(),
-        Kind::Contact => "/contacts".to_owned(),
-        Kind::Mail | Kind::Chat | Kind::Person => "/home".to_owned(),
+        Kind::Contact | Kind::Person => format!("/contacts?q={title}"),
+        Kind::Mail => format!("/mail/search?q={title}"),
+        Kind::Chat => "/chat".to_owned(),
     }
 }
 
@@ -120,5 +121,37 @@ pub fn answer(found: &Answer, cursor: impl Fn(usize) -> String) -> SearchAnswer 
         semantic: found.semantic,
         took_ms: found.took_ms,
         next_cursor: found.next_offset.map(cursor),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(kind: Kind, title: &str) -> Hit {
+        Hit {
+            kind,
+            id: 7,
+            title: title.to_owned(),
+            path: String::new(),
+            snippet: None,
+            author_id: None,
+            author_name: None,
+            modified_at: 0,
+            score: 0.0,
+            parent_id: None,
+            is_folder: false,
+        }
+    }
+
+    #[test]
+    fn people_mail_and_chat_open_in_their_own_app() {
+        assert_eq!(
+            open(&found(Kind::Person, "Anna Weber")),
+            "/contacts?q=Anna%20Weber"
+        );
+        assert_eq!(open(&found(Kind::Contact, "Anna")), "/contacts?q=Anna");
+        assert_eq!(open(&found(Kind::Mail, "Offer")), "/mail/search?q=Offer");
+        assert_eq!(open(&found(Kind::Chat, "hi")), "/chat");
     }
 }

@@ -44,7 +44,7 @@ export function Palette() {
   )
   const groups: PaletteGroup[] = [
     { id: 'recent', heading: t('shell.palette.recent'), items: text === '' ? recent.slice(0, 5).map((item) => ({ id: item.href, label: item.title, icon: HistoryIcon, onSelect: go(item.href) })) : [] },
-    { id: 'all', heading: t('shell.search'), items: text === '' ? [] : [{ id: 'all', label: t('shell.palette.showAll', { q: text }), icon: SearchIcon, onSelect: go(resultsHref(text, [])) }] },
+    { id: 'all', heading: t('shell.search'), items: text === '' ? [] : [{ id: 'all', label: t('shell.palette.showAll', { q: text }), icon: SearchIcon, onSelect: go(resultsHref(text)) }] },
     ...found.groups.map((group) => ({
       id: group.kind,
       heading: t(KIND_LABEL[group.kind]),
