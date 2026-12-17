@@ -30,10 +30,12 @@ export class EngineSession {
   private dirty: number | null = null
   private chain: Promise<unknown> = Promise.resolve()
   private lane: Promise<unknown> = Promise.resolve()
+  private windows = new Map<string, unknown>()
   private refreshCommands: (() => void) | null = null
   private stop: (() => void) | null = null
   onRun: RunHook | null = null
   route: CollabRoute | null = null
+  prepare: ((command: string, params: unknown) => unknown) | null = null
   version = 0
   trapped = false
 
@@ -113,6 +115,19 @@ export class EngineSession {
     return made
   }
 
+  window(query: unknown): Promise<unknown> {
+    const key = JSON.stringify(query)
+    return this.enqueue(async () => {
+      const found: unknown = JSON.parse(await this.backend.view(key))
+      this.windows.set(key, found)
+      return found
+    })
+  }
+
+  lastWindow(query: unknown): unknown {
+    return this.windows.get(JSON.stringify(query)) ?? null
+  }
+
   query(id: string, params: unknown = {}): Promise<unknown> {
     return this.enqueue(async () => {
       try {
@@ -126,8 +141,9 @@ export class EngineSession {
   run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> => {
     if (origin !== 'local') return this.direct(command, params, origin)
     const turn = this.lane.then(() => {
+      const prepared = this.prepare ? this.prepare(command, params) : params
       const descriptor = this.commandList.find((candidate) => candidate.id === command)
-      return this.route && descriptor && this.route.handles(descriptor) ? this.route.run(descriptor, params) : this.direct(command, params, origin)
+      return this.route && descriptor && this.route.handles(descriptor) ? this.route.run(descriptor, prepared) : this.direct(command, prepared, origin)
     })
     this.lane = turn.catch(() => false)
     return turn
@@ -234,7 +250,14 @@ export class EngineSession {
     const [state, view] = await Promise.all([this.backend.state(), all ? this.backend.view('{}') : null])
     this.stateCache = parse<EngineState>(state)
     if (view !== null) this.viewCache = parse<ViewInfo>(view)
-    if (all) this.scheduleCommands()
+    if (all) {
+      this.scheduleCommands()
+      await this.refreshWindows()
+    }
+  }
+
+  private async refreshWindows(): Promise<void> {
+    for (const key of [...this.windows.keys()]) this.windows.set(key, JSON.parse(await this.backend.view(key)))
   }
 
   private scheduleCommands(): void {
