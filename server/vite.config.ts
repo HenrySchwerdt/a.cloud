@@ -7,12 +7,22 @@ import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
 
+const sonnerStylesheet = {
+  name: 'sonner-stylesheet',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/node_modules[\\/]sonner[\\/]dist[\\/]index\.mjs/.test(id)) return null
+    return code.replace("if (!code || typeof document == 'undefined') return", 'return')
+  },
+}
+
 export default defineConfig({
   plugins: process.env.VITEST
     ? [react()]
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
+        sonnerStylesheet,
         tailwindcss(),
         react(),
         babel({ presets: [reactCompilerPreset()] }),
@@ -36,5 +46,5 @@ export default defineConfig({
       },
     },
   },
-  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, include: ['resources/js/**/*.test.ts', 'resources/js/**/*.test.tsx', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
+  test: { include: ['resources/js/**/*.test.ts', 'resources/js/**/*.test.tsx', 'eslint/**/*.test.ts'], environment: 'node', testTimeout: 90_000, setupFiles: ['resources/js/features/calendar/engine/test-setup.ts'] },
 })

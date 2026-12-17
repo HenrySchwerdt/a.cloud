@@ -5,6 +5,7 @@
 @import '@fontsource-variable/roboto/wght.css';
 @import './global.css' layer(base);
 @import './tokens.css';
+@import 'sonner/dist/styles.css' layer(components);
 @source '../js';
 @source '../dev';
 

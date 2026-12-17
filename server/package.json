@@ -87,7 +87,6 @@
     "@eslint/css": "^2.0.1",
     "@eslint/js": "^10.0.1",
     "@inertiajs/vite": "^3.11.0",
-    "@material/material-color-utilities": "^0.4.0",
     "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",
