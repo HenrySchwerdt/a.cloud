@@ -25,6 +25,9 @@ pub fn open(kind: OfficeKind, bytes: Vec<u8>, limits: &Limits) -> Result<Opened>
         OfficeKind::Document => docx::open(&mut package, limits),
         OfficeKind::Spreadsheet => xlsx::open(&mut package, limits),
         OfficeKind::Presentation => pptx::open(&mut package, limits),
+        OfficeKind::Pdf => Err(OfficeError::Model(
+            "a PDF is edited in the browser editor".into(),
+        )),
     }?;
     Ok(Opened {
         has_macros,
@@ -63,6 +66,7 @@ pub fn blank(kind: OfficeKind) -> Result<Vec<u8>> {
         OfficeKind::Document => docx::blank(),
         OfficeKind::Spreadsheet => xlsx::blank(),
         OfficeKind::Presentation => pptx::blank(),
+        OfficeKind::Pdf => Err(OfficeError::Model("a blank PDF cannot be created".into())),
     }
 }
 

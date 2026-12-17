@@ -175,6 +175,22 @@ One kind of file is one adapter. Everything below is in `crates/editor` unless s
 6. **Child.** `child/src/main.rs`: `checkpoint <kind>`, `convert <kind> <format>` and `probe <kind>` already dispatch on `Kind`; add the kind's save format to `checkpoint` (it is `docx` for documents) and the format to `convert`. The server side (`crates/office/src/editor_child.rs`, `server/src/http/handlers/editing_replay.rs`) calls `checkpoint document` today; generalise the kind argument and the `OfficeKind` check when the child supports another kind.
 7. **What not to change without telling the parent:** the `Session` method names and JSON shapes in this file, `worker-handler.js` method names, `Editor` trait methods that exist, `CommittedOp` (`acloud_editor_protocol::Op`) and the child's stdin framing.
 
+## PDF kind (additive)
+
+`Session.open('pdf', name, bytes)` runs pdfcraft. `view({})` returns the common `ViewInfo` fields (`pages` in points after `/Rotate`, `selection` as view-space boxes, `caret: null`) plus:
+
+```ts
+type PdfView = {
+  matches: { page: number; x: number; y: number; w: number; h: number; current: boolean }[]
+  matchCount: number; matchIndex: number; matchPage: number | null
+  selectedText: string; selectedPages: number[]
+  fields: { name: string; kind: 'text' | 'checkbox' | 'radio' | 'button' | 'combo' | 'list' | 'signature'; value: string[]; options: [string, string][]; multiline: boolean; readOnly: boolean; maxLen: number | null; tooltip: string | null; widgets: { page: number; x: number; y: number; w: number; h: number; on: string | null }[] }[]
+  annotations: { page: number; index: number; subtype: string; author: string | null; contents: string | null; x: number; y: number; w: number; h: number }[]
+  redactionMarks: number
+}
+```
+
+All coordinates in commands are view-space points (origin top left, y down) of the 0-based `page`. `tile({ page, x, y, w, h, scale })` renders the page with its comments and form appearances. `save('pdf')` writes the engine's incremental update: the original bytes plus one appended revision (`redact.apply` rewrites the file). Editing commands carry `time` (seconds, stamped by the page in `EngineSession.prepare`) because the wasm host has no clock: it dates the comment, and replicas replaying the same operations write the same bytes (natively the engine adds sub-second time to the `/NM` ids). Commands: `select.text|word|clear`, `edit.copy`, `find.search|next|previous|clear`, `annot.highlight|underline|strikeout|note|freetext|ink|rectangle|oval|line|delete|contents`, `form.fill|reset`, `page.select|rotate|delete|move|insertBlank|insertFrom|extract`, `redact.mark|apply|clear`. Page commands default to `selectedPages`. The classes are in `docs/editor-collab-classes-pdf.tsv`: comments and form values are `anchored` (absolute coordinates, names), everything that renumbers pages or removes content is `exclusive`.
 ## Adapter-facing session API (TypeScript, every kind)
 
 `EngineSession` (`server/resources/js/ui/editor/engine/session.ts`) is the only way a page talks to an engine. Every kind runs in a Web Worker through `loader.ts`, which finds `generated/editor/<kind>/worker.js` and the wasm with `import.meta.glob` (a kind that was not built fails at open, never at build).

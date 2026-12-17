@@ -14,6 +14,7 @@ default = ["document"]
 document = ["acloud-editor/document"]
 spreadsheet = ["acloud-editor/spreadsheet"]
 presentation = ["acloud-editor/presentation"]
+pdf = ["acloud-editor/pdf"]
 
 [dependencies]
 acloud-editor = { path = "../host", default-features = false }

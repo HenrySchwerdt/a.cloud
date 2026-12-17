@@ -18,6 +18,7 @@ fn tag(kind: OfficeKind) -> &'static str {
         OfficeKind::Document => "document",
         OfficeKind::Spreadsheet => "spreadsheet",
         OfficeKind::Presentation => "presentation",
+        OfficeKind::Pdf => "pdf",
     }
 }
 

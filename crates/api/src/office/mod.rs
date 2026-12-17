@@ -25,6 +25,7 @@ pub enum OfficeKind {
     Document,
     Spreadsheet,
     Presentation,
+    Pdf,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -178,6 +179,7 @@ impl OfficeKind {
             Self::Document => "docx",
             Self::Spreadsheet => "xlsx",
             Self::Presentation => "pptx",
+            Self::Pdf => "pdf",
         }
     }
 
@@ -186,6 +188,7 @@ impl OfficeKind {
             Self::Document => "document",
             Self::Spreadsheet => "spreadsheet",
             Self::Presentation => "presentation",
+            Self::Pdf => "pdf",
         }
     }
 
@@ -194,6 +197,7 @@ impl OfficeKind {
             "document" => Some(Self::Document),
             "spreadsheet" => Some(Self::Spreadsheet),
             "presentation" => Some(Self::Presentation),
+            "pdf" => Some(Self::Pdf),
             _ => None,
         }
     }
@@ -203,6 +207,7 @@ impl OfficeKind {
             "docx" | "docm" => Some(Self::Document),
             "xlsx" | "xlsm" => Some(Self::Spreadsheet),
             "pptx" | "pptm" => Some(Self::Presentation),
+            "pdf" => Some(Self::Pdf),
             _ => None,
         }
     }

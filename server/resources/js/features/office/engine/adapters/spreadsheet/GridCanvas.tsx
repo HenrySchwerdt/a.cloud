@@ -1,17 +1,16 @@
-import { useReducer, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { useReducer, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '@/i18n'
 import { Input } from '@/ui/shadcn/input'
+import { useGridView } from './useGridView'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { runCommand } from '@/ui/editor/model/run'
 import type { AdapterContext } from '@/ui/editor/adapter'
+import { accept, editOf } from './edit'
 import { GridBody, HEADER_HEIGHT, HEADER_WIDTH } from './GridBody'
 import { SheetTabs } from './SheetTabs'
 import { cellName, clampScroll, scaled, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
 import { EMPTY_GRID } from './empty'
 import type { GridView, Scroll } from './types'
-import { useGridView } from './useGridView'
-
-type Edit = { text: string } | null
 
 type Drag = { kind: 'select'; anchor: { row: number; col: number } } | { kind: 'fill'; source: { top: number; left: number; bottom: number; right: number } } | null
 
@@ -32,7 +31,8 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const [position, setPosition] = useReducer(reducePosition, { scroll: { row: 0, col: 0 }, seen: '' })
   const { scroll } = position
   const setScroll = (next: Scroll) => setPosition({ scroll: next, seen: position.seen })
-  const [edit, setEdit] = useState<Edit>(null)
+  const store = editOf(session)
+  const edit = useSyncExternalStore(store.subscribe, store.get, store.get)
   const drag = useRef<Drag>(null)
   const zoom = viewport.zoom
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20 * zoom)
@@ -44,11 +44,8 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
   }
-  const commit = (move: { id: string; params: Record<string, unknown> }) => {
-    if (!edit) return
-    run('cell.set', { input: edit.text })
-    setEdit(null)
-    run(move.id, move.params)
+  const commit = (move: { dr: number; dc: number }) => {
+    accept(session, move)
     frame.current?.focus()
   }
   const cellAt = (event: PointerEvent): { row: number; col: number } | null => {
@@ -60,7 +57,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   }
   const onPointerDown = (event: PointerEvent) => {
     const at = cellAt(event)
-    if (!at || edit) return
+    if (!at || edit.active) return
     frame.current?.focus()
     const anchor = event.shiftKey ? active : at
     drag.current = { kind: 'select', anchor }
@@ -83,7 +80,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
     run('edit.autoFill', { source: name(current.source.top, current.source.left, current.source.bottom, current.source.right), target: name(target.top, target.left, target.bottom, target.right) })
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    if (edit) return
+    if (edit.active) return
     const mod = event.ctrlKey || event.metaKey
     const shortcut = [mod ? 'Mod' : '', event.altKey ? 'Alt' : '', event.shiftKey ? 'Shift' : '', event.key.length === 1 ? event.key.toUpperCase() : event.key].filter(Boolean).join('+')
     const known = session.commandForShortcut(shortcut)
@@ -101,10 +98,10 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
       run('edit.clearContents')
     } else if (event.key === 'F2') {
       event.preventDefault()
-      setEdit({ text: view.formula })
+      store.begin(view.formula, 'grid')
     } else if (isTyping({ key: event.key, mod, alt: event.altKey }) && !readOnly) {
       event.preventDefault()
-      setEdit({ text: event.key })
+      store.begin(event.key, 'grid')
     }
   }
   const onWheel = (event: WheelEvent) => {
@@ -143,7 +140,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
             }}
           />
         ) : null}
-        {edit && place ? (
+        {edit.active && edit.from === 'grid' && place ? (
           <Input
             autoFocus
             aria-label={t('office.grid.cell')}
@@ -151,15 +148,15 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
             className="absolute z-30 h-auto min-h-0 rounded-none border-primary px-1 text-sm"
             style={{ left: place.left + HEADER_WIDTH, top: place.top + HEADER_HEIGHT, width: Math.max(place.width, 96), height: place.height }}
             value={edit.text}
-            onChange={(event) => setEdit({ text: event.target.value })}
+            onChange={(event) => store.type(event.target.value)}
             onKeyDown={(event) => {
               event.stopPropagation()
-              if (event.key === 'Enter') commit({ id: 'selection.move', params: { dr: event.shiftKey ? -1 : 1, dc: 0 } })
+              if (event.key === 'Enter') commit({ dr: event.shiftKey ? -1 : 1, dc: 0 })
               else if (event.key === 'Tab') {
                 event.preventDefault()
-                commit({ id: 'selection.move', params: { dr: 0, dc: event.shiftKey ? -1 : 1 } })
+                commit({ dr: 0, dc: event.shiftKey ? -1 : 1 })
               } else if (event.key === 'Escape') {
-                setEdit(null)
+                store.cancel()
                 frame.current?.focus()
               }
             }}

@@ -10,6 +10,8 @@ mod more;
 mod replay;
 #[path = "editing/replay_kinds.rs"]
 mod replay_kinds;
+#[path = "editing/replay_pdf.rs"]
+mod replay_pdf;
 #[path = "binary_http/running.rs"]
 mod running;
 #[path = "editing/saves.rs"]

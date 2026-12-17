@@ -209,6 +209,7 @@ impl SpreadsheetEditor {
             "window": {"row": number(query, "row", 0), "col": number(query, "col", 0), "rows": rows.len(), "cols": cols.len()},
             "gridlines": sheet.show_gridlines,
             "stats": stats_json(sheet, doc),
+            "names": workbook.names.iter().filter(|n| !n.hidden).map(|n| json!({"name": n.name, "refers": n.formula})).collect::<Vec<_>>(),
             "sheetName": sheet.name,
             "cells": cells,
         }))

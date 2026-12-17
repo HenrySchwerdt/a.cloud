@@ -23,6 +23,7 @@ pub const fn default_name(kind: OfficeKind) -> &'static str {
         OfficeKind::Document => "Untitled document",
         OfficeKind::Spreadsheet => "Untitled spreadsheet",
         OfficeKind::Presentation => "Untitled presentation",
+        OfficeKind::Pdf => "Untitled PDF",
     }
 }
 

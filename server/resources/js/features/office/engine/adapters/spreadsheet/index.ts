@@ -3,14 +3,14 @@ import type { EditorAdapter } from '@/ui/editor/adapter'
 import { FormulaBar } from './FormulaBar'
 import { GridCanvas } from './GridCanvas'
 import { ICONS } from './icons'
-import { NumberFormat } from './NumberFormat'
+import { HomeControls } from './HomeControls'
 import { checked } from './state'
 import { Status } from './Status'
 
 export const spreadsheetAdapter: EditorAdapter = {
   kind: 'spreadsheet',
   queries: { cell: 'cell.get' },
-  tabs: ['Edit', 'Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'],
+  tabs: ['Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'],
   quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },
@@ -23,6 +23,6 @@ export const spreadsheetAdapter: EditorAdapter = {
   Canvas: GridCanvas,
   Status,
   Header: FormulaBar,
-  tabExtras: { Home: NumberFormat },
-  extraWidth: 240,
+  tabExtras: { Home: HomeControls },
+  extraWidth: 520,
 }

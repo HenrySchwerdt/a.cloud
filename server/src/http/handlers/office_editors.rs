@@ -40,7 +40,11 @@ pub async fn show(
         api::OfficePermission::View
     };
     let is_blank = entry.node.size == 0;
-    let loaded = load(&cloud, &office, &entry, kind, is_blank, user_id).await;
+    let loaded = if kind == OfficeKind::Pdf {
+        pdf_loaded()
+    } else {
+        load(&cloud, &office, &entry, kind, is_blank, user_id).await
+    };
     let is_locked =
         permission == api::OfficePermission::Edit && cloud.files.is_locked_for(user_id, id).await?;
     let read_only = restriction(permission, is_locked, loaded.read_only);
@@ -58,6 +62,19 @@ pub async fn show(
     };
 
     Ok(inertia::render("office/Editor", props! { editor }))
+}
+
+fn pdf_loaded() -> Loaded {
+    Loaded {
+        read_only: None,
+        kept: Vec::new(),
+        summary: api::OfficeSummary {
+            model_bytes: 0,
+            cells: 0,
+            paragraphs: 0,
+            slides: 0,
+        },
+    }
 }
 
 fn restriction(

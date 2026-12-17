@@ -124,6 +124,10 @@ export class EngineSession {
     })
   }
 
+  forgetWindow(query: unknown): void {
+    this.windows.delete(JSON.stringify(query))
+  }
+
   lastWindow(query: unknown): unknown {
     return this.windows.get(JSON.stringify(query)) ?? null
   }
