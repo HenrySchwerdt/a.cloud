@@ -232,6 +232,8 @@ export type EnrolledUser = { id: number, username: string, };
 
 export type EntryPage = { data: Array<FileEntry>, };
 
+export type EpicProgress = { epicId: number, total: number, done: number, };
+
 export type EventChange = { id: string, after: CalendarEventView | null, };
 
 export type EventChanges = { changeId: string, changes: Array<EventChange>, notNotified: Array<string>, };
