@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { Head } from '@inertiajs/react'
 import SuiteLayout from '@/layouts/SuiteLayout'
-import type { MailListView, MailSenderView, MailSettingsView, MailThreadView, MailboxView } from '@/types/api'
+import type { MailListView, MailRuleView, MailSenderView, MailSettingsView, MailThreadView, MailVacationView, MailboxView } from '@/types/api'
 import { MailApp, useMailT } from '@/features/mail'
 
-type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView }
+type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView }
 
 export default function Mail(props: Props) {
   const t = useMailT()

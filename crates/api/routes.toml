@@ -24,9 +24,9 @@
 "GET /admin/audit" = { page = "admin/Audit", props = "page: AuditPage, settings: AuditSettings; ?actor=&action=&object=&outcome=&q=&from=&to=&before=", access = "admin" }
 "GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
 "GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
-"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
-"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
-"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView; ?q=&offset=&thread=", access = "session" }
+"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=", access = "session" }
+"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
+"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=", access = "session" }
 "GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -266,6 +266,10 @@ me = "Me | null"
 "PUT /mail/settings" = { input = "MailSettingsView", output = "MailSettingsView", access = "session" }
 "GET /mail/suggestions" = { output = "MailSuggestion[]; ?q= matches contacts of the person and earlier recipients, at most 8", access = "session" }
 "POST /mail/messages/{mailbox}/{uid}/attachments/{index}/save" = { output = "MailSavedFile; 201; stored in the folder Mail attachments of the person's files, numbered when the name exists; 404 for another person", access = "session" }
+"POST /mail/rules" = { input = "MailRuleRequest", output = "MailRuleView; 201; applied at delivery to the inbox, 404 for a folder of another person", access = "session" }
+"PUT /mail/rules/{id}" = { input = "MailRuleRequest", output = "MailRuleView; 404 for a rule of another person", access = "session" }
+"DELETE /mail/rules/{id}" = { output = "204; 404 for a rule of another person", access = "session" }
+"PUT /mail/vacation" = { input = "MailVacationView", output = "MailVacationView; one reply per sender and week, never to machines or lists", access = "session" }
 "POST /mail/send" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "204; 422 for a bad address, a sender that is not the person's own or an undeliverable local recipient; 429 over the hourly limit", access = "session" }
 "POST /mail/drafts" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "MailDraftSaved", access = "session" }
 "GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }

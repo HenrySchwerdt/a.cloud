@@ -452,6 +452,10 @@ export type MailRef = { mailboxId: number, uid: number, };
 
 export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
 
+export type MailRuleRequest = { field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
+
+export type MailRuleView = { id: number, field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
+
 export type MailSavedFile = { id: number, folderId: number, name: string, folderName: string, };
 
 export type MailSenderView = { name: string, address: string, };
@@ -461,6 +465,8 @@ export type MailSettingsView = { signature: string, };
 export type MailSuggestion = { name: string, address: string, source: string, };
 
 export type MailThreadView = { threadId: number, subject: string, messages: Array<MailMessageView>, };
+
+export type MailVacationView = { enabled: boolean, subject: string, body: string, startsAt: number | null, endsAt: number | null, };
 
 export type MailboxView = { id: number, name: string, role: string | null, total: number, unseen: number, };
 

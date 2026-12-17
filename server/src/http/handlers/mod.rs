@@ -61,6 +61,7 @@ pub mod mail_compose;
 pub mod mail_folders;
 pub mod mail_messages;
 pub mod mail_page;
+pub mod mail_rules;
 pub mod mail_settings;
 pub mod meet_events;
 pub mod meet_guests;
