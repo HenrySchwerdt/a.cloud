@@ -135,13 +135,7 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
     let (can_send, can_invite) = permissions(&state, open.viewer);
     let encrypted = state_content(&state, "m.room.encryption").is_some();
     let kind = cloud.chat.room(room).await?.kind.as_str().to_owned();
-    let typing = open
-        .matrix
-        .typing_in(room)
-        .iter()
-        .filter(|who| who.as_str() != open.viewer)
-        .map(|who| names.name(who))
-        .collect();
+    let typing = typing_names(open, room, &names);
     Ok(ChatRoomDetail {
         id: room.to_owned(),
         name: title_for_detail(&state, &names, open.viewer),
@@ -164,6 +158,15 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         typing,
         call: call_state(&state, open.calls),
     })
+}
+
+fn typing_names(open: &Open<'_>, room: &str, names: &Names) -> Vec<String> {
+    open.matrix
+        .typing_in(room)
+        .iter()
+        .filter(|who| who.as_str() != open.viewer)
+        .map(|who| names.name(who))
+        .collect()
 }
 
 fn title_for_detail(state: &[StoredEvent], names: &Names, viewer: &str) -> String {
