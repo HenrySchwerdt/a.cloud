@@ -206,31 +206,3 @@ fn protection(
         .is_some_and(|p| matches!(p.attr("enforcement"), Some("1" | "true" | "on")));
     Ok(enforced.then(|| "document_protected".to_owned()))
 }
-
-#[derive(Clone, Debug, Default)]
-pub struct BlockReport {
-    pub editable: u64,
-    pub refused: Vec<String>,
-}
-
-pub fn report(package: &mut Package, limits: &Limits) -> Result<BlockReport> {
-    let analysis = analyze(package, limits)?;
-    let mut editable = 0;
-    count_editable(children(&analysis.model.doc), &mut editable);
-    let refused = analysis
-        .ctx
-        .refusals
-        .into_iter()
-        .map(|(_, reason)| reason)
-        .collect();
-    Ok(BlockReport { editable, refused })
-}
-
-fn count_editable(nodes: &[DocNode], found: &mut u64) {
-    for node in nodes {
-        if matches!(node.kind.as_str(), "paragraph" | "heading" | "table") {
-            *found += 1;
-        }
-        count_editable(children(node), found);
-    }
-}
