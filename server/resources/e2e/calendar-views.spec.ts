@@ -61,3 +61,41 @@ test('a subscription to a private address is refused and an ics file can be impo
   await page.getByRole('radio', { name: 'Schedule' }).click()
   await expect(page.getByText(title)).toBeVisible()
 })
+
+async function post(page: import('@playwright/test').Page, url: string, data: unknown): Promise<void> {
+  const cookie = (await page.context().cookies()).find((entry) => entry.name === 'XSRF-TOKEN')
+  const response = await page.request.post(url, { data, headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie?.value ?? '') } })
+  expect(response.status(), await response.text()).toBeLessThan(300)
+}
+
+test('find a time reaches people beyond the first page by searching for their name', async ({ page }) => {
+  await openCalendar(page)
+  const tag = Date.now().toString(36)
+  for (let index = 0; index < 22; index += 1) {
+    await post(page, '/admin/users', { username: `aa${tag}${index}`, displayName: `Aaron ${tag} ${index}`, email: null, password: 'another-long-password', isAdmin: false, quotaBytes: null })
+  }
+  await post(page, '/admin/users', { username: `zz${tag}`, displayName: `Zora ${tag} Findable`, email: null, password: 'another-long-password', isAdmin: false, quotaBytes: null })
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'Search for people' }).click()
+  await expect(page.getByLabel(`Zora ${tag} Findable`)).toHaveCount(0)
+  await page.getByPlaceholder('Search people by name').fill(`Zora ${tag}`)
+  await page.getByLabel(`Zora ${tag} Findable`).check()
+  await expect(page.getByText('Suggested times')).toBeVisible()
+})
+
+test('a link from the bell opens the event of that day', async ({ page }) => {
+  await openCalendar(page)
+  const title = `Link ${Date.now().toString(36)}`
+  const day = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10)
+  const calendars: Array<{ id: string }> = await (await page.request.get('/calendar/calendars', { headers: { Accept: 'application/json' } })).json()
+  await post(page, '/calendar/events', {
+    calendarId: calendars[0]?.id,
+    fields: { title, description: '', location: '', start: `${day}T10:00:00`, timeZone: 'Europe/Berlin', duration: 'PT1H', showWithoutTime: false, status: 'confirmed', freeBusyStatus: 'busy', privacy: 'public', color: null, participants: {}, links: {}, alerts: [], kind: 'event', bufferBefore: 0, bufferAfter: 0 },
+    recurrenceRules: [],
+  })
+  const events: { events: Array<{ title: string; uid: string }> } = await (await page.request.get(`/calendar/events?from=${Date.now()}&to=${Date.now() + 20 * 86_400_000}`, { headers: { Accept: 'application/json' } })).json()
+  const uid = events.events.find((event) => event.title === title)?.uid ?? ''
+  await page.goto(`/calendar?event=${encodeURIComponent(uid)}&day=${day}`)
+  await expect(page.getByRole('dialog', { name: title })).toBeVisible()
+  await expect(page).toHaveURL(/\/calendar$/)
+})

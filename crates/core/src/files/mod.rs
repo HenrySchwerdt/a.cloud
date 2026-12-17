@@ -2,6 +2,9 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 
+mod activity;
+pub use activity::Activity;
+pub(crate) use activity::record_in;
 mod comments;
 pub use comments::Comment;
 mod limits;
@@ -12,6 +15,7 @@ pub use read::PlaceFilter;
 pub(crate) mod names;
 pub mod paging;
 pub use names::{FORBIDDEN_CHARACTERS, FORBIDDEN_EXTENSIONS, FORBIDDEN_NAMES};
+mod entries;
 mod office_locks;
 mod read;
 mod relocate;

@@ -19,7 +19,7 @@ import { LockIcon, PaperclipIcon, PlusIcon, XIcon } from 'lucide-react'
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="grid gap-0.5">
+    <section className="grid grid-cols-1 gap-0.5">
       <div className="flex min-h-control items-center">
         <h3 className="flex-1 text-xs font-medium text-subtle">{title}</h3>
         {action}
@@ -64,6 +64,12 @@ export function IssueExtras({ detail }: { detail: IssueDetailView }) {
     <div className="grid gap-4">
       {detail.subtasks.length > 0 || editable ? (
         <Section title={t('prj.subtasks')} action={editable ? <IconButton small icon={PlusIcon} label={t('prj.subtask.add')} onClick={() => openCreate({ project: project.id, parent: id })} /> : null}>
+          {detail.subtasks.length > 0 ? (
+            <div className="flex items-center gap-2 pb-1">
+              <span className="h-1.5 flex-1 rounded-sm bg-muted"><span className="block h-1.5 rounded-sm bg-signal-green" style={{ width: `${(detail.subtasks.filter((task) => task.resolved).length / detail.subtasks.length) * 100}%` }} /></span>
+              <span className="text-xs text-muted-foreground">{t('prj.release.progress', { done: detail.subtasks.filter((task) => task.resolved).length, total: detail.subtasks.length })}</span>
+            </div>
+          ) : null}
           {detail.subtasks.map((task) => (
             <RowButton key={task.id} onClick={() => goTo(issueUrl(project.key, task.key))}>
               <TypeIcon type={lookup.type(task.typeId)} size={14} />

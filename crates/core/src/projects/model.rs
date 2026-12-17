@@ -280,6 +280,8 @@ pub struct IssueDetail {
     pub resolution: Option<String>,
     pub original_estimate: Option<i32>,
     pub remaining_estimate: Option<i32>,
+    pub time_spent: i64,
+    pub worklogs: Vec<super::Worklog>,
     pub component_ids: Vec<i64>,
     pub version_ids: Vec<i64>,
     pub values: BTreeMap<String, Value>,

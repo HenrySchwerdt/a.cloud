@@ -32,6 +32,7 @@ pub struct AppToken {
     pub name: String,
     pub created_at: i64,
     pub last_used_at: Option<i64>,
+    pub last_ip: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -141,7 +142,7 @@ impl Tokens {
         let secret = random_token(TOKEN_LENGTH);
         let token = sqlx::query_as(
             "INSERT INTO app_tokens (user_id, name, token_hash, created_at)
-             VALUES ($1, $2, $3, $4) RETURNING id, name, created_at, last_used_at",
+             VALUES ($1, $2, $3, $4) RETURNING id, name, created_at, last_used_at, last_ip",
         )
         .bind(user_id)
         .bind(name.chars().take(MAX_NAME_LENGTH).collect::<String>())
@@ -154,7 +155,7 @@ impl Tokens {
 
     pub async fn list(&self, user_id: i64) -> Result<Vec<AppToken>> {
         Ok(sqlx::query_as(
-            "SELECT id, name, created_at, last_used_at FROM app_tokens
+            "SELECT id, name, created_at, last_used_at, last_ip FROM app_tokens
              WHERE user_id = $1 ORDER BY id DESC",
         )
         .bind(user_id)

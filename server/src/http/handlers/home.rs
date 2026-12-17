@@ -29,12 +29,18 @@ pub async fn show(
     matrix: Inject<Matrix>,
 ) -> Result<Page> {
     let user = &account.user;
+    let stored = cloud.profiles.time_zone(user.id).await.unwrap_or_default();
+    let time_zone = if stored.is_empty() {
+        zone.tz.as_deref()
+    } else {
+        Some(stored.as_str())
+    };
     let parts = cloud
         .home
         .read(Reader {
             id: user.id,
             is_admin: user.is_admin,
-            time_zone: zone.tz.as_deref(),
+            time_zone,
         })
         .await;
     let mut home = home_views::home(parts, user.start_page.clone());

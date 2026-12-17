@@ -22,6 +22,7 @@ pub struct DnsRecord {
     pub kind: &'static str,
     pub value: String,
     pub priority: Option<u16>,
+    pub keep_until: Option<i64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,7 +53,7 @@ pub fn records(
     hostname: &str,
     selector: Option<&str>,
     public_key: Option<&str>,
-    retired: &[(String, String)],
+    retired: &[(String, String, i64)],
 ) -> Vec<DnsRecord> {
     let mut records = vec![
         DnsRecord {
@@ -61,6 +62,7 @@ pub fn records(
             kind: "MX",
             value: format!("{hostname}."),
             priority: Some(10),
+            keep_until: None,
         },
         DnsRecord {
             purpose: "spf",
@@ -68,6 +70,7 @@ pub fn records(
             kind: "TXT",
             value: "v=spf1 mx -all".to_owned(),
             priority: None,
+            keep_until: None,
         },
     ];
     if let (Some(selector), Some(public_key)) = (selector, public_key) {
@@ -77,15 +80,17 @@ pub fn records(
             kind: "TXT",
             value: format!("v=DKIM1; k=rsa; p={public_key}"),
             priority: None,
+            keep_until: None,
         });
     }
-    for (old_selector, old_key) in retired {
+    for (old_selector, old_key, keep_until) in retired {
         records.push(DnsRecord {
             purpose: "dkim-retired",
             name: format!("{old_selector}._domainkey.{domain}"),
             value: format!("v=DKIM1; k=rsa; p={old_key}"),
             kind: "TXT",
             priority: None,
+            keep_until: Some(*keep_until),
         });
     }
     records.push(DnsRecord {
@@ -94,6 +99,7 @@ pub fn records(
         kind: "TXT",
         value: format!("v=DMARC1; p=none; rua=mailto:postmaster@{domain}"),
         priority: None,
+        keep_until: None,
     });
     records
 }

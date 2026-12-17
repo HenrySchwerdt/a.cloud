@@ -11,7 +11,7 @@ const KEYS: Record<string, ChatKey> = {
 
 export function stateText(body: string, who: string, t: ChatTranslator): string {
   const [code = '', ...rest] = body.split('|')
-  const key = KEYS[code]
+  const key = code === 'topic' && rest.join('|') === '' ? 'chat.state.topicCleared' : KEYS[code]
   if (key === undefined) return `${who} ${body}`
   const text = t(key, { name: rest.join('|') })
   return code === 'removed' ? text : `${who} ${text}`

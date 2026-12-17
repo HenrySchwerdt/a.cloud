@@ -221,6 +221,7 @@ export const enAdmin = {
   'admin.sso.steps': 'Steps of the provider setup',
   'admin.sso.dialogBody': 'Copy the redirect URI to the provider, then describe how to reach it, who may sign in and how its claims map to accounts.',
   'admin.twofactor.body': 'A second factor, such as an authenticator app or a passkey, protects accounts even when a password leaks. Choose who has to use one.',
-  'admin.groups.count': '{n} groups',
+  'admin.groups.count.one': '{n} group',
+  'admin.groups.count.other': '{n} groups',
   'admin.teams.count': '{n} team folders',
 } as const

@@ -6,7 +6,7 @@ type Props = { icon?: LucideIcon; title: ReactNode; description?: ReactNode; tra
 
 export function RowList({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <ul data-slot="row-list" aria-label={label} className="m-0 grid list-none divide-y divide-border p-0">
+    <ul data-slot="row-list" aria-label={label} className="m-0 grid min-w-0 grid-cols-1 list-none divide-y divide-border p-0">
       {children}
     </ul>
   )

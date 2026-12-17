@@ -4,10 +4,12 @@ mod choices;
 mod evaluate;
 mod explain;
 mod held;
+mod lens;
 mod model;
 mod rules;
 mod store;
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -20,6 +22,7 @@ pub use choices::Choices;
 pub use evaluate::{Decision, Source, Step, Verdict};
 pub use explain::{Explanation, Holding, Person, WhatCan, WhoCan};
 pub use held::Held;
+pub use lens::FileLens;
 pub use model::{Condition, Effect, Kind, Ladder, Principal, Resource, Rule, RuleFields};
 
 const CACHE_TTL: Duration = Duration::from_secs(2);
@@ -34,6 +37,23 @@ pub struct Iam {
     pub(crate) db: PgPool,
     audit: Audit,
     cache: Arc<Mutex<Cache>>,
+    counters: Arc<Counters>,
+}
+
+#[derive(Default)]
+pub(crate) struct Counters {
+    checks: AtomicU64,
+    lookups: AtomicU64,
+}
+
+impl Counters {
+    pub(crate) fn check(&self) {
+        self.checks.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn lookup(&self) {
+        self.lookups.fetch_add(1, Ordering::Relaxed);
+    }
 }
 
 impl Iam {
@@ -45,13 +65,29 @@ impl Iam {
                 loaded: None,
                 rules: Arc::new(Vec::new()),
             })),
+            counters: Arc::default(),
         }
+    }
+
+    pub(crate) fn counters(&self) -> &Counters {
+        &self.counters
+    }
+
+    #[cfg(feature = "testing")]
+    pub fn checks_made(&self) -> u64 {
+        self.counters.checks.load(Ordering::Relaxed)
+    }
+
+    #[cfg(feature = "testing")]
+    pub fn lookups_made(&self) -> u64 {
+        self.counters.lookups.load(Ordering::Relaxed)
     }
 
     pub(crate) async fn rules_snapshot(&self) -> Result<Arc<Vec<Rule>>> {
         if let Some(rules) = self.fresh() {
             return Ok(rules);
         }
+        self.counters.lookup();
         let rules = Arc::new(self.load_rules().await?);
         let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
         cache.rules = Arc::clone(&rules);

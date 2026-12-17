@@ -13,6 +13,7 @@ import { wikiApi } from '../data/api'
 import { FileIcon, PaperclipIcon, Trash2Icon } from 'lucide-react'
 
 const NONE: WikiAttachment[] = []
+const FAILED = 'failed'
 
 function sizeText(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -23,7 +24,8 @@ export function Attachments({ pageId, editable }: { pageId: number; editable: bo
   const picker = useRef<HTMLInputElement>(null)
   const [round, setRound] = useState(0)
   const [preview, setPreview] = useState<WikiAttachment | null>(null)
-  const files = useAsyncResult(`${pageId}:${round}`, () => wikiApi.attachments(pageId), NONE, 0)
+  const loaded = useAsyncResult<WikiAttachment[] | typeof FAILED>(`${pageId}:${round}`, () => wikiApi.attachments(pageId).catch(() => FAILED), NONE, 0)
+  const files = loaded === FAILED ? NONE : loaded
   const refresh = () => setRound(round + 1)
   const upload = (list: FileList) => {
     const file = list[0]
@@ -44,6 +46,11 @@ export function Attachments({ pageId, editable }: { pageId: number; editable: bo
           </>
         ) : null}
       </div>
+      {loaded === FAILED ? (
+        <p role="alert" className="py-2 text-sm text-destructive">
+          {t('wiki.load.failed')}
+        </p>
+      ) : null}
       <ul className="m-0 list-none p-0">
         {files.map((file) => (
           <li key={file.id} className="flex min-h-row items-center gap-3 border-b border-border">

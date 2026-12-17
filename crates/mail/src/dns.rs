@@ -158,6 +158,13 @@ impl Records {
         self.put_txt(name, DmarcRecord::parse(text.as_bytes()).into());
     }
 
+    pub fn put_mta_sts(&self, name: &str, text: &str) {
+        self.put_txt(
+            name,
+            mail_auth::mta_sts::MtaStsRecord::parse(text.as_bytes()).into(),
+        );
+    }
+
     pub fn put_dkim_key(&self, name: &str, text: &str) {
         self.put_txt(name, DomainKey::parse(text.as_bytes()).into());
     }

@@ -45,6 +45,10 @@ pub(crate) async fn resolve(
 
 impl Files {
     pub async fn resolve(&self, user_id: i64, path: &[String]) -> Result<Entry> {
-        resolve(&mut *self.db.acquire().await?, user_id, path).await
+        let entry = resolve(&mut *self.db.acquire().await?, user_id, path).await?;
+        self.lensed(user_id, vec![entry])
+            .await?
+            .pop()
+            .ok_or(Error::NotFound)
     }
 }

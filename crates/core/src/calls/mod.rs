@@ -64,10 +64,11 @@ pub struct Admission {
 #[derive(Clone)]
 pub struct Calls {
     db: PgPool,
+    iam: crate::iam::Iam,
 }
 
 impl Calls {
-    pub(crate) const fn new(db: PgPool) -> Self {
-        Self { db }
+    pub(crate) const fn new(db: PgPool, iam: crate::iam::Iam) -> Self {
+        Self { db, iam }
     }
 }

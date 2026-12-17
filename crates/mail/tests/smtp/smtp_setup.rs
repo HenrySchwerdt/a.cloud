@@ -95,7 +95,7 @@ fn the_public_key_can_be_derived_again_from_the_stored_private_key() {
 async fn a_retired_key_stays_published_and_checked_beside_the_new_one() {
     let old = generate_dkim().unwrap();
     let new = generate_dkim().unwrap();
-    let retired = [("s1".to_owned(), old.public_key.clone())];
+    let retired = [("s1".to_owned(), old.public_key.clone(), 1_900_000_000)];
     let all = records(
         "here.example",
         "mx.here.example",

@@ -1,6 +1,6 @@
 import type { MailDnsCheckView, MailDnsRecordView, MailRecordState } from '@/types/api'
 
-const ORDER = ['mx', 'spf', 'dkim', 'dmarc']
+const ORDER = ['mx', 'spf', 'dkim', 'dkim-retired', 'dmarc']
 
 export type RecordGroup = { purpose: string; records: MailDnsRecordView[] }
 

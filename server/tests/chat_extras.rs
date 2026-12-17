@@ -266,3 +266,53 @@ async fn a_chat_file_is_saved_to_files_only_by_people_who_can_see_it(app: Applic
         .await
         .assert_not_found();
 }
+
+async fn shared_plan(app: &Application, owner: &app::support::Account, room: &str) -> i64 {
+    let cloud = app.resolve::<acloud_core::Cloud>().await;
+    let home = cloud.files.root(owner.user.id).await.expect("home").node;
+    let stored = cloud
+        .files
+        .blobs()
+        .store(
+            futures_util::stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from("plan"))]),
+            None,
+        )
+        .await
+        .expect("blob");
+    let put = acloud_core::files::Put::new(home.id, "plan.txt", stored);
+    let file = cloud
+        .files
+        .put(owner.user.id, put)
+        .await
+        .expect("file")
+        .entry
+        .node
+        .id;
+    app.post(format!("/chat/rooms/{room}/files"))
+        .acting_as(owner)
+        .json(json!({ "fileId": file, "role": "viewer" }))
+        .await
+        .assert_redirect();
+    file
+}
+
+#[laravel::test(app = support::app)]
+async fn leaving_or_being_removed_takes_the_shared_file_access_away(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob, &carol]).await;
+    let file = shared_plan(&app, &alice, &room).await;
+    let url = format!("/files/{file}/content");
+    app.get(&url).acting_as(&bob).await.assert_ok();
+    app.get(&url).acting_as(&carol).await.assert_ok();
+    app.post(format!("/chat/rooms/{room}/leave"))
+        .acting_as(&bob)
+        .await
+        .assert_redirect();
+    app.get(&url).acting_as(&bob).await.assert_not_found();
+    app.delete(format!("/chat/rooms/{room}/members/carol"))
+        .acting_as(&alice)
+        .await
+        .assert_redirect();
+    app.get(&url).acting_as(&carol).await.assert_not_found();
+    app.get(&url).acting_as(&alice).await.assert_ok();
+}

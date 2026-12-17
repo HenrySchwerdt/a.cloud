@@ -15,7 +15,11 @@ import { ArrowLeftIcon } from 'lucide-react'
 
 type Props = { page: WikiPageView; space: WikiSpaceView; versions: WikiVersionView[]; tree: WikiNode[]; crumbs: WikiNode[] }
 
-async function compare(pageId: number, key: string): Promise<Line[]> {
+async function compare(pageId: number, key: string): Promise<Line[] | 'failed'> {
+  return compareLines(pageId, key).catch(() => 'failed' as const)
+}
+
+async function compareLines(pageId: number, key: string): Promise<Line[]> {
   const [current, previous] = key.split(':').map(Number)
   const after = await wikiApi.version(pageId, current ?? 0)
   const before = previous ? await wikiApi.version(pageId, previous) : null
@@ -31,7 +35,7 @@ export function HistoryScreen({ page, versions }: Props) {
   const previous = pair.from ?? versions[index + 1]?.number ?? 0
   const current = versions[index]
   const older = versions.filter((entry) => entry.number < selected)
-  const lines = useAsyncResult<Line[] | null>(selected ? `${selected}:${previous}` : null, (key) => compare(page.id, key), null, 0)
+  const lines = useAsyncResult<Line[] | 'failed' | null>(selected ? `${selected}:${previous}` : null, (key) => compare(page.id, key), null, 0)
   return (
     <div className="flex h-full flex-col md:flex-row">
       <Head title={`${page.title} – ${t('wiki.page.history')}`} />
@@ -50,7 +54,11 @@ export function HistoryScreen({ page, versions }: Props) {
               <Select label={t('wiki.history.from')} field width={140} value={String(previous)} options={[{ value: '0', label: t('wiki.history.none') }, ...older.map((entry) => ({ value: String(entry.number), label: t('wiki.history.version', { number: entry.number }) }))]} onChange={(value) => setPair({ to: selected, from: Number(value) })} />
             </div>
           ) : null}
-          {lines === null ? (
+          {lines === 'failed' ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t('wiki.load.failed')}
+            </p>
+          ) : lines === null ? (
             <Skeleton rows={6} />
           ) : (
             <div role="region" aria-label={t('wiki.history.changes')} className="grid gap-0.5">

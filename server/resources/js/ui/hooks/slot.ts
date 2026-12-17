@@ -28,3 +28,13 @@ export function useSlot(name: string): HTMLElement | null {
     () => null,
   )
 }
+
+let navCloser: (() => void) | null = null
+
+export function setNavCloser(close: (() => void) | null): void {
+  navCloser = close
+}
+
+export function closeNav(): void {
+  navCloser?.()
+}

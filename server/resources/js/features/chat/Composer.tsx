@@ -1,5 +1,4 @@
 import { useReducer, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
-import { notifyError } from '@/ui/hooks/snackbar'
 import { FolderOpenIcon, PaperclipIcon, SendIcon } from 'lucide-react'
 import type { ChatMember, ChatMessage } from '@/types/api'
 import { chatApi } from '@/http/chat'
@@ -11,7 +10,7 @@ import { FileNodePicker, type PickableFile } from '@/ui/FileNodePicker'
 import { httpApi } from '@/http/client'
 import { cn } from '@/ui/shadcn/utils'
 import { chatActions } from './actions'
-import { AttachmentChip, Banner, EDIT_ICON, REPLY_ICON } from './ComposerBanner'
+import { AttachmentChip, Banner, UploadChip, EDIT_ICON, REPLY_ICON } from './ComposerBanner'
 import { ShareFileDialog } from './ShareFileDialog'
 import { MentionList } from './MentionList'
 import type { ChatTranslator } from './messages'
@@ -40,7 +39,7 @@ type Props = {
 export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, onClearReply, onClearEdit }: Props) {
   const pinged = useRef<number | null>(null)
   const [sharing, setSharing] = useState<'closed' | 'search' | PickableFile>('closed')
-  const [{ text, caret, active, dismissed, attached, busy }, dispatch] = useReducer(composerReducer, edit?.body ?? '', initialComposer)
+  const [{ text, caret, active, dismissed, attached, busy, upload: uploading, sendFailed }, dispatch] = useReducer(composerReducer, edit?.body ?? '', initialComposer)
   const mention = dismissed ? null : activeMention(text, caret)
   const suggestions = mention ? filterMembers(members, mention.query) : []
   const showList = mention !== null
@@ -70,7 +69,7 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
         onClearReply()
         onClearEdit()
       },
-      onError: () => notifyError(t('chat.failed')),
+      onError: () => dispatch({ type: 'sendFailed' }),
       onFinish: () => dispatch({ type: 'busy', busy: false }),
     }
     if (edit) {
@@ -100,12 +99,11 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
 
   const upload = (file: File | undefined) => {
     if (!file || disabled) return
-    dispatch({ type: 'busy', busy: true })
+    dispatch({ type: 'uploading', file })
     chatApi
-      .upload(file)
-      .then((result) => dispatch({ type: 'attach', attached: result }))
-      .catch(() => notifyError(t('chat.uploadFailed')))
-      .finally(() => dispatch({ type: 'busy', busy: false }))
+      .upload(file, (percent) => dispatch({ type: 'progress', percent }))
+      .then((result) => dispatch({ type: 'uploadDone', attached: result }))
+      .catch(() => dispatch({ type: 'uploadFailed' }))
   }
 
   const onPaste = (event: ClipboardEvent) => {
@@ -127,7 +125,13 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
         {showList ? <MentionList members={suggestions} active={active} t={t} onPick={pick} /> : null}
         {edit ? <Banner icon={EDIT_ICON} text={t('chat.editing')} clear={t('chat.cancelEdit')} onClear={onClearEdit} /> : null}
         {reply && !edit ? <Banner icon={REPLY_ICON} text={t('chat.replyingTo', { name: reply.senderName })} detail={reply.body} clear={t('chat.cancelReply')} onClear={onClearReply} /> : null}
+        {uploading.status !== 'idle' && uploading.file ? <UploadChip upload={uploading} t={t} onRetry={() => upload(uploading.file ?? undefined)} onRemove={() => dispatch({ type: 'uploadRemoved' })} /> : null}
         {attached ? <AttachmentChip media={attached.media} remove={t('chat.removeAttachment')} onRemove={() => dispatch({ type: 'attach', attached: null })} /> : null}
+        {sendFailed ? (
+          <p role="alert" className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-sm text-destructive">
+            {t('chat.failedSend')}
+          </p>
+        ) : null}
         <AutoTextarea
           value={text}
           disabled={disabled}
@@ -142,7 +146,7 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
           <FileMenuButton icon={PaperclipIcon} label={t('chat.files.attach')} uploadLabel={t('chat.files.upload')} extra={[{ id: 'files', label: t('chat.files.from'), icon: FolderOpenIcon, onSelect: () => setSharing('search') }]} disabled={disabled || edit !== null} onPick={upload} />
           <EmojiPicker label={t('chat.emoji')} small onPick={(emoji) => change(`${text}${emoji}`, text.length + emoji.length)} />
           <span className="flex-1" />
-          <IconButton small filled icon={SendIcon} label={edit ? t('chat.save') : t('chat.send')} disabled={disabled || !canSubmit(text, attached?.mediaId ?? null, busy)} onClick={submit} />
+          <IconButton small filled icon={SendIcon} label={edit ? t('chat.save') : t('chat.send')} disabled={disabled || uploading.status === 'uploading' || !canSubmit(text, attached?.mediaId ?? null, busy)} onClick={submit} />
         </div>
       </div>
       {sharing === 'search' ? <FileNodePicker title={t('chat.files.share')} placeholder={t('chat.files.search')} emptyText={t('chat.files.none')} search={searchFiles} onPick={setSharing} onClose={() => setSharing('closed')} /> : null}

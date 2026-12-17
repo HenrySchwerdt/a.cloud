@@ -5,10 +5,10 @@ type Props = { title?: string; description?: string; actions?: ReactNode; childr
 
 export function Card({ title, description, actions, children, label, flush = false, className }: Props) {
   return (
-    <section data-slot="card" aria-label={label ?? title} className={cn('rounded-md border border-border bg-background', className)}>
+    <section data-slot="card" aria-label={label ?? title} className={cn('min-w-0 rounded-md border border-border bg-background', className)}>
       {title || actions ? (
-        <header className="flex min-h-toolbar items-center gap-3 px-4 pt-3">
-          <div className="min-w-0 flex-1">
+        <header className="flex min-h-toolbar flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3">
+          <div className="min-w-48 flex-1">
             {title ? <h2 className="text-base font-semibold">{title}</h2> : null}
             {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
           </div>

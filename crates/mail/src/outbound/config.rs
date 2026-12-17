@@ -18,6 +18,9 @@ pub struct DeliveryConfig {
     pub per_domain: usize,
     pub poll_interval: Duration,
     pub keys: Option<KeyOpener>,
+    pub https_port: u16,
+    pub tls_roots: Vec<rustls::pki_types::CertificateDer<'static>>,
+    pub mta_sts: bool,
 }
 
 impl DeliveryConfig {
@@ -36,6 +39,9 @@ impl DeliveryConfig {
             per_domain: 2,
             poll_interval: Duration::from_secs(5),
             keys: None,
+            https_port: 443,
+            tls_roots: Vec::new(),
+            mta_sts: true,
         }
     }
 }

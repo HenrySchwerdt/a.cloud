@@ -185,6 +185,7 @@ instance = "InstanceInfo"
 "PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
 "PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
 "POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
+"PUT /wiki/spaces/{id}/templates/{template}" = { input = "WikiTemplateRequest", access = "session" }
 "DELETE /wiki/spaces/{id}/templates/{template}" = { access = "session" }
 "DELETE /wiki/pages/{id}" = { access = "session" }
 "DELETE /wiki/pages/{id}/draft" = { access = "session" }
@@ -275,6 +276,8 @@ instance = "InstanceInfo"
 "GET /projects/{project}/candidates" = { output = "MemberCandidates; ?q=", access = "session" }
 "POST /projects/dashboard/gadgets" = { input = "NewGadgetRequest", output = "GadgetView; 201", access = "session" }
 "DELETE /projects/dashboard/gadgets/{id}" = { output = "204", access = "session" }
+"POST /projects/issue/{id}/worklogs" = { input = "WorklogRequest", output = "201", access = "session" }
+"DELETE /projects/worklog/{id}" = { output = "204", access = "session" }
 "POST /projects/notices/read" = { output = "204; ?id= for one notice, else all", access = "session" }
 "POST /mail/messages/flags" = { input = "MailFlagRequest", output = "204; 404 for a mailbox of another person", access = "session" }
 "POST /mail/messages/labels" = { input = "MailLabelRequest", output = "204; a label is a lower case word of letters, digits, dash and underscore; 404 for a mailbox of another person", access = "session" }
@@ -345,6 +348,7 @@ instance = "InstanceInfo"
 "POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
 "GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
+"GET /files/{id}/activity" = { output = "FileActivity[]; newest first, at most 100; 404 for people who cannot read the file", access = "session" }
 "GET /files/{id}/comments" = { output = "FileComment[]", access = "session" }
 "POST /files/{id}/comments" = { input = "NewFileComment", output = "FileComment; notifies the owner and everyone the file is shared with", access = "session" }
 "DELETE /files/{id}/comments/{comment}" = { output = "204; the author or the owner of the file", access = "session" }

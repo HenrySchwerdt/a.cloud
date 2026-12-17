@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ProjectConfigView, ProjectView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
+import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { Select } from '@/ui/kit'
 import { notify } from '@/ui/hooks/snackbar'
@@ -25,7 +26,7 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
   const typeId = draft.type ?? null
   const ready = projectId === current?.id && config ? config : draft.loaded
   useLoadOnChange(String(projectId), () => {
-    if (projectId === current?.id && config) return
+    if (projectId === 0 || (projectId === current?.id && config)) return
     void attempt(() => projectsApi.config(projectId)).then((next) => setDraft((state) => ({ ...state, loaded: next })))
   })
   const types = (ready?.types ?? []).filter((type) => type.level > 0 || request.parent === null)
@@ -52,6 +53,13 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
       closeCreate()
       notify(t('prj.issue.created', { key: created.key }))
     }
+  }
+  if (writable.length === 0) {
+    return (
+      <Dialog open onOpenChange={(next) => (next ? undefined : closeCreate())} title={t('prj.issue.create')} width={460}>
+        <Empty layout="note" title={t('prj.issue.noProject.title')} body={t('prj.issue.noProject.body')} action={<Button variant="filled" href="/projects/directory" onClick={closeCreate}>{t('prj.project.create')}</Button>} />
+      </Dialog>
+    )
   }
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : closeCreate())} title={t('prj.issue.create')} width={560}>

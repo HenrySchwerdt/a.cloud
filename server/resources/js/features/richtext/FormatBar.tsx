@@ -9,7 +9,7 @@ type Props = { engine: DocsEngine; onLink: () => void; onComment?: () => void }
 
 function selectionRect(engine: DocsEngine): Rect | null {
   const view = engine.getView()
-  if (!view || !view.hasFocus()) return null
+  if (!view || (!engine.isReadOnly() && !view.hasFocus())) return null
   const { from, to, empty } = view.state.selection
   if (empty) return null
   const start = view.coordsAtPos(from)

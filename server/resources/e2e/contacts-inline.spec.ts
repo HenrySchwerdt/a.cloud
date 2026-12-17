@@ -61,6 +61,7 @@ test('a birthday without a year is edited in place as month and day', async ({ p
   await expect(birthday).toHaveValue('04-12')
   await birthday.fill('05-20')
   await page.getByLabel('Company', { exact: true }).click()
+  await expect(page.getByRole('region', { name: /Notifications/ }).getByText('Contact saved')).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Birthday', { exact: true })).toHaveValue('05-20')
 })

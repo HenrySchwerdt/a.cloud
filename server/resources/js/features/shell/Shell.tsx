@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { BAR_SLOT, slotTarget } from '@/ui/hooks/slot'
+import { BAR_SLOT, setNavCloser, slotTarget } from '@/ui/hooks/slot'
+import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Sheet, SheetContent, SheetTitle } from '@/ui/shadcn/sheet'
@@ -12,7 +13,6 @@ import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { BarEnd, SkipLink, TopBar } from './Header'
 import { BarActions } from './BarActions'
-import { CreateMenu } from './CreateMenu'
 import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
 import { MenuIcon, SettingsIcon } from 'lucide-react'
@@ -24,11 +24,10 @@ type Props = {
   contribute?: ReactNode
   search?: ReactNode
   bottomItems?: readonly BottomItem[]
-  fab?: boolean
   children: ReactNode
 }
 
-export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, children }: Props) {
+export function Shell({ app, apps, nav, contribute, search, bottomItems, children }: Props) {
   const t = useT()
   const { url, props } = usePage()
   const wide = !useIsTablet()
@@ -36,6 +35,7 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, ch
   const [openAt, setOpenAt] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const drawerOpen = openAt === url
+  useLoadOnChange('nav-closer', () => setNavCloser(() => setOpenAt(null)))
   const navigating = useNavigating()
   const me = props.me
   const sidebar = (
@@ -80,11 +80,6 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, ch
       {phone && bottomItems ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}
       {me ? <Overlays /> : null}
       {contribute}
-      {phone && fab ? (
-        <div className="fixed right-4 bottom-22 z-1050">
-          <CreateMenu variant="fab" />
-        </div>
-      ) : null}
     </div>
   )
 }

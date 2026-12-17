@@ -1,4 +1,4 @@
-#![expect(dead_code, clippy::expect_used)]
+#![expect(clippy::expect_used)]
 
 mod support;
 
@@ -87,4 +87,41 @@ async fn rules_are_created_checked_explained_and_deleted_over_http(app: Applicat
         .from("/admin/iam")
         .await
         .assert_redirect_back();
+}
+
+#[laravel::test(app = support::app)]
+async fn federated_and_link_shares_over_ocs_follow_the_rules(app: Application) {
+    let admin = support::member(&app, "root", true).await;
+    let alice = support::member(&app, "alice", false).await;
+    let secret = support::app_password(&app, &alice).await;
+    let authorization = support::basic("alice", &secret);
+    let cloud = app.resolve::<Cloud>().await;
+    let root = cloud.files.root(alice.user.id).await.expect("root");
+    cloud
+        .files
+        .create_dir(alice.user.id, root.node.id, "Docs")
+        .await
+        .expect("folder");
+    let share = |kind: &'static str| {
+        app.post("/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json")
+            .header("authorization", &authorization)
+            .form([("path", "/Docs"), ("shareType", kind), ("shareWith", "x@y")])
+    };
+    share("6").await.assert_not_found();
+    for (name, action, kind, expected) in [
+        ("Federation off", "files.share.federated", "6", 403),
+        ("External sharing off", "files.share.link", "3", 403),
+    ] {
+        app.post("/admin/iam/rules")
+            .acting_as(&admin)
+            .json(json!({
+                "name": name, "description": null, "effect": "deny",
+                "actions": [action], "principal": null, "scope": null,
+                "condition": "always", "conditionRole": null, "enabled": true
+            }))
+            .await
+            .assert_ok();
+        let refused = share(kind).await;
+        assert_eq!(refused.status().as_u16(), expected, "{name}");
+    }
 }
