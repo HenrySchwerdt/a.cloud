@@ -77,7 +77,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   const you = collab.you?.connection ?? null
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
+    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
       <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}

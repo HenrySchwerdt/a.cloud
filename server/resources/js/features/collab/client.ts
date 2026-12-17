@@ -1,6 +1,7 @@
 import { later } from '@/ui/timers'
 import { HttpFailure } from '@/http/client'
 import type { CollabEvent, Focus, SubmitOp } from '@/types/api'
+import { storeCheckpoint } from './checkpoint'
 import { withLock } from './lock'
 import { Outbox, type AnchoredHost } from './outbox'
 import type { CollabSnapshot, OpEvent, Timers, Transport } from './types'
@@ -80,24 +81,28 @@ export class CollabClient {
 
   async checkpoint(): Promise<boolean> {
     const upToSeq = this.rebaser.lastSeq
-    const send = this.options.transport.checkpoint
-    if (!send || this.epoch === null || this.checkpointing || upToSeq <= this.state.saved || this.state.permission === 'view') return false
+    if (!this.options.transport.checkpoint || this.epoch === null || this.checkpointing || upToSeq <= this.state.saved || this.state.permission === 'view') return false
     this.checkpointing = true
     try {
-      const stored = await send(this.options.fileId, { epoch: this.epoch, upToSeq, revision: this.revision })
+      const stored = await storeCheckpoint(this.options.transport, this.options.fileId, { epoch: this.epoch, upToSeq }, this.revision)
       this.revision = stored.revision
       this.publish({ saved: stored.upToSeq })
       return true
-    } catch (cause) {
-      if (cause instanceof HttpFailure && cause.status === 409) this.publish({ status: 'reset' })
+    } catch {
       return false
     } finally {
       this.checkpointing = false
     }
   }
 
+  private leads(): boolean {
+    const first = [...this.state.roster].map((participant) => participant.connection).sort()[0]
+    return first === undefined || first === this.connection
+  }
+
   private scheduleCheckpoint(): void {
     this.cancelCheckpoint?.()
+    if (!this.leads()) return
     this.cancelCheckpoint = this.timers.later(() => void this.checkpoint(), CHECKPOINT_MS)
   }
 
@@ -140,13 +145,6 @@ export class CollabClient {
         })
         .catch(() => undefined)
     }, FOCUS_MS)
-  }
-
-  takePending(): { command: string; params: unknown }[] {
-    return this.rebaser.pending.map(({ command, params }) => ({
-      command,
-      params,
-    }))
   }
 
   private isTerminal(): boolean {
