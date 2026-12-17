@@ -2961,3 +2961,14 @@ tests = ["server/tests/admin_security.rs::only_administrators_change_the_securit
 [feature.ui]
 route = "/admin/sso"
 control = "Password policy, sessions and app token cards"
+
+[[feature]]
+id = "search.results-page"
+area = "search"
+title = "The search results page lists hits in dense rows with the title, place and date on one line and the snippet below, moves with j, k and the arrow keys, opens with Enter, and an empty result offers suggestions: search in every type, search without the filters, spelling, fewer words, operators; mail and chat hits name their mailbox or room"
+status = "done"
+endpoints = ["GET /search/results"]
+tests = ["server/resources/js/features/search/route.test.ts::operators and date words are taken out of a query for the suggestion", "server/resources/js/features/search/route.test.ts::an empty result suggests widening the search first and plain hints always", "crates/core/tests/search/targets.rs::mail_hits_open_the_thread_in_a_mailbox_of_the_owner", "crates/core/tests/search/targets.rs::chat_hits_name_their_room_and_only_for_members"]
+[feature.ui]
+route = "/search/results"
+control = "Result list and empty state"

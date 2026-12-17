@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resultsHref, sinceSeconds, withPerson, withoutPerson } from './route'
+import { resultsHref, sinceSeconds, suggestions, withPerson, withoutOperators, withoutPerson } from './route'
 
 test('a person is added to the query once and can be taken out again', () => {
   const added = withPerson('budget', 'Anna Weber')
@@ -16,4 +16,19 @@ test('date buckets count back from now and unknown labels have no bound', () => 
 test('the results link keeps only what narrows the search', () => {
   expect(resultsHref('a', { kinds: ['file'], from: 5 })).toBe('/search/results?q=a&kinds=file&from=5')
   expect(resultsHref('a')).toBe('/search/results?q=a')
+})
+
+test('operators and date words are taken out of a query for the suggestion', () => {
+  expect(withoutOperators('budget von:"Anna Weber" typ:ticket letzte Woche')).toBe('budget')
+  expect(withoutOperators('plain words only')).toBe('plain words only')
+  expect(withoutOperators('typ:ticket')).toBe('')
+})
+
+test('an empty result suggests widening the search first and plain hints always', () => {
+  const narrowed = suggestions('budget von:anna', ['mail'], null)
+  expect(narrowed.map((entry) => entry.id)).toEqual(['allTypes', 'withoutOperators', 'spelling', 'fewer', 'operators'])
+  expect(narrowed[0]?.href).toContain('q=budget')
+  expect(narrowed[0]?.href).not.toContain('kinds=')
+  expect(narrowed[1]?.href).toContain('kinds=mail')
+  expect(suggestions('budget', [], null).map((entry) => entry.id)).toEqual(['spelling', 'fewer', 'operators'])
 })
