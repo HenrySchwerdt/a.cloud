@@ -90,13 +90,15 @@ export type ChatCallJoin = { url: string, token: string, identity: string, room:
 
 export type ChatCallState = { available: boolean, active: boolean, code: string | null, };
 
+export type ChatFileRef = { id: number, name: string, role: string, };
+
 export type ChatHome = { rooms: Array<ChatRoomView>, room: ChatRoomDetail | null, notifications: Array<ChatNotificationView>, people: Array<ChatPerson>, calls: boolean, pushEnabled: boolean, };
 
 export type ChatMedia = { id: string, name: string, mime: string, size: number, image: boolean, };
 
-export type ChatMember = { userId: string, username: string, name: string, membership: string, power: number, };
+export type ChatMember = { userId: string, role: string, username: string, name: string, membership: string, power: number, };
 
-export type ChatMessage = { id: string, sender: string, senderName: string, senderUsername: string, at: number, kind: string, body: string, own: boolean, edited: boolean, redacted: boolean, mentionsMe: boolean, encrypted: boolean, replyTo: ChatQuote | null, threadRoot: string | null, threadReplies: number, reactions: Array<ChatReaction>, media: ChatMedia | null, };
+export type ChatMessage = { id: string, sender: string, senderName: string, senderUsername: string, at: number, kind: string, body: string, own: boolean, edited: boolean, redacted: boolean, mentionsMe: boolean, encrypted: boolean, replyTo: ChatQuote | null, threadRoot: string | null, threadReplies: number, reactions: Array<ChatReaction>, media: ChatMedia | null, file: ChatFileRef | null, };
 
 export type ChatNotificationView = { roomId: string, roomName: string, eventId: string, senderName: string, body: string, highlight: boolean, read: boolean, at: number, };
 
@@ -106,9 +108,11 @@ export type ChatQuote = { id: string, senderName: string, body: string, };
 
 export type ChatReaction = { key: string, count: number, mine: boolean, names: Array<string>, };
 
-export type ChatRoomDetail = { id: string, name: string, topic: string, kind: string, encrypted: boolean, canSend: boolean, canInvite: boolean, members: Array<ChatMember>, messages: Array<ChatMessage>, hasMore: boolean, thread: ChatThread | null, typing: Array<string>, seenBy: Array<string>, firstUnread: string | null, call: ChatCallState, };
+export type ChatRoomDetail = { id: string, name: string, topic: string, kind: string, encrypted: boolean, canSend: boolean, canInvite: boolean, avatar: string | null, notifications: string, canManage: boolean, members: Array<ChatMember>, messages: Array<ChatMessage>, hasMore: boolean, window: number, thread: ChatThread | null, hits: Array<ChatSearchHit>, typing: Array<string>, seenBy: Array<string>, firstUnread: string | null, call: ChatCallState, };
 
-export type ChatRoomView = { id: string, name: string, kind: string, encrypted: boolean, invited: boolean, unread: number, highlights: number, preview: string, latestAt: number, peer: string | null, };
+export type ChatRoomView = { id: string, name: string, kind: string, encrypted: boolean, invited: boolean, unread: number, highlights: number, preview: string, latestAt: number, peer: string | null, avatar: string | null, };
+
+export type ChatSearchHit = { id: string, senderName: string, body: string, at: number, };
 
 export type ChatSetting = { chat: boolean, };
 
@@ -614,6 +618,8 @@ export type RsvpRequest = { status: ParticipationStatus, };
 
 export type RunFormat = { bold?: boolean, italic?: boolean, underline?: boolean, strike?: boolean, color?: string, fontFamily?: string, fontSize?: number, };
 
+export type SaveChatFile = { folderId: number, };
+
 export type SaveFilterRequest = { name: string, query: string, };
 
 export type SaveOfficeCopyRequest = { parentId: number, name: string, model: OfficeModel | null, };
@@ -658,6 +664,10 @@ export type SendChatMessage = { body: string, replyTo: string | null, threadRoot
 
 export type SessionView = { id: number, device: string, ip: string, method: string, createdAt: number, lastSeenAt: number, isCurrent: boolean, };
 
+export type SetChatNotifications = { mode: string, };
+
+export type SetChatRole = { role: string, };
+
 export type SetMembersRequest = { userIds: Array<number>, };
 
 export type SetTeamGroupRequest = { groupId: number, role: TeamRole, };
@@ -669,6 +679,8 @@ export type SetupState = { needsSetup: boolean, productName: string, };
 export type Shape = { "kind": "text", placeholder: Placeholder | null, preset: string | null, fill: Fill | null, line: Line | null, text: TextBody, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, } | { "kind": "image", src: string, crop: Crop | null, line: Line | null, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, } | { "kind": "table", columns: number[], rows: Array<TableRow>, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, } | { "kind": "group", children: Array<Shape>, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, } | { "kind": "line", start: Point, end: Point, line: Line | null, head: string | null, tail: string | null, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, } | { "kind": "opaque", label: string, ref: string, text?: string, id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, };
 
 export type ShapeBase = { id: string, name: string, geometry: Geometry | null, hidden?: boolean, alt?: string, };
+
+export type ShareFileToChat = { fileId: number, role: string, };
 
 export type ShareFilterRequest = { userId?: number, groupId?: number, };
 
@@ -743,6 +755,8 @@ export type TransitionView = { id: number, name: string, fromStatusId: number | 
 export type TypingChatRoom = { typing: boolean, };
 
 export type UpdateCalendarRequest = { name?: string, color?: string, timeZone?: string, };
+
+export type UpdateChatRoom = { name: string | null, topic: string | null, avatarId: string | null, };
 
 export type UpdateCollectionShare = { role: ShareRole, };
 

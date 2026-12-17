@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChatCallJoin } from '@/types/api'
-import { Stage, useMeetT } from '@/features/meet/light'
+import { Stage, nextLayout, useMeetT, type StageLayout } from '@/features/meet/light'
 import { Button } from '@/ui/Button'
 import { AudioTrack } from '@/ui/MediaTrack'
 import { useLiveRoom } from '@/ui/hooks/useLiveRoom'
@@ -17,6 +17,7 @@ export function ChatCall({ join, video, t, onLeft }: Props) {
 
 function Session({ join, video, t, onLeft, onRetry }: Props & { onRetry: () => void }) {
   const meet = useMeetT()
+  const [layout, setLayout] = useState<StageLayout>('grid')
   const choice: MediaChoice = { micId: '', camId: '', speakerId: '', micOn: true, camOn: video }
   const live = useLiveRoom(true, async () => ({ url: join.url, token: join.token }), choice)
   const me = live.tiles.find((tile) => tile.isLocal)
@@ -29,7 +30,7 @@ function Session({ join, video, t, onLeft, onRetry }: Props & { onRetry: () => v
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground" data-theme="dark" aria-label={t('chat.call.video')}>
       <div className="flex min-h-0 flex-1 gap-3 p-3">
-        <Stage tiles={live.tiles} t={meet} />
+        <Stage tiles={live.tiles} t={meet} layout={layout} />
       </div>
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
       {status ? (
@@ -41,14 +42,14 @@ function Session({ join, video, t, onLeft, onRetry }: Props & { onRetry: () => v
         <div role="alert" className="flex items-center justify-center gap-2 pb-2 text-sm">
           <span>{live.status === 'failed' ? t('chat.call.failed') : t('chat.call.ended')}</span>
           <Button variant="filled" compact onClick={onRetry}>
-            {t('chat.join')}
+            {t('chat.call.retry')}
           </Button>
           <Button variant="text" compact onClick={onLeft}>
             {t('chat.close')}
           </Button>
         </div>
       ) : null}
-      <CallBar me={me} controls={live.controls} t={t} onLeave={leave} />
+      <CallBar me={me} controls={live.controls} t={t} layout={layout} onLayout={() => setLayout(nextLayout(layout))} onLeave={leave} />
     </div>
   )
 }

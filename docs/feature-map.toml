@@ -2062,6 +2062,28 @@ route = "/mail"
 control = "Keyboard shortcuts in the mail app"
 
 [[feature]]
+id = "chat.web-history"
+area = "chat"
+title = "Page back beyond the latest 80 events, jump to the first unread message or to a date"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/tests/chat_rooms_admin.rs::older_history_is_reached_by_widening_the_window_or_jumping"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Load earlier messages, jump to unread, date jump"
+
+[[feature]]
+id = "chat.web-room-settings"
+area = "chat"
+title = "Room settings: name, topic, members with plain roles, invite, remove, ban and unban, leave, notifications per room (all, mentions, muted)"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}", "PUT /chat/rooms/{room}/members/{username}", "DELETE /chat/rooms/{room}/members/{username}", "POST /chat/rooms/{room}/bans/{username}", "DELETE /chat/rooms/{room}/bans/{username}", "PUT /chat/rooms/{room}/notifications"]
+tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_topic_and_members_cannot", "server/tests/chat_rooms_admin.rs::roles_change_what_a_member_may_do", "server/tests/chat_rooms_admin.rs::kicked_and_banned_people_lose_the_room", "server/tests/chat_rooms_admin.rs::notification_modes_silence_a_room_per_person"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Settings tab of the right panel"
+
+[[feature]]
 id = "mail.admin.addresses"
 area = "mail"
 title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
@@ -2093,6 +2115,50 @@ tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits
 [feature.ui]
 route = "/home"
 control = "Administration, Search, to be built"
+
+[[feature]]
+id = "chat.push-gateway"
+area = "chat"
+title = "Push notifications are delivered to registered http pushers by the server: ids and counts only, retried with backoff, rejected push keys removed, private and plain-http targets never called"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_push.rs::a_notification_is_posted_to_the_pusher_with_ids_and_counts_only", "server/tests/chat_push.rs::a_pushkey_the_gateway_rejects_is_removed", "server/tests/chat_push.rs::a_failing_gateway_is_retried_later_and_the_pusher_stays", "server/tests/chat_push.rs::local_addresses_are_never_called_and_plain_http_is_refused", "server/tests/chat_push.rs::people_without_a_pusher_cost_no_requests"]
+[feature.ui]
+route = "/chat"
+control = "Phones and Element receive notifications; the bell lists them in the app"
+
+[[feature]]
+id = "chat.web-thumbnails"
+area = "chat"
+title = "Images in a room are shown as small thumbnails made by the sandboxed renderer, the original opens on click"
+status = "done"
+endpoints = ["GET /chat/media/{id}/thumbnail"]
+tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room_and_nobody_else", "server/tests/chat_extras.rs::only_images_have_thumbnails"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Image messages"
+
+[[feature]]
+id = "chat.web-search"
+area = "chat"
+title = "Search a room's unencrypted messages, and open a platform search hit at its message in the room"
+status = "done"
+endpoints = ["GET /chat/{room}", "GET /chat/hit/{position}"]
+tests = ["server/tests/chat_rooms_admin.rs::room_search_finds_messages_for_members_only", "server/tests/chat_rooms_admin.rs::a_platform_search_hit_opens_its_message_in_the_room"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Search field in the room header"
+
+[[feature]]
+id = "chat.web-files"
+area = "chat"
+title = "Share a file from Files into a room with a chosen role for its members, and save a chat file to a Files folder"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/files", "POST /chat/media/{id}/save"]
+tests = ["server/tests/chat_extras.rs::sharing_a_file_into_a_room_gives_its_members_exactly_that_access", "server/tests/chat_extras.rs::a_chat_file_is_saved_to_files_only_by_people_who_can_see_it"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files; Save to Files on a file message"
 
 
 [[feature]]
