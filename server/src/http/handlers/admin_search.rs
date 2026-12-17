@@ -1,6 +1,7 @@
 use acloud_api::{SearchBacklog, SearchEmbeddingSettings, SearchSettings};
 use acloud_core::Cloud;
 use acloud_core::search::{EmbeddingChange, EmbeddingSettings, Kind};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
@@ -17,6 +18,8 @@ pub struct Embeddings {
     #[serde(default)]
     model: Option<String>,
     #[serde(default)]
+    rerank: bool,
+    #[serde(default)]
     confirm_remote: bool,
     #[serde(default)]
     kinds: Option<Vec<String>>,
@@ -28,6 +31,7 @@ fn settings_view(found: &EmbeddingSettings) -> SearchEmbeddingSettings {
         remote: found.remote,
         endpoint: found.endpoint.clone(),
         model: found.model.clone(),
+        rerank: found.rerank,
         confirmed_by: found.confirmed_by,
         kinds: found
             .kinds
@@ -51,8 +55,10 @@ async fn view(cloud: &Cloud) -> Result<SearchSettings> {
     })
 }
 
-pub async fn show(cloud: Inject<Cloud>) -> Result<Json<SearchSettings>> {
-    Ok(Json(view(&cloud).await?))
+pub async fn show(cloud: Inject<Cloud>) -> Result<Page> {
+    let settings = view(&cloud).await?;
+
+    Ok(inertia::render("admin/Search", props! { settings }))
 }
 
 pub async fn update(
@@ -75,6 +81,7 @@ pub async fn update(
                 remote: input.remote,
                 endpoint: input.endpoint.unwrap_or_default(),
                 model: input.model.unwrap_or_default(),
+                rerank: input.rerank,
                 confirm_remote: input.confirm_remote,
                 kinds,
             },

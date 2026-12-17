@@ -24,8 +24,9 @@ import { availableActions } from './entryActions'
 import { applyFilters, isFiltering, noFilters, type Filters } from './filters'
 import { buildMenu } from './entryMenu'
 import { moveEntries } from './fileVisits'
-import { emptySelection, prune, reduceSelection } from './selection'
+import { emptySelection, prune, reduceSelection, selectOnly } from './selection'
 import { sortEntries } from './sorting'
+import { selectParam } from './selectParam'
 import { selectEverything as selectEverythingIn, nextCursor } from './selectEverything'
 import { filterParams, filtersFrom, nextSorting, parseParams, sortingFrom, withParams, type SortKey, type ViewKind, type ViewParams } from './viewState'
 import { SearchIcon } from 'lucide-react'
@@ -58,7 +59,10 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
   const entries = parentId === null ? sortEntries(applyFilters(source.entries, filters, now), sorting, locale) : source.entries
   const allEntries = source.entries
   const ordered = entries.map((entry) => entry.id)
-  const [rawSelection, dispatchSelection] = useReducer(reduceSelection, emptySelection)
+  const [rawSelection, dispatchSelection] = useReducer(reduceSelection, page.url, (url) => {
+    const wanted = selectParam(url)
+    return wanted !== null && ordered.includes(wanted) ? selectOnly(wanted) : emptySelection
+  })
   const [dialog, dispatchDialog] = useReducer(reduceDialog, noDialog)
   const selection = prune(rawSelection, new Set(ordered))
   const selected = entries.filter((entry) => selection.ids.has(entry.id))

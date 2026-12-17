@@ -49,7 +49,7 @@ export function IssueFields({ detail }: Props) {
       {minutes(t('prj.field.estimate'), detail.originalEstimate, 'originalEstimate')}
       {minutes(t('prj.field.remaining'), detail.remainingEstimate, 'remainingEstimate')}
       {config.components.length > 0 ? <Row label={t('prj.field.components')}><MultiSelectField label={t('prj.field.components')} disabled={!editable} options={config.components.map((c) => ({ id: String(c.id), label: c.name }))} value={detail.componentIds.map(String)} onChange={(ids) => patch({ componentIds: ids.map(Number) })} /></Row> : null}
-      {config.versions.length > 0 ? <Row label={t('prj.field.versions')}><MultiSelectField label={t('prj.field.versions')} disabled={!editable} options={config.versions.map((v) => ({ id: String(v.id), label: v.name }))} value={detail.versionIds.map(String)} onChange={(ids) => patch({ versionIds: ids.map(Number) })} /></Row> : null}
+      {config.versions.length > 0 ? <Row label={t('prj.field.versions')}><MultiSelectField label={t('prj.field.versions')} disabled={!editable} options={config.versions.filter((v) => !v.archived || detail.versionIds.includes(v.id)).map((v) => ({ id: String(v.id), label: v.archived ? `${v.name} (${t('prj.release.archived')})` : v.name }))} value={detail.versionIds.map(String)} onChange={(ids) => patch({ versionIds: ids.map(Number) })} /></Row> : null}
       {config.fields.map((field) => {
         const current = detail.values[String(field.id)]
         return (

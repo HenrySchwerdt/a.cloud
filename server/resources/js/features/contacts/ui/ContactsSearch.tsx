@@ -1,12 +1,25 @@
 import { useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
-import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
+import { debounced } from '@/ui/hooks/debounce'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { SearchField } from '@/ui/kit'
 import { useContactsT } from '../messages'
 import { hrefOf, listView, viewOf } from '../model/route'
 
 const VIEW_PROPS = ['counts', 'list', 'contact', 'duplicates']
+
+let issuing = false
+
+const searchVisit = debounced((href: string, replace: boolean, issued: () => void) => {
+  issued()
+  issuing = true
+  router.visit(href, { replace, preserveState: true, only: VIEW_PROPS })
+  issuing = false
+}, 200)
+
+router.on('before', () => {
+  if (!issuing) searchVisit.cancel()
+})
 
 export function ContactsSearch() {
   const t = useContactsT()
@@ -21,11 +34,10 @@ export function ContactsSearch() {
     event.preventDefault()
     inputRef.current?.focus()
   })
-  const visit = useDebouncedCallback((q: string) => {
-    setTyped((current) => (current ? { ...current, base: q.trim() } : current))
+  const visit = (q: string) => {
     const base = view.kind === 'list' ? view : null
-    router.visit(hrefOf(listView({ ...(base ?? {}), q: q.trim(), offset: 0 })), { replace: view.kind === 'list', preserveState: true, only: VIEW_PROPS })
-  }, 200)
+    searchVisit.call(hrefOf(listView({ ...(base ?? {}), q: q.trim(), offset: 0 })), view.kind === 'list', () => setTyped((current) => (current ? { ...current, base: q.trim() } : current)))
+  }
   const change = (next: string) => {
     setTyped({ text: next, base: fromUrl })
     visit(next)

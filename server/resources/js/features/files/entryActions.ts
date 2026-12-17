@@ -27,7 +27,7 @@ export function availableActions(entries: readonly FileEntry[], context: ActionC
   }
   const actions: ActionId[] = []
   if (single) actions.push('open')
-  if (single && !single.isDir) actions.push('download')
+  actions.push('download')
   if (single?.canShare) actions.push('share')
   actions.push(entries.every((entry) => entry.isStarred) ? 'unstar' : 'star')
   const editable = context.inFolder && entries.every((entry) => entry.canEdit && !entry.isMount)

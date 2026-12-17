@@ -137,6 +137,7 @@ pub fn export_dav_types(config: &Config) -> Result<(), ExportError> {
     crate::export_contact_types(config)?;
     crate::export_search_types(config)?;
     crate::export_notification_types(config)?;
+    crate::export_suite_types(config)?;
     crate::export_projects_types(config)?;
     export_sharing_types(config)
 }

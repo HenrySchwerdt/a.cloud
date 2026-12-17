@@ -2,7 +2,6 @@ import { useReducer, type FormEvent } from 'react'
 import { router } from '@inertiajs/react'
 import { httpApi } from '@/http/client'
 import { useT } from '@/i18n'
-import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Dialog, DialogActions } from '@/ui/Dialog'
@@ -10,23 +9,24 @@ import { SelectField, Switch, TextField } from '@/ui/Fields'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { notify } from '@/ui/hooks/snackbar'
 import type { IamRuleView } from '@/types/api'
+import { errorFor, problemOf, type Problem } from './fieldErrors'
 import { draftOf, newDraft, requestOf, rolesOf, type Data, type Draft } from './model'
 import { RuleActions } from './RuleActions'
 import { WhereFields, WhoFields } from './RuleFields'
 import { appLabel, sentence } from './ruleText'
 
-type State = { draft: Draft; error: string | null; busy: boolean }
-type Move = { kind: 'patch'; patch: Partial<Draft> } | { kind: 'busy' } | { kind: 'fail'; error: string }
+type State = { draft: Draft; problem: Problem | null; busy: boolean }
+type Move = { kind: 'patch'; patch: Partial<Draft> } | { kind: 'busy' } | { kind: 'fail'; problem: Problem }
 
 function reduce(state: State, move: Move): State {
   if (move.kind === 'patch') return { ...state, draft: { ...state.draft, ...move.patch } }
-  if (move.kind === 'busy') return { ...state, busy: true, error: null }
-  return { ...state, busy: false, error: move.error }
+  if (move.kind === 'busy') return { ...state, busy: true, problem: null }
+  return { ...state, busy: false, problem: move.problem }
 }
 
 export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleView | null; onClose: () => void }) {
   const t = useT()
-  const [{ draft, error, busy }, dispatch] = useReducer(reduce, rule, (start): State => ({ draft: start ? draftOf(start, data) : newDraft(data.catalogue.apps[0]?.app ?? 'site'), error: null, busy: false }))
+  const [{ draft, problem, busy }, dispatch] = useReducer(reduce, rule, (start): State => ({ draft: start ? draftOf(start, data) : newDraft(data.catalogue.apps[0]?.app ?? 'site'), problem: null, busy: false }))
   const locked = rule?.builtIn === true
   const set = (patch: Partial<Draft>) => dispatch({ kind: 'patch', patch })
   const actions = data.catalogue.actions.filter((action) => action.app === draft.app && (draft.effect === 'deny' || action.grantable))
@@ -41,14 +41,15 @@ export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleV
       notify(t('admin.permissions.rules.saved'))
       onClose()
     } catch (failure) {
-      dispatch({ kind: 'fail', error: failureText(t, failure) })
+      dispatch({ kind: 'fail', problem: problemOf(t, failure) })
     }
   }
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t(rule ? 'admin.permissions.editor.edit' : 'admin.permissions.editor.new')} description={locked ? t('admin.permissions.editor.builtIn') : undefined} width={640}>
       <form onSubmit={submit} className="grid gap-3">
-        <TextField label={t('admin.permissions.editor.name')} value={draft.name} onChange={(event) => set({ name: event.target.value })} disabled={locked} required autoFocus maxLength={120} />
-        <TextField label={t('admin.permissions.editor.description')} value={draft.description} onChange={(event) => set({ description: event.target.value })} disabled={locked} maxLength={1000} />
+        {problem && problem.field === null ? <Callout tone="warning">{problem.text}</Callout> : null}
+        <TextField label={t('admin.permissions.editor.name')} value={draft.name} onChange={(event) => set({ name: event.target.value })} disabled={locked} required autoFocus maxLength={120} error={errorFor(problem, 'name')} />
+        <TextField label={t('admin.permissions.editor.description')} value={draft.description} onChange={(event) => set({ description: event.target.value })} disabled={locked} maxLength={1000} error={errorFor(problem, 'description')} />
         {locked ? null : (
           <>
             <div className="flex flex-wrap items-end gap-3">
@@ -66,10 +67,10 @@ export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleV
                 </SelectField>
               </div>
             </div>
-            <RuleActions actions={actions} value={draft.actions} onChange={(next) => set({ actions: next })} />
+            <RuleActions actions={actions} value={draft.actions} error={errorFor(problem, 'actions')} onChange={(next) => set({ actions: next })} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <WhoFields data={data} draft={draft} set={set} />
-              <WhereFields data={data} draft={draft} roles={rolesOf(data.catalogue, draft.app)} set={set} />
+              <WhoFields data={data} draft={draft} error={errorFor(problem, 'principal')} set={set} />
+              <WhereFields data={data} draft={draft} roles={rolesOf(data.catalogue, draft.app)} errors={{ scope: errorFor(problem, 'scope'), condition: errorFor(problem, 'condition') }} set={set} />
             </div>
             <div className="rounded-md bg-sidebar px-3 py-2 text-sm">
               <span className="mr-2 text-xs font-medium text-muted-foreground">{t('admin.permissions.editor.preview')}</span>
@@ -81,7 +82,7 @@ export function RuleDialog({ data, rule, onClose }: { data: Data; rule: IamRuleV
           <Switch checked={draft.enabled} label={t('admin.permissions.editor.enabled')} onChange={(enabled) => set({ enabled })} />
           <span className="text-sm">{t('admin.permissions.editor.enabled')}</span>
         </div>
-        {error ? <Callout tone="warning">{error}</Callout> : null}
+        
         <DialogActions>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" variant="filled" disabled={busy || incomplete}>

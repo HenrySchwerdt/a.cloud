@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use acloud_sandbox::{Budget, Job};
@@ -12,6 +13,11 @@ const BUDGET: Budget = Budget {
 
 pub async fn render_in_child(kind: Kind, input: &Path, size: u32) -> Result<Vec<u8>, RenderError> {
     render_with(&child_program()?, kind, input, size).await
+}
+
+pub fn available() -> bool {
+    static FOUND: OnceLock<bool> = OnceLock::new();
+    *FOUND.get_or_init(|| child_program().is_ok_and(|path| path.is_file()))
 }
 
 fn child_program() -> Result<PathBuf, RenderError> {

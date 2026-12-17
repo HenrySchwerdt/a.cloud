@@ -15,6 +15,7 @@ import { useContacts } from '../state/context'
 import { ContactRow, COLUMN } from './ContactRow'
 import { LabelDialog } from './LabelDialog'
 import { Pager } from './Pager'
+import { ContactsSearch } from './ContactsSearch'
 import { ScreenHeader } from './ScreenHeader'
 import { SelectionBar } from './SelectionBar'
 import { rowMenu, selectionLabelEntries } from './listMenus'
@@ -99,7 +100,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
   const pager = <Pager offset={view.offset} shown={list.contacts.length} total={list.total} size={PAGE_SIZE} onPage={(offset) => go(listView({ ...view, offset }))} />
 
   return (
-    <div key={`${view.book}|${view.q}|${view.label}|${view.offset}`} className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col">
       {selecting ? (
         <SelectionBar
           count={selection.size}
@@ -114,7 +115,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
           onDelete={() => void actions.remove(targets).then(clear)}
         />
       ) : (
-        <ScreenHeader title={title} actions={pager} />
+        <ScreenHeader title={title} actions={pager}><ContactsSearch /></ScreenHeader>
       )}
       {list.isTruncated ? <p role="note" className="border-b border-border px-6 py-2 text-sm text-muted-foreground">{t('con.truncated', { n: list.total })}</p> : null}
       {list.total === 0 ? (
@@ -122,7 +123,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
       ) : (
         <>
           <Columns selecting={selecting} all={selection.size >= list.total ? true : 'indeterminate'} onToggleAll={() => (selecting ? clear() : void selectAll())} />
-          <div role="list" aria-label={t('con.list.label')}>
+          <div key={`${view.book}|${view.q}|${view.label}|${view.offset}`} role="list" aria-label={t('con.list.label')}>
             {list.contacts.map((contact) => (
               <ContactRow
                 key={contact.id}

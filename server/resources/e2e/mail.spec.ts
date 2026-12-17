@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
-import { ADMIN, loginForm } from './helpers'
+import { ADMIN, loginForm, unique } from './helpers'
 
 test.skip(process.env.E2E_REAL !== '1', 'needs the real server')
 test.use({ locale: 'en-US', storageState: { cookies: [], origins: [] } })
@@ -56,4 +56,31 @@ test('the keyboard moves through the list, archives, replies, composes and searc
   await page.keyboard.type('First keyed')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/mail\/search\?q=First\+keyed/)
+})
+
+test('a draft is saved while typing and replaced by later saves, then opens again from Drafts', async ({ page }) => {
+  sql(`INSERT INTO mail_domains (name, created_at) VALUES ('keys.example', 0) ON CONFLICT DO NOTHING`)
+  sql(
+    `INSERT INTO mail_addresses (domain_id, local_part, user_id, kind, created_at) SELECT d.id, 'me', u.id, 'alias', 0 FROM mail_domains d, users u WHERE d.name = 'keys.example' AND u.username = '${login}' ON CONFLICT DO NOTHING`,
+  )
+  await loginForm(page, login, password)
+  await page.waitForURL(/\/(files|home)/)
+  await page.goto('/mail')
+  await page.waitForLoadState('networkidle')
+  const idea = unique('Autosaved idea')
+  await page.keyboard.press('c')
+  const composer = page.getByRole('dialog', { name: 'Compose' })
+  await composer.getByLabel('To', { exact: true }).fill('me@keys.example')
+  await composer.getByLabel('Subject').fill(idea)
+  await expect(composer.getByRole('status')).toHaveText('Draft saved', { timeout: 10_000 })
+  await composer.getByLabel('Message').fill('More words')
+  await expect(composer.getByRole('status')).toHaveText('')
+  await expect(composer.getByRole('status')).toHaveText('Draft saved', { timeout: 10_000 })
+  await composer.getByRole('button', { name: 'Save and close' }).click()
+  await expect(composer).toBeHidden()
+  await page.getByRole('link', { name: /Drafts/ }).click()
+  await expect(page.getByText(idea)).toHaveCount(1)
+  await page.getByText(idea).click()
+  await page.getByRole('button', { name: 'Edit draft' }).click()
+  await expect(page.getByRole('dialog', { name: 'Compose' }).getByLabel('Message')).toHaveValue('More words')
 })

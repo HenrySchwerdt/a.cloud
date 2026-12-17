@@ -20,6 +20,7 @@ const KEY_REMOTE: &str = "search.embeddings.remote";
 const KEY_ENDPOINT: &str = "search.embeddings.endpoint";
 pub const DEFAULT_MODEL: &str = "granite-embedding-97m-multilingual-r2";
 const KEY_MODEL: &str = "search.embeddings.model";
+const KEY_RERANK: &str = "search.rerank.enabled";
 const KEY_KINDS: &str = "search.embeddings.kinds";
 const KEY_CONFIRMED: &str = "search.embeddings.confirmed";
 const PRIVATE_KINDS: [Kind; 2] = [Kind::Mail, Kind::Chat];
@@ -42,6 +43,7 @@ pub struct EmbeddingSettings {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     pub confirmed_by: Option<i64>,
     pub kinds: Vec<Kind>,
 }
@@ -52,11 +54,16 @@ pub struct EmbeddingChange {
     pub remote: bool,
     pub endpoint: String,
     pub model: String,
+    pub rerank: bool,
     pub confirm_remote: bool,
     pub kinds: Option<Vec<Kind>>,
 }
 
 impl EmbeddingSettings {
+    pub fn allows_rerank(&self, kind: Kind) -> bool {
+        self.rerank && kind.is_indexed() && (!self.remote || self.kinds.contains(&kind))
+    }
+
     pub fn allows(&self, kind: Kind) -> bool {
         self.enabled && kind.is_indexed() && (!self.remote || self.kinds.contains(&kind))
     }
@@ -123,6 +130,7 @@ impl Search {
                 .await?
                 .filter(|model| !model.is_empty())
                 .unwrap_or_else(|| DEFAULT_MODEL.to_owned()),
+            rerank: get(KEY_RERANK).await?.as_deref() == Some("1"),
             confirmed_by: confirmed.split(':').next().and_then(|id| id.parse().ok()),
             kinds,
         })
@@ -152,6 +160,7 @@ impl Search {
             (KEY_REMOTE, flag(change.remote).to_owned()),
             (KEY_ENDPOINT, change.endpoint.trim().to_owned()),
             (KEY_MODEL, change.model.trim().to_owned()),
+            (KEY_RERANK, flag(change.rerank).to_owned()),
             (KEY_KINDS, names.join(",")),
         ];
         for (key, value) in writes {
@@ -188,6 +197,7 @@ impl Search {
         details.insert("remote".to_owned(), change.remote.to_string());
         details.insert("endpoint".to_owned(), change.endpoint.trim().to_owned());
         details.insert("model".to_owned(), change.model.trim().to_owned());
+        details.insert("rerank".to_owned(), change.rerank.to_string());
         details.insert("kinds".to_owned(), kinds.join(","));
         self.audit
             .record(NewAuditEvent {
