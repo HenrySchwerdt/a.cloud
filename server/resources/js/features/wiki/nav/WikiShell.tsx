@@ -12,7 +12,7 @@ export function WikiShell({ children }: { children: ReactNode }) {
   return (
     <>
       {slot ? createPortal(<WikiNav />, slot) : null}
-      <div className="h-full min-h-0">{children}</div>
+      <div className="h-full min-h-0 max-md:pb-20">{children}</div>
     </>
   )
 }
