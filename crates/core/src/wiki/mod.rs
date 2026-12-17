@@ -22,7 +22,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 
 use crate::blobs::Blobs;
-use crate::identity::Notices;
+use crate::notifications::{NewNotification, Notifications};
 
 pub use attachments::{MAX_ATTACHMENT_BYTES, is_inline_image};
 pub use model::{
@@ -37,16 +37,48 @@ use crate::iam::Iam;
 #[derive(Clone)]
 pub struct Wiki {
     pub(crate) db: PgPool,
-    pub(crate) notices: Notices,
+    pub(crate) notifications: Notifications,
     pub(crate) iam: Iam,
     pub(crate) blobs: Arc<Blobs>,
 }
 
 impl Wiki {
-    pub(crate) const fn new(db: PgPool, notices: Notices, iam: Iam, blobs: Arc<Blobs>) -> Self {
+    pub(crate) async fn tell(
+        &self,
+        user: i64,
+        kind: &str,
+        by: &str,
+        title: &str,
+        page: i64,
+    ) -> crate::Result<()> {
+        let href = format!("/wiki/pages/{page}");
+        self.notifications
+            .push(
+                user,
+                NewNotification {
+                    app: "wiki",
+                    kind,
+                    title: &format!("{by}: {title}"),
+                    details: std::collections::BTreeMap::from([
+                        ("by".to_owned(), by.to_owned()),
+                        ("title".to_owned(), title.to_owned()),
+                    ]),
+                    href: Some(&href),
+                },
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub(crate) const fn new(
+        db: PgPool,
+        notifications: Notifications,
+        iam: Iam,
+        blobs: Arc<Blobs>,
+    ) -> Self {
         Self {
             db,
-            notices,
+            notifications,
             iam,
             blobs,
         }

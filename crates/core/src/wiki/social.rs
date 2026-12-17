@@ -179,7 +179,6 @@ impl Wiki {
         } else {
             Vec::new()
         };
-        let message = format!("{name}: {title}");
         for target in mentioned
             .iter()
             .chain(watchers.iter().filter(|w| !mentioned.contains(w)))
@@ -188,11 +187,11 @@ impl Wiki {
                 continue;
             }
             let kind = if mentioned.contains(target) {
-                "wiki_mention"
+                "mention"
             } else {
-                "wiki_page"
+                "page"
             };
-            self.notices.create(*target, kind, &message).await?;
+            self.tell(*target, kind, &name, title, page).await?;
         }
         Ok(())
     }

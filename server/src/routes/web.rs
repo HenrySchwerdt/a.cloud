@@ -154,6 +154,8 @@ fn account(route: &mut Router) {
     route.put("/account/start-page", home::choose);
     route.put("/account/theme", home::choose_theme);
     route.post("/notifications/read", notifications::read);
+    route.get("/account/notifications", notifications::show);
+    route.put("/account/notifications", notifications::update);
     route.get("/account/security", security::show);
     route.get("/account/agents", agent_tokens::index);
     route.post("/account/agents", agent_tokens::store);

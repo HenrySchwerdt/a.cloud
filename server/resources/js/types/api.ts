@@ -488,6 +488,10 @@ export type NotificationFeed = { unread: number, items: Array<NotificationItem>,
 
 export type NotificationItem = { id: string, app: string, kind: string, title: string, href: string | null, details: { [key in string]: string }, at: number, read: boolean, };
 
+export type NotificationPreference = { app: string, enabled: boolean, };
+
+export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
+
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
 export type OfficeEditor = { file: FileEntry, parentId: number | null, kind: OfficeKind, permission: OfficePermission, revision: string, blank: boolean, readOnly: ReadOnlyReason | null, kept: Array<KeptContent>, limits: OfficeLimits, summary: OfficeSummary, };

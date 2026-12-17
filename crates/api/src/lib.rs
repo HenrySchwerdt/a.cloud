@@ -105,7 +105,8 @@ pub use mail::{
 pub use mail_admin::*;
 pub use mail_web::*;
 pub use notifications::{
-    NotificationFeed, NotificationItem, ReadNotificationsRequest, export_notification_types,
+    NotificationFeed, NotificationItem, NotificationPreference, NotificationPreferenceRequest,
+    ReadNotificationsRequest, export_notification_types,
 };
 pub use office::*;
 pub use projects::*;

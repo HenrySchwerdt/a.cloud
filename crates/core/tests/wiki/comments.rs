@@ -131,35 +131,32 @@ async fn mentions_in_published_pages_and_comments_and_watched_pages_notify_peopl
         .publish(ann, page, None, Some(doc), None, "")
         .await
         .unwrap();
-    let ben_notices = w.cloud.identity.notices.list(ben, 10).await.unwrap();
+    let ben_notices = w.cloud.notifications.list(ben, 10).await.unwrap();
     assert_eq!(ben_notices.len(), 1);
-    assert_eq!(ben_notices[0].kind, "wiki_mention");
-    assert!(ben_notices[0].message.contains("Notes"));
+    assert_eq!(ben_notices[0].app, "wiki");
+    assert_eq!(ben_notices[0].kind, "mention");
+    assert!(ben_notices[0].title.contains("Notes"));
+    assert_eq!(ben_notices[0].href, Some(format!("/wiki/pages/{page}")));
     assert!(
         w.cloud
-            .identity
-            .notices
+            .notifications
             .list(eve, 10)
             .await
             .unwrap()
             .is_empty()
     );
-    let cy_notices = w.cloud.identity.notices.list(cy, 10).await.unwrap();
+    let cy_notices = w.cloud.notifications.list(cy, 10).await.unwrap();
     assert_eq!(cy_notices.len(), 1);
-    assert_eq!(cy_notices[0].kind, "wiki_page");
+    assert_eq!(cy_notices[0].kind, "page");
     w.cloud
         .wiki
         .add_comment(ben, page, &note("ping @cy please"))
         .await
         .unwrap();
-    assert_eq!(
-        w.cloud.identity.notices.list(cy, 10).await.unwrap().len(),
-        2
-    );
+    assert_eq!(w.cloud.notifications.list(cy, 10).await.unwrap().len(), 2);
     assert!(
         w.cloud
-            .identity
-            .notices
+            .notifications
             .list(ann, 10)
             .await
             .unwrap()
