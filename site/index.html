@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a.cloud: your whole office, on your own server</title>
+<meta name="description" content="Files, documents, calendar, mail, chat, wiki and projects in one self-hosted suite. Written in Rust, open source.">
+<meta property="og:title" content="a.cloud: your whole office, on your own server">
+<meta property="og:description" content="Files, documents, calendar, mail, chat, wiki and projects in one self-hosted suite. Written in Rust, open source.">
+<meta property="og:image" content="https://henryschwerdt.github.io/a.cloud/media/share.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+<a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a>
+<nav aria-label="Main"><a href="./#apps" class="hide-s">Apps</a><a href="docs.html">Docs</a><a href="https://github.com/HenrySchwerdt/a.cloud">GitHub</a></nav>
+<button class="btn" type="button" data-theme-toggle>Theme</button>
+</header>
+<main id="main">
+<div class="hero"><div class="wrap">
+<h1>Your whole office, on your own server.</h1>
+<p>Files, documents, calendar, mail, chat, wiki and projects in one suite you host yourself. One server written in Rust, one PostgreSQL, and the Nextcloud apps you already have keep syncing.</p>
+<div class="row"><a class="btn main" href="docs.html#start">Try it with Docker</a><a class="btn" href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div>
+</div></div>
+<div class="wrap"><div class="film"><video src="media/tour.mp4" poster="media/poster.webp" width="1920" height="1080" autoplay muted loop playsinline controls preload="metadata" aria-label="A tour through the apps, 51 seconds, without sound"></video></div></div>
+<section id="apps"><div class="wrap">
+<h2>One suite, thirteen places</h2>
+<p class="lead">Every app shares the same accounts, rights, search and look. Pick one to see it.</p>
+<div class="suite"><div role="tablist" aria-label="Apps" aria-orientation="vertical">
+<button role="tab" id="t-home" aria-controls="p-home" aria-selected="true" tabindex="0" type="button">Home</button>
+<button role="tab" id="t-files" aria-controls="p-files" aria-selected="false" tabindex="-1" type="button">Files</button>
+<button role="tab" id="t-docs" aria-controls="p-docs" aria-selected="false" tabindex="-1" type="button">Docs</button>
+<button role="tab" id="t-sheets" aria-controls="p-sheets" aria-selected="false" tabindex="-1" type="button">Sheets</button>
+<button role="tab" id="t-slides" aria-controls="p-slides" aria-selected="false" tabindex="-1" type="button">Slides</button>
+<button role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="false" tabindex="-1" type="button">Calendar</button>
+<button role="tab" id="t-mail" aria-controls="p-mail" aria-selected="false" tabindex="-1" type="button">Mail</button>
+<button role="tab" id="t-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1" type="button">Chat</button>
+<button role="tab" id="t-contacts" aria-controls="p-contacts" aria-selected="false" tabindex="-1" type="button">Contacts</button>
+<button role="tab" id="t-wiki" aria-controls="p-wiki" aria-selected="false" tabindex="-1" type="button">Wiki</button>
+<button role="tab" id="t-board" aria-controls="p-board" aria-selected="false" tabindex="-1" type="button">Projects</button>
+<button role="tab" id="t-search" aria-controls="p-search" aria-selected="false" tabindex="-1" type="button">Search</button>
+<button role="tab" id="t-admin" aria-controls="p-admin" aria-selected="false" tabindex="-1" type="button">Admin</button>
+</div><div>
+<figure role="tabpanel" id="p-home" aria-labelledby="t-home"><figcaption><b>Home.</b> Your next events, unread mail and messages, and the files you left open.</figcaption><div class="has-dark"><img class="light-only" src="media/home.webp" width="1920" height="1200" alt="Home in a.cloud"><img class="dark-only" src="media/home-dark.webp" width="1920" height="1200" alt="Home in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-files" aria-labelledby="t-files" hidden><figcaption><b>Files.</b> Folders, versions, trash, team folders, sharing with people, groups and links.</figcaption><img src="media/files.webp" width="1920" height="1200" alt="Files in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-docs" aria-labelledby="t-docs" hidden><figcaption><b>Docs.</b> Opens and saves Word files. What the editor does not know stays in the file.</figcaption><img src="media/docs.webp" width="1920" height="1200" alt="Docs in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-sheets" aria-labelledby="t-sheets" hidden><figcaption><b>Sheets.</b> Opens and saves Excel files, with formulas, number formats and filters.</figcaption><img src="media/sheets.webp" width="1920" height="1200" alt="Sheets in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-slides" aria-labelledby="t-slides" hidden><figcaption><b>Slides.</b> Opens and saves PowerPoint files, with notes and full screen presentation.</figcaption><img src="media/slides.webp" width="1920" height="1200" alt="Slides in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-calendar" aria-labelledby="t-calendar" hidden><figcaption><b>Calendar.</b> Several calendars, repeating events, invitations, undo. Phones sync over CalDAV.</figcaption><div class="has-dark"><img class="light-only" src="media/calendar.webp" width="1920" height="1200" alt="Calendar in a.cloud" loading="lazy"><img class="dark-only" src="media/calendar-dark.webp" width="1920" height="1200" alt="Calendar in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-mail" aria-labelledby="t-mail" hidden><figcaption><b>Mail.</b> An own mail server with SMTP and IMAP, and a mailbox in the browser.</figcaption><div class="has-dark"><img class="light-only" src="media/mail.webp" width="1920" height="1200" alt="Mail in a.cloud" loading="lazy"><img class="dark-only" src="media/mail-dark.webp" width="1920" height="1200" alt="Mail in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-chat" aria-labelledby="t-chat" hidden><figcaption><b>Chat.</b> Direct messages and rooms on the Matrix protocol, with files and reactions.</figcaption><div class="has-dark"><img class="light-only" src="media/chat.webp" width="1920" height="1200" alt="Chat in a.cloud" loading="lazy"><img class="dark-only" src="media/chat-dark.webp" width="1920" height="1200" alt="Chat in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-contacts" aria-labelledby="t-contacts" hidden><figcaption><b>Contacts.</b> Address books with labels, merging and sharing. Phones sync over CardDAV.</figcaption><img src="media/contacts.webp" width="1920" height="1200" alt="Contacts in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-wiki" aria-labelledby="t-wiki" hidden><figcaption><b>Wiki.</b> Spaces and pages with tables, states, tasks, comments and history.</figcaption><img src="media/wiki.webp" width="1920" height="1200" alt="Wiki in a.cloud" loading="lazy"></figure>
+<figure role="tabpanel" id="p-board" aria-labelledby="t-board" hidden><figcaption><b>Projects.</b> Boards, sprints, backlog, roadmap and reports for the team.</figcaption><div class="has-dark"><img class="light-only" src="media/board.webp" width="1920" height="1200" alt="Projects in a.cloud" loading="lazy"><img class="dark-only" src="media/board-dark.webp" width="1920" height="1200" alt="Projects in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-search" aria-labelledby="t-search" hidden><figcaption><b>Search.</b> One box over files, pages, issues, mail, chat and events. Only what you may see.</figcaption><div class="has-dark"><img class="light-only" src="media/search.webp" width="1920" height="1200" alt="Search in a.cloud" loading="lazy"><img class="dark-only" src="media/search-dark.webp" width="1920" height="1200" alt="Search in a.cloud" loading="lazy"></div></figure>
+<figure role="tabpanel" id="p-admin" aria-labelledby="t-admin" hidden><figcaption><b>Admin.</b> People, groups, permissions, mail domains, storage and an audit log.</figcaption><img src="media/admin.webp" width="1920" height="1200" alt="Admin in a.cloud" loading="lazy"></figure>
+</div></div>
+</div></section>
+<section><div class="wrap"><h2>The same on the phone</h2><p class="lead">The web app adapts to small screens. Files, calendars and contacts also sync with the apps on the device.</p><div class="phones"><img src="media/home-phone.webp" width="780" height="1688" alt="Home on a phone" loading="lazy"><img src="media/files-phone.webp" width="780" height="1688" alt="Files on a phone" loading="lazy"><img src="media/calendar-phone.webp" width="780" height="1688" alt="Calendar on a phone" loading="lazy"><img src="media/chat-phone.webp" width="780" height="1688" alt="Chat on a phone" loading="lazy"></div></div></section>
+<section><div class="wrap"><h2>Works with what you have</h2>
+<div class="scroll"><table><tr><th>You use</th><th>It talks to a.cloud over</th></tr>
+<tr><td>Nextcloud desktop and phone apps</td><td>WebDAV, chunked uploads, login flow v2</td></tr>
+<tr><td>Calendars on phones, Thunderbird, Apple Calendar</td><td>CalDAV</td></tr>
+<tr><td>Contacts on phones, Apple Contacts</td><td>CardDAV</td></tr>
+<tr><td>Mail programs</td><td>IMAP and SMTP submission</td></tr>
+<tr><td>Matrix apps</td><td>Matrix client API</td></tr>
+<tr><td>Keycloak, Authentik and other sign-in services</td><td>OpenID Connect</td></tr>
+<tr><td>AI agents</td><td>Model Context Protocol, limited to folders you choose</td></tr></table></div></div></section>
+<section id="state"><div class="wrap"><h2>How far it is</h2>
+<p class="lead">a.cloud is in active development and has no release yet. Try it with copies of your data, not as the only place for them. The pictures show the development branch.</p>
+<div class="scroll"><table><tr><th>Part</th><th>State</th><th>What that means</th></tr>
+<tr><td>Files, sharing, accounts</td><td><span class="tag ok">Furthest along</span></td><td>Checked with the Nextcloud desktop client, backup and restore included</td></tr>
+<tr><td>Calendar, contacts</td><td><span class="tag ok">Furthest along</span></td><td>Checked over CalDAV and CardDAV with several clients</td></tr>
+<tr><td>Docs, Sheets, Slides</td><td><span class="tag wip">Usable, with gaps</span></td><td>Everyday editing works, not yet on a level with Word, Excel or PowerPoint</td></tr>
+<tr><td>Chat, mail, wiki, projects</td><td><span class="tag wip">Young</span></td><td>Built and tested by machine, little used by people so far</td></tr>
+<tr><td>Video calls</td><td><span class="tag wip">Optional</span></td><td>Needs a LiveKit server beside a.cloud</td></tr>
+<tr><td>Tasks, forms, S3 storage</td><td><span class="tag">Planned</span></td><td>Not there yet</td></tr></table></div></div></section>
+<section><div class="wrap two"><div><h2>Built to be looked after</h2>
+<h3>One server, one database</h3><p>All apps run in the same program on PostgreSQL. Several copies can run side by side behind Traefik.</p>
+<h3>Backups you can restore</h3><p>One command writes the database and every file while the server runs, with checksums. Another one puts it back.</p></div>
+<div><h2>Careful with strange files</h2>
+<h3>Previews and conversion run apart</h3><p>Foreign documents are read by separate processes with limits on time and memory. On Linux they have no access to files or the network.</p>
+<h3>Accounts</h3><p>Two-factor, passkeys, single sign-on, app passwords, sessions you can end, and an audit log.</p></div></div></section>
+</main>
+<footer><div class="wrap">a.cloud is free software under AGPL-3.0. The people and the company in the pictures are invented. <a href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div></footer>
+</body>
+</html>
