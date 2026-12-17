@@ -54,7 +54,7 @@ export function useMailActions(mailboxes: MailboxView[], list: MailListView, ope
 
   const open = async (row: MailRowView) => {
     if (row.unseen > 0 && !row.draft) await run(mailApi.flag({ ...rowTarget(row, list.folder), flag: 'seen', value: true }))
-    go(mailUrl(place, row.draft ? null : row.threadId))
+    go(mailUrl(place, row.threadId))
   }
 
   const archiveTo: MailDestination = role === 'archive' ? 'inbox' : 'archive'

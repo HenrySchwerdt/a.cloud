@@ -44,6 +44,8 @@ export const deMail: Record<keyof typeof enMail, string> = {
   'mail.discard': 'Entwurf verwerfen',
   'mail.draft': 'Entwurf',
   'mail.draft.edit': 'Entwurf bearbeiten',
+  'mail.draft.saving': 'Entwurf wird gespeichert …',
+  'mail.draft.failed': 'Entwurf konnte nicht gespeichert werden',
   'mail.draft.saved': 'Entwurf gespeichert',
   'mail.empty.folder': 'Hier ist nichts',
   'mail.empty.search': 'Keine Nachricht passt zu deiner Suche',

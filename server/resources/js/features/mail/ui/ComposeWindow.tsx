@@ -1,42 +1,21 @@
 import { useReducer, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import type { MailAttachmentView, MailComposeFields, MailSenderView } from '@/types/api'
+import type { MailRef, MailSenderView } from '@/types/api'
 import { HttpFailure } from '@/http/client'
 import { IconButton } from '@/ui/Button'
 import { SelectField } from '@/ui/Fields'
 import { FilePicker } from '@/ui/FilePicker'
+import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { InlineInput, TagChip } from '@/ui/kit'
 import { cn } from '@/ui/shadcn/utils'
 import { Button } from '@/ui/Button'
 import { composeForm, mailApi } from '../data/mailApi'
-import { addressList, type ComposeInit } from '../model/compose'
+import type { ComposeInit } from '../model/compose'
+import { fieldsOf, merge, start, type Form, type SaveState } from '../model/form'
 import { reload } from '../model/nav'
 import { useMailT, type MailKey } from '../messages'
 import { closeCompose, toggleLarge, toggleMinimized } from '../state/compose'
 import { MaximizeIcon, MinimizeIcon, MinusIcon, PaperclipIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react'
-
-type Form = {
-  from: string
-  to: string
-  cc: string
-  bcc: string
-  subject: string
-  body: string
-  files: File[]
-  kept: MailAttachmentView[]
-  extra: boolean
-  busy: boolean
-  touched: boolean
-}
-
-function start(init: ComposeInit): Form {
-  const { from, to, cc, bcc, subject, body, kept } = init
-  return { from, to, cc, bcc, subject, body, files: [], kept, extra: Boolean(cc || bcc), busy: false, touched: false }
-}
-
-function merge(form: Form, change: Partial<Form>): Form {
-  return { ...form, ...change }
-}
 
 type Props = { init: ComposeInit; senders: MailSenderView[]; large: boolean; minimized: boolean }
 
@@ -55,6 +34,10 @@ function errorText(cause: unknown, t: ReturnType<typeof useMailT>): string {
   return t(key ?? 'mail.error.network')
 }
 
+const AUTOSAVE_MS = 2000
+
+const SAVE_KEYS: Record<Exclude<SaveState, 'idle'>, MailKey> = { saving: 'mail.draft.saving', saved: 'mail.draft.saved', failed: 'mail.draft.failed' }
+
 const FRAME = 'fixed inset-0 z-30 flex flex-col border border-border bg-popover shadow-lg md:inset-auto md:right-6 md:bottom-0 md:w-panel md:rounded-t-lg'
 
 function Row({ label, value, onChange, trailing }: { label: string; value: string; onChange: (value: string) => void; trailing?: ReactNode }) {
@@ -69,26 +52,33 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const t = useMailT()
   const picker = useRef<HTMLInputElement>(null)
   const [form, patch] = useReducer(merge, init, start)
-  const { from, to, cc, bcc, subject, body, files, kept, extra, busy, touched } = form
-  const draft = init.draft
-  const edit = (change: Partial<Form>) => patch({ ...change, touched: true })
-  const fields = (): MailComposeFields => ({
-    from,
-    to: addressList(to),
-    cc: addressList(cc),
-    bcc: addressList(bcc),
-    subject,
-    body,
-    replyTo: init.replyTo,
-    source: init.source,
-    keep: kept.map((item) => item.index),
-    draft,
-  })
+  const { from, to, cc, bcc, subject, body, files, kept, extra, busy, touched, saved } = form
+  const draft = useRef<MailRef | null>(init.draft)
+  const queue = useRef<Promise<void>>(Promise.resolve())
   const fail = (cause: unknown) => notifyError(errorText(cause, t))
+  const persist = (next: Form): Promise<void> => {
+    queue.current = queue.current.then(async () => {
+      patch({ saved: 'saving' })
+      try {
+        const result = await mailApi.saveDraft(composeForm(fieldsOf(next, init, draft.current), next.files))
+        draft.current = result.draft
+        patch({ saved: 'saved' })
+      } catch {
+        patch({ saved: 'failed' })
+      }
+    })
+    return queue.current
+  }
+  const autosave = useDebouncedCallback(persist, AUTOSAVE_MS)
+  const edit = (change: Partial<Form>) => {
+    patch({ ...change, touched: true, saved: 'idle' })
+    autosave({ ...form, ...change, touched: true })
+  }
   const send = async () => {
     patch({ busy: true })
+    await queue.current
     try {
-      await mailApi.send(composeForm(fields(), files))
+      await mailApi.send(composeForm(fieldsOf(form, init, draft.current), files))
       closeCompose()
       notify(t('mail.sent'))
       reload()
@@ -100,18 +90,15 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
   const close = async () => {
     if (!touched) return closeCompose()
     patch({ busy: true })
-    try {
-      await mailApi.saveDraft(composeForm(fields(), files))
-      notify(t('mail.draft.saved'))
-      closeCompose()
-      reload()
-    } catch (cause) {
-      fail(cause)
-      patch({ busy: false })
-    }
+    await persist(form)
+    notify(t('mail.draft.saved'))
+    closeCompose()
+    reload()
   }
   const discard = async () => {
-    if (draft) await mailApi.move({ mailboxId: draft.mailboxId, uids: [draft.uid], threadId: null, to: 'delete' }).catch(fail)
+    await queue.current
+    const current = draft.current
+    if (current) await mailApi.move({ mailboxId: current.mailboxId, uids: [current.uid], threadId: null, to: 'delete' }).catch(fail)
     closeCompose()
     reload()
   }
@@ -171,7 +158,9 @@ export function ComposeWindow({ init, senders, large, minimized }: Props) {
             </Button>
             <FilePicker ref={picker} multiple onFiles={(list) => edit({ files: [...files, ...Array.from(list)] })} />
             <IconButton icon={PaperclipIcon} label={t('mail.attach')} onClick={() => picker.current?.click()} />
-            <span className="flex-1" />
+            <span className="flex-1 truncate text-right text-sm text-subtle" role="status">
+              {saved === 'idle' ? '' : t(SAVE_KEYS[saved])}
+            </span>
             <IconButton icon={Trash2Icon} label={t('mail.discard')} onClick={() => void discard()} />
           </footer>
         </>
