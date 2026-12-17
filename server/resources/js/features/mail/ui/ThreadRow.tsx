@@ -2,6 +2,7 @@ import type { MailRowView } from '@/types/api'
 import { useFormat } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
+import { beginPayloadDrag } from '@/ui/hooks/payloadDrag'
 import { cn } from '@/ui/shadcn/utils'
 import { useMailT } from '../messages'
 import { ArchiveIcon, PaperclipIcon, StarIcon, Trash2Icon } from 'lucide-react'
@@ -15,15 +16,18 @@ type Props = {
   onArchive: () => void
   onRemove: () => void
   onStar: () => void
+  payload: unknown
 }
 
-export function ThreadRow({ row, selected, archiveLabel, removeLabel, onOpen, onArchive, onRemove, onStar }: Props) {
+export function ThreadRow({ row, selected, archiveLabel, removeLabel, onOpen, onArchive, onRemove, onStar, payload }: Props) {
   const t = useMailT()
   const format = useFormat()
   const unread = row.unseen > 0
   return (
     <li className="group/row relative list-none" data-selected={selected ? 'true' : undefined}>
       <RowButton
+        draggable
+        onDragStart={(event) => beginPayloadDrag(event, 'mail', payload)}
         aria-current={selected ? 'true' : undefined}
         onClick={onOpen}
         className={cn(

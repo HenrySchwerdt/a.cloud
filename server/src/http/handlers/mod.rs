@@ -53,6 +53,7 @@ pub mod home;
 pub mod iam;
 pub mod login_flows;
 pub mod mail_compose;
+pub mod mail_folders;
 pub mod mail_messages;
 pub mod mail_page;
 pub mod meet_events;

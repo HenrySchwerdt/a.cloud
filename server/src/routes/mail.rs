@@ -1,12 +1,15 @@
 use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
-use crate::http::handlers::{mail_compose, mail_messages, mail_page};
+use crate::http::handlers::{mail_compose, mail_folders, mail_messages, mail_page};
 
 pub fn routes(route: &mut Router) {
     route.get("/mail", mail_page::index);
     route.get("/mail/folders/{id}", mail_page::folder);
     route.get("/mail/search", mail_page::search);
+    route.post("/mail/folders", mail_folders::store);
+    route.put("/mail/folders/{id}", mail_folders::update);
+    route.delete("/mail/folders/{id}", mail_folders::destroy);
     route.post("/mail/messages/flags", mail_messages::flags);
     route.post("/mail/messages/move", mail_messages::relocate);
     route.get("/mail/messages/{mailbox}/{uid}/body", mail_messages::body);
