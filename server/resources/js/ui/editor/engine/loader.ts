@@ -16,6 +16,7 @@ async function boot(glue: Promise<Glue>, wasm: Promise<{ default: string }>): Pr
 
 const LOADERS: Partial<Record<EngineKind, Loader>> = {
   document: () => boot(import('@/generated/editor/document/acloud_editor_wasm.js'), import('@/generated/editor/document/acloud_editor_wasm_bg.wasm?url')),
+  presentation: () => boot(import('@/generated/editor/presentation/acloud_editor_wasm.js'), import('@/generated/editor/presentation/acloud_editor_wasm_bg.wasm?url')),
   spreadsheet: () => boot(import('@/generated/editor/spreadsheet/acloud_editor_wasm.js'), import('@/generated/editor/spreadsheet/acloud_editor_wasm_bg.wasm?url')),
 }
 

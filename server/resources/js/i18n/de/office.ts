@@ -1,3 +1,4 @@
+import { deOfficeDeck } from './officeDeck'
 import { deOfficeGrid } from './officeGrid'
 import { deOfficeCommands } from './officeCommands'
 import { deOfficeCollab } from './officeCollab'
@@ -11,6 +12,7 @@ export const deOffice: Record<keyof typeof enOffice, string> = {
   ...deOfficeCommands,
   ...deOfficeCollab,
   ...deOfficeGrid,
+  ...deOfficeDeck,
   ...deOfficeShell,
   ...deOfficeDocs,
   ...deOfficeSlides,

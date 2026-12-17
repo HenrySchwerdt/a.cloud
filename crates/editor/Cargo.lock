@@ -17,6 +17,7 @@ version = "0.1.0"
 dependencies = [
  "acloud-editor-protocol",
  "deckcraft-engine",
+ "deckcraft-fonts",
  "gridcraft-engine",
  "serde",
  "serde_json",

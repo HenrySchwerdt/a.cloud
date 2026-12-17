@@ -16,6 +16,7 @@ import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
 import type { EngineKind } from '@/ui/editor/engine/types'
 import { documentAdapter } from './adapters/document'
+import { presentationAdapter } from './adapters/presentation'
 import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
@@ -29,6 +30,7 @@ type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string }
 const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = {
   document: { kind: 'document', adapter: documentAdapter, format: 'docx' },
   spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx' },
+  presentation: { kind: 'presentation', adapter: presentationAdapter, format: 'pptx' },
 }
 
 function profileOf(editor: OfficeEditorProps): Profile {
@@ -37,7 +39,7 @@ function profileOf(editor: OfficeEditorProps): Profile {
 
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
   const port = createBytesPort(editor.file.id)
-  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'document' ? await loadFonts() : [])
+  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' ? [] : await loadFonts())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,

@@ -45,7 +45,17 @@ pub use presentation::PresentationEditor;
 #[cfg(feature = "spreadsheet")]
 pub use spreadsheet::SpreadsheetEditor;
 
-#[cfg(feature = "document")]
+#[cfg(any(feature = "document", feature = "presentation"))]
 pub fn add_font(bytes: Vec<u8>) -> usize {
-    wordcraft_fonts::FontDb::global().add_font(bytes)
+    let mut added = 0;
+    #[cfg(feature = "document")]
+    {
+        added += wordcraft_fonts::FontDb::global().add_font(bytes.clone());
+    }
+    #[cfg(feature = "presentation")]
+    {
+        added += deckcraft_fonts::FontDb::global().add_font(bytes.clone());
+    }
+    let _ = &bytes;
+    added
 }
