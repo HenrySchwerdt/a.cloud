@@ -31,7 +31,7 @@ it moves. **open** is not handled yet.
 | projects | `require` and `issue_access` | `crates/core/src/projects/access.rs:14-30` | iam (`projects.project.view`, `projects.issue.edit`, `projects.project.administer`) |
 | projects | Delete a comment: author, or `projects.comment.moderate` | `crates/core/src/projects/comments.rs` | iam |
 | projects | HTTP policy `view`, `edit`, `administer` | `server/src/policies/project.rs` | iam: `ProjectAccess` holds three decisions from core |
-| files | Permission bits READ, UPDATE, CREATE, DELETE, SHARE on a node, effective rights from ownership, shares and team folders | `crates/core/src/files/mod.rs:60-82`, `migrations/0004_effective_rights.sql` | iam for every locked write path (`files::txn::begin_locked`, `granted`); listings still show the raw bits |
+| files | Permission bits READ, UPDATE, CREATE, DELETE, SHARE on a node, effective rights from ownership, shares and team folders | `crates/core/src/files/mod.rs:60-82`, `migrations/0004_effective_rights.sql` | iam for every locked write path (`files::txn::begin_locked`, `granted`), and in every `Files` read that returns entries (`Files::lensed`): the entry's permission bits are what the rules leave, so buttons the rules forbid do not show |
 | files | Move, copy and trash need rights on both sides | `crates/core/src/files/relocate.rs:67,143`, `files/trash.rs:69,130` | mapped |
 | files | A share cannot exceed the permissions its creator holds | `crates/core/src/shares/write.rs:36-42`, `shares/prune.rs:28` | mapped (ceiling stays: it is what stops privilege escalation) |
 | files | Create a public link, and open one | `crates/core/src/shares/write.rs` `create`, `shares/link.rs` `require_link_allowed` | iam (`files.share.link`). Opening evaluates the link's creator, so a rule that turns external sharing off, or bars a guest group, also closes the links that already exist (they answer not found) |
@@ -151,6 +151,8 @@ change up within two seconds. A decision itself is not cached, because a grant c
 the grant lookups are single indexed queries that the app made anyway. Group membership is read only when
 a matching rule names a group.
 
+**Listings.** `Iam::file_lens(user)` reads the rules snapshot and, only if a rule names a group, the person's groups: at most two lookups per listing. `FileLens::effective(bits)` then applies the same `resolve` as a check to each entry in memory, so a rule shows in listing flags with no query per entry. File rules cannot be scoped to a node, so the lens needs no node lookups.
+
 **Cost.** A check on a hot path costs the lookup of the role, which the app usually has already, plus nothing for rules (the snapshot is in memory) and one indexed query for group membership only when a matching rule names a group. A listing never asks IAM per entry: file listings read the effective bits from the same SQL as before. Tests count checks and lookups with `Iam::checks_made` and `Iam::lookups_made` (feature `testing`): a 2000 entry listing makes none, one write at most 10 checks and 2 lookups, and a wiki read stays at one check and no lookup however many rules exist.
 
 ## 5. Explainer
@@ -186,11 +188,10 @@ Uses the existing append-only `audit_events` (migration 0102), same retention an
 
 ## 8. Open
 
-* Listings and DAV still show and filter by the raw file bits and collection roles. Enforcement of writes
-  goes through IAM; the permission flags the UI reads do not yet include rules.
+* DAV collection listings and the collection role flags the web reads (`may_write`, `may_admin`) still derive from the role, not from the grants.
 * A rule cannot be scoped to a single file or folder, because a folder rule would have to cover everything
   below it.
-* Chat rooms have text ids (`!room:server`) and Matrix owns membership and power levels, so a room cannot be
+* Chat stays on Matrix power levels (owner's decision): its actions are in the catalogue for the explainer only, and rooms are not an IAM resource. Chat rooms have text ids (`!room:server`) and Matrix owns membership and power levels, so a room cannot be
   a `Resource` yet. The catalogue has `chat.room.read`, `send` and `moderate`; invite and a text resource id
   need a decision with the chat owner. Mail delegation does not exist in the mail crate yet.
 * Federation has no transport; its rule only decides the answer to OCS share types 6 and 9.

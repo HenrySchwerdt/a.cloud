@@ -17,6 +17,7 @@ mail-builder = "2.0"
 mail-parser = "1.0"
 mail-send = { version = "0.7", default-features = false, features = ["aws-lc-rs", "tls12"] }
 rand.workspace = true
+rustls-native-certs = "0.8"
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "aws-lc-rs"] }
 smtp-proto = "0.2"
 thiserror.workspace = true

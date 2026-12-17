@@ -494,7 +494,7 @@ export type MailDestination = "inbox" | "archive" | "junk" | "trash" | "delete" 
 
 export type MailDnsCheckView = { record: MailDnsRecordView, state: MailRecordState, };
 
-export type MailDnsRecordView = { purpose: string, name: string, kind: string, value: string, priority: number | null, };
+export type MailDnsRecordView = { purpose: string, name: string, kind: string, value: string, priority: number | null, keepUntil: number | null, };
 
 export type MailDomainSetup = { domain: MailDomainView, records: Array<MailDnsRecordView>, };
 

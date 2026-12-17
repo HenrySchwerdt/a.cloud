@@ -4,6 +4,7 @@ mod choices;
 mod evaluate;
 mod explain;
 mod held;
+mod lens;
 mod model;
 mod rules;
 mod store;
@@ -21,6 +22,7 @@ pub use choices::Choices;
 pub use evaluate::{Decision, Source, Step, Verdict};
 pub use explain::{Explanation, Holding, Person, WhatCan, WhoCan};
 pub use held::Held;
+pub use lens::FileLens;
 pub use model::{Condition, Effect, Kind, Ladder, Principal, Resource, Rule, RuleFields};
 
 const CACHE_TTL: Duration = Duration::from_secs(2);

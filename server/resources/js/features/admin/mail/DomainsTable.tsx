@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { hasKey } from './mailModel'
 import { EllipsisVerticalIcon, KeyRoundIcon, ListChecksIcon, Trash2Icon } from 'lucide-react'
 
-export type DomainAction = 'records' | 'generate' | 'removeKey' | 'remove'
+export type DomainAction = 'records' | 'generate' | 'rotate' | 'removeKey' | 'remove'
 
 type Props = { domains: readonly MailDomainView[]; onEnable: (domain: MailDomainView, enabled: boolean) => void; onAction: (domain: MailDomainView, action: DomainAction) => void }
 
@@ -19,9 +19,12 @@ export function DomainsTable({ domains, onEnable, onAction }: Props) {
   const format = useFormat()
   const entries = (domain: MailDomainView): MenuEntry[] => [
     { id: 'records', label: t('admin.mail.showRecords'), icon: ListChecksIcon, onSelect: () => onAction(domain, 'records') },
-    hasKey(domain.dkimSelector)
-      ? { id: 'removeKey', label: t('admin.mail.removeKey'), icon: KeyRoundIcon, onSelect: () => onAction(domain, 'removeKey') }
-      : { id: 'generate', label: t('admin.mail.generateKey'), icon: KeyRoundIcon, onSelect: () => onAction(domain, 'generate') },
+    ...(hasKey(domain.dkimSelector)
+      ? [
+          { id: 'rotate', label: t('admin.mail.rotateKey'), icon: KeyRoundIcon, onSelect: () => onAction(domain, 'rotate') },
+          { id: 'removeKey', label: t('admin.mail.removeKey'), icon: KeyRoundIcon, onSelect: () => onAction(domain, 'removeKey') },
+        ]
+      : [{ id: 'generate', label: t('admin.mail.generateKey'), icon: KeyRoundIcon, onSelect: () => onAction(domain, 'generate') }]),
     { kind: 'separator', id: 'sep' },
     { id: 'remove', label: t('admin.mail.remove'), icon: Trash2Icon, danger: true, onSelect: () => onAction(domain, 'remove') },
   ]
