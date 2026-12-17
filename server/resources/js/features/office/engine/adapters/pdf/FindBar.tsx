@@ -14,7 +14,7 @@ export function FindBar({ session, view, onClose }: Props) {
     onClose()
   }
   return (
-    <div role="search" data-testid="pdf-find" className="flex min-h-control items-center gap-2 border-b border-border bg-background px-3 py-1">
+    <div role="search" data-testid="pdf-find" className="flex min-h-control flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-1">
       <div className="w-72 max-w-full">
         <SearchField label={t('office.pdf.find')} placeholder={t('office.pdf.findPlaceholder')} inputProps={{ autoFocus: true }} onChange={(text) => runCommand(session, 'find.search', { query: text })} onSubmit={() => runCommand(session, 'find.next', {})} onClear={() => runCommand(session, 'find.clear', {})} />
       </div>
