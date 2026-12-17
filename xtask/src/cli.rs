@@ -1,10 +1,10 @@
 use crate::error::{Error, Result};
 use crate::repo::Repo;
-use crate::{bench, ci, drift, smoke, verify};
+use crate::{bench, ci, drift, search_bench, smoke, verify};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
+const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask search-bench [--chunks 100000]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
 
 pub struct Args {
     pub positional: Vec<String>,
@@ -58,6 +58,7 @@ pub fn dispatch(raw: &[String], out: &mut impl Write) -> Result<bool> {
             "password",
             "ref",
             "megabytes",
+            "chunks",
             "runs",
         ],
     )?;
@@ -98,6 +99,7 @@ pub fn dispatch(raw: &[String], out: &mut impl Write) -> Result<bool> {
                 out,
             )
         }
+        "search-bench" => search_bench::run(&root, args.value("chunks"), out),
         "nextcloud-drift" => drift::run(&root, args.value("ref"), args.has("release"), out),
         other => Err(Error::new(format!("unknown command `{other}`\n{USAGE}"))),
     }

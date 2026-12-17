@@ -1,3 +1,4 @@
+mod access;
 mod batch;
 pub mod ical;
 mod objects;
@@ -8,13 +9,16 @@ pub mod vcard;
 
 use sqlx::PgPool;
 
+use crate::iam::Iam;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
+pub use access::Access;
+pub(crate) use access::level_of;
 pub use batch::{Action, Batch, Done, Op};
 pub use objects::{Change, Changes, Head, Object, Stored};
-pub use roles::{Role, Target, home_uri, split_home_uri};
-pub use sharing::{Access, Grantee, ShareEntry, SharedWith};
+pub use roles::{Grants, Role, Target, home_uri, split_home_uri};
+pub use sharing::{Grantee, ShareEntry, SharedWith};
 pub use transfer::Transfer;
 
 const LIST: &str = include_str!("../../sql/collections/list.sql");
@@ -117,6 +121,7 @@ pub struct CollectionPatch {
 #[derive(Clone)]
 pub struct Collections {
     db: PgPool,
+    iam: Iam,
 }
 
 pub(crate) fn validate_uri(uri: &str) -> Result<()> {
@@ -144,8 +149,8 @@ fn validate_text(field: &'static str, text: &str) -> Result<()> {
 }
 
 impl Collections {
-    pub(crate) const fn new(db: PgPool) -> Self {
-        Self { db }
+    pub(crate) const fn new(db: PgPool, iam: Iam) -> Self {
+        Self { db, iam }
     }
 
     pub(crate) const fn pool(&self) -> &PgPool {

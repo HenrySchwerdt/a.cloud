@@ -92,6 +92,7 @@ pub struct Answer {
     pub facets: Facets,
     pub parsed: Vec<Chip>,
     pub semantic: bool,
+    pub reranked: bool,
     pub late: Vec<Kind>,
     pub took_ms: u64,
     pub next_offset: Option<usize>,

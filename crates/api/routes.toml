@@ -4,7 +4,7 @@
 "GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
 "GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
 "GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see); ?tz=", access = "session" }
-"GET /files" = { page = "files/Folder", props = "view: FolderView", access = "session" }
+"GET /files" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage (the home folder); ?sort&dir&kind&people&modified&after&select", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
 "GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }
 "GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
@@ -46,6 +46,7 @@
 "GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[]", access = "admin" }
 "GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[]", access = "admin" }
 "GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
+"GET /admin/search" = { page = "admin/Search", props = "settings: SearchSettings", access = "admin" }
 "GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
 "GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[]", access = "admin" }
 "GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[]", access = "admin" }
@@ -316,8 +317,7 @@ me = "Me | null"
 "GET /wiki/pages/{id}/attachments" = { output = "WikiAttachment[]; readers of the page", access = "session" }
 "DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
 "GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
-"GET /admin/search/settings" = { output = "SearchSettings; the embedding switches, the endpoint and model, the outbox backlog (pending, claimed, dead letters) and whether pgvector and an embedder are available", access = "admin", caller = "admin search page, to be built" }
-"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds", access = "admin", caller = "admin search page, to be built" }
+"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds; rerank switches the reranker", access = "admin" }
 
 [streams]
 "GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }

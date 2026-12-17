@@ -3,9 +3,17 @@ import { SelectField } from '@/ui/Fields'
 import { keyOf, resourcesFor, type Data, type Draft } from './model'
 import { appLabel } from './ruleText'
 
-type Props = { data: Data; draft: Draft; roles: readonly string[]; set: (patch: Partial<Draft>) => void }
+type Props = { data: Data; draft: Draft; roles: readonly string[]; errors: { scope: string | null; condition: string | null }; set: (patch: Partial<Draft>) => void }
 
-export function WhoFields({ data, draft, set }: Omit<Props, 'roles'>) {
+function Problem({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className="text-xs text-destructive">
+      {text}
+    </p>
+  ) : null
+}
+
+export function WhoFields({ data, draft, error, set }: Pick<Props, 'data' | 'draft' | 'set'> & { error: string | null }) {
   const t = useT()
   const who = draft.who.split(':')[0] ?? 'everyone'
   return (
@@ -31,11 +39,12 @@ export function WhoFields({ data, draft, set }: Omit<Props, 'roles'>) {
               ))}
         </SelectField>
       )}
+      <Problem text={error} />
     </>
   )
 }
 
-export function WhereFields({ data, draft, roles, set }: Props) {
+export function WhereFields({ data, draft, roles, errors, set }: Props) {
   const t = useT()
   const below = draft.effect === 'deny' && draft.condition === 'role_below'
   return (
@@ -50,6 +59,7 @@ export function WhereFields({ data, draft, roles, set }: Props) {
             </option>
           ))}
       </SelectField>
+      <Problem text={errors.scope} />
       {draft.effect === 'deny' && roles.length > 0 ? (
         <SelectField
           label={t('admin.permissions.editor.condition')}
@@ -62,6 +72,7 @@ export function WhereFields({ data, draft, roles, set }: Props) {
       ) : (
         <p className="self-end pb-2 text-sm text-muted-foreground">{t('admin.permissions.editor.denyOnly')}</p>
       )}
+      <Problem text={errors.condition} />
       {below ? (
         <SelectField label={t('admin.permissions.editor.role')} value={draft.role} onChange={(event) => set({ role: event.target.value })}>
           {roles.map((role) => (
