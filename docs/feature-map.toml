@@ -785,6 +785,17 @@ route = "/files"
 control = "Download in the versions tab"
 
 [[feature]]
+id = "files.comments"
+area = "files"
+title = "People with access comment on a file; the owner and everyone it is shared with are notified, and only the author or the owner delete a comment"
+status = "done"
+endpoints = ["GET /files/{id}/comments", "POST /files/{id}/comments", "DELETE /files/{id}/comments/{comment}"]
+tests = ["server/tests/file_comments.rs::people_with_access_comment_and_the_others_are_told", "server/tests/file_comments.rs::strangers_cannot_read_or_write_comments_and_only_author_or_owner_delete"]
+[feature.ui]
+route = "/files"
+control = "Comments tab of the details panel"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"

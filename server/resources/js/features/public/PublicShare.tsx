@@ -89,7 +89,7 @@ export function PublicShare({ share, view }: Props) {
         {rows.length === 0 ? (
           <EmptyState icon={FolderIcon} title={t('empty.folder.title')} />
         ) : (
-          <ul>
+          <ul className="p-0 p-0">
             {rows.map((row) => {
               const meta = row.isDir ? format.modified(row.modifiedAt) : format.bytes(row.size)
               const body = (

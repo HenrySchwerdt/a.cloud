@@ -38,7 +38,7 @@ function Matches({ query, existing, noMatches, loading, onPick }: { query: strin
   const groups = targets.groups.filter((group) => !existing.has(`group${group.id}`))
   if (people.length + groups.length === 0) return <p className="py-3 text-sm text-muted-foreground">{noMatches || loading}</p>
   return (
-    <ul className="scroll-thin max-h-52 overflow-y-auto">
+    <ul className="p-0 scroll-thin max-h-52 overflow-y-auto">
       {people.map((person) => (
         <li key={`u${person.id}`}>
           <RowButton className="h-12 gap-3 px-2" onClick={() => onPick({ kind: 'user', id: person.id })}>
@@ -84,7 +84,7 @@ export function AccessDialog<R extends string>(props: AccessDialogProps<R>) {
           onPick={(grantee) => void props.add(grantee, state.role).then((entry) => patch({ entries: [...state.entries, entry], query: '' }), fail)}
         />
       ) : null}
-      <ul className="mt-2">
+      <ul className="p-0 mt-2">
         {state.entries.map((entry) => (
           <li key={entry.id} className="flex h-12 items-center gap-3">
             <Avatar name={entry.name} id={entry.grantee.id} size={32} />

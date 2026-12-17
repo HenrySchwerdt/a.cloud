@@ -246,6 +246,8 @@ export type EventRange = { fromMs: number, toMs: number, events: Array<CalendarE
 
 export type EventStatus = "confirmed" | "tentative" | "cancelled";
 
+export type FileComment = { id: number, authorId: number | null, author: string | null, body: string, createdAt: number, canDelete: boolean, };
+
 export type FileEntry = { id: number, name: string, isDir: boolean, size: number, mime: string, etag: string, modifiedAt: number, createdAt: number, trashedAt: number | null, owner: Person, modifiedBy: Person | null, canEdit: boolean, canDelete: boolean, canShare: boolean, isMount: boolean, isStarred: boolean, isShared: boolean, hasThumbnail: boolean, place: FilePlace | null, };
 
 export type FileList = { entries: Array<FileEntry>, next: string | null, };
@@ -475,6 +477,8 @@ export type MoveIssueRequest = { statusId?: number, sprintId?: number | null, be
 export type NDay = { day: Weekday, nthOfPeriod?: number, };
 
 export type NewCollectionGrantee = { "kind": "user", id: number, } | { "kind": "group", id: number, };
+
+export type NewFileComment = { body: string, };
 
 export type NewGadgetRequest = { title: string, kind: string, query: string, groupBy?: string, };
 

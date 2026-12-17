@@ -31,7 +31,7 @@ function Results({ q, entries, active }: { q: string; entries: readonly FileEntr
   }
   if (entries.length === 0) return <p className="p-3 text-sm text-muted-foreground">{t('search.none', { q })}</p>
   return (
-    <ul role="listbox" aria-label={t('search.suggestions')}>
+    <ul role="listbox" aria-label={t('search.suggestions')} className="p-0">
       {entries.map((entry, index) => (
         <li key={entry.id} id={`suggest-${entry.id}`} role="option" aria-selected={active === index}>
           <RowButton tabIndex={-1} className={cn('h-9 rounded-none px-3', active === index && 'bg-accent')} onClick={() => openEntry(entry)}>

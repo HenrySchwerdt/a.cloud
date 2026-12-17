@@ -135,3 +135,25 @@ pub struct FileVersion {
     #[ts(type = "number")]
     pub modified_at: i64,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct FileComment {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number | null")]
+    pub author_id: Option<i64>,
+    pub author: Option<String>,
+    pub body: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    pub can_delete: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct NewFileComment {
+    pub body: String,
+}

@@ -47,7 +47,7 @@ export function AccessList({ entry, list }: { entry: FileEntry; list: ShareList 
       <h3 id="share-access-title" className="mb-1 text-sm font-semibold">
         {t('share.peopleWithAccess')}
       </h3>
-      <ul>
+      <ul className="p-0 p-0">
         <li className="flex h-12 items-center gap-3">
           <Avatar name={entry.owner.displayName} id={entry.owner.id} size={32} />
           <div className="min-w-0 flex-1">
