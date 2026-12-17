@@ -24,6 +24,7 @@ pub mod chat_messages;
 pub mod chat_pages;
 pub mod chat_rooms;
 pub mod chat_settings;
+pub mod chat_thumbnails;
 pub mod collection_shares;
 pub mod confirmations;
 pub mod contact_shares;

@@ -2104,3 +2104,14 @@ tests = ["server/tests/chat_push.rs::a_notification_is_posted_to_the_pusher_with
 [feature.ui]
 route = "/chat"
 control = "Phones and Element receive notifications; the bell lists them in the app"
+
+[[feature]]
+id = "chat.web-thumbnails"
+area = "chat"
+title = "Images in a room are shown as small thumbnails made by the sandboxed renderer, the original opens on click"
+status = "done"
+endpoints = ["GET /chat/media/{id}/thumbnail"]
+tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room_and_nobody_else", "server/tests/chat_extras.rs::only_images_have_thumbnails"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Image messages"

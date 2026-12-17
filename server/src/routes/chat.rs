@@ -4,6 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     chat_calls, chat_events, chat_media, chat_messages, chat_pages, chat_rooms, chat_settings,
+    chat_thumbnails,
 };
 use crate::identity::guard::bound_session;
 
@@ -19,6 +20,9 @@ fn members(route: &mut Router) {
     route.get("/chat", chat_pages::index);
     route
         .get("/chat/events", chat_events::show)
+        .middleware(Timeout::none());
+    route
+        .get("/chat/media/{id}/thumbnail", chat_thumbnails::show)
         .middleware(Timeout::none());
     route
         .get("/chat/media/{id}", chat_media::show)

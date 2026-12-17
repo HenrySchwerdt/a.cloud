@@ -181,6 +181,7 @@ me = "Me | null"
 "POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
 "DELETE /chat/rooms/{room}/call" = { access = "session" }
 "GET /chat/media/{id}" = { output = "bytes; only for members of a room the media was posted in, or its uploader; nosniff; active types as attachment in a sandbox", access = "session" }
+"GET /chat/media/{id}/thumbnail" = { output = "image/webp; ?size=256|1024; same access as the media; images only", access = "session" }
 "POST /chat/uploads" = { input = "raw body; ?name=&mime=, limited by the member's media quota", output = "ChatUpload", access = "session" }
 "POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }
 "POST /login/passkey/options" = { input = "PasskeyLoginRequest", output = "PasskeyRequestOptions", access = "guest" }

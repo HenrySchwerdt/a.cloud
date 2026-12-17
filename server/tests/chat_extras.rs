@@ -123,3 +123,48 @@ async fn live_updates_wake_a_watching_member_and_change_the_digest(app: Applicat
     );
     app.get("/chat/events").await.assert_redirect();
 }
+
+fn png() -> Vec<u8> {
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(640, 480, image::Rgb([94, 106, 210]))
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .expect("png");
+    bytes.into_inner()
+}
+
+#[laravel::test(app = support::app)]
+async fn images_get_a_small_thumbnail_for_the_room_and_nobody_else(app: Application) {
+    let (alice, bob, carol) = trio(&app).await;
+    let room = group(&app, &alice, &[&bob]).await;
+    let original = png();
+    let sent = app
+        .post("/chat/uploads?name=big.png&mime=image/png")
+        .acting_as(&alice)
+        .body(original.clone())
+        .await;
+    let id = sent.json()["mediaId"].as_str().expect("id").to_owned();
+    let url = format!("/chat/media/{id}/thumbnail?size=256");
+    app.get(&url).acting_as(&bob).await.assert_not_found();
+    say(&app, &alice, &room, json!({ "mediaId": id })).await;
+    let small = app.get(&url).acting_as(&bob).await;
+    small
+        .assert_ok()
+        .assert_header("content-type", "image/webp");
+    assert!(small.text().len() < original.len());
+    app.get(&url).acting_as(&carol).await.assert_not_found();
+}
+
+#[laravel::test(app = support::app)]
+async fn only_images_have_thumbnails(app: Application) {
+    let (alice, _, _) = trio(&app).await;
+    let sent = app
+        .post("/chat/uploads?name=a.txt&mime=text/plain")
+        .acting_as(&alice)
+        .body("hello")
+        .await;
+    let id = sent.json()["mediaId"].as_str().expect("id").to_owned();
+    app.get(format!("/chat/media/{id}/thumbnail"))
+        .acting_as(&alice)
+        .await
+        .assert_not_found();
+}
