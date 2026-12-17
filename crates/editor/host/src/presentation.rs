@@ -73,6 +73,7 @@ impl PresentationEditor {
                 "`{id}` is not available in the browser host"
             )));
         }
+        let params = numeric_ids(params);
         let before = (self.document(), self.selection());
         let result = self.session.execute(id, &params).map_err(command_error)?;
         let changed = match (&before.0, self.document()) {
@@ -98,6 +99,25 @@ impl PresentationEditor {
             dirty_from_page: None,
         }
     }
+}
+
+fn numeric(value: &Value) -> Value {
+    value
+        .as_str()
+        .and_then(|text| text.parse::<u64>().ok())
+        .map_or_else(|| value.clone(), Value::from)
+}
+
+fn numeric_ids(mut params: Value) -> Value {
+    if let Some(map) = params.as_object_mut() {
+        if let Some(one) = map.get_mut("id") {
+            *one = numeric(one);
+        }
+        if let Some(Value::Array(many)) = map.get_mut("ids") {
+            many.iter_mut().for_each(|item| *item = numeric(item));
+        }
+    }
+    params
 }
 
 impl Editor for PresentationEditor {

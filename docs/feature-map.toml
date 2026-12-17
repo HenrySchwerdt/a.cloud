@@ -3434,3 +3434,25 @@ tests = ["crates/editor/host/tests/document.rs::every_command_has_a_collaboratio
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"
+
+[[feature]]
+id = "editor.presentation"
+area = "editing"
+title = "Presentations open on the deckcraft engine in the browser by default: slide rail with thumbnails, drag to reorder and a context menu to add, duplicate, hide and delete, the slide canvas with select, move and in-place text editing, ribbon tabs Start, Einfügen, Entwurf, Formformat and Ansicht, speaker notes and a status bar with the slide number"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::slides_can_be_added_duplicated_moved_and_deleted", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "crates/editor/host/tests/presentation.rs::the_generated_quarterly_deck_opens_with_four_slides_and_keeps_its_package_after_an_edit", "server/resources/js/features/office/engine/deckAdapter.test.ts::a shape text set with the id from the view lands in the deck and undo takes it back", "server/resources/e2e/editor-deck-real.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload", "server/resources/e2e/editor-deck-real.spec.ts::slides are reordered by drag in the rail and the context menu hides and deletes a slide"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide rail, slide canvas, ribbon and notes pane of the presentation editor"
+
+[[feature]]
+id = "editor.presentation-collab"
+area = "editing"
+title = "Presentation edits are collaboration operations: every command is classed anchored, exclusive or local, anchors follow concurrent slide inserts, moves and deletes, and replicas replaying the same log save identical bytes"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor session"

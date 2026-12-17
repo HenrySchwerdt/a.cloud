@@ -4,6 +4,8 @@ export const enOfficeDeck = {
   'office.deck.newSlide': 'New slide',
   'office.deck.duplicateSlide': 'Duplicate slide',
   'office.deck.deleteSlide': 'Delete slide',
+  'office.deck.hideSlide': 'Hide slide',
+  'office.deck.showSlide': 'Show slide',
   'office.deck.slideN': 'Slide {n}',
   'office.deck.slideOf': 'Slide {n} of {total}',
   'office.deck.selected': '{n} selected',

@@ -15,10 +15,20 @@ describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft 
 
   test('the menus come from the engine and the toolbar commands exist', () => {
     const tabs = menuTabs(session.commands(), presentationAdapter).map((tab) => tab.name)
-    expect(tabs.slice(0, 3)).toEqual(['Home', 'Insert', 'Edit'])
+    expect(tabs.slice(0, 3)).toEqual(['Home', 'Insert', 'Design'])
     const ids = new Set(session.commands().map((command) => command.id))
     for (const tool of presentationAdapter.quick) expect(ids.has(tool.id), tool.id).toBe(true)
     for (const id of presentationAdapter.context) expect(ids.has(id), id).toBe(true)
+  })
+
+  test('a shape text set with the id from the view lands in the deck and undo takes it back', () => {
+    const view = () => session.window<{ shapes: { id: string; text: string }[] }>({})
+    const target = view().shapes.find((shape) => shape.text !== '')
+    if (!target) throw new Error('no text shape')
+    expect(session.run('text.set', { id: target.id, text: 'Neuer Titel' })).toBe(true)
+    expect(view().shapes.find((shape) => shape.id === target.id)?.text).toBe('Neuer Titel')
+    session.undo()
+    expect(view().shapes.find((shape) => shape.id === target.id)?.text).toBe(target.text)
   })
 
   test('read only blocks commands that change the deck and keeps the others', () => {

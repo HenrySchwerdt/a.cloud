@@ -8,7 +8,7 @@ import { Status } from './Status'
 export const presentationAdapter: EditorAdapter = {
   kind: 'presentation',
   queries: {},
-  tabs: ['Home', 'Insert', 'Edit', 'Shape Format', 'View'],
+  tabs: ['Home', 'Insert', 'Design', 'Shape Format', 'View'],
   quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },

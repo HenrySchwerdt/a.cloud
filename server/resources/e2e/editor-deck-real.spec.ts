@@ -1,0 +1,85 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { putFile, rootFolderId, signIn, unique } from './helpers'
+
+const FIXTURE = 'resources/e2e/fixtures/deck-quartalsbericht.pptx'
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+const SHOTS = 'tests/screenshots/editor/presentation'
+
+test.use({ locale: 'de-DE' })
+
+async function upload(page: Page): Promise<number> {
+  await signIn(page)
+  const root = await rootFolderId(page)
+  const name = `${unique('deck')}.pptx`
+  await putFile(page, root, name, readFileSync(FIXTURE), PPTX)
+  const listing = await page.request.get(`/files/folders/${root}/children`, { headers: { Accept: 'application/json' } })
+  const body: { entries: { id: number; name: string }[] } = await listing.json()
+  const found = body.entries.find((entry) => entry.name === name)
+  if (!found) throw new Error('uploaded file not listed')
+  return found.id
+}
+
+async function slideXml(page: Page, id: number, slide: number): Promise<string> {
+  const response = await page.request.get(`/files/${id}/content`)
+  expect(response.ok()).toBe(true)
+  const file = join(mkdtempSync(join(tmpdir(), 'deck-e2e-')), 'saved.pptx')
+  writeFileSync(file, await response.body())
+  return execFileSync('unzip', ['-p', file, `ppt/slides/slide${slide}.xml`], { maxBuffer: 64 * 1024 * 1024 }).toString()
+}
+
+async function open(page: Page, id: number): Promise<void> {
+  await page.goto(`/office/${id}`)
+  await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId('slide-stage')).toBeVisible()
+  await expect(page.getByTestId('engine-status-slide')).toContainText('4')
+}
+
+async function titleOnStage(page: Page): Promise<{ x: number; y: number }> {
+  const box = await page.getByTestId('slide-stage').boundingBox()
+  if (!box) throw new Error('no stage')
+  return { x: box.x + box.width * 0.5, y: box.y + box.height * 0.36 }
+}
+
+test('a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload', async ({ page }) => {
+  const id = await upload(page)
+  await open(page, id)
+  await expect(page.getByTestId('slide-rail')).toBeVisible()
+  await expect(page.getByTestId('slide-thumb-3')).toBeVisible()
+  const at = await titleOnStage(page)
+  await page.mouse.dblclick(at.x, at.y)
+  const editor = page.getByTestId('shape-editor')
+  await expect(editor).toBeVisible()
+  await editor.fill('Quartalsbericht gespeichert')
+  await page.getByTestId('slide-viewport').click({ position: { x: 4, y: 4 } })
+  await expect.poll(async () => slideXml(page, id, 1), { timeout: 30_000 }).toContain('Quartalsbericht gespeichert')
+  await page.reload()
+  await expect(page.getByTestId('slide-stage')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByTestId('engine-status-slide')).toContainText('4')
+})
+
+test('slides are reordered by drag in the rail and the context menu hides and deletes a slide', async ({ page }) => {
+  const id = await upload(page)
+  await open(page, id)
+  await page.getByTestId('slide-item-0').dragTo(page.getByTestId('slide-item-2'))
+  await page.getByTestId('slide-thumb-1').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: /hide slide|Folie ausblenden/i }).click()
+  await page.getByTestId('slide-thumb-3').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: /delete slide|Folie löschen/i }).click()
+  await expect(page.getByTestId('engine-status-slide')).toContainText('3')
+})
+
+for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-1440-light'], ['dark', 1440, 900, 'presentation-1440-dark'], ['light', 390, 844, 'presentation-390']] as const) {
+  test(`screenshot ${name} in german`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ colorScheme: scheme })
+    const id = await upload(page)
+    await open(page, id)
+    await page.getByTestId('slide-thumb-1').click()
+    await expect(page.getByTestId('engine-status-slide')).toContainText('Folie 2 von 4')
+    await page.screenshot({ path: `${SHOTS}/${name}.png` })
+  })
+}

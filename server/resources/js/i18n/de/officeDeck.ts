@@ -6,6 +6,8 @@ export const deOfficeDeck: Record<keyof typeof enOfficeDeck, string> = {
   'office.deck.newSlide': 'Neue Folie',
   'office.deck.duplicateSlide': 'Folie duplizieren',
   'office.deck.deleteSlide': 'Folie löschen',
+  'office.deck.hideSlide': 'Folie ausblenden',
+  'office.deck.showSlide': 'Folie einblenden',
   'office.deck.slideN': 'Folie {n}',
   'office.deck.slideOf': 'Folie {n} von {total}',
   'office.deck.selected': '{n} ausgewählt',
