@@ -763,6 +763,17 @@ route = "/home"
 control = "Today page"
 
 [[feature]]
+id = "files.archive"
+area = "files"
+title = "A selection of files and folders downloads as one zip, and nobody can download another person's files"
+status = "done"
+endpoints = ["GET /files/archive"]
+tests = ["server/tests/archive.rs::files_and_folders_download_as_one_zip", "server/tests/archive.rs::nobody_downloads_another_persons_files_as_a_zip"]
+[feature.ui]
+route = "/files"
+control = "Download in the selection bar"
+
+[[feature]]
 id = "files.paging"
 area = "files"
 title = "Large folders arrive in pages with sorting, filters, totals and a stable cursor, and Select all works on the whole folder"
