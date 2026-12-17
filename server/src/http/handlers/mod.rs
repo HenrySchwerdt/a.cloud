@@ -45,6 +45,7 @@ pub mod contacts;
 pub mod contacts_page;
 pub mod editing_checkpoints;
 pub mod editing_ops;
+pub mod editing_replay;
 pub mod editing_stream;
 pub mod file_activity;
 pub mod file_archive;

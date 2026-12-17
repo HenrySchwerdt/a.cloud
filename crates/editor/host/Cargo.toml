@@ -16,6 +16,7 @@ document = ["dep:wordcraft-engine", "dep:wordcraft-geom", "dep:wordcraft-fonts"]
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+acloud-editor-protocol = { path = "../protocol" }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 wordcraft-engine = { workspace = true, optional = true }
 wordcraft-geom = { workspace = true, optional = true }

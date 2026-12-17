@@ -408,6 +408,7 @@ instance = "InstanceInfo"
 "GET /editing/{id}/stream" = { output = "text/event-stream; one update per CollabEvent as json, SSE id = op seq; ?since=<seq>&epoch=<n>&connection=<id>; hello first, then ops after since, presence, role, reset; closes with revoked when read access is lost; 404 for people who cannot read the file", access = "session" }
 "POST /editing/{id}/ops" = { input = "SubmitOps", output = "Submitted; 403 viewer, 404 stranger, 409 reset when the epoch is stale, 413 too large, 422 invalid, 429 throttled with Retry-After", access = "session" }
 "POST /editing/{id}/presence" = { input = "PresenceUpdate", output = "204; 413 above 1 KiB, 429 throttled", access = "session" }
+"POST /editing/{id}/checkpoint/replay" = { input = "?epoch=&upToSeq=&revision=, no body", output = "CheckpointStored; the server replays the log in the sandboxed editor child on the original file, merges the result into the original package and stores a version; documents only (422 unsupported), 409 on a stale revision or log, 403 viewer, 404 stranger", access = "session" }
 "PUT /editing/{id}/checkpoint" = { input = "raw file bytes, at most 96 megabytes; ?epoch=&upToSeq=&revision=", output = "CheckpointStored; stores a file version through the file save path and moves the log base to upToSeq; editors only, 409 on a stale revision or epoch", access = "session" }
 "GET /files/{id}/thumbnail" = { output = "image; ?size=256|1024&v=etag", access = "session" }
 "GET /s/{token}/files/{id}/content" = { output = "bytes; Range; ?download=1", access = "public" }

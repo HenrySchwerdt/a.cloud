@@ -14,10 +14,12 @@ A fast, self-hosted cloud that Nextcloud clients can sync with.
 | `crates/engines/grid` | wasm size and build probe for the gridcraft engine | nothing of ours |
 | `crates/engines/deck` | wasm size and build probe for the deckcraft engine | nothing of ours |
 | `crates/engines/pdf` | wasm size and build probe for the pdfcraft engine | nothing of ours |
-| `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox` |
+| `crates/office` | Models of documents, workbooks and presentations, package-preserving DOCX and XLSX reading and writing, and the converter binary that runs on untrusted files in a sandboxed child process. No HTTP, no database. | `api` (the model types are the contract with the web), `sandbox`, `protocol` |
 | `crates/sandbox` | Landlock confinement, resource limits and running a child process with a timeout and an output cap, shared by `render` and `office`. No HTTP, no database. | nothing of ours |
-| `crates/editor` | One editing interface for every file type (open, run command, commands, view, undo, save) with one adapter per ArtCraft engine, and in `wasm` its browser build outside the workspace (the bindgen output needs unsafe). No HTTP, no database. | `api`, `sandbox`, `host` |
-| `crates/editor/host` | The native side of the editor interface: the engine adapters and the command surface the sandboxed child and the wasm build share. No HTTP, no database. | `api`, `sandbox` |
+| `crates/editor` | One editing interface for every file type (open, run command, commands, view, undo, save) with one adapter per ArtCraft engine, and in `wasm` its browser build outside the workspace (the bindgen output needs unsafe). No HTTP, no database. | `api`, `sandbox`, `host`, `protocol`, `child` |
+| `crates/editor/host` | The native side of the editor interface: the engine adapters and the command surface the sandboxed child and the wasm build share. No HTTP, no database. | `api`, `sandbox`, `protocol` |
+| `crates/editor/protocol` | The wire types between the server and the editor child (operations, probe report, the checkpoint input framing). Serde only, no engines. | nothing of ours |
+| `crates/editor/child` | The `acloud-editor` binary: replays an operation log on the original file and merges the result into the original package, converts, probes; runs on untrusted files in a sandboxed child process like `acloud-office`. No HTTP, no database. | `host`, `protocol`, `sandbox` |
 | `crates/editor/wasm` | The browser build of the editor interface, outside the workspace because the bindgen output needs unsafe. | `host` |
 | `crates/pdf/worker` | The PDF worker binary, in a workspace of its own because pdfcraft cannot join the root lock. | `pdf`, `sandbox` |
 | `crates/extract` | Plain text from PDF, DOCX, XLSX and PPTX for the search index: the extractor binary that runs on untrusted files in a sandboxed child process and the code that runs it. No HTTP, no database. | `sandbox` |

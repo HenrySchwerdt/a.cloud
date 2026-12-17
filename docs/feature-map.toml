@@ -3346,3 +3346,25 @@ tests = ["crates/core/tests/iam/coverage.rs::file_and_office_explanations_match_
 [feature.ui]
 route = "/admin/permissions"
 control = "Can X do Y on Z, Who can access Z"
+
+[[feature]]
+id = "editing.anchored-ops"
+area = "editing"
+title = "Document operations carry the author's selection and replicas map it through concurrent edits, so replays converge to the same bytes"
+status = "done"
+endpoints = []
+tests = ["crates/editor/host/tests/collab.rs::two_inserts_at_the_same_offset_keep_commit_order", "crates/editor/host/tests/collab.rs::a_range_delete_and_typing_inside_it_converge_in_both_orders", "crates/editor/host/tests/collab.rs::a_row_insert_and_an_edit_in_a_cell_below_converge_and_the_edit_follows_its_row", "crates/editor/host/tests/collab.rs::a_new_paragraph_before_an_edit_shifts_the_edit_with_its_paragraph"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor canvas"
+
+[[feature]]
+id = "editing.checkpoint-replay"
+area = "editing"
+title = "A checkpoint is produced by replaying the log in the sandboxed editor child on the original file and merging into the original package"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor checkpoint"

@@ -45,6 +45,7 @@ pub fn register(app: &mut Registrar) {
         let config = app.config().section::<CloudConfig>();
         Ok(Office::new(
             config.office_binary.clone(),
+            config.editor_binary.clone(),
             config.data_dir.join("office"),
         ))
     });

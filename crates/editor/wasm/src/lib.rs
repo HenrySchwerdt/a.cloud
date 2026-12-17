@@ -80,6 +80,23 @@ impl Session {
         self.editor.set_per_run_history(mode == "perRun");
     }
 
+    #[wasm_bindgen(js_name = setAuthor)]
+    pub fn set_author(&mut self, author: &str) {
+        self.editor.set_author(author);
+    }
+
+    #[wasm_bindgen(js_name = anchoredParams)]
+    pub fn anchored_params(&self, params: &str) -> Result<String, JsError> {
+        json(&self.editor.anchored_params(parse(params)?))
+    }
+
+    #[wasm_bindgen(js_name = applyCommitted)]
+    pub fn apply_committed(&mut self, op: &str) -> Result<String, JsError> {
+        let op: acloud_editor::CommittedOp =
+            serde_json::from_str(op).map_err(|e| JsError::new(&e.to_string()))?;
+        json(&self.editor.apply_committed(&op).map_err(fail)?)
+    }
+
     pub fn commands(&self) -> Result<String, JsError> {
         json(&self.editor.commands())
     }

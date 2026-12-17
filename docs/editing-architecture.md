@@ -263,3 +263,43 @@ wasm loaded per kind, only when an editor of that kind opens; content hashed nam
 #### Migration of the old document editor
 
 Delete in the same change that switches documents: `features/office/docs/**` (ProseMirror editor and model, about the size of the old docs feature), `crates/office/src/docx` read/write for the editor path (the converter keeps what thumbnails, extraction and conversion need until the child uses the engine), the `OfficeModel::Document` JSON, `PUT/PATCH /office/{id}` for documents and the `opaqueBlock` references. Order: merge save, engine changes, host input layer, switch behind a setting, then delete. Line counts are measured when the switch happens.
+
+### Anchored operations (built, document engine)
+
+Wordcraft commands act on the engine's selection, whose positions are `[block, row, cell, block, ...]` paths plus a byte offset. They are not stable under concurrent edits, so an operation in the log carries the author's selection and the replica maps it.
+
+- **Authoring:** `Session.anchoredParams(params)` returns the params with the author's selection in the reserved key `@at` (`{ anchor: Pos, focus: Pos }`). The client submits those params to the sequencer unchanged; the server never reads them. Caret and selection commands are `localOnly` and are never submitted.
+- **Applying:** `Session.applyCommitted({ seq, baseSeq, author, command, params })` is how every replica (browser, checkpoint child) applies an operation in log order. It takes `@at`, maps it through the effects of the operations already applied with `baseSeq < seq' < seq` by other authors, sets the selection, runs the command and records the command's effect. A replica's own caret is mapped through the effect of an operation by another author (`setAuthor` names the local user).
+- **Effects are measured, not declared.** After each command the adapter diffs the body blocks before and after (`crates/editor/host/src/diff.rs`): a text edit inside one paragraph, a paragraph split, a merge, a splice of blocks or of table rows, or an edit inside one table cell (recursively). Positions then move through the effect (`anchor.rs`): same-offset insertions keep commit order (the later operation lands after the earlier text), a position inside deleted text collapses to the start of the deletion, a position after an edit shifts by its delta, rows and blocks shift their index. Identical neighbouring rows or paragraphs make a diff ambiguous, so the command name and the author's caret break the tie (`insertRowBelow`, `newParagraph` insert after the caret's row or block).
+- **Determinism:** every replica runs the same function on the same ordered log, so replicas converge by construction; the tests also check the saved bytes.
+- **Tests** (`crates/editor/host/tests/collab.rs`, real engine, two replicas each, both commit orders where the order matters): same-offset inserts give `XY` or `YX` by commit order; a range delete and typing inside it converge, with the typed text surviving or going with the range depending on the order; a table row insert and an edit in a cell below it converge and the edit follows its row; a new paragraph before an edit shifts the edit with its paragraph. All end in identical bytes.
+- **Not anchored (documented limits):**
+  - Operations in headers, footers, footnotes and text boxes (`Pos.story` is not the body): positions are not mapped.
+  - Column insert and delete, and any change that touches several rows of a table in one command: the effect is `Unknown` and positions in that table are not mapped.
+  - Commands that move or reorder blocks (cut and paste of whole blocks, sort, move paragraph up and down): they show as a splice and positions inside the moved blocks collapse to the splice start.
+  - Commands that read the clipboard, the date or the author (`edit.paste`, date fields, comments, review commands): not replayable, because their result depends on the machine.
+  - The author's own earlier unacknowledged operations are not in the mapping frame: if a replica applies `[Y, P1, X]` where the author of P1 and X had not seen Y, X is mapped through Y only. This is exact when the author has at most one operation in flight, and approximate otherwise.
+  - A text edit that is also a format change in the same command maps by the text only.
+
+### Selective undo for collaboration (plan, not built)
+
+Today (v1) `runRemote` clears the local undo stack, so Undo reaches back to the last remote operation. The real fix uses the anchored operation machinery:
+
+1. Every local operation records its inverse when it runs: the adapter already diffs the body before and after, so the inverse of a text edit is a `text.insert` or delete of the exact removed text at the mapped position, of a row insert a row delete, of a split a merge. Formatting commands record the previous properties of the range they changed.
+2. The user's undo stack is a list of those inverses, not engine snapshots. In collaboration mode the engine's own undo is never used.
+3. Undo submits the newest inverse, mapped through every operation applied after the original one (the same `through_concurrent` mapping, with `baseSeq` set to the original operation's `seq`), as a NEW operation. Other people's edits stay; only the user's own change is reverted. An inverse whose target text has been deleted by someone else becomes a no-op (reported as "nothing to undo there").
+4. Redo is the inverse of the inverse, recorded the same way when the undo operation is applied.
+5. Commands whose effect is `Unknown` get no inverse; they close the user's undo stack at that point, as `runRemote` does today for everything.
+
+Build order: record effects and inverses for text insert, delete, split and merge; then rows; then formatting ranges; keep clear-on-remote as the default until the three pass the convergence tests with undo interleaved.
+
+### Known limit: long documents
+
+Relayout after one typed character is linear in the number of pages (the layout is paragraph-cached, but placement and the display lists are rebuilt for every page). Measured in wasm under Node with ordinary Normal paragraphs: 24 pages 10 to 18 ms, 115 pages 45 to 60 ms, 259 pages about 115 ms (extrapolated). Documents made of Heading 1 paragraphs are much worse (keep-with-next makes every paragraph look at its neighbour: 290 pages cost 300 to 570 ms). Hot spots in a typical document: `StyleSheet::resolve_para_in` 25 percent, shaping in `layout_para` 33 percent, `ParaProps` clone and overlay 10 percent. No vendoring is planned; the engine runs in a Worker so the page stays responsive, and this is revisited after the foundation.
+
+### The editor child and the replay checkpoint (built, documents)
+
+- `crates/editor/child` builds the `acloud-editor` binary in the editor workspace. Like `acloud-office` it runs through `acloud_sandbox::serve` (Landlock, 25 s CPU, 3 GiB address space) and is spawned by `acloud_office::checkpoint_in_child` with the same 30 s timeout and 160 MiB output cap (`acloud_sandbox::{child_program, run}`). The binary is found through `EDITOR_BINARY` or next to the server binary. Commands: `checkpoint document` (stdin: 8-byte length, the operation log as JSON, then the original file), `convert <kind> <format>`, `probe <kind>`. Wire types are in `crates/editor/protocol` (serde only, no engines).
+- `POST /editing/{id}/checkpoint/replay?epoch=&upToSeq=&revision=` (no body) replaces the client upload for documents: the server checks edit rights and the revision, claims the checkpoint window, reads the log with `since`, runs the child on the original blob, stores the returned bytes with `file_save::store` and attaches the checkpoint. The child never touches the database. The child replays with `applyCommitted` and returns `merge_package(original, engine output)`, so unknown parts survive.
+- Tests (`server/tests/editing/replay.rs`, real PostgreSQL and the real child): two clients type at the same offset, the replayed file keeps every part name of the original, the second operation lands after the first, the old revision is a 409, a viewer gets 403, a stranger 404.
+- Operational note: the child is built by `cargo build --manifest-path crates/editor/Cargo.toml --bin acloud-editor` (the editor workspace has its own lock); the Docker image must copy it next to the server binary, or set `EDITOR_BINARY`.
