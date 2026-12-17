@@ -26,6 +26,7 @@ fn authored(
         author: author.into(),
         command: command.into(),
         params: editor.anchored_params(params),
+        name: String::new(),
     }
 }
 

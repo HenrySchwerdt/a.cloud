@@ -33,19 +33,19 @@ pub async fn store(
     address: Option<Extension<ClientAddress>>,
 ) -> Result<Json<api::CheckpointStored>> {
     let access = cloud.editing.require_edit(account.user.id, id).await?;
-    if !matches!(
-        shared::kind_of(&access.entry),
-        Some(OfficeKind::Document | OfficeKind::Spreadsheet | OfficeKind::Presentation)
-    ) {
-        return Err(Failure::invalid("kind", "unsupported"));
-    }
+    let kind = match shared::kind_of(&access.entry) {
+        Some(
+            kind @ (OfficeKind::Document | OfficeKind::Spreadsheet | OfficeKind::Presentation),
+        ) => kind,
+        _ => return Err(Failure::invalid("kind", "unsupported")),
+    };
     let saving = Saving {
         cloud: &cloud,
         office: &office,
         user_id: account.user.id,
         client: client_of(address.clone()),
     };
-    require_editable(&saving, &access.entry, OfficeKind::Document).await?;
+    require_editable(&saving, &access.entry, kind).await?;
     if access.entry.node.etag != position.revision {
         return Err(file_save::conflict().into());
     }
