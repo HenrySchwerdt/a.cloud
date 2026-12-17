@@ -54,4 +54,6 @@ export const enProjectsTools = {
   'prj.roadmap.zoom.week': 'Weeks',
   'prj.roadmap.zoom.month': 'Months',
   'prj.roadmap.zoom.quarter': 'Quarters',
+  'prj.report.sprintSummary': '{name}: {done} done, {open} open, {completed} of {committed} points completed',
+  'prj.sprint.completeSummary': 'Done: {done} · Open: {open}. Open issues move on with the choice below.',
 } as const

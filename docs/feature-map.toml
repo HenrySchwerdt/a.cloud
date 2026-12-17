@@ -1480,10 +1480,10 @@ control = "Roadmap"
 [[feature]]
 id = "projects.reports"
 area = "projects"
-title = "Burndown, cumulative flow, velocity and created versus resolved"
+title = "Burndown with the sprint summary of done and open issues, cumulative flow, velocity and created versus resolved, and a completion dialog that shows what moves on"
 status = "done"
 endpoints = ["GET /projects/{project}/reports"]
-tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::sprints_start_once_and_completing_moves_open_issues_on", "server/tests/projects_sprints.rs::the_sprint_report_counts_done_and_open_issues_and_completion_moves_the_rest"]
 [feature.ui]
 route = "/projects/{project}/reports"
 control = "Reports"
