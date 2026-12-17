@@ -34,7 +34,7 @@ async function words(page: Page): Promise<number> {
 }
 
 async function open(page: Page, id: number): Promise<void> {
-  await page.goto(`/office/${id}?core=1`)
+  await page.goto(`/office/${id}`)
   await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 90_000 })
   await expect(page.getByTestId('engine-root')).toHaveAttribute('data-collab', 'live', { timeout: 30_000 })
   await expect(page.locator('[data-strip]').first()).toBeVisible()

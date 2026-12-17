@@ -22,7 +22,7 @@ async function uploadCorpus(page: Page, fixed?: string): Promise<number> {
 }
 
 async function openEditor(page: Page, id: number): Promise<void> {
-  await page.goto(`/office/${id}?core=1`)
+  await page.goto(`/office/${id}`)
   await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 90_000 })
   await expect(page.locator('[data-strip]').first()).toBeVisible()
 }

@@ -8,7 +8,6 @@ import { triggerDownload } from '@/http/download'
 import { VersionsDialog } from './shell/VersionsDialog'
 import type { FileEntry } from '@/types/api'
 import { OfficeEditorHost } from './OfficeEditorHost'
-import { mergeDocsChange, type DocsChange, type DocsModel } from './docs/model'
 import type { OfficeEditorProps } from './pageProps'
 import { createHttpPort } from './port/httpPort'
 import { createSession, type OfficeSession, type SessionActions } from './session'
@@ -19,7 +18,7 @@ import { createSlidesPort } from './slides/port'
 
 const EnginePage = lazy(() => import('./engine/EnginePage'))
 
-type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> } | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> } | { kind: 'slides'; session: OfficeSession<SlidesModel, SlidesChange> }
+type Session = { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> } | { kind: 'slides'; session: OfficeSession<SlidesModel, SlidesChange> }
 const sessions = new Map<number, Session>()
 
 function forget(id: number): void {
@@ -75,12 +74,7 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
     mediaUrl: (part: string) => `/office/${editor.file.id}/media?part=${encodeURIComponent(part)}`,
   }
   let created: Session
-  if (editor.kind === 'document') {
-    created = { kind: 'docs', session: createSession<DocsModel, DocsChange>({
-      ...base, file: { ...base.file, kind: 'docs' },
-      port: createHttpPort<DocsModel, DocsChange>(editor.file.id, (change) => change.build()),
-    }, mergeDocsChange) }
-  } else if (editor.kind === 'spreadsheet') {
+  if (editor.kind === 'spreadsheet') {
     created = { kind: 'sheets', session: createSession<SheetsModel, SheetsChange>({
       ...base, file: { ...base.file, kind: 'sheets' },
       port: createHttpPort<SheetsModel, SheetsChange>(editor.file.id, (change) => change, true),
@@ -97,7 +91,7 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
 
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const { url } = usePage()
-  const core = new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
+  const core = editor.kind === 'document' || new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
   return core ? <Suspense fallback={null}><EnginePage editor={editor} /></Suspense> : <ClassicPage editor={editor} />
 }
 
@@ -108,7 +102,6 @@ function ClassicPage({ editor }: { editor: OfficeEditorProps }) {
   const current = sessionFor(editor, me?.id ?? 0, me?.displayName ?? '', setPanel)
   return (
     <>
-      {current.kind === 'docs' ? <OfficeEditorHost kind="docs" session={current.session} apple={isApplePlatform()} /> : null}
       {current.kind === 'sheets' ? <OfficeEditorHost kind="sheets" session={current.session} apple={isApplePlatform()} /> : null}
       {current.kind === 'slides' ? <OfficeEditorHost kind="slides" session={current.session} apple={isApplePlatform()} /> : null}
       {panel === 'share' ? <Suspense fallback={null}><ShareDialog entry={editor.file} onClose={() => setPanel(null)} /></Suspense> : null}

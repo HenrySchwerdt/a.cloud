@@ -186,7 +186,7 @@ The server only coordinates; the replay that produces a file happens later in th
 
 ### 10. The editor interface and the document engine (spike, measured)
 
-Source of truth for the interface: `docs/editor-session-interface.md`. Code: `crates/editor/host` (Rust interface and adapters), `crates/editor/wasm` (browser build), `server/resources/js/ui/editor/` (TypeScript session, canvas host, toolbar generated from `commands()`), `server/resources/js/features/office/engine/` (page behind `?core=1`), `PUT /office/{id}/bytes` (save).
+Source of truth for the interface: `docs/editor-session-interface.md`. Code: `crates/editor/host` (Rust interface and adapters), `crates/editor/wasm` (browser build), `server/resources/js/ui/editor/` (TypeScript session, canvas host, toolbar generated from `commands()`), `server/resources/js/features/office/engine/` (the document editor page), `PUT /office/{id}/bytes` (save).
 
 #### The interface
 
@@ -213,7 +213,7 @@ One adapter per engine (`document.rs` for wordcraft is done; deckcraft, gridcraf
 | Item | Result |
 | --- | --- |
 | wasm size, `opt-level=s`, LTO, panic=abort, names stripped | 27.6 MB raw, 10.6 MB gzip, 6.9 MB brotli (33.3 MB with names). Code 19.8 MB, data 7.8 MB. No `wasm-opt` was available here; binaryen `-Oz` normally saves 10 to 20 percent. The IronCalc module the sheet editor uses is 2.1 MB raw, 0.73 MB gzip. |
-| Cold start, `/office/3?core=1`, 33 pages, 21k words | 4.0 s from navigation to editable (download, compile, fonts, open, first layout); 2.2 s on reload with the module cached |
+| Cold start, `/office/3`, 33 pages, 21k words | 4.0 s from navigation to editable (download, compile, fonts, open, first layout); 2.2 s on reload with the module cached |
 | Node: read + instantiate the module | 44 ms + 122 ms; eight font faces 39 ms |
 | Open, 1 page corpus document | 103 to 114 ms, first layout 117 to 131 ms |
 | 53 pages | insert 480 paragraphs 58 ms; full relayout 520 ms; one typed character: command 0.3 to 0.7 ms, relayout 130 to 220 ms; caret move 0.2 ms; page tile 137 to 151 ms; bold on everything 358 ms; save docx 110 ms; reopen 109 ms; resident 263 MB |
