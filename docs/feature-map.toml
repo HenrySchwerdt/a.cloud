@@ -3452,7 +3452,7 @@ area = "editing"
 title = "PDF edits are collaboration operations: comments and form values are anchored, page operations, redaction and comment edits are exclusive under the document lock, and replicas replaying the same log save the same bytes"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/pdf.rs::two_replicas_replaying_the_same_annotation_ops_save_identical_bytes", "crates/editor/host/tests/pdf.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry"]
+tests = ["server/tests/editing/replay_pdf.rs::a_pdf_checkpoint_replays_both_authors_notes_as_an_incremental_update", "crates/editor/host/tests/pdf.rs::two_replicas_replaying_the_same_annotation_ops_save_identical_bytes", "crates/editor/host/tests/pdf.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"

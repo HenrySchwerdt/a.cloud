@@ -6,6 +6,8 @@ mod client;
 mod more;
 #[path = "editing/replay.rs"]
 mod replay;
+#[path = "editing/replay_pdf.rs"]
+mod replay_pdf;
 #[path = "binary_http/running.rs"]
 mod running;
 mod support;

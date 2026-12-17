@@ -55,7 +55,7 @@ fn xlsx() -> Vec<u8> {
         .expect("corpus xlsx")
 }
 
-async fn world(name: &str, content: Vec<u8>) -> World {
+pub(super) async fn world(name: &str, content: Vec<u8>) -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -101,14 +101,14 @@ fn typed(id: &str, text: &str) -> Value {
     json!({"clientOpId": id, "baseSeq": 0, "command": "text.insert", "params": {"text": text, "@at": at}})
 }
 
-async fn revision(server: &mut Running, file: i64) -> String {
+pub(super) async fn revision(server: &mut Running, file: i64) -> String {
     let (_, body) = server
         .send(Request::get(&format!("/files/{file}")).header("accept", "application/json"))
         .await;
     json_of(&body)["etag"].as_str().expect("etag").to_owned()
 }
 
-fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
+pub(super) fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
     format!("/editing/{file}/checkpoint/replay?epoch={epoch}&upToSeq={up_to}&revision={revision}")
 }
 
