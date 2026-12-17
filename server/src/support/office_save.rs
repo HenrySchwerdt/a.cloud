@@ -143,11 +143,7 @@ async fn describe(
                 .and_then(|json| serde_json::from_slice::<OfficeModel>(&json).ok());
             let aligned = saved.and_then(|saved| align_ids(sent, &saved));
             let map = aligned.clone().unwrap_or_default();
-            (
-                meta.kept.clone(),
-                map,
-                aligned.is_none() || has_new_lists(sent),
-            )
+            (meta.kept.clone(), map, aligned.is_none())
         }
         _ => (Vec::new(), std::collections::BTreeMap::new(), true),
     };
@@ -159,20 +155,4 @@ async fn describe(
         id_map,
         reload,
     })
-}
-
-fn has_new_lists(model: &OfficeModel) -> bool {
-    match model {
-        OfficeModel::Document(document) => contains_new_list(&document.doc),
-        _ => false,
-    }
-}
-
-fn contains_new_list(node: &acloud_office::DocNode) -> bool {
-    let is_new = node
-        .attrs
-        .as_ref()
-        .and_then(|attrs| attrs.get("list"))
-        .is_some_and(|list| list.get("numId").is_some_and(serde_json::Value::is_null));
-    is_new || node.content.iter().flatten().any(contains_new_list)
 }

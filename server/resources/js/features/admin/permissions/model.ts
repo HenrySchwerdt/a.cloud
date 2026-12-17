@@ -16,7 +16,16 @@ export type Draft = {
   enabled: boolean
 }
 
-export const APP_LABELS: Record<string, MessageKey | undefined> = { site: 'admin.permissions.app.site', wiki: 'admin.permissions.app.wiki', projects: 'admin.permissions.app.projects' }
+export const APP_LABELS: Record<string, MessageKey | undefined> = {
+  site: 'admin.permissions.app.site',
+  wiki: 'admin.permissions.app.wiki',
+  projects: 'admin.permissions.app.projects',
+  chat: 'admin.permissions.app.chat',
+  calls: 'admin.permissions.app.calls',
+  mail: 'admin.permissions.app.mail',
+  collections: 'admin.permissions.app.collections',
+  files: 'admin.permissions.app.files',
+}
 
 export const ACTION_LABELS: Record<string, MessageKey | undefined> = {
   'files.share.link': 'admin.permissions.action.files.share.link',

@@ -137,7 +137,9 @@ impl Files {
         let mut by_id = full_entries(&mut conn, user_id, node_id, &wanted).await?;
         by_id.extend(mounted);
 
-        Ok(assemble(planned, by_id))
+        let mut window = assemble(planned, by_id);
+        window.entries = self.lensed(user_id, window.entries).await?;
+        Ok(window)
     }
 
     pub async fn select_children(

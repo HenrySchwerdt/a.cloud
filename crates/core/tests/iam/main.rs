@@ -13,6 +13,7 @@ mod escalation;
 mod explainer;
 mod files;
 mod guests;
+mod lens;
 mod links;
 mod migration;
 mod performance;

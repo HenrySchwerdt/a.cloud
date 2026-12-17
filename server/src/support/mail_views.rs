@@ -6,6 +6,7 @@ use acloud_core::{Cloud, Error};
 use acloud_mail::web::{self, Parsed, Person};
 
 use crate::http::Result;
+use crate::support::mail_blocks;
 
 const PEOPLE_IN_ROW: usize = 3;
 
@@ -109,8 +110,16 @@ pub fn message(stored: &MailboxMessage, parsed: &Parsed) -> MailMessageView {
         draft: stored.is_draft,
         labels: stored.keywords.clone(),
         text: parsed.text.clone(),
-        has_html: html.is_some(),
-        has_remote_content: html.is_some_and(web::has_remote_content),
+        body: html.map(|source| {
+            mail_blocks::body(
+                source,
+                &mail_blocks::Origin {
+                    mailbox_id: stored.mailbox_id,
+                    uid: stored.uid,
+                    parts: &parsed.parts,
+                },
+            )
+        }),
         attachments: parsed
             .parts
             .iter()

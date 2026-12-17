@@ -28,7 +28,7 @@ RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry
     mkdir -p /out/glue /out/engine-fonts \
     && cargo build --release --locked --manifest-path crates/editor/Cargo.toml --bin acloud-editor \
     && cp crates/editor/target/release/acloud-editor /out/acloud-editor \
-    && sh crates/editor/wasm/build.sh /out/glue \
+    && for kind in document spreadsheet presentation; do KIND=$kind sh crates/editor/wasm/build.sh /out/glue; done \
     && for f in crosextra/Carlito-Regular crosextra/Carlito-Bold crosextra/Carlito-Italic crosextra/Carlito-BoldItalic \
         liberation/LiberationSerif-Regular liberation/LiberationSerif-Bold liberation/LiberationSerif-Italic liberation/LiberationSerif-BoldItalic \
         liberation/LiberationSans-Regular liberation/LiberationSans-Bold liberation/LiberationSans-Italic liberation/LiberationSans-BoldItalic; do \

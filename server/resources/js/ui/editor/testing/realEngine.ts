@@ -7,10 +7,10 @@ const CORPUS = '../crates/office/tests/corpus/docx'
 
 export const wasmBuilt = existsSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) && existsSync(`${CORPUS}/lo-report.docx`)
 
-let ready: Promise<typeof import('../../../generated/editor/document/acloud_editor_wasm.js')> | null = null
+let ready: Promise<typeof import('@/generated/editor/document/acloud_editor_wasm.js')> | null = null
 
 async function glue() {
-  ready ??= import('../../../generated/editor/document/acloud_editor_wasm.js').then((module) => {
+  ready ??= import('@/generated/editor/document/acloud_editor_wasm.js').then((module) => {
     module.initSync({ module: readFileSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) })
     for (const face of ['LiberationSans-Regular', 'LiberationSerif-Regular', 'Carlito-Regular']) {
       const path = `public/engine-fonts/${face}.ttf`
@@ -43,7 +43,7 @@ function inProcessWorker(handle: Handler): WorkerLike {
 
 export async function openCorpus(name = 'lo-report.docx'): Promise<EngineSession> {
   const module = await glue()
-  const { createHandler } = await import('../../../generated/editor/document/worker-handler.js')
+  const { createHandler } = await import('@/generated/editor/document/worker-handler.js')
   const worker = new WorkerBackend(inProcessWorker(createHandler(module)))
   await worker.open('document', name, readFileSync(`${CORPUS}/${name}`))
   return EngineSession.fromBackend(worker.backend(), 'document')

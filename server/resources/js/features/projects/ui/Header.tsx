@@ -28,7 +28,9 @@ export function Header({ actions }: { actions?: ReactNode }) {
     <AppHeader title={project.name} leading={<ProjectAvatar name={project.name} color={project.color} size={20} />} sticky gap="normal" actions={actions}>
       <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
       <div className="mx-1 h-4 w-px bg-border" />
-      <TabLinks tabs={tabs} active={active} label={project.name} />
+      <div className="min-w-0">
+        <TabLinks tabs={tabs} active={active} label={project.name} />
+      </div>
     </AppHeader>
   )
 }

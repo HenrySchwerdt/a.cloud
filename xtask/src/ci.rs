@@ -36,7 +36,13 @@ pub const STEPS: &[Step] = &[
     Step {
         name: "test",
         program: "cargo",
-        args: &["test", "--workspace", "--no-fail-fast"],
+        args: &[
+            "test",
+            "--workspace",
+            "--exclude",
+            "acloud-pdf",
+            "--no-fail-fast",
+        ],
         needs: None,
     },
     Step {
@@ -134,6 +140,24 @@ pub const STEPS: &[Step] = &[
             "check",
         ],
         needs: Some("crates/engines/Cargo.toml"),
+    },
+    Step {
+        name: "engines pdf worker build",
+        program: "cargo",
+        args: &[
+            "build",
+            "--manifest-path",
+            "crates/pdf/worker/Cargo.toml",
+            "--target-dir",
+            "target",
+        ],
+        needs: Some("crates/pdf/worker/Cargo.toml"),
+    },
+    Step {
+        name: "engines pdf test",
+        program: "cargo",
+        args: &["test", "-p", "acloud-pdf", "--no-fail-fast"],
+        needs: Some("crates/pdf/worker/Cargo.toml"),
     },
     Step {
         name: "deny",

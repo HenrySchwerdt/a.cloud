@@ -26,8 +26,7 @@ const message: MailMessageView = {
   labels: [],
   draft: false,
   text: 'first\n\nsecond',
-  hasHtml: false,
-  hasRemoteContent: false,
+  body: null,
   attachments: [{ index: 0, name: 'a.pdf', contentType: 'application/pdf', size: 3 }],
 }
 

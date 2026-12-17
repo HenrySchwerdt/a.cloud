@@ -181,7 +181,7 @@ test('formatting is sent as html and an attachment is saved to the files', async
   await page.reload()
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: new RegExp(subject) }).click()
-  await expect(page.frameLocator('iframe').locator('strong')).toHaveText('plain loud')
+  await expect(page.locator('article span.font-semibold', { hasText: 'plain loud' })).toBeVisible()
   await page.getByRole('button', { name: 'Save to Files' }).click()
   await expect(page.getByText(/Saved keep.*\.txt to Mail attachments/)).toBeVisible()
 })

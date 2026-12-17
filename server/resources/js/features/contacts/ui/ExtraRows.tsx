@@ -17,7 +17,7 @@ export function DateRows({ rows, dispatch }: Props) {
       {rows.map((row, index) => (
         <RemovableRow key={index} onRemove={() => dispatch({ type: 'removeRow', list: 'dates', index })}>
           <div className="min-w-0 flex-1">
-            <DateField locale={locale} label={t('con.field.date')} value={row.value || null} onChange={(iso) => dispatch({ type: 'row', list: 'dates', index, value: iso ?? '', label: row.label })} openLabel={t('con.date.open')} />
+            <DateField bare locale={locale} label={t('con.field.date')} value={row.value || null} onChange={(iso) => dispatch({ type: 'row', list: 'dates', index, value: iso ?? '', label: row.label })} openLabel={t('con.date.open')} />
           </div>
           <LabelSelect label={t('con.type.label')} value={row.label} presets={DATE_LABELS} onChange={(label) => dispatch({ type: 'row', list: 'dates', index, value: row.value, label })} />
         </RemovableRow>
