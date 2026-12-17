@@ -3,7 +3,6 @@ mod blank;
 mod child;
 mod content_types;
 mod docx;
-mod docx_ids;
 mod editor_child;
 mod engine;
 mod error;
@@ -23,11 +22,10 @@ pub use child::{
     CHILD_BINARY, Saved, blank_in_child, child_program, open_in_child, part_in_child,
     run as run_child, save_in_child,
 };
-pub use docx::BlockReport;
 pub use editor_child::{EDITOR_BINARY, checkpoint_in_child, editor_program};
 pub use engine::{
-    OpenMeta, Opened, blank as blank_file, document_report, frame_open, frame_saved, open,
-    raster_part, save, split_open, split_saved,
+    OpenMeta, Opened, blank as blank_file, frame_open, frame_saved, open, raster_part, save,
+    split_open, split_saved,
 };
 pub use error::{OfficeError, Result};
 pub use limits::Limits;

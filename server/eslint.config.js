@@ -130,7 +130,7 @@ const base = {
 }
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'public/**', 'target/**', 'gallery-dist/**', 'resources/js/types/api.ts', 'resources/js/ui/icons.generated.ts', 'resources/js/generated/**', 'eslint/fixtures/**', 'scripts/*.mjs'] },
+  { ignores: ['node_modules/**', 'public/**', 'target/**', 'gallery-dist/**', 'editor-sheet-dist/**', 'test-results/**', 'resources/js/types/api.ts', 'resources/js/ui/icons.generated.ts', 'resources/js/generated/**', 'eslint/fixtures/**', 'scripts/*.mjs'] },
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
   ...[js.configs.recommended, ...tseslint.configs.recommended].map((config) => ({ files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'], ...config })),
   {

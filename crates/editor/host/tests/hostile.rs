@@ -1,4 +1,4 @@
-use acloud_editor::{DocumentEditor, Editor, merge_package};
+use acloud_editor::{DocumentEditor, Editor};
 use serde_json::json;
 use std::io::{Cursor, Write};
 
@@ -136,7 +136,6 @@ fn a_document_with_enforced_editing_restrictions_is_not_editable() {
             json!({"pos": {"story": "body", "path": [1], "off": 0}}),
         )
         .expect("caret");
-    let state = editor.state();
     let attempt = editor.run("text.insert", json!({"text": "Z"}));
     assert!(attempt.is_err() || !attempt.is_ok_and(|o| o.changed));
 }

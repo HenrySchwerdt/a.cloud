@@ -30,7 +30,7 @@ export function startServer(): { child: ChildProcess; work: string } {
   const work = prepareDirectory()
   const env = {
     ...process.env,
-    DATABASE_URL: `postgres://acloud@127.0.0.1:5499/${database}`,
+    DATABASE_URL: process.env.E2E_DATABASE_URL?.replace('{db}', database) ?? `postgres://acloud@127.0.0.1:5499/${database}`,
     DATA_DIR: join(work, 'data'),
     APP_URL: `http://${host}:${port}`,
     SERVER_HOST: '127.0.0.1',

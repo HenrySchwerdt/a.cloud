@@ -33,10 +33,11 @@ pub async fn update(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<SavedOffice>> {
-    let save: Save = parse(&headers, &body)?;
-    require_revision(&save.revision)?;
     let entry = cloud.files.find(account.user.id, id).await?;
     let kind = shared::kind_of(&entry).ok_or(Error::NotFound)?;
+    shared::refuse_document_model(kind)?;
+    let save: Save = parse(&headers, &body)?;
+    require_revision(&save.revision)?;
     let saving = Saving {
         cloud: &cloud,
         office: &office,

@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use acloud_api as api;
 use acloud_core::editing::Since;
 use acloud_core::{Cloud, Error};
 use acloud_dav::ClientAddress;
-use acloud_office::{EditorOp, OfficeKind};
+use acloud_office::EditorOp;
 use axum::Extension;
 use laravel::prelude::*;
 
@@ -12,6 +14,7 @@ use crate::services::Office;
 use crate::support::Account;
 use crate::support::file_save::{self, Storing};
 use crate::support::office as shared;
+use crate::support::office_save::{Saving, require_editable};
 
 #[laravel::query]
 #[serde(rename_all = "camelCase")]
@@ -30,9 +33,16 @@ pub async fn store(
     address: Option<Extension<ClientAddress>>,
 ) -> Result<Json<api::CheckpointStored>> {
     let access = cloud.editing.require_edit(account.user.id, id).await?;
-    if shared::kind_of(&access.entry) != Some(OfficeKind::Document) {
+    let Some(kind) = shared::kind_of(&access.entry) else {
         return Err(Failure::invalid("kind", "unsupported"));
-    }
+    };
+    let saving = Saving {
+        cloud: &cloud,
+        office: &office,
+        user_id: account.user.id,
+        client: client_of(address.clone()),
+    };
+    require_editable(&saving, &access.entry, kind).await?;
     if access.entry.node.etag != position.revision {
         return Err(file_save::conflict().into());
     }
@@ -94,21 +104,33 @@ async fn replay(
     let Since::Ops(log) = since else {
         return Err(file_save::conflict().into());
     };
-    let ops: Vec<EditorOp> = log
+    let log: Vec<_> = log
         .into_iter()
         .filter(|op| op.seq <= position.up_to_seq)
+        .collect();
+    let users: Vec<i64> = log.iter().map(|op| op.user_id).collect();
+    let names: HashMap<i64, String> = cloud
+        .chat
+        .display_names(&users)
+        .await?
+        .into_iter()
+        .collect();
+    let ops: Vec<EditorOp> = log
+        .into_iter()
         .map(|op| EditorOp {
             seq: op.seq,
             base_seq: op.base_seq,
+            name: names.get(&op.user_id).cloned().unwrap_or_default(),
             author: op.connection,
             command: op.command,
             params: op.params,
         })
         .collect();
+    let kind = shared::kind_of(entry).ok_or(Error::NotFound)?;
     let blob = entry.node.blob.as_deref().ok_or(Error::NotFound)?;
     let original = cloud.files.blobs().path(blob)?;
     office
-        .checkpoint(user_id, &original, &ops)
+        .checkpoint(user_id, kind, &original, &ops)
         .await
         .map_err(|error| shared::failure(&error))
 }

@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use crate::docx_ids::document_ids;
 use crate::model::{OfficeModel, PresentationModel, Shape, SpreadsheetModel};
 
 pub type IdMap = BTreeMap<String, String>;
@@ -72,15 +71,6 @@ fn deck_ids(deck: &PresentationModel) -> Vec<String> {
 pub fn align_ids(client: &OfficeModel, saved: &OfficeModel) -> Option<IdMap> {
     let mut map = IdMap::new();
     let aligned = match (client, saved) {
-        (OfficeModel::Document(a), OfficeModel::Document(b)) => {
-            let (left, right) = (document_ids(&a.doc), document_ids(&b.doc));
-            left.iter().zip(&right).all(|(x, y)| x.0 == y.0)
-                && pair(
-                    &left.iter().map(|x| x.1.clone()).collect::<Vec<_>>(),
-                    &right.iter().map(|x| x.1.clone()).collect::<Vec<_>>(),
-                    &mut map,
-                )
-        }
         (OfficeModel::Spreadsheet(a), OfficeModel::Spreadsheet(b)) => sheets(a, b, &mut map),
         (OfficeModel::Presentation(a), OfficeModel::Presentation(b)) => {
             pair(&deck_ids(a), &deck_ids(b), &mut map)

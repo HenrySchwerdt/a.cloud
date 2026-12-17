@@ -43,25 +43,6 @@ fn media(parts: &BTreeMap<String, Vec<u8>>) -> usize {
         .count()
 }
 
-fn changed(a: &BTreeMap<String, Vec<u8>>, b: &BTreeMap<String, Vec<u8>>) -> Vec<String> {
-    let mut found: Vec<String> = a
-        .keys()
-        .filter(|k| !b.contains_key(*k))
-        .map(|k| format!("lost {k}"))
-        .collect();
-    found.extend(
-        b.keys()
-            .filter(|k| !a.contains_key(*k))
-            .map(|k| format!("new {k}")),
-    );
-    found.extend(
-        a.iter()
-            .filter(|(k, v)| b.get(*k).is_some_and(|w| w != *v))
-            .map(|(k, _)| format!("changed {k}")),
-    );
-    found
-}
-
 fn texts(parts: &BTreeMap<String, Vec<u8>>, name: &str) -> String {
     let xml = parts
         .get(name)
@@ -156,6 +137,15 @@ fn semantic(
     if body.replacen(marker, "", 1) != original {
         problems.push("body text differs".into());
     }
+    problems.extend(story_problems(before, after));
+    problems
+}
+
+fn story_problems(
+    before: &BTreeMap<String, Vec<u8>>,
+    after: &BTreeMap<String, Vec<u8>>,
+) -> Vec<String> {
+    let mut problems = Vec::new();
     let stories = |p: &BTreeMap<String, Vec<u8>>, prefix: &str| -> Vec<String> {
         let mut all: Vec<String> = p
             .keys()
@@ -206,12 +196,17 @@ fn check(path: &PathBuf) -> Result<Vec<String>, EditorError> {
         .into_iter()
         .map(|p| format!("unedited: {p}"))
         .collect();
-    eprintln!(
-        "BYTES {name}: {} parts differ byte for byte",
-        changed(&before, &after).len()
-    );
+    problems.extend(edited_problems(&name, &original, &before)?);
+    Ok(problems)
+}
 
-    let mut editor = DocumentEditor::open(&name, &original)?;
+fn edited_problems(
+    name: &str,
+    original: &[u8],
+    before: &BTreeMap<String, Vec<u8>>,
+) -> Result<Vec<String>, EditorError> {
+    let mut problems = Vec::new();
+    let mut editor = DocumentEditor::open(name, original)?;
     let outline = editor.outline();
     let Some(index) = outline
         .iter()
@@ -225,14 +220,14 @@ fn check(path: &PathBuf) -> Result<Vec<String>, EditorError> {
         json!({"pos": {"story": "body", "path": [index], "off": end}}),
     )?;
     editor.run("text.insert", json!({"text": MARKER}))?;
-    let merged = merge_package(&original, &editor.save("docx")?)?;
+    let merged = merge_package(original, &editor.save("docx")?)?;
     let edited = parts(&merged).map_err(EditorError::Save)?;
     problems.extend(
-        semantic(&before, &edited, true)
+        semantic(before, &edited, true)
             .into_iter()
             .map(|p| format!("edited: {p}")),
     );
-    let reopened = DocumentEditor::open(&name, &merged)?;
+    let reopened = DocumentEditor::open(name, &merged)?;
     let mut found = reopened.outline();
     let marked = found
         .get(index)

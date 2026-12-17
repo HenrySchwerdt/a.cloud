@@ -82,7 +82,7 @@ describe('document engine in wasm', () => {
 
   test('a window query is fetched once, cached for synchronous reads and refreshed after every change', async () => {
     expect(session.lastWindow({})).toBeNull()
-    const first = await session.window({})
+    const first = await session.readWindow({})
     expect(first).toMatchObject({ pages: expect.any(Array) })
     expect(session.lastWindow({})).toEqual(first)
     const before = JSON.stringify(session.lastWindow({}))

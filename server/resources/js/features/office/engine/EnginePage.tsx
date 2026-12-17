@@ -15,7 +15,11 @@ import { VersionsDialog } from '../shell/VersionsDialog'
 import { EngineHeader } from './EngineHeader'
 import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
+import type { EditorAdapter } from '@/ui/editor/adapter'
+import type { EngineKind } from '@/ui/editor/engine/types'
 import { documentAdapter } from './adapters/document'
+import { presentationAdapter } from './adapters/presentation'
+import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { autocorrectPreferred } from './adapters/document/ViewControls'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
@@ -24,10 +28,22 @@ import { focusOf, marksOf } from './presence'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
+type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string }
+
+const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = {
+  document: { kind: 'document', adapter: documentAdapter, format: 'docx' },
+  spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx' },
+  presentation: { kind: 'presentation', adapter: presentationAdapter, format: 'pptx' },
+}
+
+function profileOf(editor: OfficeEditorProps): Profile {
+  return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx' }
+}
+
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
   const port = createBytesPort(editor.file.id)
-  const session = await EngineSession.open('document', editor.file.name, await port.loadModel(), await loadFonts())
-  session.setAutocorrect(autocorrectPreferred())
+  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' ? [] : await loadFonts())
+  if (editor.kind === 'document') session.setAutocorrect(autocorrectPreferred())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,
@@ -36,7 +52,7 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
     scheduler: { later, now: () => Date.now() },
   })
   session.onRun = (_command, _params, outcome) => {
-    if (outcome.changed) controller.change({ bytes: () => session.save('docx') })
+    if (outcome.changed) controller.change({ bytes: () => session.save(profileOf(editor).format) })
   }
   return { session, extra: controller }
 }
@@ -82,7 +98,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1">
-        <EditorHost session={session} adapter={documentAdapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
+        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
       </div>
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
       {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}

@@ -757,7 +757,7 @@ area = "office"
 title = "Open a document or spreadsheet from Files in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
 status = "done"
 endpoints = ["GET /office/{id}", "GET /office/{id}/model", "GET /office/{id}/media"]
-tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office.rs::shares_decide_who_may_save_and_unknown_references_save_nothing", "server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten"]
+tests = ["server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten", "server/tests/editing/saves.rs::a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed", "server/tests/editing/saves.rs::a_macro_document_keeps_its_macro_through_a_checkpoint"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor page"
@@ -768,7 +768,7 @@ area = "office"
 title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
 status = "done"
 endpoints = ["PUT /office/{id}", "PATCH /office/{id}"]
-tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell"]
+tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell", "server/tests/editing/saves.rs::a_checkpoint_of_a_stranger_a_full_quota_a_lock_or_a_revoked_share_stores_nothing", "server/tests/editing/saves.rs::bytes_written_through_the_engine_route_follow_the_same_rights", "server/tests/editing/saves.rs::the_old_model_save_of_a_document_is_gone_and_names_the_editing_route"]
 [feature.ui]
 route = "/office/{id}"
 control = "Saved state in the editor title bar"
@@ -779,7 +779,7 @@ area = "office"
 title = "Create a blank document or spreadsheet in a folder and save any open file as a copy"
 status = "done"
 endpoints = ["POST /office", "POST /office/{id}/copy"]
-tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+tests = ["server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
 [feature.ui]
 route = "/files"
 control = "New document and New spreadsheet in the New menu"
@@ -2594,7 +2594,7 @@ area = "office"
 title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/features.rs::headers_and_footers_can_be_created_with_page_numbers_edited_and_removed", "server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged"]
+tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged", "crates/editor/host/tests/ported_features.rs::headers_and_footers_are_created_with_page_numbers_edited_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Header, Footer, Page number"
@@ -2605,7 +2605,7 @@ area = "office"
 title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/comments.rs::comments_replies_and_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/office/tests/comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/office/tests/comments.rs::comment_anchors_of_a_file_report_their_comment_id", "server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one"]
+tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one", "crates/editor/host/tests/ported_comments.rs::a_comment_a_reply_and_its_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/editor/host/tests/ported_comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/editor/host/tests/ported_comments.rs::comment_anchors_of_a_file_are_listed_with_their_ids", "crates/editor/host/tests/ported_comments.rs::comments_carry_the_display_name_of_the_user_who_made_them", "server/tests/editing/saves.rs::comments_of_two_users_are_saved_under_their_display_names"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Comment; View menu: Comments"
@@ -2627,7 +2627,7 @@ area = "office"
 title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "crates/office/tests/features.rs::images_report_their_wrapping_and_can_be_floated_and_put_back_inline", "crates/office/tests/features.rs::a_page_break_block_is_saved_as_a_page_break_paragraph_and_read_back_as_one", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line"]
+tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line", "crates/editor/host/tests/ported_features.rs::a_picture_can_be_floated_given_a_side_and_put_back_inline", "crates/editor/host/tests/ported_features.rs::a_page_break_is_saved_as_a_page_break_run_and_reopens_as_one"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Table, Image; Tools menu: Word count; View menu: Outline"
@@ -3364,10 +3364,32 @@ area = "editing"
 title = "A checkpoint is produced by replaying the log in the sandboxed editor child on the original file and merging into the original package"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
+tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_that_keeps_the_original_package", "server/tests/editing/replay_kinds.rs::a_workbook_checkpoint_replays_both_authors_on_the_original_package", "server/tests/editing/replay.rs::a_viewer_cannot_replay_and_a_stranger_gets_nothing"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editor.spreadsheet"
+area = "editing"
+title = "Spreadsheets open on the gridcraft engine in the browser: cell grid with sheet tabs, formula bar and name box, selection and keyboard, typing into cells, fill handle, freeze panes, number formats and the engine's commands in menus and palette"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/sheetAdapter.wasm.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.wasm.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the status bar shows the sheet and statistics of the selection, and the zoom control scales the grid", "server/resources/js/features/office/engine/adapters/spreadsheet/Status.wasm.test.tsx::shows the sheet, the selection and count, sum and average of the numbers in it", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel", "server/resources/e2e/editor-sheet-real.spec.ts::a workbook opens through /office/{id}?core=1, a typed cell is saved through PUT /office/{id}/bytes and is in the stored file"]
+[feature.ui]
+route = "/office/{id}"
+control = "Cell grid, formula bar and sheet tabs of the spreadsheet editor"
+
+[[feature]]
+id = "editor.spreadsheet-collab"
+area = "editing"
+title = "Spreadsheet edits are collaboration operations: every command is classed anchored, exclusive or local, anchors follow concurrent row, column and sheet changes, and replicas replaying the same log save identical bytes"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["crates/editor/host/tests/spreadsheet_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/spreadsheet_collab.rs::an_edit_follows_its_row_when_another_author_inserts_a_row_above", "crates/editor/host/tests/spreadsheet_collab.rs::a_selection_anchored_format_follows_a_column_insert_before_it", "crates/editor/host/tests/spreadsheet_collab.rs::deleting_the_row_another_author_edits_makes_the_edit_land_where_the_row_was", "crates/editor/host/tests/spreadsheet_collab.rs::a_rename_by_another_author_redirects_later_ops_on_the_old_name", "crates/editor/host/tests/spreadsheet_collab.rs::an_op_on_a_sheet_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/spreadsheet.rs::the_registry_classes_every_command"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor session"
 
 [[feature]]
 id = "editor.i18n"
@@ -3414,6 +3436,28 @@ route = "/office/{id}"
 control = "Toolbar and menus (commands the class forbids are disabled in collaboration)"
 
 [[feature]]
+id = "editor.presentation"
+area = "editing"
+title = "Presentations open on the deckcraft engine in the browser: slide rail with thumbnails, slide canvas drawn by the engine, selecting, moving and deleting shapes, editing a shape's text and the speaker notes, adding, duplicating and deleting slides"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::a_slide_renders_to_pixels_at_the_requested_scale", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::selecting_shapes_by_id_shows_their_boxes_in_the_view", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::every command the menus and the palette show has an english and a german label", "server/resources/js/features/office/engine/adapters/presentation/model.test.ts::the topmost visible shape under the point wins and empty space hits nothing", "server/resources/e2e/editor-deck.spec.ts::a real deck opens with its slides in the rail, adds a slide, edits notes and a shape, and saves bytes that open again", "server/resources/e2e/editor-deck.spec.ts::clicking a shape selects it, double click edits its text, arrow keys move it and delete removes it", "server/resources/e2e/editor-deck-real.spec.ts::a deck opens through /office/{id}?core=1, a new slide is saved through PUT /office/{id}/bytes and is there after a reload"]
+[feature.ui]
+route = "/office/{id}"
+control = "Slide rail and slide canvas of the presentation editor"
+
+[[feature]]
+id = "editor.presentation-collab"
+area = "editing"
+title = "Presentation edits are collaboration operations anchored to slide and shape ids, structural slide commands are exclusive, and a checkpoint replays the log of a deck on the original package"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::an_op_on_a_slide_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry", "server/tests/editing/replay_kinds.rs::a_deck_checkpoint_replays_both_authors_on_the_original_package"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor session"
+
+[[feature]]
 id = "editor.worker"
 area = "office"
 title = "The document engine runs in a Web Worker behind an asynchronous session, so typing never blocks the page and old pixels stay until the new strips arrive"
@@ -3452,7 +3496,29 @@ area = "editing"
 title = "Every corpus document opens, takes an edit and is saved through the engine and the merge save with its package, media, tables, headers, comments and page setup intact, and hostile files are refused"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable", "server/tests/editing/corpus.rs::every_corpus_document_replays_through_the_child_and_the_converter_still_reads_it"]
+tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, the guarantee behind every save of a document"
+
+[[feature]]
+id = "office.docs-table-borders"
+area = "office"
+title = "Set the borders of a table on the engine: all, outside, inside or one side, with width and colour, and remove them"
+status = "done"
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["crates/editor/host/tests/ported_features.rs::table_borders_change_only_the_requested_side_and_none_removes_them"]
+[feature.ui]
+route = "/office/{id}"
+control = "Table design menu: Borders"
+
+[[feature]]
+id = "office.docs-lists"
+area = "office"
+title = "Numbered lists keep their start value, consecutive items form one list and a restart makes a separate list, saved into the numbering part"
+status = "done"
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["crates/editor/host/tests/ported_features.rs::a_new_list_keeps_its_start_value_and_a_restart_makes_a_separate_list"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu: Numbering"
