@@ -2,6 +2,7 @@ import type { SearchAnswer } from '@/types/api'
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { Disclosure } from '@/ui/Disclosure'
 import { Page } from '@/ui/Page'
 import { moveFocus } from '@/ui/hooks/useHotkeys'
 import { Facets } from './Facets'
@@ -29,7 +30,14 @@ export function ResultsPage({ query, answer }: { query: string; answer: SearchAn
         </ul>
       ) : null}
       <div className="flex flex-col gap-6 md:flex-row">
-        <Facets facets={answer.facets} kinds={kinds} query={query} from={from} />
+        <div className="md:hidden">
+          <Disclosure title={t('search.page.filters')}>
+            <Facets facets={answer.facets} kinds={kinds} query={query} from={from} />
+          </Disclosure>
+        </div>
+        <div className="hidden md:block">
+          <Facets facets={answer.facets} kinds={kinds} query={query} from={from} />
+        </div>
         <section aria-label={t('search.page.results')} className="min-w-0 flex-1">
           {hits.length === 0 ? (
             <p className="px-3 py-6 text-sm text-muted-foreground">{t('search.page.none', { q: query })}</p>

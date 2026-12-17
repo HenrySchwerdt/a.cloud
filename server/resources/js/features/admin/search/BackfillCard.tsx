@@ -7,7 +7,7 @@ import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Card } from '@/ui/Card'
-import { Meter } from '@/ui/Meter'
+import { ProgressBar } from '@/ui/ProgressBar'
 import { SettingRow } from '@/ui/SettingRow'
 
 const POLL_MS = 2000
@@ -50,7 +50,7 @@ export function BackfillCard({ backfill }: { backfill: SearchBackfill }) {
       </SettingRow>
       {backfill.running ? (
         <div className="grid gap-1">
-          <Meter value={share} label={t('admin.search.backfill.progress')} progress />
+          <ProgressBar value={share} label={t('admin.search.backfill.progress')} />
           <p className="text-xs text-muted-foreground">{t('admin.search.backfill.count', { queued: format.number(backfill.queued), total: format.number(backfill.total) })}</p>
         </div>
       ) : null}
