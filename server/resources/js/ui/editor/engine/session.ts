@@ -1,6 +1,7 @@
 import { later } from '@/ui/timers'
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
 import { openBackend } from './loader'
+import { WindowCache } from './windows'
 import { EngineFailure } from './worker'
 import type { CommandDescriptor, CommittedOp, PendingOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
@@ -30,8 +31,7 @@ export class EngineSession {
   private dirty: number | null = null
   private chain: Promise<unknown> = Promise.resolve()
   private lane: Promise<unknown> = Promise.resolve()
-  private windows = new Map<string, string>()
-  private fetching = new Set<string>()
+  private windows = new WindowCache()
   private tick = 0
   private refreshCommands: (() => void) | null = null
   private stop: (() => void) | null = null
@@ -131,19 +131,7 @@ export class EngineSession {
   }
 
   window<T>(query: unknown, observed = 0, _keepPrevious = false): T | null {
-    const key = JSON.stringify(query)
-    if (observed >= 0 && !this.windows.has(key) && !this.fetching.has(key)) {
-      this.fetching.add(key)
-      void this.readWindow(query).then(
-        () => {
-          this.fetching.delete(key)
-          this.emit()
-        },
-        () => this.fetching.delete(key),
-      )
-    }
-    const text = this.windows.get(key)
-    return text === undefined ? null : parse<T>(text)
+    return this.windows.read<T>(query, observed, (key) => this.readWindow(JSON.parse(key)), () => this.emit())
   }
 
   getTick = (): number => this.tick
@@ -277,7 +265,7 @@ export class EngineSession {
   }
 
   private async refreshWindows(): Promise<void> {
-    for (const key of [...this.windows.keys()]) this.windows.set(key, await this.backend.view(key))
+    for (const key of this.windows.keys()) this.windows.set(key, await this.backend.view(key))
   }
 
   private scheduleCommands(): void {
