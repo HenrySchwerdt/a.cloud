@@ -2322,3 +2322,25 @@ tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_
 [feature.ui]
 route = "/mail"
 control = "Suggestion list under the To, Cc and Bcc fields"
+
+[[feature]]
+id = "chat.bell"
+area = "chat"
+title = "Mentions and direct messages appear in the suite bell and open the room at the message; muted rooms stay silent"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_bell.rs::mentions_reach_the_bell_but_plain_room_messages_do_not", "server/tests/chat_bell.rs::direct_messages_reach_the_bell_and_open_the_room", "server/tests/chat_bell.rs::a_muted_room_stays_out_of_the_bell"]
+[feature.ui]
+route = "/home"
+control = "Notification bell of the suite header"
+
+[[feature]]
+id = "chat.matrix-thumbnails"
+area = "chat"
+title = "Matrix clients get a small WebP thumbnail made by the sandboxed renderer, only for people who can see the media"
+status = "done"
+endpoints = []
+tests = ["server/tests/matrix_media.rs::the_matrix_thumbnail_is_a_small_webp_for_the_room_only"]
+[feature.ui]
+route = "/chat"
+control = "Image messages in Element"

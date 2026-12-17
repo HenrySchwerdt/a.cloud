@@ -53,6 +53,7 @@ pub fn register(app: &mut Registrar) {
             public_url: app.config().app.url.clone(),
             rtc_focus_url: None,
             push_allow_local: false,
+            thumbnailer: None,
         };
         Ok(acloud_matrix::Matrix::new(
             (*app.resolve::<Cloud>().await?).clone(),

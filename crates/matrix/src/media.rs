@@ -156,6 +156,47 @@ impl Matrix {
     }
 }
 
+impl Matrix {
+    async fn rendered_thumbnail(
+        &self,
+        session: &Session,
+        media_id: &str,
+        wanted: &Dimensions,
+    ) -> ApiResult<Option<Response>> {
+        let Some(render) = self.config.thumbnailer.clone() else {
+            return Ok(None);
+        };
+        if !self
+            .cloud
+            .chat
+            .media_visible_to(session.user_id, media_id)
+            .await?
+        {
+            return Err(ApiError::not_found("Media not found"));
+        }
+        let media = self.cloud.chat.media(media_id).await?;
+        let size = if wanted.width.max(wanted.height).unwrap_or(0) > 256 {
+            1024
+        } else {
+            256
+        };
+        let source = self.cloud.files.blobs().path(&media.blob)?;
+        let Some(bytes) =
+            render(source, media.blob.clone(), size, media.content_type.clone()).await
+        else {
+            return Ok(None);
+        };
+        build(
+            Response::builder()
+                .header(header::CONTENT_TYPE, "image/webp")
+                .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+                .header(header::CACHE_CONTROL, "private, max-age=3600"),
+            Body::from(bytes),
+        )
+        .map(Some)
+    }
+}
+
 fn build(builder: axum::http::response::Builder, body: Body) -> ApiResult<Response> {
     builder
         .body(body)
@@ -234,10 +275,17 @@ async fn serve(
         .await
 }
 
+#[derive(Deserialize)]
+pub struct Dimensions {
+    width: Option<u32>,
+    height: Option<u32>,
+}
+
 pub async fn thumbnail(
     State(matrix): State<Matrix>,
     session: Session,
     headers: HeaderMap,
+    Query(wanted): Query<Dimensions>,
     Path((server, media_id)): Path<(String, String)>,
 ) -> ApiResult<Response> {
     if server != matrix.server_name().await? {
@@ -246,6 +294,12 @@ pub async fn thumbnail(
     let media = matrix.cloud.chat.media(&media_id).await?;
     if !is_image(&media.content_type) {
         return Err(ApiError::not_found("Only images have thumbnails"));
+    }
+    if let Some(rendered) = matrix
+        .rendered_thumbnail(&session, &media_id, &wanted)
+        .await?
+    {
+        return Ok(rendered);
     }
     matrix
         .media_response(session.user_id, &media_id, &headers)

@@ -37,7 +37,7 @@ mod uia;
 mod web;
 mod web_rooms;
 
-pub use config::MatrixConfig;
+pub use config::{MatrixConfig, ThumbnailFuture, Thumbnailer};
 pub use error::{ApiError, ApiResult};
 pub use extract::ClientAddress;
 pub use extract::Session as WebSession;
