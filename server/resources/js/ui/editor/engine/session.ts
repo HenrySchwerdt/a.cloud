@@ -1,7 +1,6 @@
 import { later } from '@/ui/timers'
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
 import { openBackend } from './loader'
-import { WindowCache } from './windows'
 import { EngineFailure } from './worker'
 import type { CommandDescriptor, CommittedOp, PendingOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
@@ -31,8 +30,7 @@ export class EngineSession {
   private dirty: number | null = null
   private chain: Promise<unknown> = Promise.resolve()
   private lane: Promise<unknown> = Promise.resolve()
-  private windows = new WindowCache()
-  private tick = 0
+  private windows = new Map<string, unknown>()
   private refreshCommands: (() => void) | null = null
   private stop: (() => void) | null = null
   onRun: RunHook | null = null
@@ -117,24 +115,18 @@ export class EngineSession {
     return made
   }
 
-  readWindow(query: unknown): Promise<unknown> {
+  window(query: unknown): Promise<unknown> {
     const key = JSON.stringify(query)
     return this.enqueue(async () => {
-      const text = await this.backend.view(key)
-      this.windows.set(key, text)
-      return JSON.parse(text)
+      const found: unknown = JSON.parse(await this.backend.view(key))
+      this.windows.set(key, found)
+      return found
     })
   }
 
   lastWindow(query: unknown): unknown {
-    return this.window<unknown>(query, -1)
+    return this.windows.get(JSON.stringify(query)) ?? null
   }
-
-  window<T>(query: unknown, observed = 0, _keepPrevious = false): T | null {
-    return this.windows.read<T>(query, observed, (key) => this.readWindow(JSON.parse(key)), () => this.emit())
-  }
-
-  getTick = (): number => this.tick
 
   query(id: string, params: unknown = {}): Promise<unknown> {
     return this.enqueue(async () => {
@@ -265,7 +257,7 @@ export class EngineSession {
   }
 
   private async refreshWindows(): Promise<void> {
-    for (const key of this.windows.keys()) this.windows.set(key, await this.backend.view(key))
+    for (const key of [...this.windows.keys()]) this.windows.set(key, JSON.parse(await this.backend.view(key)))
   }
 
   private scheduleCommands(): void {
@@ -286,7 +278,6 @@ export class EngineSession {
   }
 
   private emit(): void {
-    this.tick += 1
     for (const listener of this.listeners) listener()
   }
 }

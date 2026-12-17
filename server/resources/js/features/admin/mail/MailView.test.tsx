@@ -11,9 +11,9 @@ import { stateMap } from './mailModel'
 const NEW: MailDomainView = { id: 2, name: 'new.example', isEnabled: true, dkimSelector: null, createdAt: 1_700_000_000 }
 const EXISTING: MailDomainView = { id: 1, name: 'here.example', isEnabled: false, dkimSelector: 'acloud', createdAt: 1_700_000_000 }
 const RECORDS: MailDnsRecordView[] = [
-  { purpose: 'dmarc', name: '_dmarc.here.example', kind: 'TXT', value: 'v=DMARC1; p=none', priority: null },
-  { purpose: 'mx', name: 'here.example', kind: 'MX', value: 'mail.cloud.example', priority: 10 },
-  { purpose: 'dkim', name: 'acloud._domainkey.here.example', kind: 'TXT', value: 'v=DKIM1; k=rsa; p=ABC', priority: null },
+  { purpose: 'dmarc', name: '_dmarc.here.example', kind: 'TXT', value: 'v=DMARC1; p=none', priority: null, keepUntil: null },
+  { purpose: 'mx', name: 'here.example', kind: 'MX', value: 'mail.cloud.example', priority: 10, keepUntil: null },
+  { purpose: 'dkim', name: 'acloud._domainkey.here.example', kind: 'TXT', value: 'v=DKIM1; k=rsa; p=ABC', priority: null, keepUntil: null },
 ]
 const SETUP: MailDomainSetup = { domain: EXISTING, records: RECORDS }
 function at<T>(items: T[], index: number): T {
@@ -74,4 +74,14 @@ test('the mail page lists domains, adds one, shows the records with copy buttons
   expect(checked).toContain('Missing')
   expect(checked).toContain('Unknown')
   expect(seen.map((request) => `${request.method} ${request.url}`)).toEqual(['post /admin/mail/domains', 'get /admin/mail/domains/1/records', 'get /admin/mail/domains/1/check'])
+})
+
+test('an old DKIM key is labelled with the date until which it stays, and a key menu offers rotation', () => {
+  const retired: MailDnsRecordView = { purpose: 'dkim-retired', name: 'old._domainkey.here.example', kind: 'TXT', value: 'v=DKIM1; k=rsa; p=OLD', priority: null, keepUntil: 1_900_000_000 }
+  const markup = renderToStaticMarkup(<RecordsList records={[...RECORDS, retired]} />)
+  expect(markup).toContain('DKIM (old key)')
+  expect(markup).toContain('Old key, keep until')
+  expect(markup).toContain('then remove.')
+  expect(markup.indexOf('>DKIM<')).toBeLessThan(markup.indexOf('DKIM (old key)'))
+  expect(markup.indexOf('DKIM (old key)')).toBeLessThan(markup.indexOf('>DMARC<'))
 })

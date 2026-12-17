@@ -18,7 +18,7 @@ export function NoticesView({ notices }: { notices: IssueNoticeView[] }) {
     void projectsApi.readNotices(notice.id).then(() => goTo(issueUrl(notice.issueKey.replace(/-\d+$/, ''), notice.issueKey)))
   }
   return (
-    <Page title={t('prj.nav.notifications')} width="narrow" actions={<Button variant="outlined" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>}>
+    <Page title={t('prj.nav.notifications')} actions={<Button variant="outlined" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>}>
       {notices.length === 0 ? <Empty icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : (
         <RowList label={t('prj.nav.notifications')}>
           {notices.map((notice) => (

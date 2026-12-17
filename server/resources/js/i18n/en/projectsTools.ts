@@ -75,4 +75,7 @@ export const enProjectsTools = {
   'prj.worklog.note': 'Note',
   'prj.worklog.delete': 'Delete entry',
   'prj.worklog.none': 'No work logged yet.',
+  'prj.workflow.matrixHint': 'Tick the boxes to allow an issue to move from the status in the row to the status in the column. “Any status” allows the move from everywhere.',
+  'prj.workflow.fromTo': 'From → to',
+  'prj.workflow.move': 'Move from {from} to {to}',
 } as const

@@ -1,7 +1,7 @@
 #![expect(clippy::unwrap_used)]
 
 use acloud_mail::web::{
-    Attachment, Outgoing, Recipient, attachment, build, has_remote_content, parse, recipient,
+    Attachment, Outgoing, Recipient, attachment, build, html, parse, recipient,
 };
 
 fn outgoing() -> Outgoing {
@@ -54,15 +54,61 @@ fn recipients_must_be_plain_addresses() {
     assert!(recipient("no-at-sign").is_err());
 }
 
+fn text_of(blocks: &[html::Block]) -> String {
+    blocks
+        .iter()
+        .map(html::Block::text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 #[test]
-fn remote_content_is_found_in_images_and_styles() {
-    assert!(has_remote_content("<img src=\"https://t.example/p.gif\">"));
-    assert!(has_remote_content(
-        "<div style=\"background:url(http://t.example/x)\">"
+fn hostile_html_reads_as_blocks_without_script_style_or_unsafe_links() {
+    let blocks = html::parse(
+        "<p>Hello</p><script>alert(1)</script><style>p{background:url(https://t.example/x)}</style>\
+         <a href=\"javascript:alert(1)\">bad</a><a href=\"data:text/html,x\">worse</a>\
+         <a href=\"https://ok.example/\">fine</a><img src=\"javascript:x\"><img src=\"data:text/html,x\">",
+    );
+    let text = text_of(&blocks);
+    assert!(text.contains("Hello") && !text.contains("alert") && !text.contains("background"));
+    let links: Vec<_> = blocks
+        .iter()
+        .flat_map(|block| block.spans.iter())
+        .filter_map(|span| span.link.as_deref())
+        .collect();
+    assert_eq!(links, ["https://ok.example/"]);
+    for block in html::images(&blocks) {
+        let html::BlockKind::Image { src, data, .. } = &block.kind else {
+            continue;
+        };
+        assert!(html::is_safe_url(src) || (src.starts_with("data:") && data.is_none()));
+    }
+}
+
+#[test]
+fn tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote() {
+    assert!(!html::is_offered(
+        "https://t.example/p.gif",
+        Some(1),
+        Some(1)
     ));
-    assert!(!has_remote_content(
-        "<a href=\"https://x.example\">link</a><img src=\"cid:a\">"
+    assert!(html::is_offered(
+        "https://t.example/banner.png",
+        Some(600),
+        None
     ));
+    assert!(!html::is_offered("cid:logo", None, None));
+}
+
+#[test]
+fn huge_and_deeply_nested_html_stays_bounded() {
+    let nested = "<div>".repeat(5000) + "deep" + &"</div>".repeat(5000);
+    assert!(text_of(&html::parse(&nested)).contains("deep"));
+    let huge = format!("<p>{}</p>", "x".repeat(html::MAX_INPUT * 2));
+    let blocks = html::parse(&huge);
+    assert!(text_of(&blocks).len() <= html::MAX_INPUT);
+    let tables = "<table><tr><td>".repeat(200) + "cell" + &"</td></tr></table>".repeat(200);
+    assert!(text_of(&html::parse(&tables)).contains("cell"));
 }
 
 #[test]

@@ -1,14 +1,13 @@
-import { useSyncExternalStore } from 'react'
 import { useT } from '@/i18n'
 import { Input } from '@/ui/shadcn/input'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { EMPTY_GRID } from './empty'
 import type { GridView } from './types'
+import { useGridView } from './useGridView'
 
 export function FormulaBar(props: AdapterContext) {
-  const tick = useSyncExternalStore(props.session.subscribe, props.session.getTick, props.session.getTick)
-  const view = props.session.window<GridView>({ rows: 1, cols: 1 }, tick) ?? EMPTY_GRID
+  const view = useGridView(props.session, { rows: 1, cols: 1 }, EMPTY_GRID)
   return <Fields key={`${view.active}:${view.revision}:${view.formula}`} {...props} view={view} />
 }
 

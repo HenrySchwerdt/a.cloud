@@ -55,7 +55,7 @@ function Form({ settings }: { settings: InstanceSettingsView }) {
         </Button>
       }
     >
-      <div className="grid max-w-180 gap-4">
+      <div className="grid gap-4">
         <Card title={t('admin.settings.identity')} description={t('admin.settings.identityBody')}>
           <TextField label={t('admin.settings.name')} value={draft.name} error={field('name', 'admin.settings.error.name')} maxLength={60} onChange={(event) => patch({ name: event.target.value })} />
           <LogoField version={settings.logoVersion} />

@@ -12,6 +12,7 @@ import type { EditorAdapter } from './adapter'
 import { EditorContextMenu } from './chrome/EditorContextMenu'
 import { EditorPalette } from './chrome/EditorPalette'
 import { EditorRibbon } from './chrome/EditorRibbon'
+import { SidePanelSheet, SidePanelToggle, useNarrow, useSidePanel } from './chrome/SidePanel'
 import { StatusBar } from './chrome/StatusBar'
 import type { EngineSession } from './engine/session'
 import { isPaletteKey } from './input/keyboard'
@@ -45,6 +46,8 @@ function merge(state: UiState, change: Partial<UiState>): UiState {
 function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, collab, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
   const apple = isApplePlatform()
   const phone = useIsPhone()
+  const narrow = useNarrow()
+  const side = useSidePanel()
   const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
   const formatState = useSyncExternalStore(format.subscribe, format.get)
   const view = useSyncExternalStore(session.subscribe, session.view)
@@ -80,10 +83,11 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
           <Button variant="filled" compact onClick={() => void session.recover()}>{labels.recover}</Button>
         </div>
       ) : null}
-      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={actions} />
+      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={<>{narrow && adapter.Rail ? <SidePanelToggle label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen} /> : null}{actions}</>} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
-        {adapter.Rail ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && !narrow ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && narrow ? <SidePanelSheet label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen}><adapter.Rail {...context} /></SidePanelSheet> : null}
         {adapter.Canvas ? (
           <div data-testid="engine-canvas" aria-label={labels.context} className="flex min-w-0 flex-1 flex-col">
             <adapter.Canvas {...context} />

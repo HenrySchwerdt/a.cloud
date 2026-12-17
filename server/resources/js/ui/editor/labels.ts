@@ -5,6 +5,7 @@ export type EditorLabels = {
   palettePlaceholder: string
   paletteEmpty: string
   paletteOpen: string
+  sidePanel: string
   zoom: string
   zoomIn: string
   zoomOut: string

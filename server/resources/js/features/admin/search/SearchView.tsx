@@ -10,7 +10,7 @@ export function SearchView({ settings }: { settings: SearchSettings }) {
   const t = useT()
   return (
     <Page title={t('admin.search.pageTitle')} lead={t('admin.search.lead')}>
-      <div className="grid max-w-180 gap-4">
+      <div className="grid gap-4">
         <Callout title={t('admin.search.whatTitle')}>{t('admin.search.whatBody')}</Callout>
         <EmbeddingsCard key={JSON.stringify(settings.embeddings)} settings={settings} />
         <BackfillCard backfill={settings.backfill} />

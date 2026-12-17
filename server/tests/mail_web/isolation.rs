@@ -10,7 +10,7 @@ async fn a_person_never_reads_or_changes_the_mail_of_another(app: Application) {
     let (inbox, uid) = (s.inbox, s.uid);
     for path in [
         format!("/mail/folders/{inbox}"),
-        format!("/mail/messages/{inbox}/{uid}/body"),
+        format!("/mail/messages/{inbox}/{uid}/remote?src=https://tracker.example/p.gif"),
         format!("/mail/messages/{inbox}/{uid}/attachments/1"),
     ] {
         app.get(path).acting_as(bob).await.assert_not_found();

@@ -1241,7 +1241,7 @@ area = "mail"
 title = "STARTTLS and implicit TLS: no plaintext injection, no state across the handshake, no credentials before TLS, a missing certificate never opens a plaintext listener, shutdown ends sessions with 421"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners"]
+tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners", "crates/mail/tests/smtp/smtp_tls.rs::sm_25_a_tls_1_0_or_1_1_hello_is_refused_with_an_alert_and_no_server_hello"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1390,9 +1390,31 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
-id = "mail.outbound.mta-sts-dane"
+id = "mail.outbound.mta-sts"
 area = "mail"
-title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
+title = "Outbound delivery follows the MTA-STS policy of a domain: an enforcing policy limits delivery to its listed exchangers over validated TLS and defers instead of downgrading, the policy is cached and survives a vanished DNS record, testing mode only observes"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_sts.rs::a_policy_text_is_parsed_strictly_and_mx_patterns_match_one_label", "crates/mail/tests/smtp/smtp_sts.rs::an_enforcing_policy_delivers_over_validated_tls", "crates/mail/tests/smtp/smtp_sts.rs::an_exchanger_the_policy_does_not_list_is_never_connected_to", "crates/mail/tests/smtp/smtp_sts.rs::an_untrusted_certificate_under_an_enforcing_policy_defers_instead_of_downgrading", "crates/mail/tests/smtp/smtp_sts.rs::testing_mode_delivers_even_when_the_certificate_cannot_be_validated", "crates/mail/tests/smtp/smtp_sts.rs::a_cached_policy_keeps_enforcing_when_the_dns_record_and_the_policy_host_vanish", "crates/mail/tests/smtp/smtp_sts.rs::a_redirect_or_an_oversized_policy_is_ignored", "crates/core/tests/mail/mail_rates.rs::an_mta_sts_policy_is_stored_replaced_and_expires"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.destination-backoff"
+area = "mail"
+title = "A destination that fails to answer three times in a row is left alone for five minutes, doubling up to six hours, until a delivery to it succeeds"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::a_destination_backs_off_after_repeated_failures_and_recovers_on_success", "crates/mail/tests/smtp/smtp_outbound.rs::a_destination_that_keeps_refusing_connections_is_left_alone_until_it_answers", "crates/mail/tests/smtp/smtp_outbound.rs::a_delivery_clears_the_failures_counted_against_a_destination"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.dane"
+area = "mail"
+title = "Outbound delivery enforces DANE where a domain publishes TLSA records (needs a DNSSEC-validating resolver)"
 status = "planned"
 endpoints = []
 tests = []
@@ -1524,10 +1546,10 @@ control = "Project directory"
 [[feature]]
 id = "projects.workflow"
 area = "projects"
-title = "Workflows with status categories and transitions, resolution on done, and board columns with work in progress limits"
+title = "Workflow editor: rename statuses and change their category, a matrix of allowed moves, resolution on done, and board columns with work in progress limits"
 status = "done"
-endpoints = []
-tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution"]
+endpoints = ["POST /projects/{project}/config"]
+tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution", "server/tests/projects_workflow.rs::only_administrators_rename_statuses_and_change_their_category", "server/tests/projects_workflow.rs::the_matrix_of_allowed_moves_decides_which_transitions_work"]
 [feature.ui]
 route = "/projects/{project}/settings"
 control = "Workflow transitions"
@@ -2163,10 +2185,10 @@ control = "Archive, trash and junk buttons"
 [[feature]]
 id = "mail.web.html"
 area = "mail"
-title = "Show HTML mail in a sandboxed frame with a content security policy and remote images blocked until the reader allows them"
+title = "Show HTML mail as display blocks drawn by the app, with no script or style engine, remote pictures only after the reader allows them and only through the server"
 status = "done"
-endpoints = ["GET /mail/messages/{mailbox}/{uid}/body"]
-tests = ["crates/mail/tests/web/main.rs::remote_content_is_found_in_images_and_styles", "server/tests/mail_web/reading.rs::html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader"]
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/remote"]
+tests = ["crates/mail/tests/web/main.rs::hostile_html_reads_as_blocks_without_script_style_or_unsafe_links", "crates/mail/tests/web/main.rs::tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote", "crates/mail/tests/web/main.rs::huge_and_deeply_nested_html_stays_bounded", "server/tests/mail_web/html.rs::hostile_html_reaches_the_page_only_as_inert_blocks", "server/tests/mail_web/html.rs::deeply_nested_and_very_large_html_still_loads", "server/tests/mail_web/html.rs::the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader", "server/tests/mail_web/html.rs::a_private_address_that_the_message_names_is_never_fetched", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a white cell loses its background on the dark page so its text stays readable", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a picture on the web shows its description until the reader allows it", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::links open in a new tab without giving the sender the opener or the referrer"]
 [feature.ui]
 route = "/mail"
 control = "Show images bar above an HTML message"
@@ -2209,7 +2231,7 @@ id = "mail.web.isolation"
 area = "mail"
 title = "A person never reads, changes, searches or answers the mail of another person"
 status = "done"
-endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/body", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/remote", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
 tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
 [feature.ui]
 route = "/mail"
@@ -2671,7 +2693,7 @@ area = "office"
 title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::duplicates, deletes and moves slides but keeps the last slide", "server/resources/js/features/office/slides/ops/ops.test.ts::adds a slide after another with placeholders of the layout", "crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
+tests = ["crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
 [feature.ui]
 route = "/office/{id}"
 control = "Filmstrip, New slide button and slide context menu"
@@ -2682,7 +2704,7 @@ area = "office"
 title = "Insert text boxes, rectangles, ellipses, lines, arrows and images; move, resize, rotate with handles, snap to guides and grid"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::builds rect, ellipse, text box, line and arrow in the middle of the slide", "server/resources/js/features/office/slides/edit/gestures.test.ts::snaps a moving box centre to the slide centre", "server/resources/js/features/office/slides/edit/gestures.test.ts::resizes from the north west corner and keeps a minimum size", "server/resources/js/features/office/slides/edit/gestures.test.ts::rotates by the pointer angle and snaps to 15 degrees"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a selected shape is resized from its handles and rotated by a quarter turn", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a text box is drawn on the slide after arming the tool in the Insert tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu and toolbar; selection handles on the canvas"
@@ -2693,7 +2715,7 @@ area = "office"
 title = "Edit text in boxes: bold, italic, underline, size, colour, alignment and bullet lists"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::describes a body for the editable box with sizes in pixels", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::turns parsed paragraphs back into runs in points and keeps paragraph properties", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns and bullets paragraphs", "server/resources/js/features/office/slides/ops/ops.test.ts::styles every run of the selected shapes and reports the toggle state"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload"]
 [feature.ui]
 route = "/office/{id}"
 control = "Double click a text box; Format menu and toolbar"
@@ -2704,7 +2726,7 @@ area = "office"
 title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::applies a layout, keeps filled placeholders and drops empty ones that no longer exist", "server/resources/js/features/office/slides/ops/ops.test.ts::sets background and notes", "crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
+tests = ["crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide menu, Layout and Background; notes pane under the canvas"
@@ -2715,7 +2737,7 @@ area = "office"
 title = "Undo and redo of slide edits, one drag is one step, ids of new slides map to the saved file"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::undoes and redoes whole edits and reports each edit as one change", "server/resources/js/features/office/slides/ops/ops.test.ts::merges a drag gesture into a single undo step", "server/resources/js/features/office/slides/ops/ops.test.ts::maps client ids to the ids of the saved file in the model and in history"]
+tests = ["crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it"]
 [feature.ui]
 route = "/office/{id}"
 control = "Undo and Redo in the toolbar and Edit menu"
@@ -2726,7 +2748,7 @@ area = "office"
 title = "Present mode in full screen with arrow keys, space, page keys, escape and a slide counter; read-only phone view with swipe"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::maps arrow keys, space, page keys, home and end to slides"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves"]
 [feature.ui]
 route = "/office/{id}"
 control = "View menu, Present from start; toolbar present button"
@@ -2759,7 +2781,7 @@ area = "office"
 title = "Insert a table with a size picker, edit its cells, add and delete rows and columns on a slide, saved into the PPTX table"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted", "server/resources/js/features/office/slides/ops/tableOps.test.ts::inserts and deletes rows and columns and keeps the frame in step"]
+tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Table; table bar above a selected table"
@@ -2770,7 +2792,7 @@ area = "office"
 title = "Resize and rotate several shapes together, align and distribute, outline weight and style, shadow and a slide sorter view on slides"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/slides/edit/groupTransform.test.ts::scales every shape with the union box", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns to the selection and distributes evenly", "crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
+tests = ["crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Arrange, Shadow, Outline weight; View menu: Slide sorter"
@@ -2803,18 +2825,7 @@ area = "office"
 title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
 status = "done"
 endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::takes sizes from the master styles and the layout override of the placeholder"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-links-fonts"
-area = "office"
-title = "Hyperlinks and font family on selected text in a slide, only web and mail addresses accepted"
-status = "done"
-endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::accepts web and mail links and rejects scripts", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::keeps a link on the run when editing"]
+tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide canvas"
@@ -3348,6 +3359,17 @@ route = "/admin/permissions"
 control = "Can X do Y on Z, Who can access Z"
 
 [[feature]]
+id = "iam.listing-flags"
+area = "admin"
+title = "File listings show only the permissions the rules leave, without a check per entry"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/lens.rs::listings_and_lookups_show_what_the_rules_leave_without_a_check_per_entry", "crates/core/tests/iam/coverage.rs::system_and_call_scoped_rules_show_up_in_what_can_and_who_can"]
+[feature.ui]
+route = "/files"
+control = "Row menu and toolbar: buttons the rules forbid are hidden"
+
+[[feature]]
 id = "editing.anchored-ops"
 area = "editing"
 title = "Document operations carry the author's selection and replicas map it through concurrent edits, so replays converge to the same bytes"
@@ -3441,7 +3463,7 @@ area = "editing"
 title = "Presentations open on the deckcraft engine in the browser: slide rail with thumbnails, slide canvas drawn by the engine, selecting, moving and deleting shapes, editing a shape's text and the speaker notes, adding, duplicating and deleting slides"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::a_slide_renders_to_pixels_at_the_requested_scale", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::selecting_shapes_by_id_shows_their_boxes_in_the_view", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::every command the menus and the palette show has an english and a german label", "server/resources/js/features/office/engine/adapters/presentation/model.test.ts::the topmost visible shape under the point wins and empty space hits nothing", "server/resources/e2e/editor-deck.spec.ts::a real deck opens with its slides in the rail, adds a slide, edits notes and a shape, and saves bytes that open again", "server/resources/e2e/editor-deck.spec.ts::clicking a shape selects it, double click edits its text, arrow keys move it and delete removes it", "server/resources/e2e/editor-deck-real.spec.ts::a deck opens through /office/{id}?core=1, a new slide is saved through PUT /office/{id}/bytes and is there after a reload"]
+tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::a_slide_renders_to_pixels_at_the_requested_scale", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::selecting_shapes_by_id_shows_their_boxes_in_the_view", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::every command the menus and the palette show has an english and a german label", "server/resources/js/features/office/engine/adapters/presentation/model.test.ts::the topmost visible shape under the point wins and empty space hits nothing", "server/resources/e2e/editor-deck.spec.ts::a real deck opens with its slides in the rail, adds a slide, edits notes and a shape, and saves bytes that open again", "server/resources/e2e/editor-deck.spec.ts::clicking a shape selects it, double click edits its text, arrow keys move it and delete removes it", "server/resources/e2e/editor-deck-real.spec.ts::a deck opens through /office/{id}?core=1, a new slide is saved through PUT /office/{id}/bytes and is there after a reload", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::slides are reordered by drag in the rail and the context menu hides and deletes a slide", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::below 768 px the slide rail moves into a sheet opened from the ribbon", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload", "server/resources/js/features/office/engine/adapters/presentation/showModel.test.ts::hidden slides are skipped in both directions and the ends stay put", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves", "server/resources/js/features/office/engine/adapters/presentation/resizeModel.test.ts::the west and north handles keep the opposite edge where it is", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a selected shape is resized from its handles and rotated by a quarter turn", "server/resources/js/features/office/engine/adapters/presentation/drawModel.test.ts::any drag direction gives the same positive rectangle", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a text box is drawn on the slide after arming the tool in the Insert tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide rail and slide canvas of the presentation editor"
@@ -3452,7 +3474,7 @@ area = "editing"
 title = "Presentation edits are collaboration operations anchored to slide and shape ids, structural slide commands are exclusive, and a checkpoint replays the log of a deck on the original package"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::an_op_on_a_slide_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry", "server/tests/editing/replay_kinds.rs::a_deck_checkpoint_replays_both_authors_on_the_original_package"]
+tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::an_op_on_a_slide_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry", "server/tests/editing/replay_kinds.rs::a_deck_checkpoint_replays_both_authors_on_the_original_package", "crates/editor/host/tests/presentation_collab.rs::a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"

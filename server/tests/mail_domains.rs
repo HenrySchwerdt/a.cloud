@@ -175,4 +175,5 @@ async fn a_second_key_retires_the_first_which_stays_published_during_the_overlap
         .expect("first key")["value"]
         .clone();
     assert_eq!(retired["value"], old_value);
+    assert!(retired["keepUntil"].as_i64().expect("keep until") > 0);
 }

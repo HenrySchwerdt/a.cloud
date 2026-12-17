@@ -46,6 +46,7 @@ fn record_view(record: &DnsRecord) -> MailDnsRecordView {
         kind: record.kind.to_owned(),
         value: record.value.clone(),
         priority: record.priority,
+        keep_until: record.keep_until,
     }
 }
 
@@ -58,12 +59,12 @@ fn state_view(state: State) -> MailRecordState {
 }
 
 async fn published(cloud: &Cloud, domain: &Domain, hostname: &str) -> Result<Vec<DnsRecord>> {
-    let retired: Vec<(String, String)> = cloud
+    let retired: Vec<(String, String, i64)> = cloud
         .mail
         .retired_dkim(domain.id)
         .await?
         .into_iter()
-        .map(|old| (old.selector, old.public_key))
+        .map(|old| (old.selector, old.public_key, old.delete_after))
         .collect();
     let public = domain
         .dkim_key_sealed

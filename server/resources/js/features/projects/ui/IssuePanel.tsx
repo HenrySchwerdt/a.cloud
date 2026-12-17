@@ -34,7 +34,7 @@ export function IssuePanel({ detail, panel }: Props) {
     ...(editable ? [remove] : []),
   ]
   return (
-    <div className={cn('grid gap-4', panel ? 'p-0' : 'mx-auto max-w-275 p-8')}>
+    <div className={cn('grid grid-cols-1 gap-4', panel ? 'p-0' : 'mx-auto max-w-275 p-4 md:p-8')}>
       <div className={cn('flex h-toolbar items-center gap-2', panel && 'sticky top-0 z-10 border-b border-border bg-background px-4')}>
         <TypeIcon type={lookup.type(issue.typeId)} size={14} />
         <IssueKey value={issue.key} />
@@ -45,11 +45,11 @@ export function IssuePanel({ detail, panel }: Props) {
           {panel ? <IconButton small icon={XIcon} label={t('prj.close')} onClick={() => open(null)} /> : null}
         </span>
       </div>
-      <div className={cn('grid gap-4', panel && 'px-4 pb-6')}>
+      <div className={cn('grid grid-cols-1 gap-4', panel && 'px-4 pb-6')}>
         <InlineInput key={issue.summary} label={t('prj.field.summary')} variant="title" defaultValue={issue.summary} readOnly={!editable} onBlur={(event) => { const value = (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ? event.target.value : issue.summary).trim(); if (value && value !== issue.summary) void act(() => projectsApi.patch(issue.id, { summary: value })) }} />
-        <div className={cn('grid items-start gap-6', !panel && 'md:grid-cols-3')}>
+        <div className={cn('grid grid-cols-1 items-start gap-6', !panel && 'md:grid-cols-3')}>
           {panel ? <IssueFields detail={detail} /> : null}
-          <div className={cn('grid min-w-0 gap-4', !panel && 'md:col-span-2')}>
+          <div className={cn('grid min-w-0 grid-cols-1 gap-4', !panel && 'md:col-span-2')}>
             <section>
               <h3 className="mb-1 text-xs font-medium text-subtle">{t('prj.description')}</h3>
               <RichField value={detail.description} version={issue.updatedAt} labels={richLabels(t, t('prj.description'))} source={richSource(t, project.id)} readOnly={!editable} onSave={async (description) => { await act(() => projectsApi.patch(issue.id, { description })) }} />

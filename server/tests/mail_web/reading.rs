@@ -22,47 +22,18 @@ async fn the_page_lists_mailboxes_threads_and_the_open_conversation(app: Applica
         .get(format!("/mail?thread={}", s.thread))
         .acting_as(&s.alice)
         .await;
+    assert!(!open.text().contains("alert(1)"));
     open.assert_ok()
         .assert_inertia()
-        .equals("thread.messages.0.hasHtml", true)
-        .equals("thread.messages.0.hasRemoteContent", true)
+        .equals("thread.messages.0.body.remoteImages", 1)
+        .equals(
+            "thread.messages.0.body.blocks.1.image.remote",
+            "https://tracker.example/p.gif",
+        )
         .equals("thread.messages.0.text", "plain words")
         .has_count("thread.messages.0.attachments", 2)
+        .missing("thread.messages.0.hasHtml")
         .equals("thread.messages.0.attachments.1.name", "report.pdf");
-}
-
-#[laravel::test(app = crate::support::app)]
-async fn html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader(app: Application) {
-    let s = setup(&app).await;
-    let path = format!("/mail/messages/{}/{}/body", s.inbox, s.uid);
-    let blocked = app.get(&path).acting_as(&s.alice).await;
-    blocked.assert_ok();
-    let policy = blocked
-        .header("content-security-policy")
-        .expect("csp")
-        .to_owned();
-    assert!(policy.contains("sandbox") && policy.contains("default-src 'none'"));
-    assert!(
-        !policy.contains("https:")
-            && !policy.contains("script-src")
-            && !policy.contains("allow-scripts")
-    );
-    assert!(
-        blocked
-            .header("content-type")
-            .expect("type")
-            .starts_with("text/html")
-    );
-    let allowed = app
-        .get(format!("{path}?images=1"))
-        .acting_as(&s.alice)
-        .await;
-    assert!(
-        allowed
-            .header("content-security-policy")
-            .expect("csp")
-            .contains("img-src 'self' data: https: http:")
-    );
 }
 
 #[laravel::test(app = crate::support::app)]
