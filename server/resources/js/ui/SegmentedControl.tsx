@@ -22,7 +22,7 @@ export function SegmentedControl<T extends string>({ items, value, onChange, lab
         const match = items.find((item) => item.id === next)
         if (match) onChange(match.id)
       }}
-      className={cn('inline-flex h-control items-center gap-0.5 rounded-md bg-muted p-0.5', block && 'flex w-full', className)}
+      className={cn('inline-flex h-control max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-muted p-0.5', block && 'flex w-full', className)}
     >
       {items.map((item) => {
         const segment = (
