@@ -2489,6 +2489,28 @@ route = "/mail"
 control = "Formatting bar above the message body in the compose window"
 
 [[feature]]
+id = "mail.web.rules"
+area = "mail"
+title = "Simple rules on from, to and subject move, mark as read or star arriving mail at delivery"
+status = "done"
+endpoints = ["POST /mail/rules", "PUT /mail/rules/{id}", "DELETE /mail/rules/{id}"]
+tests = ["crates/core/tests/mail/mail_rules.rs::rules_move_mark_and_star_at_delivery", "crates/core/tests/mail/mail_rules.rs::a_person_cannot_use_or_change_the_rules_or_folders_of_another", "server/tests/mail_web/rules.rs::rules_are_kept_per_person_and_come_with_the_page", "server/tests/mail_web/rules.rs::a_rule_cannot_move_mail_into_the_folder_of_another_person", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Rules and vacation dialog in the mail sidebar"
+
+[[feature]]
+id = "mail.web.vacation"
+area = "mail"
+title = "A vacation reply is sent once per sender and week, within its dates, and never to machines, lists or automatic mail"
+status = "done"
+endpoints = ["PUT /mail/vacation"]
+tests = ["crates/core/tests/mail/mail_rules.rs::the_vacation_reply_goes_once_per_sender_and_never_to_machines_or_lists", "server/tests/mail_web/rules.rs::the_vacation_answer_is_saved_per_person", "server/resources/js/features/mail/model/dates.test.ts::a day text becomes the first and the last second of that local day", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Vacation reply form in the rules dialog"
+
+[[feature]]
 id = "office.docs-headers-footers"
 area = "office"
 title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
