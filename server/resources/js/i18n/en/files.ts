@@ -112,6 +112,7 @@ export const enFiles = {
   'viewer.previous': 'Previous file',
   'viewer.position': '{index} of {total}',
   'viewer.loadFailed': 'This file could not be loaded.',
+  'shortcuts.preview': 'Preview the focused file',
   'viewer.noPreview': 'No preview available for this file type.',
   'files.filter.type': 'Type',
   'files.filter.people': 'People',

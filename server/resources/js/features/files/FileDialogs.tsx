@@ -11,6 +11,7 @@ export default function FileDialogs({ dialog, parentId, onClose }: Props) {
   switch (dialog.kind) {
     case 'none':
     case 'share':
+    case 'shareMany':
       return null
     case 'rename':
       return parentId === null ? null : <RenameDialog entry={dialog.entry} parentId={parentId} onClose={onClose} />
