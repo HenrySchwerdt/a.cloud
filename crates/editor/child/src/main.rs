@@ -46,6 +46,7 @@ fn checkpoint(kind: Kind) -> Result<Vec<u8>, Failure> {
             seq: op.seq,
             base_seq: op.base_seq,
             author: op.author,
+            name: op.name,
             command: op.command,
             params: op.params,
         };

@@ -51,6 +51,7 @@ impl DocumentEditor {
             Some(op.seq),
             op.base_seq,
             &op.author,
+            &op.name,
             &op.command,
             &op.params,
         )
@@ -64,7 +65,14 @@ impl DocumentEditor {
         if let Some(pending) = self.pending.as_mut() {
             pending.structural |= structural;
         }
-        self.apply_op(None, op.base_seq, &op.author, &op.command, &op.params)
+        self.apply_op(
+            None,
+            op.base_seq,
+            &op.author,
+            &op.name,
+            &op.command,
+            &op.params,
+        )
     }
 
     fn apply_op(
@@ -72,6 +80,7 @@ impl DocumentEditor {
         seq: Option<i64>,
         base_seq: i64,
         author: &str,
+        name: &str,
         command: &str,
         params: &Value,
     ) -> Result<Outcome, EditorError> {
@@ -91,7 +100,10 @@ impl DocumentEditor {
         let before = self.session.doc.body.clone();
         let hint_path = self.session.sel.focus.path.0.clone();
         let kept = std::mem::replace(&mut self.session.prefs.autocorrect.enabled, false);
+        self.apply_author(name);
         let outcome = self.run_tracked(command, params, false);
+        let own = self.own_author().to_string();
+        self.apply_author(&own);
         self.session.prefs.autocorrect.enabled = kept;
         let hint = Hint {
             path: hint_path,

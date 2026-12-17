@@ -12,6 +12,8 @@ pub struct Op {
     pub seq: i64,
     pub base_seq: i64,
     pub author: String,
+    #[serde(default)]
+    pub name: String,
     pub command: String,
     pub params: Value,
 }
@@ -57,6 +59,7 @@ mod tests {
             seq: 1,
             base_seq: 0,
             author: "a".into(),
+            name: "Ada".into(),
             command: "text.insert".into(),
             params: serde_json::json!({"text": "x"}),
         }];

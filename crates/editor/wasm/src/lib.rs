@@ -85,6 +85,11 @@ impl Session {
         self.editor.set_author(author);
     }
 
+    #[wasm_bindgen(js_name = setAuthorName)]
+    pub fn set_author_name(&mut self, name: &str) {
+        self.editor.set_author_name(name);
+    }
+
     #[wasm_bindgen(js_name = setAutocorrect)]
     pub fn set_autocorrect(&mut self, on: bool) {
         self.editor.set_autocorrect(on);

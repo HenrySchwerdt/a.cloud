@@ -86,3 +86,37 @@ fn comment_anchors_of_a_file_are_listed_with_their_ids() -> Check {
     );
     Ok(())
 }
+
+fn committed(seq: i64, name: &str, text: &str) -> acloud_editor::CommittedOp {
+    acloud_editor::CommittedOp {
+        seq,
+        base_seq: seq - 1,
+        author: format!("connection-{name}"),
+        name: name.to_owned(),
+        command: "review.newComment".into(),
+        params: json!({"text": text}),
+    }
+}
+
+#[test]
+fn comments_carry_the_display_name_of_the_user_who_made_them() -> Check {
+    let bytes = corpus("doc-default.docx")?;
+    let mut e = DocumentEditor::open("a.docx", &bytes)?;
+    caret(&mut e, &[0], 0)?;
+    e.run("text.insert", json!({"text": "Two people comment here"}))?;
+    let pos = |off: usize| json!({"story": "body", "path": [0], "off": off});
+    e.run("select.range", json!({"anchor": pos(0), "focus": pos(3)}))?;
+    e.apply_committed(&committed(1, "Ada Admin", "From Ada"))?;
+    e.run("select.range", json!({"anchor": pos(4), "focus": pos(7)}))?;
+    e.apply_committed(&committed(2, "Bob Builder", "From Bob"))?;
+    let saved = saved(&mut e, &bytes)?;
+    let comments = &saved["word/comments.xml"];
+    let by = |name: &str, text: &str| {
+        comments
+            .split("<w:comment ")
+            .any(|c| c.contains(&format!(r#"w:author="{name}""#)) && c.contains(text))
+    };
+    assert!(by("Ada Admin", "From Ada"), "{comments}");
+    assert!(by("Bob Builder", "From Bob"), "{comments}");
+    Ok(())
+}
