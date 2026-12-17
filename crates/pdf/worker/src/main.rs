@@ -21,7 +21,9 @@ fn failure(error: &PdfError) -> Failure {
 fn main() -> ExitCode {
     let Some(scratch) = std::env::args_os().nth(1).map(PathBuf::from) else {
         return serve(SANDBOX, &[], || {
-            Err(failure(&PdfError::Child("usage: acloud-pdf <folder>".into())))
+            Err(failure(&PdfError::Child(
+                "usage: acloud-pdf <folder>".into(),
+            )))
         });
     };
     serve(SANDBOX, &[&scratch], || {
