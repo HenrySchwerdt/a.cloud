@@ -2,13 +2,6 @@ import type { CollabEvent, CollabParticipant, Focus } from '@/types/api'
 
 export type Origin = 'local' | 'remote'
 
-export type EngineHost = {
-  run: (command: string, params: unknown, origin?: Origin) => boolean
-  undo: () => void
-  redo: () => void
-  historyDepth: () => number
-}
-
 export type CollabStatus = 'connecting' | 'live' | 'offline' | 'view' | 'revoked' | 'reset'
 
 export type Permission = 'view' | 'edit'
@@ -22,6 +15,7 @@ export type CollabSnapshot = {
   roster: CollabParticipant[]
   pending: number
   head: number
+  saved: number
 }
 
 export type PendingOp = {
@@ -33,9 +27,16 @@ export type PendingOp = {
   sent: boolean
 }
 
+export type LockState = { held: boolean; by?: string; expiresAt: number }
+
 export type Transport = {
   open: (url: string, signal: AbortSignal, onEvent: (event: CollabEvent) => void) => Promise<void>
   post: (url: string, body: unknown) => Promise<unknown>
+  checkpoint?: (fileId: number, position: { epoch: number; upToSeq: number; revision: string }) => Promise<{ revision: string; upToSeq: number }>
+  lock?: {
+    acquire: (fileId: number, connection: string) => Promise<LockState>
+    release: (fileId: number, connection: string) => Promise<void>
+  }
 }
 
 export type Timers = {

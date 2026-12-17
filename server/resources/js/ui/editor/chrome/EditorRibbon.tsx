@@ -65,7 +65,7 @@ function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Ru
   return (
     <div role="group" aria-label={name} className="flex shrink-0 items-center gap-1">
       {shown.map((command) => (
-        <CommandButton key={command.id} command={command} runner={runner} apple={apple} pressed={runner.adapter.checked(runner.format, command.id)} disabled={isBlocked(command, runner.readOnly) || (command.id === 'edit.undo' && !history.undo) || (command.id === 'edit.redo' && !history.redo)} />
+        <CommandButton key={command.id} command={command} runner={runner} apple={apple} pressed={runner.adapter.checked(runner.format, command.id)} disabled={isBlocked(command, runner.readOnly, runner.collab) || (command.id === 'edit.undo' && !history.undo) || (command.id === 'edit.redo' && !history.redo)} />
       ))}
       {rest.length > 0 ? (
         <Menu
@@ -106,7 +106,7 @@ export function EditorRibbon({ session, runner, apple, extras, extraWidth, trail
       <div ref={row} role="toolbar" aria-label={runner.labels.formatting} className="flex min-h-control items-center gap-1 overflow-hidden px-3 py-1">
         <span className="flex shrink-0 items-center gap-1">
         {quick.map(({ command, Glyph }) => (
-          <ToolbarButton key={command.id} label={runner.labels.command(command.id, command.label)} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} disabled={isBlocked(command, runner.readOnly) || (command.id === 'edit.undo' && !state.canUndo) || (command.id === 'edit.redo' && !state.canRedo)} onClick={execute(runner, command)} />
+          <ToolbarButton key={command.id} label={runner.labels.command(command.id, command.label)} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} disabled={isBlocked(command, runner.readOnly, runner.collab) || (command.id === 'edit.undo' && !state.canUndo) || (command.id === 'edit.redo' && !state.canRedo)} onClick={execute(runner, command)} />
         ))}
         </span>
         <Divider />

@@ -2,7 +2,7 @@ import { later } from '@/ui/timers'
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
 import { openBackend } from './loader'
 import { EngineFailure } from './worker'
-import type { CommandDescriptor, CommittedOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
+import type { CommandDescriptor, CommittedOp, PendingOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
 type Listener = () => void
 
@@ -12,6 +12,8 @@ function parse<T>(text: string): T {
 }
 
 export type Origin = 'local' | 'remote'
+
+export type CollabRoute = { handles: (command: CommandDescriptor) => boolean; run: (command: CommandDescriptor, params: unknown) => Promise<boolean> }
 
 export type RunHook = (command: string, params: unknown, outcome: Outcome) => void
 
@@ -27,9 +29,11 @@ export class EngineSession {
   private lastOutcome: Outcome | null = null
   private dirty: number | null = null
   private chain: Promise<unknown> = Promise.resolve()
+  private lane: Promise<unknown> = Promise.resolve()
   private refreshCommands: (() => void) | null = null
   private stop: (() => void) | null = null
   onRun: RunHook | null = null
+  route: CollabRoute | null = null
   version = 0
   trapped = false
 
@@ -63,6 +67,7 @@ export class EngineSession {
   getVersion = (): number => this.version
 
   settled = async (): Promise<void> => {
+    await this.lane
     await this.chain
   }
 
@@ -118,7 +123,17 @@ export class EngineSession {
     })
   }
 
-  run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> =>
+  run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> => {
+    if (origin !== 'local') return this.direct(command, params, origin)
+    const turn = this.lane.then(() => {
+      const descriptor = this.commandList.find((candidate) => candidate.id === command)
+      return this.route && descriptor && this.route.handles(descriptor) ? this.route.run(descriptor, params) : this.direct(command, params, origin)
+    })
+    this.lane = turn.catch(() => false)
+    return turn
+  }
+
+  direct = (command: string, params: unknown, origin: Origin): Promise<boolean> =>
     this.step(() => this.backend.run(command, JSON.stringify(params)), (outcome) => {
       if (origin === 'local') this.onRun?.(command, params, outcome)
     })
@@ -127,6 +142,18 @@ export class EngineSession {
 
   applyCommitted(op: CommittedOp): Promise<boolean> {
     return this.step(() => this.backend.applyCommitted(JSON.stringify(op)))
+  }
+
+  applyPending(op: PendingOp): Promise<boolean> {
+    return this.step(() => this.backend.applyPending(JSON.stringify(op)))
+  }
+
+  restoreSelection(selection: unknown): Promise<boolean> {
+    return this.direct('select.range', selection, 'remote')
+  }
+
+  rewindPending(): Promise<boolean> {
+    return this.step(() => this.backend.rewindPending())
   }
 
   anchoredParams(params: unknown): Promise<unknown> {
@@ -163,6 +190,10 @@ export class EngineSession {
     })
     this.version += 1
     this.emit()
+  }
+
+  routeThrough(route: CollabRoute | null): void {
+    this.route = route
   }
 
   private enqueue<T>(work: () => Promise<T>): Promise<T> {

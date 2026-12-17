@@ -36,7 +36,7 @@ describe.skipIf(!wasmBuilt)('editor labels in english and german', () => {
 
   test('the german menu and palette show german names', async () => {
     const session: EngineSession = await openCorpus()
-    const runner: Runner = { run: () => undefined, readOnly: false, format: {}, adapter: documentAdapter, openPanel: () => undefined, labels: labelsFor('de') }
+    const runner: Runner = { run: () => undefined, readOnly: false, format: {}, adapter: documentAdapter, openPanel: () => undefined, labels: labelsFor('de'), collab: false }
     const home = menuTabs(session.commands(), documentAdapter)[0]
     if (!home) throw new Error('no home tab')
     expect(tabEntries(home, runner, false).some((entry) => entry.kind !== 'separator' && entry.kind !== 'heading' && entry.kind !== 'node' && entry.label === 'Schrift')).toBe(true)
