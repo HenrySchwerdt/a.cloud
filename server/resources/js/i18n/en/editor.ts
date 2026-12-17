@@ -69,6 +69,7 @@ export const enEditor = {
   'editor.more': 'More',
   'editor.palette.empty': 'No command found',
   'editor.palette.open': 'Commands',
+  'editor.sidePanel': 'Side panel',
   'editor.palette.placeholder': 'Search commands',
   'editor.palette.title': 'Commands',
   'editor.ruler': 'Ruler',

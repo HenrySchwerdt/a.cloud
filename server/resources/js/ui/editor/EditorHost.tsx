@@ -8,6 +8,7 @@ import type { EditorAdapter } from './adapter'
 import { EditorContextMenu } from './chrome/EditorContextMenu'
 import { EditorPalette } from './chrome/EditorPalette'
 import { EditorRibbon } from './chrome/EditorRibbon'
+import { SidePanelSheet, SidePanelToggle, useNarrow, useSidePanel } from './chrome/SidePanel'
 import { StatusBar } from './chrome/StatusBar'
 import type { EngineSession } from './engine/session'
 import { isPaletteKey } from './input/keyboard'
@@ -40,6 +41,8 @@ function merge(state: UiState, change: Partial<UiState>): UiState {
 function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
   const apple = isApplePlatform()
   const phone = useIsPhone()
+  const narrow = useNarrow()
+  const side = useSidePanel()
   const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
   const formatState = useSyncExternalStore(format.subscribe, format.get)
   const view = useSyncExternalStore(session.subscribe, session.view)
@@ -67,10 +70,11 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
-      <EditorRibbon session={session} runner={runner} apple={apple} extra={adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null} trailing={actions} />
+      <EditorRibbon session={session} runner={runner} apple={apple} extra={<>{narrow && adapter.Rail ? <SidePanelToggle label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen} /> : null}{adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null}</>} trailing={actions} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
-        {adapter.Rail ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && !narrow ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && narrow ? <SidePanelSheet label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen}><adapter.Rail {...context} /></SidePanelSheet> : null}
         {adapter.Canvas ? (
           <div data-testid="engine-canvas" aria-label={labels.context} className="flex min-w-0 flex-1 flex-col">
             <adapter.Canvas {...context} />

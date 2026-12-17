@@ -69,6 +69,7 @@ export const deEditor = {
   'editor.more': 'Mehr',
   'editor.palette.empty': 'Kein Befehl gefunden',
   'editor.palette.open': 'Befehle',
+  'editor.sidePanel': 'Seitenleiste',
   'editor.palette.placeholder': 'Befehle suchen',
   'editor.palette.title': 'Befehle',
   'editor.ruler': 'Lineal',

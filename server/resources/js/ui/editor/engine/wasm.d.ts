@@ -73,6 +73,7 @@ declare module '@/generated/editor/presentation/acloud_editor_wasm.js' {
     free(): void
   }
   export function addFont(bytes: Uint8Array): number
+  export function initSync(input: { module: BufferSource }): unknown
   export default function init(input?: { module_or_path: string | URL | ArrayBuffer | Uint8Array } | string | URL): Promise<unknown>
 }
 

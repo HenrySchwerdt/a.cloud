@@ -32,7 +32,7 @@ export function SlideRail({ session, readOnly }: AdapterContext) {
     setDragFrom(null)
   }
   return (
-    <nav aria-label={t('office.deck.slides')} data-testid="slide-rail" className="flex w-52 shrink-0 flex-col border-r border-border bg-sidebar">
+    <nav aria-label={t('office.deck.slides')} data-testid="slide-rail" className="flex w-full shrink-0 flex-col md:w-52 border-r border-border bg-sidebar">
       <div className="flex h-dense items-center gap-1 border-b border-border px-2">
         <ToolbarButton label={t('office.deck.newSlide')} icon={<PlusIcon className="size-4" />} disabled={readOnly} onClick={() => run('slide.new')} />
         <ToolbarButton label={t('office.deck.duplicateSlide')} icon={<CopyIcon className="size-4" />} disabled={readOnly} onClick={() => run('slide.duplicate')} />

@@ -27,6 +27,7 @@ function editorLabels(t: Translator): EditorLabels {
     palettePlaceholder: t('editor.palette.placeholder'),
     paletteEmpty: t('editor.palette.empty'),
     paletteOpen: t('editor.palette.open'),
+    sidePanel: t('editor.sidePanel'),
     zoom: t('editor.zoom'),
     zoomIn: t('editor.zoomIn'),
     zoomOut: t('editor.zoomOut'),

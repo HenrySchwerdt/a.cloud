@@ -7,10 +7,10 @@ const CORPUS = '../crates/office/tests/corpus/pptx'
 
 export const deckWasmBuilt = existsSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) && existsSync(`${CORPUS}/font-color.pptx`)
 
-let ready: Promise<typeof import('../../../../../generated/editor/presentation/acloud_editor_wasm.js')> | null = null
+let ready: Promise<typeof import('@/generated/editor/presentation/acloud_editor_wasm.js')> | null = null
 
 async function glue() {
-  ready ??= import('../../../../../generated/editor/presentation/acloud_editor_wasm.js').then((module) => {
+  ready ??= import('@/generated/editor/presentation/acloud_editor_wasm.js').then((module) => {
     module.initSync({ module: readFileSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) })
     for (const face of ['LiberationSans-Regular', 'Carlito-Regular']) {
       const path = `public/engine-fonts/${face}.ttf`

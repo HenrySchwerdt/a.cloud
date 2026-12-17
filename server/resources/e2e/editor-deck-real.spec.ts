@@ -72,13 +72,29 @@ test('slides are reordered by drag in the rail and the context menu hides and de
   await expect(page.getByTestId('engine-status-slide')).toContainText('3')
 })
 
+test('below 768 px the slide rail moves into a sheet opened from the ribbon', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const id = await upload(page)
+  await open(page, id)
+  await expect(page.getByTestId('slide-rail')).toHaveCount(0)
+  await page.getByRole('button', { name: /Seitenleiste|Side panel/ }).click()
+  await expect(page.getByTestId('slide-rail')).toBeVisible()
+  await page.getByTestId('slide-thumb-2').click()
+  await expect(page.getByTestId('engine-status-slide')).toContainText('Folie 3 von 4')
+})
+
 for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-1440-light'], ['dark', 1440, 900, 'presentation-1440-dark'], ['light', 390, 844, 'presentation-390']] as const) {
   test(`screenshot ${name} in german`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ colorScheme: scheme })
     const id = await upload(page)
     await open(page, id)
+    if (width < 768) await page.getByRole('button', { name: 'Seitenleiste' }).click()
     await page.getByTestId('slide-thumb-1').click()
+    if (width < 768) {
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('slide-rail')).toHaveCount(0)
+    }
     await expect(page.getByTestId('engine-status-slide')).toContainText('Folie 2 von 4')
     await page.screenshot({ path: `${SHOTS}/${name}.png` })
   })
