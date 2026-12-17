@@ -1469,10 +1469,10 @@ control = "Project directory"
 [[feature]]
 id = "projects.workflow"
 area = "projects"
-title = "Workflows with status categories and transitions, resolution on done, and board columns with work in progress limits"
+title = "Workflow editor: rename statuses and change their category, a matrix of allowed moves, resolution on done, and board columns with work in progress limits"
 status = "done"
-endpoints = []
-tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution"]
+endpoints = ["POST /projects/{project}/config"]
+tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution", "server/tests/projects_workflow.rs::only_administrators_rename_statuses_and_change_their_category", "server/tests/projects_workflow.rs::the_matrix_of_allowed_moves_decides_which_transitions_work"]
 [feature.ui]
 route = "/projects/{project}/settings"
 control = "Workflow transitions"
