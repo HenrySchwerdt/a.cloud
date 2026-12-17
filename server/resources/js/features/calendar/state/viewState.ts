@@ -51,7 +51,7 @@ export type ViewAction =
   | { type: 'dismiss'; value: object | null }
   | { type: 'closeAll' }
 
-export function initialViewState(today: number, view: ViewKind): ViewState {
+export function initialViewState(today: number, view: ViewKind, secondZone: string | null = null): ViewState {
   return {
     view,
     anchorDay: today,
@@ -65,7 +65,7 @@ export function initialViewState(today: number, view: ViewKind): ViewState {
     shortcuts: false,
     drawer: false,
     hourHeight: 48,
-    secondZone: null,
+    secondZone,
     announcement: '',
     dismissedAction: null,
   }

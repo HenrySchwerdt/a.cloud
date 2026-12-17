@@ -190,15 +190,28 @@ fn opaque_node(
     node
 }
 
+fn tag_comment(mut node: DocNode, element: &Element) -> DocNode {
+    let label = element.local_name();
+    if matches!(
+        label,
+        "commentRangeStart" | "commentRangeEnd" | "commentReference"
+    ) && let (Some(id), Some(attrs)) = (element.attr("id"), node.attrs.as_mut())
+    {
+        attrs.insert("commentId".into(), json!(id));
+    }
+    node
+}
+
 fn opaque_inline(element: &Element, wrappers: &[DocMark], ctx: &mut Ctx) -> DocNode {
     let text = element.text();
-    opaque_node(
+    let node = opaque_node(
         element.local_name(),
         to_xml(element),
         Some(text),
         wrappers,
         ctx,
-    )
+    );
+    tag_comment(node, element)
 }
 
 fn link_mark(element: &Element, ctx: &Ctx) -> Option<DocMark> {
@@ -319,7 +332,8 @@ fn opaque_run(run: &Element, child: &Element, wrappers: &[DocMark], ctx: &mut Ct
     } else {
         None
     };
-    opaque_node(&label_of(child), to_xml(&copy), text, wrappers, ctx)
+    let node = opaque_node(&label_of(child), to_xml(&copy), text, wrappers, ctx);
+    tag_comment(node, child)
 }
 
 fn label_of(child: &Element) -> String {

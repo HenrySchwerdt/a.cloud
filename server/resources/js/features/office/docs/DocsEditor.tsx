@@ -20,6 +20,7 @@ import { TableMenu } from './TableMenu'
 import { DocsDialogs } from './DocsDialogs'
 import { FindBar } from './FindBar'
 import { OutlinePanel } from './OutlinePanel'
+import { CommentsPanel } from './CommentsPanel'
 import { DocsEngine } from './engine/DocsEngine'
 import { openDocument } from './openDocument'
 import { docsHandlers } from './handlers'
@@ -57,10 +58,12 @@ export default function DocsEditor({ session }: Props) {
 function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
   const t = useT()
   const [ui, dispatch] = useReducer(uiReducer, INITIAL_UI)
+  const activeComment = useSyncExternalStore(engine.subscribe, engine.getActiveComment, engine.getActiveComment)
   const file = useSessionFile(session)
   const status = useSaveStatus(session.controller)
   useLeaveFlush(session.controller)
   const toolbarState = useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
+  const editorState = useSyncExternalStore(engine.subscribe, engine.getState, engine.getState)
   const makeCopy = () => {
     session.actions.saveCopy(t('office.copy.name', { name: session.file.name }), engine.model()).then(
       (name) => notify(t('office.copy.created', { name })),
@@ -74,7 +77,7 @@ function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
     handlers,
     {
       active: new Set([...(ui.rulers ? ['rulers'] : []), ...(toolbarState.bold ? ['bold'] : []), ...(toolbarState.italic ? ['italic'] : []), ...(toolbarState.underline ? ['underline'] : []), ...(toolbarState.strike ? ['strike'] : []), ...(toolbarState.superscript ? ['superscript'] : []), ...(toolbarState.subscript ? ['subscript'] : []), ...(toolbarState.list === 'bullet' ? ['bullets'] : []), ...(toolbarState.list === 'ordered' ? ['numbering'] : []), ...(toolbarState.list === 'check' ? ['checklist'] : []), ...(toolbarState.link ? ['link'] : []), ...(toolbarState.painting ? ['paintFormat'] : []), ...spacingActive(toolbarState.lineSpacing)]),
-      disabled: new Set([...(toolbarState.canUndo ? [] : ['undo']), ...(toolbarState.canRedo ? [] : ['redo']), ...(engine.can(mergeCells) ? [] : ['tMerge']), ...(engine.can(splitCell) ? [] : ['tSplit'])]),
+      disabled: new Set([...(toolbarState.canUndo ? [] : ['undo']), ...(toolbarState.canRedo ? [] : ['redo']), ...(mergeCells(editorState) ? [] : ['tMerge']), ...(splitCell(editorState) ? [] : ['tSplit'])]),
       hidden: new Set(toolbarState.inTable ? [] : ['tRowAbove', 'tRowBelow', 'tColLeft', 'tColRight', 'tRowDelete', 'tColDelete', 'tDelete', 'tMerge', 'tSplit']),
     },
   )
@@ -105,8 +108,9 @@ function Workspace({ session, engine }: Props & { engine: DocsEngine }) {
       custom={{ tableGrid: (close) => <TableMenu engine={engine} close={close} /> }}
       onHistory={session.actions.showHistory}
     >
-      <DocsPage engine={engine} zoom={ui.zoom} showRulers={ui.rulers} onOutline={() => dispatch({ type: 'toggleOutline' })} dispatch={dispatch} contextEntries={menuEntries(pruneEntries(DOCS_CONTEXT_MENU, commands), { t, commands, style: shortcutStyle, custom: {}, close: () => undefined }, 'ctx')}>
+      <DocsPage engine={engine} readOnly={session.readOnly || ui.mode === 'view'} zoom={ui.zoom} showRulers={ui.rulers} onOutline={() => dispatch({ type: 'toggleOutline' })} dispatch={dispatch} hf={ui.hf} contextEntries={menuEntries(pruneEntries(DOCS_CONTEXT_MENU, commands), { t, commands, style: shortcutStyle, custom: {}, close: () => undefined }, 'ctx')}>
         {ui.outline ? <OutlinePanel engine={engine} onClose={() => dispatch({ type: 'toggleOutline' })} /> : null}
+        {ui.comments || activeComment !== null ? <CommentsPanel engine={engine} me={session.user.name} readOnly={session.readOnly || ui.mode === 'view'} composing={ui.composing} onComposed={() => dispatch({ type: 'comments', open: true })} onClose={() => (engine.setActiveComment(null), dispatch({ type: 'comments', open: false }))} /> : null}
         {ui.find ? <FindBar engine={engine} mode={ui.find} onMode={(mode) => dispatch({ type: 'find', mode })} /> : null}
       </DocsPage>
       <DocsDialogs engine={engine} ui={ui} dispatch={dispatch} />

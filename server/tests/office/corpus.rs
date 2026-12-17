@@ -56,7 +56,7 @@ async fn spaces_and_empty_paragraphs_survive_save_and_copy_over_http() {
     );
 }
 
-async fn make_member(server: &Running, name: &str) {
+pub async fn make_member(server: &Running, name: &str) {
     let made = command(&server.environment)
         .args([
             "user:create",

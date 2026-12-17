@@ -52,6 +52,7 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `InlineInput` | `variant` (one of `plain`, `outlined`, `title`, `filled`), `multiline`, `width`, `height` |
 | | `DateField` | `plain`, `placeholder`, `compact`, `locale`, `label`, `value`, `onChange`, `openLabel`, `min`, `error` |
 | Layout | `Page` | `title`, `lead`, `actions`, `width` |
+| | `AppHeader` | `title`, `leading`, `heading` (`h1` or `h2`), `live`, `sticky`, `gap`, `actions`, `children`. The toolbar-height header of the canvas apps (calendar, projects, chat); `children` sit after the title, `actions` at the end |
 | | `NavItem` | `href`, `icon`, `label`, `active`, `drop`, `prefetch`, `count`, `trailing` |
 | | `NavSection` (new) | `title`, `action`, `children` |
 | | `TabLinks` (new) | `tabs` (each an `id`, `label` and `href`), `active`, `label` |
@@ -70,6 +71,10 @@ Props are listed in full. The props listed after "new" were added for the shadcn
 | | `FilterChip` | `label`, `icon`, `value`, `entries`, `onClear` |
 
 The signal helpers in `ui/theme/signal` are `signalOf`, `LABEL_SIGNALS`, `AVATAR_SIGNALS` and `APP_SIGNALS`.
+
+## Content security policy
+
+Pages run with `style-src 'self' 'nonce-…'`. A library that injects `<style>` elements gets the nonce from `ui/hooks/csp.ts` (`__webpack_nonce__`, read by Radix scroll lock) or from a build plugin (`scripts/sonnerNonce.ts`). Never add `'unsafe-inline'` to `style-src`; `e2e/office-shell.spec.ts` fails on CSP errors.
 
 ## Material UI
 

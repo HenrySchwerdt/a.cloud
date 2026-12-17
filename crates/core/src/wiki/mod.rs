@@ -32,7 +32,7 @@ pub use model::{
     PageView, PersonRef, Reaction, RecentPage, Restriction, RestrictionSet, Role, Space,
     SpaceFields, SpaceStarter, Template, TemplateInfo, TrashEntry, VersionInfo, VersionView,
 };
-pub use text::{Extract, blank_document, extract};
+pub use text::{Extract, blank_document, extract, repair_document};
 
 use crate::iam::Iam;
 

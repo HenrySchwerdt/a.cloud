@@ -5,12 +5,12 @@ use acloud_api::{
     ChangePasswordRequest, CreateAgentTokenRequest, CreateAppTokenRequest, CreateFolderRequest,
     CreateGroupRequest, CreateShareRequest, CreateTeamFolderRequest, CreateUserRequest,
     CreatedAgentToken, CreatedAppToken, Crumb, DeleteUserRequest, DeletedAccountView, DeletionMode,
-    DeletionPlanView, EntryPage, FileEntry, FileList, FileVersion, FilesHome, FolderView,
-    GroupView, LoginFlowView, LoginRequest, Me, NewShareGrantee, PasswordUpdate, Person,
-    PublicPasswordRequest, PublicShare, RelocateRequest, ResetPasswordRequest, Role,
-    SetMembersRequest, SetTeamGroupRequest, SetupRequest, SetupState, ShareGrantee, ShareTargets,
-    ShareView, StarRequest, SystemStats, TeamFolderView, TeamGroupView, TeamRole,
-    UpdateShareRequest, UpdateTeamFolderRequest, UpdateUserRequest, Usage,
+    DeletionPlanView, EntryPage, FileComment, FileEntry, FileList, FileVersion, FilesHome,
+    FolderView, GroupView, LoginFlowView, LoginRequest, Me, NewFileComment, NewShareGrantee,
+    PasswordUpdate, Person, PublicPasswordRequest, PublicShare, RelocateRequest,
+    ResetPasswordRequest, Role, SetMembersRequest, SetTeamGroupRequest, SetupRequest, SetupState,
+    ShareGrantee, ShareTargets, ShareView, StarRequest, SystemStats, TeamFolderView, TeamGroupView,
+    TeamRole, UpdateShareRequest, UpdateTeamFolderRequest, UpdateUserRequest, Usage,
 };
 use ts_rs::{Config, ExportError, TS};
 
@@ -30,6 +30,8 @@ pub fn export_api_types(directory: &Path) -> Result<(), ExportError> {
     Crumb::export_all(&config)?;
     FolderView::export_all(&config)?;
     EntryPage::export_all(&config)?;
+    FileComment::export_all(&config)?;
+    NewFileComment::export_all(&config)?;
     FileList::export_all(&config)?;
     CreateFolderRequest::export_all(&config)?;
     RelocateRequest::export_all(&config)?;

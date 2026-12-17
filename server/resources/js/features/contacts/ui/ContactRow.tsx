@@ -44,13 +44,18 @@ export function ContactRow({ contact, selected, selecting, onOpen, onToggle, onE
       data-row={contact.id}
       data-selected={selected}
       onClick={() => onOpen(contact)}
-      onKeyDown={(event) => (event.key === 'x' && event.target instanceof HTMLAnchorElement ? onToggle(contact) : undefined)}
-      className={cn('group/row flex h-row cursor-pointer items-center gap-3 border-b border-border px-6 text-sm', selected ? 'bg-selected' : 'hover:bg-sidebar')}
+      onKeyDown={(event) => {
+        if (!(event.target instanceof HTMLAnchorElement)) return
+        if (event.key === 'x') onToggle(contact)
+        else if (event.key === 'e' && canWrite) onEdit(contact)
+        else if (event.key === 's' && canWrite) onStar(contact)
+      }}
+      className={cn('group/row flex min-h-row cursor-pointer items-center gap-3 border-b border-border px-4 py-1.5 text-sm md:h-row md:px-6 md:py-0', selected ? 'bg-selected' : 'hover:bg-sidebar')}
     >
       <span className="w-4 shrink-0" onClick={stop}>
         <RowCheck checked={selected} onChange={() => onToggle(contact)} label={t('con.select', { name })} className={visible ? undefined : reveal} />
       </span>
-      <ContactAvatar name={name} size={20} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
+      <ContactAvatar name={name} size={24} photo={contact.hasPhoto ? { book: contact.addressBookId, uid: contact.uid, etag: contact.etag } : null} />
       <div className="min-w-0 flex-2">
         <Link
           href={hrefOf({ kind: 'detail', book: contact.addressBookId, uid: contact.uid })}
@@ -64,6 +69,7 @@ export function ContactRow({ contact, selected, selecting, onOpen, onToggle, onE
         >
           {name}
         </Link>
+        <span className="block truncate text-xs text-muted-foreground md:hidden">{contact.email ?? contact.phone ?? contact.organization}</span>
       </div>
       <span className={cn(COLUMN.email, 'text-muted-foreground')}>{contact.email ?? ''}</span>
       <span className={cn(COLUMN.phone, 'text-muted-foreground')}>{contact.phone ?? ''}</span>

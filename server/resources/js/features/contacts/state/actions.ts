@@ -1,6 +1,6 @@
 import type { ContactChanges, ContactFields, ContactPatch, ContactView } from '@/types/api'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
-import { triggerDownload } from '@/http/download'
+import { downloadFile } from '@/http/downloadFile'
 import { contactsApi } from '../data/contactsApi'
 import { isForbidden, isStale } from '../data/errors'
 import { refresh, useContacts } from './context'
@@ -138,11 +138,19 @@ export function useContactActions() {
     else done(t.plural('con.imported', created), changeIds.map((changeId) => ({ changeId, changes: [] })))
   }
 
-  const exportContacts = (book: string, uids?: readonly string[]) => triggerDownload(contactsApi.exportUrl(book, uids))
+  const exportContacts = async (book: string, uids?: readonly string[]) => {
+    notify(t('con.export.preparing'))
+    try {
+      await downloadFile(contactsApi.exportUrl(book, uids), 'contacts.vcf')
+      notify(t('con.export.ready'))
+    } catch (cause) {
+      failure(cause)
+    }
+  }
 
   const exportSelection = (targets: readonly Target[]) => {
     const groups = groupByBook(targets)
-    for (const [book, group] of groups) exportContacts(book, group.map((target) => target.uid))
+    for (const [book, group] of groups) void exportContacts(book, group.map((target) => target.uid))
   }
 
   return { books, undo, redo, create, update, setFavorite, remove, relabel, renameLabel, deleteLabel, merge, importText, finishImport, exportContacts, exportSelection, failure }

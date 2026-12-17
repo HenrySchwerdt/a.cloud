@@ -21,9 +21,9 @@ function isoIn(days: number): string {
 
 type Draft = { name?: string; goal?: string; start?: string | null; end?: string | null; target?: string }
 
-type Props = { kind: 'start' | 'complete'; sprint: SprintView; others: SprintView[]; onClose: () => void }
+type Props = { kind: 'start' | 'complete'; sprint: SprintView; others: SprintView[]; counts?: { done: number; open: number }; onClose: () => void }
 
-export function SprintDialog({ kind, sprint, others, onClose }: Props) {
+export function SprintDialog({ kind, sprint, others, counts, onClose }: Props) {
   const t = useProjectsT()
   const locale = useLocale()
   const [draft, setDraft] = useState<Draft>({})
@@ -54,7 +54,10 @@ export function SprintDialog({ kind, sprint, others, onClose }: Props) {
             </div>
           </>
         ) : (
+          <>
+            {counts ? <p className="text-sm text-muted-foreground">{t('prj.sprint.completeSummary', counts)}</p> : null}
           <Select field label={t('prj.sprint.moveOpen')} value={target} options={[{ value: 'backlog', label: t('prj.backlog.title'), text: t('prj.backlog.title') }, ...others.map((other) => ({ value: String(other.id), label: other.name, text: other.name }))]} onChange={(value) => patch({ target: value })} />
+          </>
         )}
       </div>
       <DialogActions>

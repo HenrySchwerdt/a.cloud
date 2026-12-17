@@ -1,9 +1,10 @@
-import type { CalendarEvent, EventPatch, RecurrenceRule } from '../engine/model'
+import type { CalendarEvent, EventPatch, ParticipationStatus, RecurrenceRule } from '../engine/model'
 import type { Scope } from '../engine/series'
 
 export type Intent =
   | { kind: 'create'; event: CalendarEvent }
   | { kind: 'update'; event: CalendarEvent; recurrenceId: string | null; scope: Scope; patch: EventPatch; recurrenceRules?: RecurrenceRule[] }
+  | { kind: 'rsvp'; event: CalendarEvent; status: ParticipationStatus }
   | { kind: 'delete'; event: CalendarEvent; recurrenceId: string | null; scope: Scope }
 
 export type ServerChange = { id: string; after: CalendarEvent | null }

@@ -250,3 +250,37 @@ async fn labels_watching_reactions_stars_and_visits_are_kept_per_person(db: PgPo
     assert_eq!(w.cloud.wiki.starred_pages(ben).await.unwrap().len(), 1);
     assert_eq!(w.cloud.wiki.page(ann, page).await.unwrap().viewers, 1);
 }
+
+#[sqlx::test]
+async fn pages_saved_with_empty_text_nodes_open_again_with_a_space(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let space = space(&w, ann, "R").await;
+    let page = w
+        .cloud
+        .wiki
+        .create_page(ann, space.id, None, "Broken", None, "en")
+        .await
+        .unwrap();
+    let mut broken = doc_with("Hello");
+    broken["doc"]["content"][0]["content"] = serde_json::json!([
+        {"type": "text", "text": "Hello"},
+        {"type": "text", "text": null}
+    ]);
+    w.cloud
+        .wiki
+        .save_draft(ann, page, "Broken", &broken)
+        .await
+        .unwrap();
+    w.cloud
+        .wiki
+        .publish(ann, page, None, None, None, "")
+        .await
+        .unwrap();
+    let view = w.cloud.wiki.page(ann, page).await.unwrap();
+    assert_eq!(view.doc["doc"]["content"][0]["content"][1]["text"], " ");
+    let edit = w.cloud.wiki.edit_state(ann, page).await.unwrap();
+    assert_eq!(edit.doc["doc"]["content"][0]["content"][1]["text"], " ");
+    let version = w.cloud.wiki.version(ann, page, 1).await.unwrap();
+    assert_eq!(version.doc["doc"]["content"][0]["content"][1]["text"], " ");
+}

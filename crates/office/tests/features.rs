@@ -343,3 +343,37 @@ fn an_explicit_null_removes_an_attribute() {
             .is_none_or(|a| !a.contains_key("borders"))
     );
 }
+
+#[test]
+fn a_page_break_block_is_saved_as_a_page_break_paragraph_and_read_back_as_one() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus/docx/doc-default.docx");
+    let bytes = fs::read(path).expect("read");
+    let mut document = document_of(bytes.clone());
+    let blocks = document.doc.content.as_mut().expect("blocks");
+    let at = blocks.len();
+    blocks.insert(
+        at,
+        serde_json::from_value(
+            serde_json::json!({"type": "pageBreak", "attrs": {"id": "n_break"}}),
+        )
+        .expect("node"),
+    );
+    let saved = save_document(&bytes, document);
+    let mut package = Package::open(saved.clone(), Limits::STANDARD).expect("package");
+    assert!(
+        package
+            .read_text("word/document.xml")
+            .expect("xml")
+            .contains("<w:br w:type=\"page\"/>")
+    );
+    let again = document_of(saved);
+    let kinds: Vec<&str> = again
+        .doc
+        .content
+        .as_ref()
+        .expect("blocks")
+        .iter()
+        .map(|b| b.kind.as_str())
+        .collect();
+    assert!(kinds.contains(&"pageBreak"), "{kinds:?}");
+}

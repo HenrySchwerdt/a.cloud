@@ -44,15 +44,15 @@ describe('availableActions', () => {
     expect(actions).toEqual(['open', 'download', 'share', 'star', 'rename', 'move', 'copy', 'details', 'trash'])
   })
 
-  test('folders download as a zip but cannot be copied', () => {
+  test('folders download as a zip and can be copied', () => {
     const actions = availableActions([folder], { view: 'my', inFolder: true })
     expect(actions).toContain('download')
-    expect(actions).not.toContain('copy')
+    expect(actions).toContain('copy')
   })
 
   test('multi selection hides single item actions', () => {
     const actions = availableActions([file, folder], { view: 'my', inFolder: true })
-    expect(actions).toEqual(['download', 'star', 'move', 'trash'])
+    expect(actions).toEqual(['download', 'share', 'star', 'move', 'copy', 'trash'])
   })
 
   test('lists without a known parent cannot move or rename', () => {

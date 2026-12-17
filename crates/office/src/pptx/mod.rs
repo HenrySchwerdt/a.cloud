@@ -10,6 +10,7 @@ mod slide_save;
 mod structure;
 mod template;
 mod text;
+mod text_styles;
 mod text_write;
 mod writer;
 

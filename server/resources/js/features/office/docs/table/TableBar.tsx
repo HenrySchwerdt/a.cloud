@@ -12,8 +12,7 @@ type Props = { engine: DocsEngine; layout: TableLayout }
 
 export function TableBar({ engine, layout }: Props) {
   const t = useT()
-  useSyncExternalStore(engine.subscribe, engine.getToolbar, engine.getToolbar)
-  const state = engine.getState()
+  const state = useSyncExternalStore(engine.subscribe, engine.getState, engine.getState)
   const found = tableAt(state)
   const cell = selectedCells(state)[0]
   const background = typeof cell?.node.attrs.background === 'string' ? cell.node.attrs.background : null
@@ -33,8 +32,8 @@ export function TableBar({ engine, layout }: Props) {
       ],
     },
     { kind: 'divider', id: 'd1' },
-    { kind: 'button', id: 'merge', icon: 'cell_merge', label: t('office.cmd.merge'), disabled: !engine.can(mergeCells), onPress: () => void engine.exec(mergeCells) },
-    { kind: 'button', id: 'split', icon: 'call_split', label: t('office.cmd.unmerge'), disabled: !engine.can(splitCell), onPress: () => void engine.exec(splitCell) },
+    { kind: 'button', id: 'merge', icon: 'cell_merge', label: t('office.cmd.merge'), disabled: !mergeCells(state), onPress: () => void engine.exec(mergeCells) },
+    { kind: 'button', id: 'split', icon: 'call_split', label: t('office.cmd.unmerge'), disabled: !splitCell(state), onPress: () => void engine.exec(splitCell) },
     { kind: 'button', id: 'header', icon: 'header_row', label: t('office.table.headerRow'), active: header, onPress: () => void engine.exec(toggleHeaderRow()) },
     { kind: 'custom', id: 'styles', width: 44, render: () => <TableStylePicker engine={engine} /> },
     { kind: 'divider', id: 'd2' },
@@ -42,7 +41,7 @@ export function TableBar({ engine, layout }: Props) {
   ]
   return (
     <RovingContext value={{ active: null, first: 'cellColor' }}>
-      <div role="toolbar" aria-label={t('office.cmd.tableMenu')} className="absolute z-3 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md" style={{ left: layout.left, top: Math.max(0, layout.top - 62) }}>
+      <div role="toolbar" aria-label={t('office.cmd.tableMenu')} className="absolute z-3 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md" style={{ left: layout.left, top: layout.top >= 62 ? layout.top - 62 : layout.top + layout.height + 8 }}>
         {items.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}

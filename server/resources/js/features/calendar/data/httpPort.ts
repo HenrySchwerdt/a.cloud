@@ -57,6 +57,7 @@ export const httpCalendarPort: CalendarPort = {
       })
     }
     if (intent.kind === 'update') return guarded(call<EventChanges>('put', eventUrl(intent.event), updateBody(intent))).then(resultOf)
+    if (intent.kind === 'rsvp') return guarded(call<EventChanges>('post', `${eventUrl(intent.event)}/rsvp`, { status: intent.status })).then(resultOf)
     const query = new URLSearchParams({ scope: intent.scope, ...(intent.recurrenceId === null ? {} : { recurrenceId: intent.recurrenceId }) })
     return guarded(call<EventChanges>('delete', `${eventUrl(intent.event)}?${query.toString()}`)).then(resultOf)
   },

@@ -3,6 +3,7 @@ use crate::{Error, Result};
 const FOLD_AT: usize = 75;
 const MAX_DEPTH: usize = 6;
 const MAX_LINES: usize = 20_000;
+const MAX_FEED_LINES: usize = 400_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Prop {
@@ -208,9 +209,17 @@ pub fn parse(text: &str) -> Result<Node> {
     parse_root(text, "VCALENDAR")
 }
 
+pub fn parse_feed(text: &str) -> Result<Node> {
+    parse_limited(text, "VCALENDAR", MAX_FEED_LINES)
+}
+
 pub fn parse_root(text: &str, root_name: &str) -> Result<Node> {
+    parse_limited(text, root_name, MAX_LINES)
+}
+
+fn parse_limited(text: &str, root_name: &str, max_lines: usize) -> Result<Node> {
     let lines = unfold(text);
-    if lines.len() > MAX_LINES {
+    if lines.len() > max_lines {
         return Err(invalid("too many lines"));
     }
     let mut stack: Vec<Node> = Vec::new();

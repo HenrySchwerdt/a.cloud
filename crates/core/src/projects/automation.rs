@@ -185,6 +185,20 @@ impl Projects {
         Ok(applied)
     }
 
+    pub async fn add_label(&self, user: i64, issue: i64, label: &str) -> Result<()> {
+        let current = self.row(issue).await?;
+        if current.labels.iter().any(|existing| existing == label) {
+            return Ok(());
+        }
+        let mut labels = current.labels;
+        labels.push(label.to_owned());
+        let patch = IssuePatch {
+            labels: Some(labels),
+            ..IssuePatch::default()
+        };
+        self.update_issue(user, issue, &patch).await.map(drop)
+    }
+
     async fn apply_rule(&self, author: i64, issue: i64, rule: &Rule) -> Result<()> {
         match rule.action.as_str() {
             "assign" => {
@@ -201,19 +215,7 @@ impl Projects {
                 };
                 self.update_issue(author, issue, &patch).await.map(drop)
             }
-            "label" => {
-                let current = self.row(issue).await?;
-                if current.labels.contains(&rule.argument) {
-                    return Ok(());
-                }
-                let mut labels = current.labels;
-                labels.push(rule.argument.clone());
-                let patch = IssuePatch {
-                    labels: Some(labels),
-                    ..IssuePatch::default()
-                };
-                self.update_issue(author, issue, &patch).await.map(drop)
-            }
+            "label" => self.add_label(author, issue, &rule.argument).await,
             _ => {
                 let body = json!({"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": rule.argument}]}]});
                 self.add_comment(author, issue, &body).await.map(drop)

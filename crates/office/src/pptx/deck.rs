@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use super::color::Theme;
 use super::shapes::{ShapeReader, is_shape, shape_id};
 use super::text::read_body;
+use super::text_styles;
 use crate::docx::Opaques;
 use crate::error::{OfficeError, Result};
 use crate::limits::Limits;
@@ -84,6 +85,11 @@ pub fn analyze(package: &mut Package, limits: &Limits) -> Result<Deck> {
             colors: theme.colors.clone(),
             major_font: theme.major_font.clone(),
             minor_font: theme.minor_font.clone(),
+            text_styles: master_parts
+                .first()
+                .and_then(|master| read_xml(package, master, limits).ok())
+                .map(|root| text_styles::master_styles(&root))
+                .unwrap_or_default(),
         },
     };
     Ok(Deck {
@@ -191,7 +197,13 @@ fn read_layouts(
             }
             let root = read_xml(package, &layout, limits)?;
             let rels = Rels::read(package, &layout, limits)?;
-            let (decor, boxes) = decor_and_boxes(&root, &rels, &layout, theme, opaques);
+            let (decor, mut boxes) = decor_and_boxes(&root, &rels, &layout, theme, opaques);
+            let levels = text_styles::placeholder_levels(&root);
+            for placeholder in &mut boxes {
+                placeholder.level = levels
+                    .get(&(placeholder.kind.clone(), placeholder.idx))
+                    .cloned();
+            }
             let inherited = master_shapes.0.clone();
             let placeholders = fill_boxes(boxes, &master_shapes.1);
             let id = layout_id(&layout);
@@ -238,6 +250,7 @@ fn decor_and_boxes(
                 idx: ph.idx,
                 geometry: base.geometry,
                 prompt: text_of(&text),
+                level: None,
             }),
             other => decor.push(other),
         }

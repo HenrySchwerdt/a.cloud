@@ -159,6 +159,6 @@ mod tests {
         );
         assert_eq!(open(&found(Kind::Contact, "Anna")), "/contacts?q=Anna");
         assert_eq!(open(&found(Kind::Mail, "Offer")), "/mail/search?q=Offer");
-        assert_eq!(open(&found(Kind::Chat, "hi")), "/chat");
+        assert_eq!(open(&found(Kind::Chat, "hi")), "/chat/hit/7");
     }
 }

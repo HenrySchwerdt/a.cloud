@@ -27,7 +27,7 @@
 "GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=", access = "session" }
 "GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=; 404 for a mailbox of another person", access = "session" }
 "GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView; ?q=&offset=&thread=", access = "session" }
-"GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[]", access = "session" }
+"GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[], settings: CalendarSettings", access = "session" }
 "GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
 "GET /projects" = { page = "projects/Work", props = "work: ProjectWorkView, projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
 "GET /projects/dashboard" = { page = "projects/Dashboard", props = "gadgets: GadgetDataView[], projects: ProjectView[], filters: IssueFilterView[]", access = "session" }
@@ -276,6 +276,12 @@ me = "Me | null"
 "POST /calendar/calendars" = { input = "CreateCalendarRequest", output = "CalendarView", access = "session" }
 "PUT /calendar/calendars/{calendar}" = { input = "UpdateCalendarRequest", output = "CalendarView", access = "session" }
 "DELETE /calendar/calendars/{calendar}" = { output = "204", access = "session" }
+"POST /calendar/subscriptions" = { input = "SubscribeCalendarRequest", output = "CalendarView; 422 for an address that is not https or points to a private network", access = "session" }
+"POST /calendar/calendars/{calendar}/refresh" = { output = "CalendarView; fetches the subscribed feed now, owner only, 404 for a calendar that is no subscription", access = "session" }
+"POST /calendar/calendars/{calendar}/import" = { input = "the .ics file as a text/calendar body", output = "CalendarImportResult; 403 for a read-only or subscribed calendar, 413 over eight megabytes", access = "session" }
+"GET /calendar/calendars/{calendar}/export" = { output = "text/calendar download of every event the person may see", access = "session" }
+"GET /calendar/settings" = { output = "CalendarSettings", access = "session" }
+"PUT /calendar/settings" = { input = "CalendarSettings", output = "CalendarSettings", access = "session" }
 "GET /calendar/events" = { output = "EventRange; ?from=&to= in milliseconds, &calendars= comma separated ids", access = "session" }
 "POST /calendar/events" = { input = "CreateEventRequest", output = "EventChanges", access = "session" }
 "POST /calendar/changes/{id}/undo" = { output = "EventChanges; 404 for another person or an expired change, 409 when an object changed since", access = "session" }
@@ -292,6 +298,7 @@ me = "Me | null"
 "DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session" }
 "POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
 "POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
+"GET /contacts/birthdays" = { output = "BirthdayRange; ?from=&to= as YYYY-MM-DD (at most 800 days), read-only all-day birthdays of the contacts of own and shared address books the person may read, one entry per contact and year (29 February falls on 28 February in other years), sorted by date then name; age is set when the contact has a birth year", access = "session", caller = "web calendar interface (features/calendar), Birthdays calendar" }
 "POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
 "POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
 "GET /files/archive" = { output = "application/zip; ?ids=1,2,3 (files and folders, at most 5000 entries and 2 GiB)", access = "session" }
@@ -315,6 +322,9 @@ me = "Me | null"
 "POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
 "GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
+"GET /files/{id}/comments" = { output = "FileComment[]", access = "session" }
+"POST /files/{id}/comments" = { input = "NewFileComment", output = "FileComment; notifies the owner and everyone the file is shared with", access = "session" }
+"DELETE /files/{id}/comments/{comment}" = { output = "204; the author or the owner of the file", access = "session" }
 "GET /files/{id}/versions" = { output = "FileVersion[]", access = "session" }
 "GET /files/{id}/shares" = { output = "ShareView[]", access = "session" }
 "POST /files/{id}/shares" = { input = "CreateShareRequest", output = "ShareView", access = "session" }

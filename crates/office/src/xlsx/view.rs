@@ -51,7 +51,7 @@ fn rank(name: &str) -> usize {
     ORDER.iter().position(|n| *n == name).unwrap_or(ORDER.len())
 }
 
-fn insertion_point(root: &Container, name: &str) -> usize {
+pub fn insertion_point(root: &Container, name: &str) -> usize {
     root.children
         .iter()
         .find(|span| rank(local(&span.name)) > rank(name))
@@ -62,7 +62,11 @@ fn existing<'a>(root: &'a Container, name: &str) -> Option<&'a crate::xml::Span>
     root.children.iter().find(|span| local(&span.name) == name)
 }
 
-fn replace_or_insert(root: &Container, name: &str, replacement: Option<String>) -> Option<Edit> {
+pub fn replace_or_insert(
+    root: &Container,
+    name: &str,
+    replacement: Option<String>,
+) -> Option<Edit> {
     match (existing(root, name), replacement) {
         (Some(span), Some(text)) => Some((span.start, span.end, text)),
         (Some(span), None) => Some((span.start, span.end, String::new())),
@@ -248,6 +252,36 @@ pub fn view_edit(
         }
     }
     Ok(Some((span.start, span.end, to_xml(&views))))
+}
+
+pub fn tab_color_edit(
+    xml: &str,
+    root: &Container,
+    base: &SheetBase,
+    new: &Sheet,
+    limits: &Limits,
+) -> Result<Option<Edit>> {
+    if new.tab_color == base.model.tab_color {
+        return Ok(None);
+    }
+    let color = new.tab_color.as_deref().map(|hex| {
+        format!(
+            "<tabColor rgb=\"FF{}\"/>",
+            hex.trim_start_matches('#').to_ascii_uppercase()
+        )
+    });
+    let Some(span) = existing(root, "sheetPr") else {
+        let text = color.map(|c| format!("<sheetPr>{c}</sheetPr>"));
+        return Ok(replace_or_insert(root, "sheetPr", text));
+    };
+    let mut properties = parse_xml(span.slice(xml), limits)?;
+    properties.remove_child("tabColor");
+    if let Some(color) = color {
+        properties
+            .children
+            .insert(0, crate::xml::Node::Element(parse_xml(&color, limits)?));
+    }
+    Ok(Some((span.start, span.end, to_xml(&properties))))
 }
 
 pub fn dimension_edit(root: &Container, new: &Sheet) -> Option<Edit> {

@@ -1,7 +1,6 @@
 import { router, usePage } from '@inertiajs/react'
 import { Suspense, useReducer } from 'react'
 import { call } from '@/http/client'
-import { useT } from '@/i18n'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { isApplePlatform } from '@/ui/hooks/platform'
 import { ShareDialog } from '@/features/share'
@@ -14,8 +13,11 @@ import type { OfficeEditorProps } from './pageProps'
 import { createHttpPort } from './port/httpPort'
 import { createSession, type OfficeSession, type SessionActions } from './session'
 import { mergeSheetsChange, type SheetsChange, type SheetsModel } from './sheets/model'
+import { storeOf } from './slides/storeFor'
+import { mergeSlidesChange, type SlidesChange, type SlidesModel } from './slides/model'
+import { createSlidesPort } from './slides/port'
 
-type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> } | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> }
+type Session = { kind: 'docs'; session: OfficeSession<DocsModel, DocsChange> } | { kind: 'sheets'; session: OfficeSession<SheetsModel, SheetsChange> } | { kind: 'slides'; session: OfficeSession<SlidesModel, SlidesChange> }
 const sessions = new Map<number, Session>()
 
 function forget(id: number): void {
@@ -58,7 +60,7 @@ function actionsFor(editor: OfficeEditorProps, open: (panel: Panel) => void): Se
   }
 }
 
-function sessionFor(editor: OfficeEditorProps, userId: number, userName: string, open: (panel: Panel) => void): Session | null {
+function sessionFor(editor: OfficeEditorProps, userId: number, userName: string, open: (panel: Panel) => void): Session {
   const known = sessions.get(editor.file.id)
   if (known) return known
   const base = {
@@ -81,23 +83,26 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
       ...base, file: { ...base.file, kind: 'sheets' },
       port: createHttpPort<SheetsModel, SheetsChange>(editor.file.id, (change) => change, true),
     }, mergeSheetsChange) }
-  } else return null
+  } else {
+    created = { kind: 'slides', session: createSession<SlidesModel, SlidesChange>({
+      ...base, file: { ...base.file, kind: 'slides' },
+      port: createSlidesPort(editor.file.id, (saved) => { const known = sessions.get(editor.file.id); if (known) storeOf(known.session)?.remap(saved.idMap ?? {}) }),
+    }, mergeSlidesChange) }
+  }
   sessions.set(editor.file.id, created)
   return created
 }
 
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const { props } = usePage()
-  const t = useT()
   const [panel, setPanel] = useReducer((_: Panel, next: Panel) => next, null)
   const me = props.me
   const current = sessionFor(editor, me?.id ?? 0, me?.displayName ?? '', setPanel)
-  if (!current) return <p className="p-8 text-base text-muted-foreground">{t('office.presentation.unavailable')}</p>
   return (
     <>
-      {current.kind === 'docs'
-        ? <OfficeEditorHost kind="docs" session={current.session} apple={isApplePlatform()} />
-        : <OfficeEditorHost kind="sheets" session={current.session} apple={isApplePlatform()} />}
+      {current.kind === 'docs' ? <OfficeEditorHost kind="docs" session={current.session} apple={isApplePlatform()} /> : null}
+      {current.kind === 'sheets' ? <OfficeEditorHost kind="sheets" session={current.session} apple={isApplePlatform()} /> : null}
+      {current.kind === 'slides' ? <OfficeEditorHost kind="slides" session={current.session} apple={isApplePlatform()} /> : null}
       {panel === 'share' ? <Suspense fallback={null}><ShareDialog entry={editor.file} onClose={() => setPanel(null)} /></Suspense> : null}
       {panel === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setPanel(null)} onRestored={() => { forget(editor.file.id); router.reload() }} /> : null}
     </>

@@ -5,13 +5,14 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, address_books, admin, admin_audit, admin_mail, admin_mail_addresses,
     admin_search, admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events,
-    calendar_freebusy, calendar_page, calendar_search, calendar_shares, calendars, contact_shares,
-    contact_transfers, contacts, contacts_page, file_archive, file_content, file_copies,
-    file_relocations, file_restores, file_selections, file_shares, file_stars, file_suggestions,
-    file_thumbnails, file_trash, file_versions, files, files_home, folder_children, folders,
-    global_search, group_members, groups, home, iam, login_flows, notifications, office_copies,
-    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
-    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
+    calendar_feeds, calendar_freebusy, calendar_page, calendar_search, calendar_settings,
+    calendar_shares, calendars, contact_birthdays, contact_shares, contact_transfers, contacts,
+    contacts_page, file_archive, file_comments, file_content, file_copies, file_relocations,
+    file_restores, file_selections, file_shares, file_stars, file_suggestions, file_thumbnails,
+    file_trash, file_versions, files, files_home, folder_children, folders, global_search,
+    group_members, groups, home, iam, login_flows, notifications, office_copies, office_creations,
+    office_editors, office_media, office_models, office_patches, office_saves, profile,
+    project_dashboard, project_issues, project_pages, project_rules, project_transfer,
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
@@ -97,6 +98,9 @@ fn browsing(route: &mut Router) {
     route.get("/files/suggest", file_suggestions::index);
     route.get("/files/{id}", files::show);
     route.get("/files/{id}/versions", file_versions::index);
+    route.get("/files/{id}/comments", file_comments::index);
+    route.post("/files/{id}/comments", file_comments::store);
+    route.delete("/files/{id}/comments/{comment}", file_comments::destroy);
 }
 
 fn streams(route: &mut Router) {
@@ -175,6 +179,21 @@ fn calendar(route: &mut Router) {
     route.post("/calendar/calendars", calendars::store);
     route.put("/calendar/calendars/{calendar}", calendars::update);
     route.delete("/calendar/calendars/{calendar}", calendars::destroy);
+    route.post("/calendar/subscriptions", calendar_feeds::subscribe);
+    route.post(
+        "/calendar/calendars/{calendar}/refresh",
+        calendar_feeds::refresh,
+    );
+    route.post(
+        "/calendar/calendars/{calendar}/import",
+        calendar_feeds::import,
+    );
+    route.get(
+        "/calendar/calendars/{calendar}/export",
+        calendar_feeds::export,
+    );
+    route.get("/calendar/settings", calendar_settings::show);
+    route.put("/calendar/settings", calendar_settings::update);
     route.get("/calendar/events", calendar_events::index);
     route.post("/calendar/events", calendar_events::store);
     route.post("/calendar/changes/{id}/undo", calendar_events::undo);
@@ -211,6 +230,7 @@ fn contacts(route: &mut Router) {
     route.put("/contacts/books/{book}", address_books::update);
     route.delete("/contacts/books/{book}", address_books::destroy);
     route.get("/contacts/cards", contacts::index);
+    route.get("/contacts/birthdays", contact_birthdays::index);
     route.post("/contacts/books/{book}/cards", contacts::store);
     route.get("/contacts/books/{book}/cards/{uid}", contacts::show);
     route.put("/contacts/books/{book}/cards/{uid}", contacts::update);

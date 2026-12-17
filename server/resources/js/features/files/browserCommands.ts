@@ -33,7 +33,8 @@ export function perform(context: CommandContext, action: ActionId, entries: read
       else if (first) triggerDownload(`/files/archive?ids=${entries.map((entry) => entry.id).join(',')}`)
       return
     case 'share':
-      if (first) context.openDialog({ kind: 'share', entry: first })
+      if (entries.length > 1) context.openDialog({ kind: 'shareMany', entries })
+      else if (first) context.openDialog({ kind: 'share', entry: first })
       return
     case 'star':
       starEntries(entries, true)

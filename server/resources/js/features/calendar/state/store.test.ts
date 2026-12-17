@@ -111,6 +111,7 @@ function memoryPort(initial: readonly CalendarEvent[]): CalendarPort & { stale: 
   const changesFor = (intent: Intent) => {
     if (intent.kind === 'create') return [{ id: intent.event.id, before: null, after: intent.event }]
     const current = events.get(intent.event.id) ?? intent.event
+    if (intent.kind === 'rsvp') return []
     if (intent.kind === 'delete') return deleteOccurrence(current, intent.recurrenceId, intent.scope)
     return editOccurrence(current, intent.recurrenceId, intent.patch, intent.scope, () => `s${(ids += 1)}`)
   }

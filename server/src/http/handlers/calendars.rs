@@ -54,7 +54,14 @@ pub async fn update(
         )
         .await?;
 
-    Ok(Json(calendar_views::owned(&updated)))
+    if let Some(seconds) = input.refresh_seconds {
+        cloud
+            .calendars
+            .set_refresh(account.user.id, &calendar, i64::from(seconds))
+            .await?;
+    }
+
+    Ok(Json(super::calendar_feeds::view(&cloud, &updated).await?))
 }
 
 pub async fn destroy(

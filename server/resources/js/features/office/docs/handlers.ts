@@ -13,6 +13,7 @@ import { changeIndent, setAlign, setLineSpacing } from './commands/paragraph'
 import { STYLE_CHOICES, setStyle } from './commands/styles'
 import type { DocsEngine } from './engine/DocsEngine'
 import { TABLE_COMMANDS } from './commands/tables'
+import { insertPageNumber, openHeaderFooter } from './commands/headerFooter'
 import { clampZoom, type UiAction, type UiState } from './uiState'
 
 export function docsHandlers(engine: DocsEngine, ui: UiState, dispatch: Dispatch<UiAction>, save: () => void): CommandHandlers {
@@ -80,6 +81,11 @@ export function docsHandlers(engine: DocsEngine, ui: UiState, dispatch: Dispatch
     pageSetup: () => dispatch({ type: 'dialog', dialog: 'page' }),
     symbols: () => dispatch({ type: 'dialog', dialog: 'symbols' }),
     insertDate: run(insertDateText),
+    header: () => openHeaderFooter(engine, dispatch, 'header'),
+    footer: () => openHeaderFooter(engine, dispatch, 'footer'),
+    pageNumber: () => insertPageNumber(engine, dispatch),
+    comment: () => dispatch({ type: 'comments', open: true, composing: true }),
+    comments: () => dispatch({ type: 'comments', open: !ui.comments }),
     outline: () => dispatch({ type: 'toggleOutline' }),
     tableGrid: () => undefined,
     link: () => dispatch({ type: 'dialog', dialog: 'link' }),

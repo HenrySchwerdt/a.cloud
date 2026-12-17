@@ -138,6 +138,7 @@ export function createActions(ctx: Context) {
       location: parsed?.location ?? '',
       recurrenceRules: parsed?.recurrence ? [parsed.recurrence] : [],
       participants,
+      alerts: env.prefs.defaultReminder === null ? [] : [{ minutesBefore: env.prefs.defaultReminder }],
     })
     store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event })
     dispatch({ type: 'closeAll' })
@@ -163,7 +164,7 @@ export function createActions(ctx: Context) {
     const participants = Object.fromEntries(
       Object.entries(occurrence.source.participants).map(([key, participant]) => [key, isMe(env.myAddresses, participant.email) ? { ...participant, participationStatus: status } : participant]),
     )
-    commitEdit('edited', occurrence.source, occurrence.recurrenceId, { participants }, occurrence.recurring ? 'this' : 'all')
+    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, status })
   }
 
   const nudge = (occurrence: Occurrence, minutes: number, resize: boolean) => {

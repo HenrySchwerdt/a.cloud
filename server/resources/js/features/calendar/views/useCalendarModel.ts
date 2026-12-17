@@ -63,14 +63,14 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   const suggestionInterval: Interval | null = picked
     ? { start: Math.round(table.instantToLocal(picked.startMs) / MS_MINUTE), end: Math.round(table.instantToLocal(picked.endMs) / MS_MINUTE), allDay: false }
     : null
-  const hours = me?.workingHours[isoWeekday(view.anchorDay)] ?? me?.workingHours[1] ?? [[540, 1080]]
+  const hours: ReadonlyArray<readonly [number, number]> = me?.workingHours[isoWeekday(view.anchorDay)] ?? me?.workingHours[1] ?? [[env.prefs.workStart, env.prefs.workEnd]]
   return {
     state,
     occurrences,
     occurrenceMap: new Map(occurrences.map((o) => [o.id, o])),
     colors: new Map(state.calendars.map((calendar) => [calendar.id, calendar.color])),
     editableCalendars: new Set(state.calendars.filter((calendar) => calendar.rights.mayWriteAll).map((calendar) => calendar.id)),
-    days: isGridView(view.view) ? gridDays(view.view, view.anchorDay, env.weekStart) : [],
+    days: isGridView(view.view) ? gridDays(view.view, view.anchorDay, env.weekStart).filter((day) => env.prefs.showWeekends || isoWeekday(day) < 6) : [],
     weekStarts: monthWeekStarts(view.anchorDay, env.weekStart),
     range,
     lanes,

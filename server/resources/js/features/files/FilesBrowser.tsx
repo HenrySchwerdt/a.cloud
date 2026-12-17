@@ -11,7 +11,7 @@ import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useStoredValue, writeStored } from '@/ui/hooks/useStoredValue'
 import { collectDropped, uploads } from '@/features/upload'
 import { Viewer } from '@/features/viewer'
-import { ShareDialog } from '@/features/share'
+import { BulkShareDialog, ShareDialog } from '@/features/share'
 import { BrowserSurface } from './BrowserSurface'
 import { Breadcrumbs } from './Breadcrumbs'
 import { FilesEmpty } from './EmptyViews'
@@ -209,6 +209,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
             }}
           />
         ) : null}
+        {dialog.kind === 'shareMany' ? <BulkShareDialog entries={dialog.entries} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
         {dialog.kind === 'share' ? <ShareDialog entry={dialog.entry} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
       </Suspense>
       <Suspense fallback={null}>
