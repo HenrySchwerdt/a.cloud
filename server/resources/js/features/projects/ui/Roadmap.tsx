@@ -89,9 +89,9 @@ export function Roadmap({ epics, progress }: { epics: IssueRowView[]; progress: 
     if (next.end < next.start) return
     void act(() => projectsApi.patch(epic.id, { startDate: iso(next.start), dueDate: iso(next.end) }), 'epics')
   }
-  if (epics.length === 0) return <div className="px-6 py-4"><Empty icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></div>
+  if (epics.length === 0) return <div className="px-4 py-4 md:px-6"><Empty icon={ClockIcon} title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} action={canEdit ? <Button variant="filled" icon={PlusIcon} onClick={() => openCreate({ project: project.id })}>{t('prj.issue.create')}</Button> : undefined} /></div>
   return (
-    <div className="px-6 py-4">
+    <div className="px-4 py-4 md:px-6">
       <div className="mb-3 flex items-center gap-2">
         {ZOOM_IDS.map((id) => <ToggleChip key={id} label={t.by(`prj.roadmap.zoom.${id}`)} pressed={zoom === id} onChange={() => setZoom(id)} />)}
       </div>
