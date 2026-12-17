@@ -27,12 +27,17 @@ function Row({ user, onAct }: { user: AdminUser; onAct: (kind: RowAction) => voi
           <div className="min-w-0">
             <p className="truncate text-base">{user.displayName}</p>
             <p className="truncate text-sm text-muted-foreground">{user.email ?? user.username}</p>
+            {user.isDisabled ? (
+              <span className="md:hidden">
+                <StatusChip label={t('admin.users.suspended')} signal="red" />
+              </span>
+            ) : null}
           </div>
         </div>
       </TableCell>
       <TableCell className="hidden text-muted-foreground md:table-cell">{user.username}</TableCell>
-      <TableCell>{user.isAdmin ? <Tag strong>{t('admin.users.admin')}</Tag> : <Tag>{t('admin.users.member')}</Tag>}</TableCell>
-      <TableCell>
+      <TableCell className="hidden md:table-cell">{user.isAdmin ? <Tag strong>{t('admin.users.admin')}</Tag> : <Tag>{t('admin.users.member')}</Tag>}</TableCell>
+      <TableCell className="hidden md:table-cell">
         <StatusChip label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} signal={user.isDisabled ? 'red' : 'green'} />
       </TableCell>
       <TableCell className="hidden w-72 md:table-cell">
@@ -69,8 +74,8 @@ export function UsersTable({ users, onAct }: { users: AdminUser[]; onAct: (user:
         <TableRow>
           <TableHead>{t('admin.users.col.name')}</TableHead>
           <TableHead className="hidden md:table-cell">{t('admin.users.col.username')}</TableHead>
-          <TableHead>{t('admin.users.col.role')}</TableHead>
-          <TableHead>{t('admin.users.col.status')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('admin.users.col.role')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('admin.users.col.status')}</TableHead>
           <TableHead className="hidden md:table-cell">{t('admin.users.col.storage')}</TableHead>
           <TableHead className="hidden md:table-cell">{t('admin.users.col.created')}</TableHead>
           <TableHead />
