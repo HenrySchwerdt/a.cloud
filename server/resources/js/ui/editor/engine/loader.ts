@@ -1,38 +1,31 @@
+import { WorkerBackend } from './worker'
 import type { EngineBackend, EngineKind } from './types'
 
-type Glue = {
-  default: (input: { module_or_path: string }) => Promise<unknown>
-  Session: { open: (kind: string, name: string, bytes: Uint8Array) => EngineBackend }
-  addFont?: (bytes: Uint8Array) => number
+export type Opened = { backend: EngineBackend; stop: () => void }
+
+type Parts = { wasm: Promise<{ default: string }>; worker: () => Worker }
+
+const PARTS: Partial<Record<EngineKind, () => Parts>> = {
+  document: () => ({
+    wasm: import('@/generated/editor/document/acloud_editor_wasm_bg.wasm?url'),
+    worker: () => new Worker(new URL('../../../generated/editor/document/worker.js', import.meta.url), { type: 'module' }),
+  }),
+  spreadsheet: () => ({
+    wasm: import('@/generated/editor/spreadsheet/acloud_editor_wasm_bg.wasm?url'),
+    worker: () => new Worker(new URL('../../../generated/editor/spreadsheet/worker.js', import.meta.url), { type: 'module' }),
+  }),
+  presentation: () => ({
+    wasm: import('@/generated/editor/presentation/acloud_editor_wasm_bg.wasm?url'),
+    worker: () => new Worker(new URL('../../../generated/editor/presentation/worker.js', import.meta.url), { type: 'module' }),
+  }),
 }
 
-type Loader = () => Promise<Glue>
-
-async function boot(glue: Promise<Glue>, wasm: Promise<{ default: string }>): Promise<Glue> {
-  const [module, binary] = await Promise.all([glue, wasm])
-  await module.default({ module_or_path: binary.default })
-  return module
-}
-
-const LOADERS: Partial<Record<EngineKind, Loader>> = {
-  document: () => boot(import('@/generated/editor/document/acloud_editor_wasm.js'), import('@/generated/editor/document/acloud_editor_wasm_bg.wasm?url')),
-  presentation: () => boot(import('@/generated/editor/presentation/acloud_editor_wasm.js'), import('@/generated/editor/presentation/acloud_editor_wasm_bg.wasm?url')),
-  spreadsheet: () => boot(import('@/generated/editor/spreadsheet/acloud_editor_wasm.js'), import('@/generated/editor/spreadsheet/acloud_editor_wasm_bg.wasm?url')),
-}
-
-const loaded = new Map<EngineKind, Promise<Glue>>()
-
-export function discardModule(kind?: EngineKind): void {
-  if (kind) loaded.delete(kind)
-  else loaded.clear()
-}
-
-export async function openBackend(kind: EngineKind, name: string, bytes: Uint8Array, fonts: readonly Uint8Array[]): Promise<EngineBackend> {
-  const loader = LOADERS[kind]
-  if (!loader) throw new Error(`The ${kind} engine is not built into this page`)
-  const pending = loaded.get(kind) ?? loader()
-  loaded.set(kind, pending)
-  const module = await pending
-  for (const font of fonts) module.addFont?.(font)
-  return module.Session.open(kind, name, bytes)
+export async function openBackend(kind: EngineKind, name: string, bytes: Uint8Array, fonts: readonly Uint8Array[]): Promise<Opened> {
+  const parts = PARTS[kind]?.()
+  if (!parts) throw new Error(`The ${kind} engine is not built into this page`)
+  const wasm = await parts.wasm
+  const worker = new WorkerBackend(parts.worker())
+  await worker.init(wasm.default, fonts)
+  await worker.open(kind, name, bytes)
+  return { backend: worker.backend(), stop: () => worker.stop() }
 }

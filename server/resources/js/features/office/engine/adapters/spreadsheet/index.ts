@@ -23,5 +23,6 @@ export const spreadsheetAdapter: EditorAdapter = {
   Canvas: GridCanvas,
   Status,
   Header: FormulaBar,
-  ToolbarExtra: NumberFormat,
+  tabExtras: { Home: NumberFormat },
+  extraWidth: 240,
 }

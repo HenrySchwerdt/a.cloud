@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
+    "test:wasm": "vitest run --config vitest.wasm.config.ts",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "mock": "node resources/mock/server.ts",

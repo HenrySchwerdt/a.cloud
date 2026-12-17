@@ -7,6 +7,7 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { GridBody, HEADER_HEIGHT, HEADER_WIDTH } from './GridBody'
 import { SheetTabs } from './SheetTabs'
 import { cellName, clampScroll, scaled, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
+import { EMPTY_GRID } from './empty'
 import type { GridView, Scroll } from './types'
 
 type Edit = { text: string } | null
@@ -25,7 +26,7 @@ function reducePosition(_: Position, next: Position): Position {
 
 export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
+  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
   const frame = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [position, setPosition] = useReducer(reducePosition, { scroll: { row: 0, col: 0 }, seen: '' })
@@ -36,15 +37,16 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const zoom = viewport.zoom
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20 * zoom)
   const cols = visibleCount(box.width - HEADER_WIDTH, 64 * zoom)
-  const view = scaled(session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols, version }), zoom)
+  const raw = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols }, tick, true)
+  const view = scaled(raw ?? EMPTY_GRID, zoom)
   const active = activeCell(view)
-  if (box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
+  if (raw && box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
   }
   const commit = (move: { id: string; params: Record<string, unknown> }) => {
     if (!edit) return
-    run('cell.set', { cell: cellName(active.row, active.col), input: edit.text })
+    run('cell.set', { input: edit.text })
     setEdit(null)
     run(move.id, move.params)
     frame.current?.focus()

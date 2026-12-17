@@ -1,8 +1,13 @@
 import type { EngineSession } from '../engine/session'
+import { later } from '@/ui/timers'
 import { runCommand } from '../model/run'
 import { isPaletteKey, resolveKey, type KeyLike } from './keyboard'
 
 export type ClipboardPayload = { text: string; html: string | null }
+
+const BEFORE_INPUT: Readonly<Record<string, string>> = { deleteContentBackward: 'text.backspace', deleteContentForward: 'text.delete', insertParagraph: 'text.newParagraph' }
+
+const PREFETCH_MS = 80
 
 const NATIVE = new Set(['edit.copy', 'edit.cut', 'edit.paste', 'edit.pasteText'])
 
@@ -18,6 +23,8 @@ export class InputController {
   private composing = false
   private preeditText = ''
   private listeners = new Set<() => void>()
+  private markup: { text: string; html: string | null } | null = null
+  private cancelPrefetch: (() => void) | null = null
 
   constructor(private session: EngineSession, private options: InputOptions) {}
 
@@ -39,12 +46,12 @@ export class InputController {
     if (!found || NATIVE.has(found.id)) return 'ignored'
     const spec = this.session.commands().find((command) => command.id === found.id)
     if (this.options.readOnly() && spec?.replayable) return 'handled'
-    runCommand(this.session, found.id, found.params)
+    void runCommand(this.session, found.id, found.params)
     return 'handled'
   }
 
   text(value: string): void {
-    if (value && !this.options.readOnly()) this.session.run('text.insert', { text: value })
+    if (value && !this.options.readOnly()) void this.session.run('text.insert', { text: value })
   }
 
   input(value: string): void {
@@ -53,10 +60,10 @@ export class InputController {
 
   beforeInput(inputType: string): boolean {
     if (this.composing || this.options.readOnly()) return false
-    if (inputType === 'deleteContentBackward') return this.session.run('text.backspace', {})
-    if (inputType === 'deleteContentForward') return this.session.run('text.delete', {})
-    if (inputType === 'insertParagraph') return this.session.run('text.newParagraph', {})
-    return false
+    const id = BEFORE_INPUT[inputType]
+    if (!id) return false
+    void this.session.run(id, {})
+    return true
   }
 
   compositionStart(): void {
@@ -75,21 +82,37 @@ export class InputController {
   }
 
   copy(): ClipboardPayload | null {
-    if (!this.session.run('edit.copy', {}, 'remote')) return null
-    const result = this.session.outcome()?.result
-    const html = isRecord(result) && typeof result.html === 'string' ? result.html : null
-    return { text: this.session.state().selectedText, html }
+    const text = this.session.state().selectedText
+    if (!text) return null
+    return { text, html: this.markup?.text === text ? this.markup.html : null }
   }
 
   cut(): ClipboardPayload | null {
     const payload = this.copy()
-    if (payload && !this.options.readOnly()) this.session.run('edit.cut', {})
+    if (payload && !this.options.readOnly()) void this.session.run('edit.cut', {})
     return payload
   }
 
   paste(payload: ClipboardPayload): boolean {
     if (this.options.readOnly() || (!payload.text && !payload.html)) return false
-    return this.session.run('edit.paste', payload.html ? { html: payload.html, text: payload.text } : { text: payload.text })
+    void this.session.run('edit.paste', payload.html ? { html: payload.html, text: payload.text } : { text: payload.text })
+    return true
+  }
+
+  prefetch(): void {
+    this.cancelPrefetch?.()
+    this.cancelPrefetch = later(() => {
+      this.cancelPrefetch = null
+      void this.fetchMarkup()
+    }, PREFETCH_MS)
+  }
+
+  async fetchMarkup(): Promise<void> {
+    const text = this.session.state().selectedText
+    if (!text || this.markup?.text === text) return
+    const result = await this.session.query('edit.copy')
+    const html = isRecord(result) && typeof result.html === 'string' ? result.html : null
+    this.markup = { text, html }
   }
 
   private setPreedit(value: string): void {

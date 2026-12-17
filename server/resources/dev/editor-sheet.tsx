@@ -30,7 +30,7 @@ function Harness({ locale }: { locale: Locale }) {
   }
   if (!session) return <Input type="file" aria-label="Open workbook" data-testid="open-file" onChange={(event) => void open(event.target.files?.[0])} />
   const save = () => {
-    window.savedWorkbook = [...session.save(deck(name) ? 'pptx' : 'xlsx')]
+    void session.save(deck(name) ? "pptx" : "xlsx").then((bytes) => { window.savedWorkbook = [...bytes] })
   }
   return (
     <div className="h-dvh">

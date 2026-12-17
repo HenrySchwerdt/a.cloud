@@ -1,4 +1,7 @@
 import { useReducer, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
+import { useSubscription } from '@/ui/hooks/useSubscription'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { useEditorControllers } from '@/ui/hooks/useEditorControllers'
@@ -54,6 +57,8 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const palette = paletteOpen
   const { panel } = ui
   const zoom = ui.zoom ?? (phone ? adapter.zoom.phone : adapter.zoom.initial)
+  useSubscription(session.subscribe, () => input.prefetch())
+  const trapped = useSyncExternalStore(session.subscribe, () => session.trapped)
   useHotkeys((event) => {
     if (isPaletteKey(event)) {
       event.preventDefault()
@@ -67,7 +72,13 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
-      <EditorRibbon session={session} runner={runner} apple={apple} extra={adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null} trailing={actions} />
+      {trapped ? (
+        <div className="flex items-center gap-3 px-3 py-2">
+          <div className="min-w-0 flex-1"><Callout tone="warning">{labels.trapped}</Callout></div>
+          <Button variant="filled" compact onClick={() => void session.recover()}>{labels.recover}</Button>
+        </div>
+      ) : null}
+      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={actions} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
         {adapter.Rail ? <adapter.Rail {...context} /> : null}

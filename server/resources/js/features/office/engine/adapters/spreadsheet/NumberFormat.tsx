@@ -18,11 +18,11 @@ function current(code: unknown): Format {
 
 export function NumberFormat({ session, readOnly, format }: AdapterContext) {
   const t = useT()
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
+  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
   const style = recordOf(recordOf(format.cell).style)
   const code = recordOf(style.num_fmt).code ?? style.code
   const options: SelectOption<Format>[] = FORMATS.map((value) => ({ value, label: t(`office.grid.format.${value}`) }))
-  const frozen = session.window<{ freeze: unknown; active: string }>({ rows: 1, cols: 1, version })
+  const frozen = session.window<{ freeze: unknown; active: string }>({ rows: 1, cols: 1 }, tick) ?? { freeze: null, active: 'A1' }
   const cell = parseCell(frozen.active)
   return (
     <>

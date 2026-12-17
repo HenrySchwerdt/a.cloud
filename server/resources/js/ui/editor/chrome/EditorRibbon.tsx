@@ -1,15 +1,51 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { EllipsisIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
-import { ToolbarDivider } from '@/ui/ToolbarDivider'
+import { useElementSize } from '@/ui/hooks/useElementSize'
 import type { MenuGroup } from '../engine/commands'
 import type { EngineSession } from '../engine/session'
 import type { CommandDescriptor } from '../engine/types'
 import { entryFor, execute, isBlocked, isPlain, menuTabs, shortcutLabel, type Runner } from '../model/commandModel'
 
-type Props = { session: EngineSession; runner: Runner; apple: boolean; extra?: ReactNode; trailing?: ReactNode }
+type Props = { session: EngineSession; runner: Runner; apple: boolean; extras: Readonly<Record<string, ReactNode>>; extraWidth: number; trailing?: ReactNode }
+
+function quickWidth(count: number): number {
+  return count * 36 + 25
+}
+
+const BUTTON_PX = 36
+const DIVIDER_PX = 25
+const PAD_PX = 24
+
+function Divider() {
+  return <span aria-hidden className="mx-2 h-5 w-px shrink-0 bg-border" />
+}
+
+function widthOf(group: MenuGroup, runner: Runner): number {
+  const quick = new Set(runner.adapter.quick.map((tool) => tool.id))
+  const plain = group.commands.filter((command) => isPlain(command) && !quick.has(command.id))
+  const icons = plain.filter((command) => runner.adapter.icons[command.id] !== undefined).length
+  const rest = plain.length - icons
+  const menu = rest > 0 ? (icons > 0 ? 52 : runner.labels.group(group.name).length * 8 + 48) : 0
+  return icons * BUTTON_PX + menu + DIVIDER_PX
+}
+
+function fitting(groups: readonly MenuGroup[], runner: Runner, available: number): { shown: MenuGroup[]; hidden: MenuGroup[] } {
+  const shown: MenuGroup[] = []
+  let used = 0
+  let at = 0
+  for (; at < groups.length; at += 1) {
+    const group = groups[at]
+    if (!group) continue
+    const cost = widthOf(group, runner)
+    if (used + cost > available - 56) break
+    used += cost
+    shown.push(group)
+  }
+  return { shown, hidden: groups.slice(at) }
+}
 
 type ButtonProps = { command: CommandDescriptor; runner: Runner; apple: boolean; pressed: boolean | undefined; disabled: boolean }
 
@@ -41,12 +77,17 @@ function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Ru
   )
 }
 
-export function EditorRibbon({ session, runner, apple, extra, trailing }: Props) {
+export function EditorRibbon({ session, runner, apple, extras, extraWidth, trailing }: Props) {
+  const row = useRef<HTMLDivElement>(null)
+  const size = useElementSize(row)
   const commands = useSyncExternalStore(session.subscribe, session.commands, session.commands)
   const state = useSyncExternalStore(session.subscribe, session.state, session.state)
   const [chosen, choose] = useState<string | null>(null)
   const tabs = menuTabs(commands, runner.adapter)
   const active = tabs.find((tab) => tab.name === chosen) ?? tabs[0]
+  const extra = active ? extras[active.name] : undefined
+  const reserved = quickWidth(runner.adapter.quick.length) + (extra && size.width >= 720 ? extraWidth : 0)
+  const { shown, hidden } = fitting(active?.groups ?? [], runner, size.width - PAD_PX - reserved)
   const quick = runner.adapter.quick.flatMap((tool) => {
     const command = commands.find((candidate) => candidate.id === tool.id)
     return command && 'icon' in tool ? [{ command, Glyph: tool.icon }] : []
@@ -62,20 +103,26 @@ export function EditorRibbon({ session, runner, apple, extra, trailing }: Props)
         <span className="flex-1" />
         {trailing}
       </div>
-      <div role="toolbar" aria-label={runner.labels.formatting} className="flex min-h-control items-center gap-1 overflow-x-auto px-3 py-1">
+      <div ref={row} role="toolbar" aria-label={runner.labels.formatting} className="flex min-h-control items-center gap-1 overflow-hidden px-3 py-1">
         <span className="flex shrink-0 items-center gap-1">
         {quick.map(({ command, Glyph }) => (
           <ToolbarButton key={command.id} label={runner.labels.command(command.id, command.label)} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} disabled={isBlocked(command, runner.readOnly) || (command.id === 'edit.undo' && !state.canUndo) || (command.id === 'edit.redo' && !state.canRedo)} onClick={execute(runner, command)} />
         ))}
         </span>
-        <ToolbarDivider />
-        {active?.name === runner.adapter.tabs[0] ? <span className="flex shrink-0 items-center gap-1">{extra}<ToolbarDivider /></span> : null}
-        {active?.groups.map((group, index) => (
+        <Divider />
+        {extra && size.width >= 720 ? <span className="flex shrink-0 items-center gap-1">{extra}<Divider /></span> : null}
+        {shown.map((group, index) => (
           <span key={group.name} className="flex shrink-0 items-center gap-1">
-            {index > 0 ? <ToolbarDivider /> : null}
+            {index > 0 ? <Divider /> : null}
             <Group group={group} runner={runner} apple={apple} history={{ undo: state.canUndo, redo: state.canRedo }} />
           </span>
         ))}
+        {hidden.length > 0 ? (
+          <Menu
+            trigger={<ToolbarButton label={runner.labels.more} icon={<EllipsisIcon className="size-4" />} menu />}
+            entries={hidden.map((group) => ({ id: group.name, label: runner.labels.group(group.name), submenu: group.commands.filter(isPlain).map((command) => entryFor(command, runner, apple)) }))}
+          />
+        ) : null}
       </div>
     </div>
   )

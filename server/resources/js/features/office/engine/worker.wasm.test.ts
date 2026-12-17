@@ -1,15 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 const GENERATED = 'resources/js/generated/editor/document'
 const CORPUS = '../crates/office/tests/corpus/docx/lo-report.docx'
-const built = existsSync(`${GENERATED}/worker-handler.js`) && existsSync(`${GENERATED}/acloud_editor_wasm_bg.wasm`) && existsSync(CORPUS)
 
 type Send = (method: string, args?: unknown) => Promise<{ ok: boolean; result?: unknown; error?: string; trapped?: boolean; transfer: ArrayBuffer[] }>
 
 async function connect(): Promise<Send> {
-  const glue = await import('../../../generated/editor/document/acloud_editor_wasm.js')
-  const { createHandler } = await import('../../../generated/editor/document/worker-handler.js')
+  const glue = await import('@/generated/editor/document/acloud_editor_wasm.js')
+  const { createHandler } = await import('@/generated/editor/document/worker-handler.js')
   const handle = createHandler(glue)
   let next = 0
   const send: Send = async (method, args) => {
@@ -26,7 +25,7 @@ function field(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null && key in value ? Object.getOwnPropertyDescriptor(value, key)?.value : undefined
 }
 
-describe.skipIf(!built)('engine worker protocol', () => {
+describe('engine worker protocol', () => {
   let send: Send
   beforeAll(async () => {
     send = await connect()
@@ -73,6 +72,28 @@ describe.skipIf(!built)('engine worker protocol', () => {
     const second = await send('applyCommitted', { op: op(101, 'third') })
     expect(field(first.result, 'changed')).toBe(true)
     expect(field(second.result, 'changed')).toBe(true)
+  })
+
+  test('pending edits are rewound for a concurrent commit and re-applied, and a rewind with nothing pending is a no-op', async () => {
+    await send('recover')
+    await send('setAuthor', { author: 'me' })
+    const idle = await send('rewindPending')
+    expect(field(idle.result, 'changed')).toBe(false)
+    const before = Number(field((await send('state')).result, 'words'))
+    const anchored = await send('anchoredParams', { params: { text: 'pending words' } })
+    const pending = { baseSeq: 0, author: 'me', command: 'text.insert', params: anchored.result }
+    const applied = await send('applyPending', { op: pending })
+    expect(field(applied.result, 'changed')).toBe(true)
+    const rewound = await send('rewindPending')
+    expect(field(rewound.result, 'changed')).toBe(true)
+    expect(typeof field(rewound.result, 'dirtyFromPage')).toBe('number')
+    expect(field((await send('state')).result, 'words')).toBe(before)
+    await send('applyCommitted', { op: { seq: 200, baseSeq: 0, author: 'other', command: 'text.insert', params: anchored.result } })
+    await send('applyPending', { op: pending })
+    const recovered = await send('recover')
+    expect(recovered.ok).toBe(true)
+    await send('rewindPending')
+    expect(field((await send('state')).result, 'words')).toBe(before + 1)
   })
 
   test('commands carry a collaboration class and autocorrect can be switched', async () => {

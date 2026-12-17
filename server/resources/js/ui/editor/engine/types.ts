@@ -60,19 +60,24 @@ export type EngineState = {
   selectedText: string
 }
 
+export type Maybe<T> = T | Promise<T>
+
+export type RawTile = { width: number; height: number; rgba: Uint8Array }
+
 export type EngineBackend = {
-  run: (id: string, params: string) => string
-  commands: () => string
-  view: (query: string) => string
-  tile: (query: string) => { width: number; height: number; rgba: Uint8Array }
-  state: () => string
-  save: (format: string) => Uint8Array
-  undo: () => string
-  redo: () => string
-  runRemote: (id: string, params: string) => string
-  setHistoryMode: (mode: HistoryMode) => void
-  setAuthor: (author: string) => void
-  anchoredParams: (params: string) => string
-  applyCommitted: (op: string) => string
-  setAutocorrect: (on: boolean) => void
+  run: (id: string, params: string) => Maybe<string>
+  commands: () => Maybe<string>
+  view: (query: string) => Maybe<string>
+  tile: (query: string) => Maybe<RawTile>
+  state: () => Maybe<string>
+  save: (format: string) => Maybe<Uint8Array>
+  undo: () => Maybe<string>
+  redo: () => Maybe<string>
+  runRemote: (id: string, params: string) => Maybe<string>
+  setHistoryMode: (mode: HistoryMode) => Maybe<void>
+  setAuthor: (author: string) => Maybe<void>
+  anchoredParams: (params: string) => Maybe<string>
+  applyCommitted: (op: string) => Maybe<string>
+  setAutocorrect: (on: boolean) => Maybe<void>
+  recover?: () => Maybe<{ replayed: number }>
 }
