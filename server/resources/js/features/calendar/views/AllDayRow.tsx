@@ -4,13 +4,14 @@ import { cn } from '@/ui/shadcn/utils'
 import { useEnv } from '../state/env'
 import type { BarSegment } from '../layout/bars'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'
-import { GUTTER_COLUMNS } from './geometry'
+import { gutterColumns } from './geometry'
 import { chipClass, SignalBar } from './chip'
 
 export const LANE_HEIGHT = 22
 const COLLAPSED_LANES = 3
 
 type Props = {
+  second: boolean
   days: readonly number[]
   bars: readonly BarSegment[]
   colors: ReadonlyMap<string, string>
@@ -23,7 +24,7 @@ type Props = {
   ghost: ReactNode
 }
 
-export const AllDayRow = memo(function AllDayRow({ days, bars, colors, selectedId, expanded, onToggle, register, tabbableId, moreLabel, ghost }: Props) {
+export const AllDayRow = memo(function AllDayRow({ second, days, bars, colors, selectedId, expanded, onToggle, register, tabbableId, moreLabel, ghost }: Props) {
   const { fmt, t } = useEnv()
   const laneCount = bars.reduce((max, bar) => Math.max(max, bar.lane + 1), 0)
   const limit = expanded ? laneCount : Math.min(laneCount, COLLAPSED_LANES)
@@ -32,7 +33,7 @@ export const AllDayRow = memo(function AllDayRow({ days, bars, colors, selectedI
   const count = days.length
   const hidden = days.map((day) => bars.filter((bar) => bar.lane >= limit && bar.startDay <= day && bar.endDay > day).length)
   return (
-    <div className="grid border-t border-border" style={GUTTER_COLUMNS}>
+    <div className="grid border-t border-border" style={gutterColumns(second)}>
       <div className="flex items-start justify-end pt-1.5 pr-2 text-xs text-subtle" />
       <div className="relative grid" style={{ height: rows * LANE_HEIGHT + 8, gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }} data-zone="allday" role="row">
         {days.map((day, index) => {

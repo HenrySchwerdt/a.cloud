@@ -14,7 +14,7 @@ import { AllDayRow } from './AllDayRow'
 import { DayColumns, type Lane } from './DayColumns'
 import { AllDayGhosts, TimedGhosts } from './DragLayer'
 import { useGridInteraction } from './gridInteraction'
-import { clamp, GUTTER_COLUMNS, MINUTES_PER_DAY } from './geometry'
+import { clamp, gutterColumns, MINUTES_PER_DAY } from './geometry'
 
 export type TimeGridProps = {
   days: readonly number[]
@@ -113,7 +113,7 @@ export function TimeGrid(props: TimeGridProps) {
     >
       <div ref={scrollRef} className="scroll-thin relative min-h-0 flex-1 overflow-x-hidden overflow-y-scroll overscroll-contain">
         <div ref={headRef} className="sticky top-0 z-6 bg-background" role="rowgroup">
-          <div className="grid border-b border-border" style={GUTTER_COLUMNS} role="row">
+          <div className="grid border-b border-border" style={gutterColumns(props.secondZone !== null)} role="row">
             <div className="flex items-end justify-center pb-2 text-xs text-subtle">{props.showWeek ? t('cal.week', { n: isoWeekNumber(firstDay) }) : null}</div>
             <div className="grid" style={columns}>
               {days.map((day) => {
@@ -135,6 +135,7 @@ export function TimeGrid(props: TimeGridProps) {
             </div>
           </div>
           <AllDayRow
+            second={props.secondZone !== null}
             days={days}
             bars={bars}
             colors={props.colors}
@@ -158,7 +159,7 @@ export function TimeGrid(props: TimeGridProps) {
             }
           />
         </div>
-        <div className="relative grid" role="row" style={{ ...GUTTER_COLUMNS, height: 24 * hourHeight }}>
+        <div className="relative grid" role="row" style={{ ...gutterColumns(props.secondZone !== null), height: 24 * hourHeight }}>
           <div className="relative" aria-hidden="true">
             {Array.from({ length: 23 }, (_, index) => index + 1).map((hour) => (
               <span key={hour} className="absolute right-2 -translate-y-1/2 text-xs whitespace-nowrap text-subtle tabular-nums" style={{ top: hour * hourHeight }}>
