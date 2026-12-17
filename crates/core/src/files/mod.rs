@@ -27,6 +27,7 @@ mod write;
 pub use write::Session;
 
 use crate::blobs::{Blobs, StoredBlob};
+use crate::iam::Iam;
 use crate::locks::{self, Holder, Probe};
 use crate::{Error, Result};
 
@@ -170,11 +171,13 @@ pub struct Files {
     blobs: Arc<Blobs>,
     gate: txn::Gate,
     holder: Holder,
+    iam: Iam,
 }
 
 impl Files {
-    pub(crate) fn new(db: PgPool, blobs: Arc<Blobs>) -> Self {
+    pub(crate) fn new(db: PgPool, blobs: Arc<Blobs>, iam: Iam) -> Self {
         Self {
+            iam,
             db,
             blobs,
             gate: txn::Gate::default(),
@@ -204,7 +207,7 @@ impl Files {
     }
 
     pub(crate) async fn begin_locked(&self, user_id: i64, ids: &[i64]) -> Result<txn::Locked> {
-        txn::begin_locked(&self.db, &self.gate, user_id, ids).await
+        txn::begin_locked(&self.db, &self.gate, &self.iam, user_id, ids).await
     }
 
     pub(crate) async fn begin_owner(&self, owner_id: i64) -> Result<txn::Locked> {

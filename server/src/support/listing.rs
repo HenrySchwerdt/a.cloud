@@ -11,6 +11,7 @@ pub struct Listing {
     after: Option<String>,
     limit: Option<usize>,
     pub folder_id: Option<i64>,
+    select: Option<i64>,
 }
 
 impl Listing {
@@ -23,6 +24,7 @@ impl Listing {
             modified: self.modified.clone(),
             after: self.after.clone(),
             limit: self.limit,
+            start_at: self.select,
         }
     }
 }

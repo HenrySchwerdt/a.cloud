@@ -32,6 +32,16 @@ impl Role {
         }
     }
 
+    pub const fn level(self) -> i32 {
+        match self {
+            Self::Busy => 1,
+            Self::View => 2,
+            Self::Edit => 3,
+            Self::Manage => 4,
+            Self::Owner => 5,
+        }
+    }
+
     pub const fn sees_details(self) -> bool {
         matches!(self, Self::View | Self::Edit | Self::Manage | Self::Owner)
     }
@@ -45,18 +55,26 @@ impl Role {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grants {
+    pub details: bool,
+    pub write: bool,
+    pub manage: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Target {
     pub owner: i64,
     pub owner_name: Option<String>,
     pub uri: String,
     pub role: Role,
+    pub grants: Grants,
     pub home: String,
 }
 
 impl Target {
     pub fn require_write(&self) -> Result<()> {
-        if self.role.can_write() {
+        if self.grants.write {
             Ok(())
         } else {
             Err(Error::Forbidden)
@@ -64,7 +82,7 @@ impl Target {
     }
 
     pub fn require_details(&self) -> Result<()> {
-        if self.role.sees_details() {
+        if self.grants.details {
             Ok(())
         } else {
             Err(Error::Forbidden)

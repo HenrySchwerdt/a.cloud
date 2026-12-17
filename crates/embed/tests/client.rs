@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use acloud_core::search::{EmbedKind, Embedder, EmbeddingSettings, Kind};
+use acloud_core::search::{EmbedKind, Embedder, EmbeddingSettings, Kind, Reranker};
 use acloud_embed::{DIMENSIONS, EndpointSource, HttpEmbedder};
 use axum::extract::State;
 use axum::http::HeaderMap;
@@ -33,10 +33,21 @@ async fn handler(
     Json(json!({"data": data}))
 }
 
+async fn ranker(Json(body): Json<Value>) -> Json<Value> {
+    let documents = body["documents"].as_array().cloned().unwrap_or_default();
+    let results: Vec<Value> = documents
+        .iter()
+        .enumerate()
+        .map(|(index, doc)| json!({"index": index, "relevance_score": if doc == "best" { 9.0 } else { 1.0 }}))
+        .collect();
+    Json(json!({"results": results}))
+}
+
 async fn serve() -> (String, Seen) {
     let seen: Seen = Arc::default();
     let app = Router::new()
         .route("/v1/embeddings", post(handler))
+        .route("/v1/rerank", post(ranker))
         .with_state(Arc::clone(&seen));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -54,6 +65,7 @@ fn settings(remote: bool, endpoint: &str) -> EndpointSource {
         remote,
         endpoint: endpoint.to_owned(),
         model: "m".to_owned(),
+        rerank: false,
         confirmed_by: Some(1),
         kinds: vec![Kind::File],
     };
@@ -129,4 +141,16 @@ async fn wrong_dimensions_and_unreachable_endpoints_are_refused() {
             .await
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn scores_come_back_aligned_with_the_documents() {
+    let (url, _) = serve().await;
+    let embedder = HttpEmbedder::new(settings(false, ""), Some(url), None);
+    let documents = vec!["x".to_owned(), "best".to_owned(), "y".to_owned()];
+    let scores = embedder
+        .rerank("m", "query", &documents)
+        .await
+        .expect("scores");
+    assert_eq!(scores, vec![1.0, 9.0, 1.0]);
 }

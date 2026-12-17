@@ -43,9 +43,9 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
       <TableCell>
         <StatusChip label={user.isDisabled ? t('admin.users.suspended') : t('admin.users.active')} signal={user.isDisabled ? 'red' : 'green'} />
       </TableCell>
-      <TableCell className="hidden w-52 md:table-cell">
-        <div className="grid gap-1">
-          {quota ? <Meter value={used / quota} label={t('admin.users.usageOf', { name: user.displayName })} /> : null}
+      <TableCell className="hidden w-72 md:table-cell">
+        <div className="flex items-center gap-2">
+          {quota ? <Meter className="w-16 shrink-0" value={used / quota} label={t('admin.users.usageOf', { name: user.displayName })} /> : null}
           <span className="text-sm text-muted-foreground">{quota ? t('nav.storageUsedOf', { used: format.bytes(used), quota: format.bytes(quota) }) : format.bytes(used)}</span>
         </div>
       </TableCell>

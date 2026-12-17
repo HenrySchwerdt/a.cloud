@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use acloud_core::search::embed::Embedding;
-use acloud_core::search::{EmbedKind, Embedder, EmbeddingSettings};
+use acloud_core::search::rerank::Reranking;
+use acloud_core::search::{EmbedKind, Embedder, EmbeddingSettings, Reranker};
 use acloud_core::{Error, Result};
 use serde::Deserialize;
 use serde_json::json;
@@ -47,7 +48,7 @@ impl HttpEmbedder {
         }
     }
 
-    fn base_url(&self, settings: &EmbeddingSettings) -> Result<String> {
+    fn base(&self, settings: &EmbeddingSettings) -> Result<String> {
         let base = if settings.remote {
             settings.endpoint.trim().to_owned()
         } else {
@@ -59,7 +60,11 @@ impl HttpEmbedder {
                 "an http or https endpoint is required",
             ));
         }
-        Ok(format!("{}/embeddings", base.trim_end_matches('/')))
+        Ok(base.trim_end_matches('/').to_owned())
+    }
+
+    fn base_url(&self, settings: &EmbeddingSettings) -> Result<String> {
+        Ok(format!("{}/embeddings", self.base(settings)?))
     }
 }
 
@@ -117,6 +122,75 @@ impl Embedder for HttpEmbedder {
                 vectors.extend(found);
             }
             Ok(vectors)
+        })
+    }
+}
+
+#[derive(Deserialize)]
+struct Ranked {
+    results: Vec<Score>,
+}
+
+#[derive(Deserialize)]
+struct Score {
+    index: usize,
+    relevance_score: f32,
+}
+
+fn ranking(
+    url: &str,
+    key: Option<&str>,
+    model: &str,
+    query: &str,
+    documents: &[String],
+) -> Result<Vec<f32>> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(TIMEOUT))
+        .build()
+        .into();
+    let mut call = agent.post(url);
+    if let Some(key) = key {
+        call = call.header("Authorization", &format!("Bearer {key}"));
+    }
+    let mut response = call
+        .send_json(json!({"model": model, "query": query, "documents": documents}))
+        .map_err(|_| Error::invalid("endpoint", "the rerank endpoint did not answer"))?;
+    let answer: Ranked = response.body_mut().read_json().map_err(|_| {
+        Error::invalid(
+            "endpoint",
+            "the rerank endpoint answered in an unknown format",
+        )
+    })?;
+    let mut scores = vec![f32::MIN; documents.len()];
+    for result in answer.results {
+        if let Some(slot) = scores.get_mut(result.index) {
+            *slot = result.relevance_score;
+        }
+    }
+    Ok(scores)
+}
+
+impl Reranker for HttpEmbedder {
+    fn rerank<'a>(
+        &'a self,
+        model: &'a str,
+        query: &'a str,
+        documents: &'a [String],
+    ) -> Reranking<'a> {
+        Box::pin(async move {
+            let settings = (self.settings)().await?;
+            let url = format!("{}/rerank", self.base(&settings)?);
+            let (key, model, query, documents) = (
+                self.api_key.clone(),
+                model.to_owned(),
+                query.to_owned(),
+                documents.to_vec(),
+            );
+            tokio::task::spawn_blocking(move || {
+                ranking(&url, key.as_deref(), &model, &query, &documents)
+            })
+            .await
+            .map_err(|_| Error::WorkerStopped)?
         })
     }
 }
