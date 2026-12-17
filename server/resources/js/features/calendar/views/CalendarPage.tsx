@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { router, usePage } from '@inertiajs/react'
 import { useLocale, useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
-import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
+import { NAV_SLOT, closeNav, useSlot } from '@/ui/hooks/slot'
 import { useContributeNewEntries } from '@/ui/hooks/newEntries'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
@@ -16,6 +16,7 @@ import type { CalendarSettings } from '@/types/api'
 import type { CalendarPrefs } from '../state/prefs'
 import { SettingsDialog } from '../ui/SettingsDialog'
 import { BIRTHDAYS_ID, rememberBirthdays } from '../data/birthdays'
+import { useDeepLink } from './useDeepLink'
 import { useReminders } from './useReminders'
 import type { BusyInterval, Person } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
@@ -46,6 +47,7 @@ export type CalendarPageProps = {
   slots: ContextSlots
   weekStart: number
   isSample: boolean
+  onSearchPeople?: (query: string) => void
   onBusy?: (ids: string[], fromMs: number, toMs: number) => void
   onRange?: (range: { fromMs: number; toMs: number }) => void
   zones: readonly string[]
@@ -114,7 +116,9 @@ export function CalendarPage(props: CalendarPageProps) {
     const minute = model.days.includes(model.today) ? local : day * 1440 + 9 * 60
     actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre())
   }
-  const createRequested = new URL(usePage().url, 'http://local').searchParams.get('new') === '1'
+  const pageUrl = usePage().url
+  useDeepLink({ url: pageUrl, occurrences: model.occurrences, rangeKey: `${model.range.fromDay}`, dispatch, centre })
+  const createRequested = new URL(pageUrl, 'http://local').searchParams.get('new') === '1'
   useLoadOnChange(createRequested ? 'new' : 'idle', () => {
     if (!createRequested) return
     openCreate()
@@ -196,8 +200,14 @@ export function CalendarPage(props: CalendarPageProps) {
       today={model.today}
       findTimeOpen={view.findTime.open}
       canFindTime={props.people.length > 0}
-      onFindTime={() => dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })}
-      onPick={(day) => dispatch({ type: 'goto', day })}
+      onFindTime={() => {
+        closeNav()
+        dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })
+      }}
+      onPick={(day) => {
+        closeNav()
+        dispatch({ type: 'goto', day })
+      }}
       onMonth={(day) => dispatch({ type: 'goto', day })}
       onToggle={(id, visible) => {
         store.setCalendarVisible(id, visible)
@@ -236,6 +246,7 @@ export function CalendarPage(props: CalendarPageProps) {
           {view.findTime.open ? (
             <FindTimePanel
               directory={props.people}
+              onSearch={props.onSearchPeople}
               selected={view.findTime.people}
               duration={view.findTime.duration}
               relax={view.findTime.relax}

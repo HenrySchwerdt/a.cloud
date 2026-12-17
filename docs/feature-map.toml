@@ -2961,3 +2961,25 @@ tests = ["server/tests/admin_security.rs::only_administrators_change_the_securit
 [feature.ui]
 route = "/admin/sso"
 control = "Password policy, sessions and app token cards"
+
+[[feature]]
+id = "calendar.deep-links"
+area = "calendar"
+title = "A link from the notification bell opens the event of that day in the calendar"
+status = "done"
+endpoints = ["GET /calendar"]
+tests = ["server/resources/e2e/calendar-views.spec.ts::a link from the bell opens the event of that day", "server/tests/calendar_sharing/notices.rs::an_invitation_reaches_the_invitee_and_nobody_else"]
+[feature.ui]
+route = "/calendar"
+control = "Event popover opened from a notification"
+
+[[feature]]
+id = "calendar.find-people"
+area = "calendar"
+title = "Find a time searches every account by name, not only the first page of people"
+status = "done"
+endpoints = ["GET /share-targets", "GET /calendar/freebusy"]
+tests = ["server/resources/e2e/calendar-views.spec.ts::find a time reaches people beyond the first page by searching for their name"]
+[feature.ui]
+route = "/calendar"
+control = "Find a time panel, People search"

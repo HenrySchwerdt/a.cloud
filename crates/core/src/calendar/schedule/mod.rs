@@ -1,8 +1,11 @@
 mod address;
+mod compare;
 mod deliver;
 mod guard;
 mod inbox;
 mod notify;
+
+pub(super) use notify::{day_of, link};
 mod prepare;
 
 pub use address::{full, is_one_of, key_of, keys_of_user, plain};
@@ -29,6 +32,7 @@ pub enum Delivery {
         uid: String,
         status: String,
         title: String,
+        day: Option<String>,
         who: String,
     },
 }

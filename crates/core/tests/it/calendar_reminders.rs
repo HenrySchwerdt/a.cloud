@@ -46,6 +46,12 @@ async fn a_due_alert_reaches_the_owner_once_and_nobody_else(db: PgPool) {
 
     assert_eq!(calendars.remind_due().await.unwrap(), 1);
     assert_eq!(reminders(&w, alice).await, ["Bald"]);
+    let linked = w.cloud.notifications.list(alice, 10).await.unwrap();
+    let href = linked[0].href.clone().unwrap();
+    assert!(
+        href.starts_with("/calendar?event=") && href.contains("&day="),
+        "{href}"
+    );
     assert!(reminders(&w, bob).await.is_empty());
     assert_eq!(
         calendars.remind_due().await.unwrap(),

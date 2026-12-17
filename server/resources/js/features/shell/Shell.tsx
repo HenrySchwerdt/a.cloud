@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { BAR_SLOT, slotTarget } from '@/ui/hooks/slot'
+import { BAR_SLOT, setNavCloser, slotTarget } from '@/ui/hooks/slot'
+import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Sheet, SheetContent, SheetTitle } from '@/ui/shadcn/sheet'
@@ -36,6 +37,7 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, fab, ch
   const [openAt, setOpenAt] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const drawerOpen = openAt === url
+  useLoadOnChange('nav-closer', () => setNavCloser(() => setOpenAt(null)))
   const navigating = useNavigating()
   const me = props.me
   const sidebar = (

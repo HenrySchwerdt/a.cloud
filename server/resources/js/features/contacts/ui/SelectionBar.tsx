@@ -1,6 +1,8 @@
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
+import type { ReactNode } from 'react'
 import { useContactsT } from '../messages'
+import type { LucideIcon } from '@/ui/Icon'
 import { DownloadIcon, MergeIcon, TagIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
@@ -16,24 +18,51 @@ type Props = {
   onDelete: () => void
 }
 
+function BarButton({ icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
+  return (
+    <>
+      <span className="md:hidden">
+        <IconButton small icon={icon} label={label} onClick={onClick} />
+      </span>
+      <span className="hidden md:inline-flex">
+        <Button variant="outlined" icon={icon} onClick={onClick}>{label}</Button>
+      </span>
+    </>
+  )
+}
+
+function Responsive({ phone, wide }: { phone: ReactNode; wide: ReactNode }) {
+  return (
+    <>
+      <span className="md:hidden">{phone}</span>
+      <span className="hidden md:inline-flex">{wide}</span>
+    </>
+  )
+}
+
 export function SelectionBar({ count, total, labelEntries, canMerge, canWrite, onClear, onSelectAll, onExport, onMerge, onDelete }: Props) {
   const t = useContactsT()
   return (
-    <div role="toolbar" aria-label={t('con.selection.bar')} className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-2 border-b border-border bg-selected px-6">
+    <div role="toolbar" aria-label={t('con.selection.bar')} className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-1 border-b border-border bg-selected px-4 md:gap-2 md:px-6">
       <IconButton small icon={XIcon} label={t('con.selection.clear')} onClick={onClear} />
-      <h1 className="text-base font-semibold" aria-live="polite">
+      <h1 className="text-base font-semibold whitespace-nowrap" aria-live="polite">
         {t.plural('con.selection.count', count)}
       </h1>
       {count < total ? (
-        <Button variant="text" compact onClick={onSelectAll}>
+        <Button variant="text" compact className="whitespace-nowrap" onClick={onSelectAll}>
           {t('con.selection.all', { n: total })}
         </Button>
       ) : null}
       <div className="ml-auto flex items-center gap-1">
-        {canWrite ? <Menu align="end" trigger={<Button variant="outlined" icon={TagIcon}>{t('con.labels.manage')}</Button>} entries={labelEntries} /> : null}
-        {canMerge ? <Button variant="outlined" icon={MergeIcon} onClick={onMerge}>{t('con.merge.selected')}</Button> : null}
-        <Button variant="outlined" icon={DownloadIcon} onClick={onExport}>{t('con.export.selected')}</Button>
-        {canWrite ? <Button variant="outlined" icon={Trash2Icon} onClick={onDelete}>{t('con.delete')}</Button> : null}
+        {canWrite ? (
+          <Responsive
+            phone={<Menu align="end" trigger={<IconButton small icon={TagIcon} label={t('con.labels.manage')} />} entries={labelEntries} />}
+            wide={<Menu align="end" trigger={<Button variant="outlined" icon={TagIcon}>{t('con.labels.manage')}</Button>} entries={labelEntries} />}
+          />
+        ) : null}
+        {canMerge ? <BarButton icon={MergeIcon} label={t('con.merge.selected')} onClick={onMerge} /> : null}
+        <BarButton icon={DownloadIcon} label={t('con.export.selected')} onClick={onExport} />
+        {canWrite ? <BarButton icon={Trash2Icon} label={t('con.delete')} onClick={onDelete} /> : null}
       </div>
     </div>
   )

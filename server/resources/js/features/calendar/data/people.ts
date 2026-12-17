@@ -9,11 +9,11 @@ export function workingHoursOf(days: readonly number[], start: number, end: numb
   return Object.fromEntries(days.map((day) => [day, [[start, end] as const]]))
 }
 
-export function loadDirectory(zone: string, myUsername: string): Promise<Person[]> {
-  return httpApi.shareTargets('').then((found) =>
+export function loadDirectory(zone: string, myUsername: string, query = ''): Promise<Person[]> {
+  return httpApi.shareTargets(query).then((found) =>
     found.people
       .filter((person) => person.username !== myUsername)
-      .map((person, index): Person => ({ id: String(person.id), name: person.displayName || person.username, email: person.username, timeZone: zone, workingHours: OFFICE, hue: index })),
+      .map((person): Person => ({ id: String(person.id), name: person.displayName || person.username, email: person.username, timeZone: zone, workingHours: OFFICE, hue: person.id })),
   )
 }
 

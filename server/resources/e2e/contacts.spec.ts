@@ -192,7 +192,7 @@ test('selecting several contacts applies, renames and deletes a label with undo'
   await page.getByRole('menuitem', { name: 'Delete label' }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(nav.getByRole('link', { name: new RegExp(`Team ${tag}`) })).toHaveCount(0)
-  await page.getByRole('region', { name: /Notifications/ }).getByRole('button', { name: 'Undo' }).first().click()
+  await page.getByRole('region', { name: /Notifications/ }).getByRole('listitem').filter({ hasText: 'deleted' }).getByRole('button', { name: 'Undo' }).click()
   await expect(nav.getByRole('link', { name: `Team ${tag} 2` })).toBeVisible()
 })
 
