@@ -86,7 +86,7 @@ pub(super) async fn docx_world() -> World {
     }
 }
 
-fn typed(id: &str, text: &str) -> Value {
+pub(super) fn typed(id: &str, text: &str) -> Value {
     let at = json!({"anchor": {"story": "body", "path": [1], "off": 5}, "focus": {"story": "body", "path": [1], "off": 5}});
     json!({"clientOpId": id, "baseSeq": 0, "command": "text.insert", "params": {"text": text, "@at": at}})
 }

@@ -80,6 +80,10 @@ fn is_rels(name: &str) -> bool {
     name.ends_with(".rels")
 }
 
+fn is_comments(name: &str) -> bool {
+    name.starts_with("word/comments") && name.ends_with(".xml")
+}
+
 fn is_theme(name: &str) -> bool {
     name.contains("/theme/") && name.ends_with(".xml")
 }
@@ -198,6 +202,10 @@ pub fn merge_package(original: &[u8], produced: &[u8]) -> Result<Vec<u8>, Editor
         .iter()
         .filter(|(n, _)| n.as_str() != CONTENT_TYPES && !is_rels(n))
     {
+        let dropped_by_engine = !out.contains_key(name) && is_comments(name);
+        if dropped_by_engine {
+            continue;
+        }
         if !out.contains_key(name) || is_theme(name) {
             out.insert(name.clone(), data.clone());
             kept.insert(name.clone());
