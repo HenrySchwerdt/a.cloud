@@ -100,7 +100,7 @@ async fn replay(
         .map(|op| EditorOp {
             seq: op.seq,
             base_seq: op.base_seq,
-            author: op.user_id.to_string(),
+            author: op.connection,
             command: op.command,
             params: op.params,
         })
