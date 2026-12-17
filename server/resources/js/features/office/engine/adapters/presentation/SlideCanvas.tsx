@@ -5,6 +5,7 @@ import { Textarea } from '@/ui/shadcn/input'
 import { cn } from '@/ui/shadcn/utils'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
+import { DRAW_TEXT, rectFrom } from './drawModel'
 import { ShapeHandles } from './ShapeHandles'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
@@ -18,7 +19,7 @@ function reduceDrag(_: Drag, next: Drag): Drag {
   return next
 }
 
-export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
+export function SlideCanvas({ session, readOnly, viewport, panel, setPanel }: AdapterContext) {
   const t = useT()
   const view = useDeckView(session)
   const frame = useRef<HTMLDivElement>(null)
@@ -26,6 +27,7 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   const box = useScrollBox(frame)
   const [drag, setDrag] = useReducer(reduceDrag, null)
   const [editing, setEditing] = useState<number | null>(null)
+  const [draw, setDraw] = useState<{ from: Point; now: Point } | null>(null)
   const scale = fitScale(box, view.slideSize, viewport.zoom)
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
@@ -38,6 +40,11 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
     const at = point(event)
     if (!at || editing) return
     frame.current?.focus()
+    if (panel === DRAW_TEXT && !readOnly) {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      setDraw({ from: at, now: at })
+      return
+    }
     const hit = shapeAt(view.shapes, at)
     if (!hit) {
       run('edit.deselect')
@@ -50,9 +57,17 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   }
   const onPointerMove = (event: PointerEvent) => {
     const at = point(event)
+    if (at && draw) setDraw({ ...draw, now: at })
     if (at && drag) setDrag({ ...drag, now: at })
   }
   const onPointerUp = () => {
+    if (draw) {
+      const rect = rectFrom(draw.from, draw.now)
+      setDraw(null)
+      setPanel?.(null)
+      if (rect) run('insert.textBox', { rect })
+      return
+    }
     if (!drag) return
     const delta = dragDelta(drag.from, drag.now, 1)
     setDrag(null)
@@ -107,6 +122,7 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
               />
             )
           })}
+          {draw ? <div data-testid="draw-preview" className="pointer-events-none absolute border border-dashed border-primary" style={{ left: Math.min(draw.from.x, draw.now.x) * scale, top: Math.min(draw.from.y, draw.now.y) * scale, width: Math.abs(draw.now.x - draw.from.x) * scale, height: Math.abs(draw.now.y - draw.from.y) * scale }} /> : null}
           {handled && !editing && !drag ? (
             <ShapeHandles
               key={`${handled.id}:${view.revision}`}

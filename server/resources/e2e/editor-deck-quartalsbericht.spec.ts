@@ -122,6 +122,26 @@ test('a selected shape is resized from its handles and rotated by a quarter turn
   await expect.poll(async () => Math.round((await selection.boundingBox())?.height ?? 0)).toBe(Math.round(grown?.width ?? -1))
 })
 
+test('a text box is drawn on the slide after arming the tool in the Insert tab', async ({ page }) => {
+  const id = await upload(page)
+  await open(page, id)
+  await page.getByRole('tab', { name: /Einfügen|Insert/ }).click()
+  await page.getByRole('button', { name: /Textfeld zeichnen|Draw text box/ }).click()
+  const stage = await page.getByTestId('slide-stage').boundingBox()
+  if (!stage) throw new Error('no stage')
+  const from = { x: stage.x + stage.width * 0.1, y: stage.y + stage.height * 0.75 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 300, from.y + 90, { steps: 6 })
+  await expect(page.getByTestId('draw-preview')).toBeVisible()
+  await page.mouse.up()
+  const selection = page.getByTestId('shape-selection')
+  await expect(selection).toBeVisible()
+  const box = await selection.boundingBox()
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(290)
+  await expect(page.getByTestId('draw-preview')).toHaveCount(0)
+})
+
 for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-1440-light'], ['dark', 1440, 900, 'presentation-1440-dark'], ['light', 390, 844, 'presentation-390']] as const) {
   test(`screenshot ${name} in german`, async ({ page }) => {
     await page.setViewportSize({ width, height })

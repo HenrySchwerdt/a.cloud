@@ -12,5 +12,6 @@ export const enOfficeDeck = {
   'office.deck.shapeText': 'Shape text',
   'office.deck.present': 'Present',
   'office.deck.rotate': 'Rotate right',
+  'office.deck.drawTextBox': 'Draw text box',
   'office.deck.notes': 'Speaker notes',
 } as const
