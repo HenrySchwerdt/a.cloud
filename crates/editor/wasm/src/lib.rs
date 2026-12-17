@@ -69,6 +69,17 @@ impl Session {
         json(&outcome)
     }
 
+    #[wasm_bindgen(js_name = runRemote)]
+    pub fn run_remote(&mut self, id: &str, params: &str) -> Result<String, JsError> {
+        let outcome = self.editor.run_remote(id, parse(params)?).map_err(fail)?;
+        json(&outcome)
+    }
+
+    #[wasm_bindgen(js_name = setHistoryMode)]
+    pub fn set_history_mode(&mut self, mode: &str) {
+        self.editor.set_per_run_history(mode == "perRun");
+    }
+
     pub fn commands(&self) -> Result<String, JsError> {
         json(&self.editor.commands())
     }

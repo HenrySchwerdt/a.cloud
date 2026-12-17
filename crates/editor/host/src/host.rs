@@ -45,6 +45,8 @@ pub trait Editor {
     fn state(&self) -> Value;
     fn save(&mut self, format: &str) -> Result<Vec<u8>, EditorError>;
     fn revision(&self) -> u64;
+    fn run_remote(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError>;
+    fn set_per_run_history(&mut self, on: bool);
     fn undo(&mut self) -> Result<Outcome, EditorError>;
     fn redo(&mut self) -> Result<Outcome, EditorError>;
 }

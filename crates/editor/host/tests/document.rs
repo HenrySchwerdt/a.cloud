@@ -276,3 +276,21 @@ fn custom_xml_and_unrelated_parts_of_the_original_survive_with_their_relationshi
     assert!(types.contains("/customXml/item1.xml"), "{types}");
     Ok(())
 }
+
+#[test]
+fn per_run_history_gives_one_entry_per_run_and_a_remote_run_clears_the_local_stack() -> Check {
+    let mut e = editor(FIRST)?;
+    e.set_per_run_history(true);
+    let depth = |e: &dyn Editor| e.state()["undoDepth"].as_u64().unwrap_or(0);
+    let start = depth(&*e);
+    for letter in ["a", "b", "c"] {
+        e.run("text.insert", json!({"text": letter}))?;
+    }
+    assert_eq!(depth(&*e) - start, 3);
+    let outcome = e.run_remote("text.insert", json!({"text": "r"}))?;
+    assert!(outcome.changed && !outcome.can_undo && !outcome.can_redo);
+    assert_eq!(depth(&*e), 0);
+    e.run("text.insert", json!({"text": "z"}))?;
+    assert_eq!(depth(&*e), 1, "history starts again after the remote run");
+    Ok(())
+}

@@ -78,6 +78,38 @@ type EngineState = {
 
 `run` refuses ids starting with `file.`, `macro.`, `automate.`, `app.`, `window.`, `python.`, `options.`, `packs.`, params named `path`, `url`, `uri`, `command`, `script`, `program`, and params over 16 MiB. These ids are also left out of `commands()`. `open` refuses files over 96 MiB. `tile` clamps its rectangle to 4000 points and the scale to 0.25 to 4.
 
+## Additions for collaboration (additive)
+
+```ts
+class Session {
+  runRemote(id: string, params: string): string   // like run, for a command that came from another client
+  setHistoryMode(mode: 'coalesce' | 'perRun'): void
+}
+```
+
+- `setHistoryMode('perRun')`: every `run` pushes exactly one undo entry. Typing no longer joins across calls (the host closes the typing group before each command). `'coalesce'` (the default) keeps normal typing undo. Collaboration uses `perRun`, which makes `historyDepth()` grow by one per applied local command, as `features/collab` `EngineHost` requires.
+- `runRemote`: applies the command, then clears the local undo and redo stacks and reports `canUndo: false`, `canRedo: false`. Snapshots in the engine's history do not contain the remote change, so undoing through one would undo someone else's edit. The policy is therefore: Undo reaches back to the last remote operation, and the rebaser's own undo of pending commands happens before the remote run. No engine patch is needed (`Session::reset_history` is public).
+
+## Worker protocol
+
+`generated/editor/document/worker.js` (source: `crates/editor/wasm/worker.js`, `worker-handler.js`) runs the module in a Web Worker. The page creates `new Worker(url, { type: 'module' })` and talks in request and response messages. `createHandler(glue)` in `worker-handler.js` is the same code without the `self` wiring, so it is tested in Node.
+
+Request: `{ id: number, method: string, args?: object }`. Response: `{ id, ok: true, result }` or `{ id, ok: false, error: string, trapped: boolean }`. One response per request, in any order; the page matches by `id`.
+
+| method | args | result |
+| --- | --- | --- |
+| `init` | `{ module: URL string or bytes of the .wasm, fontFiles?: Uint8Array[] }` | `null`; call once before `open` |
+| `open` | `{ kind, name, bytes: Uint8Array }` | `null`; the worker keeps `bytes` and the log for `recover` |
+| `run` | `{ command, params, origin?: 'local' or 'remote' }` | `Outcome` |
+| `undo`, `redo`, `commands`, `state` | none | `Outcome`, `Outcome`, `CommandDescriptor[]`, `EngineState` |
+| `view` | `{ query?: object }` | `ViewInfo` |
+| `tile` | `{ query: TileQuery }` | `{ width, height, rgba: Uint8Array }`; `rgba.buffer` is transferred (list it in `postMessage`'s transfer list) |
+| `save` | `{ format }` | `Uint8Array`; its buffer is transferred |
+| `setHistoryMode` | `{ mode }` | `null` |
+| `recover` | none | `{ replayed: number }` |
+
+Errors: a thrown engine error (refused command, bad file) gives `ok: false, trapped: false` and leaves the session usable. A wasm trap (`WebAssembly.RuntimeError`, which is what a Rust panic becomes, because wasm cannot unwind) gives `trapped: true`; the worker then answers every request except `recover` and `init` with `trapped: true`. `recover` boots a fresh module instance, reopens the original bytes and replays every command of the log that changed the document, in order, then answers; the command that trapped is not in the log (only successful runs that changed the document are). The page should show a notice, call `recover`, and re-request `view`.
+
 ## Contract with `features/collab` (`EngineHost`)
 
 `EngineSession` (the TypeScript wrapper) has `run(command, params, origin?) => boolean`, `undo()`, `redo()` and `historyDepth()`. Two engine behaviours break the rebaser's assumptions and need an upstream change in `wordcraft-engine` (`Session` keeps its history private):

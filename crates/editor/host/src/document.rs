@@ -10,6 +10,7 @@ const MAX_TILE_POINTS: f32 = 4000.0;
 
 pub struct DocumentEditor {
     session: Session,
+    per_run_history: bool,
     name: String,
     revision: u64,
 }
@@ -46,6 +47,7 @@ impl DocumentEditor {
         let doc = wordcraft_engine::io::open_bytes(name, bytes).map_err(EditorError::Open)?;
         Ok(Self {
             session: Session::new(doc),
+            per_run_history: false,
             name: name.to_string(),
             revision: 1,
         })
@@ -120,6 +122,9 @@ impl Editor for DocumentEditor {
     fn run(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError> {
         if let Some(r) = refusal(id, &params) {
             return Err(EditorError::Refused(r.0));
+        }
+        if self.per_run_history {
+            self.session.close_typing();
         }
         let before = self.mark(!is_local_edit(id));
         let result = self.session.run(id, &params).map_err(command_error)?;
@@ -215,6 +220,18 @@ impl Editor for DocumentEditor {
 
     fn revision(&self) -> u64 {
         self.revision
+    }
+
+    fn run_remote(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError> {
+        let mut outcome = self.run(id, params)?;
+        self.session.reset_history();
+        outcome.can_undo = false;
+        outcome.can_redo = false;
+        Ok(outcome)
+    }
+
+    fn set_per_run_history(&mut self, on: bool) {
+        self.per_run_history = on;
     }
 
     fn undo(&mut self) -> Result<Outcome, EditorError> {
