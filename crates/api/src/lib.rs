@@ -71,9 +71,10 @@ pub use contacts::{
     LabeledValue,
 };
 pub use contacts_requests::{
-    AddressBookName, AddressBookRights, AddressBookView, BookDuplicates, ContactChange,
-    ContactChanges, ContactCounts, ContactList, CreateContactRequest, ImportResult, MergeRequest,
-    RelabelRequest, UpdateContactRequest, export_contact_types,
+    AddressBookName, AddressBookRights, AddressBookView, BirthdayRange, BirthdayView,
+    BookDuplicates, ContactChange, ContactChanges, ContactCounts, ContactList,
+    CreateContactRequest, ImportResult, MergeRequest, RelabelRequest, UpdateContactRequest,
+    export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;

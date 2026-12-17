@@ -25,6 +25,7 @@ pub mod chat_pages;
 pub mod chat_rooms;
 pub mod collection_shares;
 pub mod confirmations;
+pub mod contact_birthdays;
 pub mod contact_shares;
 pub mod contact_transfers;
 pub mod contacts;
