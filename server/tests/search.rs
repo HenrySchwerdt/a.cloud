@@ -269,3 +269,31 @@ async fn only_administrators_start_the_backfill_and_it_reports_running(app: Appl
     started.assert_ok();
     assert_eq!(started.json()["backfill"]["running"], true);
 }
+
+#[laravel::test(app = support::app)]
+async fn opening_the_search_address_in_a_browser_shows_the_search_page_and_the_palette_still_gets_json(
+    app: Application,
+) {
+    support::member(&app, "alice", false).await;
+    let session = sign_in(&app, "alice").await;
+
+    app.get("/search?q=Bericht&kinds=file")
+        .with_cookies_from(&session)
+        .header("accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
+        .await
+        .assert_redirect_to("/search/results?q=Bericht&kinds=file");
+
+    let palette = app
+        .get("/search?q=Bericht&mode=instant")
+        .with_cookies_from(&session)
+        .header("accept", "application/json")
+        .await;
+    palette.assert_ok();
+    assert!(palette.json()["files"].is_array());
+
+    app.get("/search/results?q=Bericht")
+        .with_cookies_from(&session)
+        .header("accept", "text/html")
+        .await
+        .assert_ok();
+}
