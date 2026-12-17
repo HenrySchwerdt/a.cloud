@@ -1,4 +1,4 @@
-import { useReducer } from 'react'
+import { useReducer, useState } from 'react'
 import { router } from '@inertiajs/react'
 import type { AppTokenView } from '@/types/api'
 import { httpApi } from '@/http/client'
@@ -7,6 +7,7 @@ import { failureText } from '@/i18n/serverErrors'
 import { Button, IconButton } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { CopyField } from '@/ui/CopyField'
+import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
 import { ListRow, RowList } from '@/ui/ListRow'
@@ -18,6 +19,7 @@ import { KeyRoundIcon, Trash2Icon } from 'lucide-react'
 export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
   const t = useT()
   const format = useFormat()
+  const [revoking, setRevoking] = useState<AppTokenView | null>(null)
   const [state, dispatch] = useReducer(appsReducer, initialApps)
   const create = () => {
     if (state.creating || state.name.trim() === '') return
@@ -61,7 +63,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
                   <IconButton
                     icon={Trash2Icon}
                     label={t('account.apps.revoke', { name: token.name })}
-                    onClick={() => router.delete(`/account/apps/${token.id}`, { preserveScroll: true, only: ['tokens'], onSuccess: () => notify(t('account.apps.revoked')) })}
+                    onClick={() => setRevoking(token)}
                   />
                 }
               />
@@ -69,6 +71,18 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
           </RowList>
         )}
       </Card>
+      {revoking ? (
+        <ConfirmDialog
+          title={t('account.apps.confirm.title', { name: revoking.name })}
+          description={t('account.apps.confirm.body')}
+          confirmLabel={t('account.apps.confirm.action')}
+          cancelLabel={t('common.cancel')}
+          onCancel={() => setRevoking(null)}
+          onConfirm={() =>
+            router.delete(`/account/apps/${revoking.id}`, { preserveScroll: true, only: ['tokens'], onSuccess: () => notify(t('account.apps.revoked')), onFinish: () => setRevoking(null) })
+          }
+        />
+      ) : null}
       {state.created ? (
         <Dialog
           open

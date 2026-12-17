@@ -2875,6 +2875,17 @@ route = "/account"
 control = "Change picture"
 
 [[feature]]
+id = "account.time-zone-today"
+area = "account"
+title = "The start page decides what today means from the time zone stored in your account, before the browser's"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/home.rs::today_follows_the_stored_time_zone_before_the_browsers"]
+[feature.ui]
+route = "/home"
+control = "Today's events"
+
+[[feature]]
 id = "account.identity"
 area = "account"
 title = "Edit your name, email address and time zone (name and email stay with the sign-in provider for linked accounts)"
