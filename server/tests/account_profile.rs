@@ -1,0 +1,237 @@
+#![expect(dead_code, clippy::expect_used)]
+
+mod support;
+
+use std::collections::BTreeMap;
+use std::io::Cursor;
+
+use acloud_core::Cloud;
+use acloud_core::notifications::NewNotification;
+use laravel::testing::prelude::*;
+
+fn rejected(response: &laravel::testing::TestResponse, field: &str) {
+    response.assert_status(422);
+    assert_eq!(response.json()["field"], field);
+}
+
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::RgbImage::from_pixel(width, height, image::Rgb([20, 90, 200]))
+        .write_to(&mut Cursor::new(&mut out), image::ImageFormat::Png)
+        .expect("encode");
+    out
+}
+
+#[laravel::test(app = support::app)]
+async fn avatars_are_cropped_square_written_only_by_their_owner_and_read_by_signed_in_people(
+    app: Application,
+) {
+    let root = support::member(&app, "root", true).await;
+    let mia = support::member(&app, "mia", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+
+    app.post("/account/avatar")
+        .acting_as(&mia)
+        .body(png(600, 300))
+        .await
+        .assert_no_content();
+    let stored = cloud
+        .profiles
+        .avatar(mia.user.id)
+        .await
+        .expect("read")
+        .expect("stored");
+    let decoded = image::load_from_memory(&stored.png).expect("decode");
+    assert_eq!((decoded.width(), decoded.height()), (256, 256));
+    assert!(
+        cloud
+            .profiles
+            .avatar(root.user.id)
+            .await
+            .expect("read")
+            .is_none()
+    );
+
+    let shown = app
+        .get(format!("/avatars/{}", mia.user.id))
+        .acting_as(&root)
+        .await;
+    shown.assert_ok();
+    shown.assert_header("content-type", "image/png");
+    app.get(format!("/avatars/{}", root.user.id))
+        .acting_as(&mia)
+        .await
+        .assert_not_found();
+    app.get(format!("/avatars/{}", mia.user.id))
+        .header("accept", "application/json")
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test(app = support::app)]
+async fn svg_avatars_are_refused_and_the_owner_can_remove_theirs(app: Application) {
+    let mia = support::member(&app, "mia", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+
+    app.post("/account/avatar")
+        .acting_as(&mia)
+        .body(png(64, 64))
+        .await
+        .assert_no_content();
+    rejected(
+        &app.post("/account/avatar")
+            .acting_as(&mia)
+            .header("accept", "application/json")
+            .body("<svg xmlns='http://www.w3.org/2000/svg'/>")
+            .await,
+        "avatar",
+    );
+    app.delete("/account/avatar")
+        .acting_as(&mia)
+        .await
+        .assert_redirect();
+    assert!(
+        cloud
+            .profiles
+            .avatar(mia.user.id)
+            .await
+            .expect("read")
+            .is_none()
+    );
+}
+
+#[laravel::test(app = support::app)]
+async fn the_profile_keeps_name_email_and_time_zone_and_refuses_unknown_zones(app: Application) {
+    let mia = support::member(&app, "mia", false).await;
+    support::member(&app, "root", true).await;
+    let cloud = app.resolve::<Cloud>().await;
+
+    app.put("/account/profile")
+        .acting_as(&mia)
+        .json(json!({"displayName": "Mia Meyer", "email": "mia@example.org", "timeZone": "Europe/Berlin"}))
+        .await
+        .assert_redirect();
+    app.get("/account")
+        .acting_as(&mia)
+        .await
+        .assert_inertia()
+        .component("account/Profile")
+        .equals("profile.timeZone", "Europe/Berlin")
+        .equals("profile.canEditIdentity", true)
+        .equals("me.timeZone", "Europe/Berlin");
+    let reloaded = cloud.users.credentials(mia.user.id).await.expect("user");
+    assert_eq!(reloaded.user.display_name, "Mia Meyer");
+    assert_eq!(reloaded.user.email.as_deref(), Some("mia@example.org"));
+    rejected(
+        &app.put("/account/profile")
+        .acting_as(&mia)
+        .json(json!({"displayName": "Mia Meyer", "email": "mia@example.org", "timeZone": "Mars/Olympus"}))
+            .await,
+        "timeZone",
+    );
+    rejected(
+        &app.put("/account/profile")
+            .acting_as(&mia)
+            .json(json!({"displayName": "", "email": null, "timeZone": ""}))
+            .await,
+        "displayName",
+    );
+}
+
+#[laravel::test(app = support::app)]
+async fn switched_off_apps_stay_out_of_the_notification_feed(app: Application) {
+    let mia = support::member(&app, "mia", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    cloud
+        .notifications
+        .push(
+            mia.user.id,
+            NewNotification {
+                app: "calendar",
+                kind: "invite",
+                title: "Planning",
+                details: BTreeMap::new(),
+                href: None,
+            },
+        )
+        .await
+        .expect("push");
+    let before = app::support::notification_feed::feed(&cloud, mia.user.id)
+        .await
+        .expect("feed");
+    assert!(before.items.iter().any(|item| item.app == "calendar"));
+
+    app.put("/account/notifications")
+        .acting_as(&mia)
+        .json(json!({"app": "calendar", "enabled": false}))
+        .await
+        .assert_redirect();
+    let after = app::support::notification_feed::feed(&cloud, mia.user.id)
+        .await
+        .expect("feed");
+    assert!(after.items.iter().all(|item| item.app != "calendar"));
+    rejected(
+        &app.put("/account/notifications")
+            .acting_as(&mia)
+            .json(json!({"app": "teapot", "enabled": false}))
+            .await,
+        "app",
+    );
+}
+
+#[laravel::test(app = support::app)]
+async fn the_data_export_is_a_zip_for_the_signed_in_person_and_is_rate_limited(app: Application) {
+    let mia = support::member(&app, "mia", false).await;
+    app.get("/account/export.zip")
+        .header("accept", "application/json")
+        .await
+        .assert_unauthorized();
+    for _ in 0..3 {
+        let response = app.get("/account/export.zip").acting_as(&mia).await;
+        response.assert_ok();
+        response.assert_header("content-type", "application/zip");
+        assert!(response.text().starts_with("PK"));
+    }
+    app.get("/account/export.zip")
+        .acting_as(&mia)
+        .await
+        .assert_status(429);
+}
+
+#[laravel::test(app = support::app)]
+async fn deleting_your_account_needs_the_password_keeps_the_data_for_the_grace_period_and_spares_the_last_admin(
+    app: Application,
+) {
+    let root = support::member(&app, "root", true).await;
+    let mia = support::member(&app, "mia", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+
+    rejected(
+        &app.delete("/account")
+            .acting_as(&mia)
+            .json(json!({"password": "not-the-password"}))
+            .await,
+        "password",
+    );
+    app.delete("/account")
+        .acting_as(&root)
+        .json(json!({"password": support::PASSWORD}))
+        .await
+        .assert_client_error();
+    assert!(cloud.users.credentials(root.user.id).await.is_ok());
+
+    app.delete("/account")
+        .acting_as(&mia)
+        .json(json!({"password": support::PASSWORD}))
+        .await
+        .assert_redirect();
+    let deleted = cloud.users.deleted().await.expect("deleted");
+    assert!(deleted.iter().any(|account| account.user.id == mia.user.id));
+    assert!(
+        cloud
+            .users
+            .verify_password("mia", support::PASSWORD)
+            .await
+            .is_err()
+    );
+}

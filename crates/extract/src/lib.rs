@@ -4,7 +4,7 @@ mod sandbox;
 
 use std::io::Read;
 
-pub use sandbox::{extract_in_child, extract_with};
+pub use sandbox::{child_program, extract_in_child, extract_with};
 
 pub const CHILD_BINARY: &str = "acloud-extract";
 pub const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;

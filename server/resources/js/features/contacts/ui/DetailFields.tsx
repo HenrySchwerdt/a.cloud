@@ -5,6 +5,8 @@ import { CommitInput } from '@/ui/CommitInput'
 import { Icon } from '@/ui/Icon'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { DateField, Property, TagChip } from '@/ui/kit'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { isYearless, parseBirthday, yearlessInput } from '../model/birthday'
 import { STARRED } from '../model/display'
 import { birthdayText, labelText } from '../model/labels'
 import { addPendingLabel, mergeLabels, usePendingLabels } from '../model/pendingLabels'
@@ -15,7 +17,6 @@ import { PlusIcon, XIcon } from 'lucide-react'
 
 type Props = { fields: ContactFields; save: Save; writable: boolean }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/
 const hide = 'md:opacity-0 md:group-focus-within/value:opacity-100 md:group-hover/value:opacity-100'
 
 export function SimpleRows({ fields, save, writable }: Props) {
@@ -34,8 +35,18 @@ export function SimpleRows({ fields, save, writable }: Props) {
       {text('nickname', t('con.field.nickname'))}
       {writable || birthday ? (
         <Property label={t('con.birthday')}>
-          {birthday && !ISO.test(birthday) ? (
-            <span className="px-2">{birthdayText(birthday, t.locale)}</span>
+          {birthday && isYearless(birthday) ? (
+            <CommitInput
+              label={t('con.birthday')}
+              placeholder={t('con.birthday.yearless')}
+              readOnly={!writable}
+              value={yearlessInput(birthday, t.locale)}
+              onCommit={(text) => {
+                const parsed = parseBirthday(text)
+                if (parsed === undefined) notifyError(t('con.birthday.invalid'))
+                else void save({ birthday: parsed })
+              }}
+            />
           ) : writable ? (
             <DateField plain placeholder={'\u2014'} locale={t.locale} label={t('con.birthday')} value={birthday} onChange={(iso) => void save({ birthday: iso })} openLabel={t('con.birthday.open')} />
           ) : (

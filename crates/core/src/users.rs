@@ -3,10 +3,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sqlx::{PgConnection, PgPool};
 
+mod csv;
 pub mod deletion;
+mod filter;
+pub mod import;
+pub mod invitations;
+
+pub use filter::UserFilter;
 
 use crate::files::txn::Gate;
-pub use crate::passwords::MIN_PASSWORD_LENGTH;
+pub use crate::passwords::{MIN_PASSWORD_LENGTH, minimum_length as minimum_password_length};
 use crate::passwords::{hash_password, verify_hash};
 use crate::secret::{fresh_etag, unix_now};
 use crate::{Error, Result};

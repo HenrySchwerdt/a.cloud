@@ -13,6 +13,7 @@ bytes.workspace = true
 futures-util.workspace = true
 mime_guess.workspace = true
 rand.workspace = true
+rustix = { version = "1.1", features = ["fs"] }
 sqlx.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -23,6 +24,7 @@ tracing.workspace = true
 calcard = { version = "0.3.14", default-features = false }
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 base64.workspace = true
+mail-builder = "2.0"
 mail-parser = "1.0"
 csv = "1.4.0"
 

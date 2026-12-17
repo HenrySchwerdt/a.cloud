@@ -1,12 +1,15 @@
-use acloud_api::{AdminUser, DeletedAccountView, TeamFolderView};
+use acloud_api::{
+    AdminUser, DeletedAccountView, GroupView, InvitationView, TeamFolderView, UserFilterView,
+};
 use acloud_core::Cloud;
 use acloud_core::users::deletion::Fate;
-use acloud_core::users::{NewUser, UserUpdate};
+use acloud_core::users::{NewUser, UserFilter, UserUpdate};
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::task;
 
+use crate::http::handlers::admin_users;
 use crate::http::handlers::user_deletions::deleted_view;
 use crate::http::{Failure, Result};
 use crate::support::{Account, retention, views};
@@ -19,6 +22,32 @@ pub struct Listing {
     q: String,
     #[default]
     offset: u32,
+    #[default]
+    role: String,
+    #[default]
+    status: String,
+    #[default]
+    group: String,
+    #[default]
+    factor: String,
+}
+
+fn flag(value: &str, yes: &str, no: &str) -> Option<bool> {
+    match value {
+        v if v == yes => Some(true),
+        v if v == no => Some(false),
+        _ => None,
+    }
+}
+
+fn filter_of(listing: &Listing) -> UserFilter {
+    UserFilter {
+        search: listing.q.trim().to_owned(),
+        admin: flag(&listing.role, "admin", "member"),
+        disabled: flag(&listing.status, "disabled", "active"),
+        group: listing.group.parse().ok(),
+        second_factor: flag(&listing.factor, "yes", "no"),
+    }
 }
 
 #[laravel::input]
@@ -74,9 +103,10 @@ pub struct AccountChanges {
 pub async fn index(Query(listing): Query<Listing>, cloud: Inject<Cloud>) -> Result<Page> {
     let query = listing.q.trim().to_owned();
     let offset = i64::from(listing.offset);
+    let filter = filter_of(&listing);
     let fetched = cloud
         .users
-        .list(&query, i64::try_from(PAGE_SIZE + 1).unwrap_or(101), offset)
+        .filtered(&filter, i64::try_from(PAGE_SIZE + 1).unwrap_or(101), offset)
         .await?;
     let has_more = fetched.len() > PAGE_SIZE;
     let page: Vec<_> = fetched.into_iter().take(PAGE_SIZE).collect();
@@ -103,9 +133,25 @@ pub async fn index(Query(listing): Query<Listing>, cloud: Inject<Cloud>) -> Resu
         .map(views::team_folder)
         .collect();
 
+    let group_list = cloud.groups.list().await?;
+    let groups: Vec<GroupView> = group_list.iter().map(views::group).collect();
+    let invitations: Vec<InvitationView> = cloud
+        .users
+        .pending_invitations()
+        .await?
+        .iter()
+        .map(|invitation| admin_users::invitation(invitation, &group_list))
+        .collect();
+    let filters = UserFilterView {
+        role: listing.role.clone(),
+        status: listing.status.clone(),
+        group: filter.group,
+        factor: listing.factor.clone(),
+    };
+
     Ok(inertia::render(
         "admin/Users",
-        props! { users, query, offset, hasMore => has_more, deleted, teams },
+        props! { users, query, offset, hasMore => has_more, deleted, teams, groups, invitations, filters },
     ))
 }
 

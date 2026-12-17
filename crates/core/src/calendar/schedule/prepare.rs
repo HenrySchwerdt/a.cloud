@@ -226,6 +226,8 @@ impl Calendars {
                     to: user.id,
                     uid: uid.clone(),
                     data: text.clone(),
+                    is_new: !known.contains(key),
+                    who: owner.display_name.clone(),
                 });
             }
         }
@@ -256,6 +258,7 @@ impl Calendars {
                         to: user.id,
                         uid: uid.to_owned(),
                         data: old.to_owned(),
+                        who: owner.display_name.clone(),
                     });
                 }
             }
@@ -310,6 +313,7 @@ impl Calendars {
                     to: user.id,
                     uid: uid.to_owned(),
                     data: old.to_owned(),
+                    who: owner.display_name.clone(),
                 });
             }
         }
@@ -341,6 +345,12 @@ impl Calendars {
             .and_then(|root| master(root).ok())
             .and_then(|head| head.text("UID"))
             .unwrap_or_default();
+        let title = old_root
+            .as_ref()
+            .or(new_root.as_ref())
+            .and_then(|root| master(root).ok())
+            .and_then(|head| head.text("SUMMARY"))
+            .unwrap_or_default();
         let Some(status) = after.filter(|status| {
             ANSWERS.contains(&status.as_str()) && before.as_deref() != Some(status.as_str())
         }) else {
@@ -356,6 +366,8 @@ impl Calendars {
                 from_keys: my_keys.to_vec(),
                 uid,
                 status,
+                title,
+                who: owner.display_name.clone(),
             }),
             Some(_) => {}
             None => prepared
