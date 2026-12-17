@@ -211,7 +211,6 @@ export const enContacts = {
   'con.share.owner': 'Owner',
   'con.share.removeFor': 'Remove access for {name}',
   'con.retry': 'Try again',
-  'con.loading': 'Loading…',
   'con.export.preparing': 'Preparing the export…',
   'con.export.ready': 'Export downloaded',
   'con.birthday.yearless': 'MM-DD',
