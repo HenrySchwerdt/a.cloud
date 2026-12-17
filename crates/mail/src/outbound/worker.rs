@@ -89,6 +89,7 @@ impl Worker {
             );
             return;
         };
+        let raw = self.signed(raw).await;
         let mut by_domain: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for recipient in &item.recipients {
             match parse_address(&recipient.address) {
@@ -145,6 +146,32 @@ impl Worker {
             }
         }
         recipients.iter().map(|_| last.clone()).collect()
+    }
+
+    async fn signed(&self, raw: Vec<u8>) -> Vec<u8> {
+        let Some(keys) = &self.config.keys else {
+            return raw;
+        };
+        if crate::smtp::headers::count(&raw, "dkim-signature") > 0 {
+            return raw;
+        }
+        let domain = mail_auth::AuthenticatedMessage::parse(&raw).and_then(|message| {
+            message
+                .first_from_address()
+                .rsplit_once('@')
+                .map(|(_, domain)| domain.to_owned())
+        });
+        let Some(domain) = domain else {
+            return raw;
+        };
+        match super::dkim::sign(&self.cloud, keys, &domain, &raw).await {
+            super::dkim::Signing::Signed(signed) => signed,
+            super::dkim::Signing::NoKey => raw,
+            super::dkim::Signing::Failed(reason) => {
+                tracing::warn!(%reason, domain, "queued mail goes out unsigned");
+                raw
+            }
+        }
     }
 
     fn lane(&self, domain: &str) -> Arc<Semaphore> {
