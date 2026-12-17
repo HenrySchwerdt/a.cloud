@@ -29,6 +29,7 @@ pub fn config(livekit: Option<&str>) -> MatrixConfig {
         public_url: "https://chat.example".to_owned(),
         rtc_focus_url: livekit.map(str::to_owned),
         push_allow_local: true,
+        thumbnailer: None,
     }
 }
 
