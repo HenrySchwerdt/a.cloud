@@ -55,7 +55,11 @@ fn recipients_must_be_plain_addresses() {
 }
 
 fn text_of(blocks: &[html::Block]) -> String {
-    blocks.iter().map(html::Block::text).collect::<Vec<_>>().join("\n")
+    blocks
+        .iter()
+        .map(html::Block::text)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[test]
@@ -83,8 +87,16 @@ fn hostile_html_reads_as_blocks_without_script_style_or_unsafe_links() {
 
 #[test]
 fn tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote() {
-    assert!(!html::is_offered("https://t.example/p.gif", Some(1), Some(1)));
-    assert!(html::is_offered("https://t.example/banner.png", Some(600), None));
+    assert!(!html::is_offered(
+        "https://t.example/p.gif",
+        Some(1),
+        Some(1)
+    ));
+    assert!(html::is_offered(
+        "https://t.example/banner.png",
+        Some(600),
+        None
+    ));
     assert!(!html::is_offered("cid:logo", None, None));
 }
 

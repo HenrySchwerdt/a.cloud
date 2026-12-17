@@ -43,20 +43,36 @@ async fn hostile_html_reaches_the_page_only_as_inert_blocks(app: Application) {
         .acting_as(&s.alice)
         .await;
     let text = page.text();
-    for forbidden in ["alert(", "javascript:", "data:text/html", "css.example", "open.gif"] {
-        assert!(!text.contains(forbidden), "{forbidden} leaked into the page");
+    for forbidden in [
+        "alert(",
+        "javascript:",
+        "data:text/html",
+        "css.example",
+        "open.gif",
+    ] {
+        assert!(
+            !text.contains(forbidden),
+            "{forbidden} leaked into the page"
+        );
     }
     page.assert_inertia()
         .equals("thread.messages.0.body.remoteImages", 1)
         .equals("thread.messages.0.body.blocks.0.kind", "heading")
-        .equals("thread.messages.0.body.blocks.1.spans.1.link", "https://ok.example/read");
+        .equals(
+            "thread.messages.0.body.blocks.1.spans.1.link",
+            "https://ok.example/read",
+        );
 }
 
 #[laravel::test(app = crate::support::app)]
 async fn deeply_nested_and_very_large_html_still_loads(app: Application) {
     let s = setup(&app).await;
     let nested = format!("{}deep{}", "<div>".repeat(4000), "</div>".repeat(4000));
-    let tables = format!("{}cell{}", "<table><tr><td>".repeat(300), "</td></tr></table>".repeat(300));
+    let tables = format!(
+        "{}cell{}",
+        "<table><tr><td>".repeat(300),
+        "</td></tr></table>".repeat(300)
+    );
     let huge = format!("<p>{}</p>", "word ".repeat(600_000));
     for (name, html) in [("nested", nested), ("tables", tables), ("huge", huge)] {
         let (_, _, thread) = deliver(&s, name, &html).await;
@@ -70,7 +86,9 @@ async fn deeply_nested_and_very_large_html_still_loads(app: Application) {
 }
 
 #[laravel::test(app = crate::support::app)]
-async fn the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader(app: Application) {
+async fn the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader(
+    app: Application,
+) {
     let s = setup(&app).await;
     let base = format!("/mail/messages/{}/{}/remote", s.inbox, s.uid);
     app.get(&base).acting_as(&s.alice).await.assert_not_found();
@@ -104,9 +122,11 @@ async fn a_private_address_that_the_message_names_is_never_fetched(app: Applicat
     let html = "<img src=\"https://127.0.0.1:1/x.png\" width=\"20\"><img src=\"https://localhost/y.png\" width=\"20\">";
     let (mailbox, uid, _) = deliver(&s, "private", html).await;
     for target in ["https://127.0.0.1:1/x.png", "https://localhost/y.png"] {
-        app.get(format!("/mail/messages/{mailbox}/{uid}/remote?src={target}"))
-            .acting_as(&s.alice)
-            .await
-            .assert_status(502);
+        app.get(format!(
+            "/mail/messages/{mailbox}/{uid}/remote?src={target}"
+        ))
+        .acting_as(&s.alice)
+        .await
+        .assert_status(502);
     }
 }

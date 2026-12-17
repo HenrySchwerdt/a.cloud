@@ -116,7 +116,10 @@ pub async fn remote(
         return Err(Error::NotFound.into());
     }
     let builder = Response::builder()
-        .header(header::CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'")
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            "sandbox; default-src 'none'",
+        )
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .header(header::REFERRER_POLICY, "no-referrer")
         .header(header::CACHE_CONTROL, "private, max-age=3600");
@@ -124,9 +127,7 @@ pub async fn remote(
         Ok((kind, data)) => builder
             .header(header::CONTENT_TYPE, kind)
             .body(Body::from(data)),
-        Err(()) => builder
-            .status(StatusCode::BAD_GATEWAY)
-            .body(Body::empty()),
+        Err(()) => builder.status(StatusCode::BAD_GATEWAY).body(Body::empty()),
     };
     response.map_err(|error| laravel::Error::msg(error.to_string()).into())
 }

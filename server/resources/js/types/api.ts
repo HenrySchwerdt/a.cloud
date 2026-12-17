@@ -494,7 +494,7 @@ export type MailBlockKind = "paragraph" | "heading" | "item" | "preformatted" | 
 
 export type MailBody = { blocks: Array<MailBlock>, remoteImages: number, };
 
-export type MailCell = { blocks: Array<MailBlock>, header: boolean, colspan: number, rowspan: number, background: string | null, width: MailLength | null, };
+export type MailCell = { blocks: Array<MailBlock>, header: boolean, colspan: number, rowspan: number, background: string | null, width: MailLength | null, padding: number | null, };
 
 export type MailComposeFields = { from: string, to: Array<string>, cc: Array<string>, bcc: Array<string>, subject: string, body: string, replyTo: MailRef | null, source: MailRef | null, keep: number[], fileIds: number[], draft: MailRef | null, };
 

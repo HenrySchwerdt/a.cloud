@@ -2,8 +2,8 @@ use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    mail_attachments, mail_compose, mail_folders, mail_messages, mail_page, mail_remote, mail_rules,
-    mail_settings,
+    mail_attachments, mail_compose, mail_folders, mail_messages, mail_page, mail_remote,
+    mail_rules, mail_settings,
 };
 
 pub fn routes(route: &mut Router) {

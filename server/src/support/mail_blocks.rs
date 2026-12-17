@@ -2,8 +2,8 @@ use acloud_api::{
     MailAlign, MailBlock, MailBlockKind, MailBody, MailCell, MailImage, MailLength, MailSpan,
     MailTable,
 };
-use acloud_mail::web::html::{self, Align, Block, BlockKind, Length, Marker, Rgb, Span};
 use acloud_mail::web::Part;
+use acloud_mail::web::html::{self, Align, Block, BlockKind, Length, Marker, Rgb, Span};
 
 pub struct Origin<'a> {
     pub mailbox_id: i64,
@@ -30,7 +30,12 @@ fn length(length: Length) -> MailLength {
 
 fn link(target: Option<&str>) -> Option<String> {
     target
-        .filter(|target| !target.trim_start().get(..4).is_some_and(|s| s.eq_ignore_ascii_case("cid:")))
+        .filter(|target| {
+            !target
+                .trim_start()
+                .get(..4)
+                .is_some_and(|s| s.eq_ignore_ascii_case("cid:"))
+        })
         .map(str::to_owned)
 }
 
@@ -162,7 +167,10 @@ fn convert(block: &Block, origin: &Origin<'_>) -> Option<MailBlock> {
             level: *level,
             ..plain(block, MailBlockKind::Heading)
         },
-        BlockKind::ListItem { marker: found, depth } => MailBlock {
+        BlockKind::ListItem {
+            marker: found,
+            depth,
+        } => MailBlock {
             level: *depth,
             marker: marker(found),
             ..plain(block, MailBlockKind::Item)
@@ -189,7 +197,12 @@ fn remote_count(found: &[MailBlock]) -> u32 {
         .iter()
         .map(|block| {
             let own = u32::from(block.image.as_ref().is_some_and(|i| i.remote.is_some()));
-            let inside: u32 = block.table.iter().flat_map(|t| t.rows.iter().flatten()).map(|cell| remote_count(&cell.blocks)).sum();
+            let inside: u32 = block
+                .table
+                .iter()
+                .flat_map(|t| t.rows.iter().flatten())
+                .map(|cell| remote_count(&cell.blocks))
+                .sum();
             own + inside
         })
         .sum()
