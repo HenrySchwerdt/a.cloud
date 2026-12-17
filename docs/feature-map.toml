@@ -3335,3 +3335,14 @@ tests = ["crates/editor/host/tests/collab.rs::a_pending_edit_is_rewound_for_a_co
 [feature.ui]
 route = "/office/{id}"
 control = "No control, used by the editor while the author types"
+
+[[feature]]
+id = "editing.engine-corpus"
+area = "editing"
+title = "Every corpus document opens, takes an edit and is saved through the engine and the merge save with its package, media, tables, headers, comments and page setup intact, and hostile files are refused"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable", "server/tests/editing/corpus.rs::every_corpus_document_replays_through_the_child_and_the_converter_still_reads_it"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, the guarantee behind every save of a document"

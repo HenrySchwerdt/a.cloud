@@ -45,7 +45,7 @@ fn office_binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_acloud")).with_file_name("acloud-office")
 }
 
-async fn docx_world() -> World {
+pub(super) async fn docx_world() -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -91,18 +91,18 @@ fn typed(id: &str, text: &str) -> Value {
     json!({"clientOpId": id, "baseSeq": 0, "command": "text.insert", "params": {"text": text, "@at": at}})
 }
 
-async fn revision(server: &mut Running, file: i64) -> String {
+pub(super) async fn revision(server: &mut Running, file: i64) -> String {
     let (_, body) = server
         .send(Request::get(&format!("/files/{file}")).header("accept", "application/json"))
         .await;
     json_of(&body)["etag"].as_str().expect("etag").to_owned()
 }
 
-fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
+pub(super) fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
     format!("/editing/{file}/checkpoint/replay?epoch={epoch}&upToSeq={up_to}&revision={revision}")
 }
 
-fn part_names(zip: &[u8]) -> Vec<String> {
+pub(super) fn part_names(zip: &[u8]) -> Vec<String> {
     let mut names = Vec::new();
     let mut at = 0;
     while let Some(found) = zip

@@ -64,6 +64,9 @@ impl DocumentEditor {
                 bytes.len()
             )));
         }
+        if name.ends_with(".docx") {
+            crate::merge::require_safe_names(bytes).map_err(EditorError::Open)?;
+        }
         let doc = wordcraft_engine::io::open_bytes(name, bytes).map_err(EditorError::Open)?;
         Ok(Self {
             session: Session::new(doc),
