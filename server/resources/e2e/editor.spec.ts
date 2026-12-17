@@ -9,11 +9,11 @@ const CORPUS = '../crates/office/tests/corpus/docx/lo-report.docx'
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 const SHOTS = 'tests/screenshots/editor'
 
-async function uploadCorpus(page: Page): Promise<number> {
+async function uploadCorpus(page: Page, fixed?: string): Promise<number> {
   await signIn(page)
   const root = await rootFolderId(page)
-  const name = `${unique('editor')}.docx`
-  await putFile(page, root, name, readFileSync(CORPUS), DOCX)
+  const name = fixed ?? `${unique('editor')}.docx`
+  await putFile(page, root, name, readFileSync(CORPUS), DOCX, fixed !== undefined)
   const listing = await page.request.get(`/files/folders/${root}/children`, { headers: { Accept: 'application/json' } })
   const body: { entries: { id: number; name: string }[] } = await listing.json()
   const found = body.entries.find((entry) => entry.name === name)
@@ -199,10 +199,29 @@ test.describe.serial('the editor on the document engine', () => {
     expect(perKey).toBeLessThan(400)
   })
 
-  test('the editor follows the german locale: tabs, commands, status with plurals and the app header', async ({ browser }) => {
+  test('the ribbon never runs off the edge at 1440, 1280 and 1024, on every tab', async ({ page }) => {
+    await openEditor(page, id)
+    for (const width of [1440, 1280, 1024]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const tab of ['Home', 'Insert', 'Layout', 'References', 'Review', 'View']) {
+        await page.getByRole('tab', { name: tab, exact: true }).click()
+        const fits = await page.getByRole('toolbar', { name: 'Formatting' }).evaluate((node) => node.scrollWidth <= node.clientWidth)
+        expect(fits, `${tab} at ${width}`).toBe(true)
+      }
+    }
+    await page.getByRole('tab', { name: 'View', exact: true }).click()
+    const toggle = page.getByRole('button', { name: 'Autocorrect' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await toggle.click()
+  })
+
+  test('the editor follows the german locale: tabs, commands, status with plurals and the app header', async ({ browser, page: english }) => {
+    const shot = await uploadCorpus(english, 'Quartalsbericht.docx')
     const context = await browser.newContext({ storageState: 'resources/e2e/.auth/admin.json', locale: 'de-DE', viewport: { width: 1440, height: 900 } })
     const page = await context.newPage()
-    await openEditor(page, id)
+    await openEditor(page, shot)
     await expect(page.getByRole('tab', { name: 'Start' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Einfügen' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Fett/ })).toBeVisible()
@@ -214,7 +233,8 @@ test.describe.serial('the editor on the document engine', () => {
   })
 
   test('screenshots at 1440 light, 1440 dark and 390', async ({ page }) => {
-    await openEditor(page, id)
+    const shot = await uploadCorpus(page, 'Quartalsbericht.docx')
+    await openEditor(page, shot)
     await clickText(page, 100, 100)
     await page.keyboard.type('x')
     await page.setViewportSize({ width: 1440, height: 900 })

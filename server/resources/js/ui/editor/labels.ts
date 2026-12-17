@@ -15,4 +15,5 @@ export type EditorLabels = {
   group: (name: string) => string
   tab: (name: string) => string
   loading: string
+  more: string
 }

@@ -2,6 +2,7 @@ import { enEditorCommands } from './editorCommands'
 
 export const enEditor = {
   ...enEditorCommands,
+  'editor.autocorrect': 'Autocorrect',
   'editor.context': 'Document',
   'editor.find.aria': 'Find and replace',
   'editor.find.close': 'Close',

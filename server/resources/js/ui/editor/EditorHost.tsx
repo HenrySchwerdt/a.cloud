@@ -67,7 +67,7 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
   const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page } }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
-      <EditorRibbon session={session} runner={runner} apple={apple} extra={adapter.ToolbarExtra ? <adapter.ToolbarExtra {...context} /> : null} trailing={actions} />
+      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={actions} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
         {adapter.Rail ? <adapter.Rail {...context} /> : null}

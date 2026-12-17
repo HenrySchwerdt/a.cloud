@@ -14,6 +14,7 @@ import { VersionsDialog } from '../shell/VersionsDialog'
 import { EngineHeader } from './EngineHeader'
 import type { OfficeEditorProps } from '../pageProps'
 import { documentAdapter } from './adapters/document'
+import { autocorrectPreferred } from './adapters/document/ViewControls'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
 import { useEditorLabels } from './labels'
@@ -24,6 +25,7 @@ type Extra = SaveController<Uint8Array, BytesChange>
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
   const port = createBytesPort(editor.file.id)
   const session = await EngineSession.open('document', editor.file.name, await port.loadModel(), await loadFonts())
+  session.setAutocorrect(autocorrectPreferred())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,

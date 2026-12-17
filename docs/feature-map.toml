@@ -3386,7 +3386,7 @@ area = "office"
 title = "Ribbon with a tab per area, the commands of each group as icon buttons and a group menu for the rest, quick undo, redo and find, and the app header with back, rename, star, save state, presence, Commands, Download, version history and Share"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header"]
+tests = ["server/resources/js/features/office/engine/adapters/document/adapter.test.ts::the tabs follow the adapter, with Home before Insert, each with groups of runnable commands", "server/resources/e2e/editor.spec.ts::the command palette opens with the shortcut and finds commands by label, the menus come from the engine", "server/resources/e2e/editor.spec.ts::the editor follows the german locale: tabs, commands, status with plurals and the app header", "server/resources/e2e/editor.spec.ts::the ribbon never runs off the edge at 1440, 1280 and 1024, on every tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Ribbon and header of the new editor"

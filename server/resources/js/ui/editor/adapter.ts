@@ -27,7 +27,8 @@ export type EditorAdapter = {
   Header?: ComponentType<AdapterContext>
   Rail?: ComponentType<AdapterContext>
   Panel?: ComponentType<AdapterContext & { panel: string; onClose: () => void }>
-  ToolbarExtra?: ComponentType<AdapterContext>
+  tabExtras: Readonly<Record<string, ComponentType<AdapterContext>>>
+  extraWidth: number
   panelCommands: Readonly<Record<string, string>>
   context: readonly string[]
 }

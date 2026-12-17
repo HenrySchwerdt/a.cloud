@@ -2,6 +2,7 @@ import { deEditorCommands } from './editorCommands'
 
 export const deEditor = {
   ...deEditorCommands,
+  'editor.autocorrect': 'Autokorrektur',
   'editor.context': 'Dokument',
   'editor.find.aria': 'Suchen und ersetzen',
   'editor.find.close': 'Schließen',
