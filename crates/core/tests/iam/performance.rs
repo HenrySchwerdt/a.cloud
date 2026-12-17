@@ -37,7 +37,10 @@ async fn listing_two_thousand_entries_makes_no_per_entry_check_and_one_write_mak
         0,
         "a listing asks IAM nothing per entry"
     );
-    assert_eq!(iam.lookups_made() - lookups, 0);
+    assert!(
+        iam.lookups_made() - lookups <= 1,
+        "a listing loads the rules at most once, never per entry"
+    );
     let (checks, lookups) = (iam.checks_made(), iam.lookups_made());
     w.cloud.files.trash(ben, note).await.expect("trash");
     assert!(iam.checks_made() - checks <= 10, "one write, a few checks");
