@@ -33,3 +33,14 @@ Changes to shared contracts, all additive.
 - Rendering: `pdfcraft_render` (`RenderRequest { page, kind, tile, scale, tag, preview }`, `RenderedPage { width, height, rgba (premultiplied), error }`).
 - Collaboration classes that follow from the model: annotations and pages are addressed by index (`page`, `index`), so page commands and annotation delete/move/contents are `exclusive` (use the editing lock), adding an annotation, `SetFieldValue` (by field name) and `ApplyRedactions` of marked areas are `anchored`/`exclusive` respectively, and view commands are `local`.
 - The repository has no PDF corpus. Test files must be generated (a small hand-written PDF with an AcroForm text field is enough) or taken from a public-licence source with its origin noted.
+
+## Old spreadsheet editor removed (v0.1.0)
+
+Deleted: `server/resources/js/features/office/sheets/` (own SheetStore, calc worker, grid, 22 test files), `server/resources/e2e/office.spec.ts` (old sheet e2e), the `@ironcalc/wasm` dependency, and the `sheets` branch of `OfficeEditorHost` and `OfficePage`. Spreadsheets always open on `EnginePage`; there is no `?legacy`. The editor-ui session must not delete these again; `features/office/shell`, `commands/definitions.ts` and `i18n/*/sheets.ts` stay because the shell and docs/slides still use them.
+
+Still on the server: the `PATCH /office/{id}` model patch and `crates/office` sheet model types (docs and slides share the routes; removing the sheet half is a separate change).
+
+Behaviours of the old editor with no new test (feature entries dropped from `docs/feature-map.toml`):
+clipboard copy/cut/paste as text and html, formula autocomplete and signature help while typing, merge and unmerge, filter with values checklist, conditional formatting, charts, row and column header context menus (insert, delete, hide, show, sort, freeze), custom number format code with preview.
+Remapped with partial coverage only: whole row/column selection by header click, Ctrl+D/Ctrl+R, German formula names and separators, sort UI, sheet tab duplicate, hide, colour and reorder UI, number format buttons.
+Print of a sheet (see `docs/office-shell.md`) is still open.

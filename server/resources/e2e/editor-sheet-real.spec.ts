@@ -119,7 +119,7 @@ async function column(page: Page, col: number): Promise<string[]> {
   return cells
 }
 
-test('two browsers edit one workbook: a typed cell reaches the other, a row inserted by one moves the other\'s cells, and both end with the same stored file', async ({ browser, page }) => {
+test('two browsers edit one workbook: a typed cell reaches the other, a row inserted by one moves the cells of the other, and both end with the same stored file', async ({ browser, page }) => {
   const id = await upload(page)
   const a = await openFile(browser, id)
   const b = await openFile(browser, id)

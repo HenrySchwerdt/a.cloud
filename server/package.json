@@ -55,7 +55,6 @@
     "@fontsource/tinos": "^5.3.1",
     "@inertiajs/core": "^3.11.0",
     "@inertiajs/react": "^3.11.0",
-    "@ironcalc/wasm": "0.9.1",
     "@tanstack/react-virtual": "^3.15.0",
     "chrono-node": "^2.10.3",
     "class-variance-authority": "^0.7.1",
