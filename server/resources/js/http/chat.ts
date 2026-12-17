@@ -13,18 +13,25 @@ export const chatApi = {
   leave: (room: string, identity: string) =>
     fetch(`/chat/rooms/${encodeURIComponent(room)}/call`, { method: 'DELETE', headers: { 'x-chat-device': identity.slice(identity.lastIndexOf(':') + 1), ...(xsrf() ? { 'X-XSRF-TOKEN': xsrf() ?? '' } : {}) }, credentials: 'same-origin' }).then(() => undefined),
   save: (media: string, folderId: number) => call<FileEntry>('post', `/chat/media/${encodeURIComponent(media)}/save`, { folderId }),
-  upload: async (file: File): Promise<ChatUpload> => {
-    const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': file.type || 'application/octet-stream' }
-    const token = xsrf()
-    if (token) headers['X-XSRF-TOKEN'] = token
-    const response = await fetch(withQuery('/chat/uploads', { name: file.name, mime: file.type || 'application/octet-stream' }), { method: 'POST', headers, body: file, credentials: 'same-origin' })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return response.json()
-  },
+  upload: (file: File, onProgress: (percent: number) => void): Promise<ChatUpload> =>
+    new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest()
+      request.open('POST', withQuery('/chat/uploads', { name: file.name, mime: file.type || 'application/octet-stream' }))
+      request.setRequestHeader('Accept', 'application/json')
+      request.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
+      const token = xsrf()
+      if (token) request.setRequestHeader('X-XSRF-TOKEN', token)
+      request.upload.onprogress = (event) => onProgress(event.lengthComputable ? Math.round((event.loaded / event.total) * 100) : 0)
+      request.onload = () => (request.status >= 200 && request.status < 300 ? resolve(JSON.parse(request.responseText)) : reject(new Error(`HTTP ${request.status}`)))
+      request.onerror = () => reject(new Error('network'))
+      request.send(file)
+    }),
 }
 
-export function openChatStream(onChange: () => void): () => void {
+export function openChatStream(onChange: () => void, onOpen: (open: boolean) => void = () => undefined): () => void {
   const source = new EventSource('/chat/events')
   source.addEventListener('update', () => onChange())
+  source.onopen = () => onOpen(true)
+  source.onerror = () => onOpen(false)
   return () => source.close()
 }

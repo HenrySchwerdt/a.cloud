@@ -134,7 +134,7 @@ impl Session {
                 .rcpt_failed(Reply::new(501, "5.1.3", "Invalid recipient address"))
                 .await;
         };
-        if let Some(limit) = self.recipient_limit() {
+        if let Some(limit) = self.recipient_limit().await {
             return limit;
         }
         match self
@@ -150,13 +150,13 @@ impl Session {
         }
     }
 
-    fn recipient_limit(&self) -> Option<Reply> {
+    async fn recipient_limit(&self) -> Option<Reply> {
         let account = self.account.as_ref()?;
-        self.server
-            .recipient_rate
-            .check(&format!("rcpt:{}", account.user_id))
-            .err()
-            .map(|_| Reply::new(452, "4.5.3", "Recipient limit per hour reached"))
+        let key = format!("rcpt:{}", account.user_id);
+        if self.server.recipient_rate.allows(&key).await {
+            return None;
+        }
+        Some(Reply::new(452, "4.5.3", "Recipient limit per hour reached"))
     }
 
     fn accept(&mut self, address: String, local: Option<i64>) -> Reply {

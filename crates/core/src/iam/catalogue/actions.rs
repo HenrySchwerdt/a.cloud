@@ -1,8 +1,10 @@
 use super::{
-    ActionDef, ITEMS_READ, ITEMS_WRITE, MANAGE, NODE_CREATE, NODE_DELETE, NODE_READ, NODE_SHARE,
-    NODE_UPDATE, PROJECT_ADMIN, PROJECT_EDIT, PROJECT_MODERATE, PROJECT_VIEW, SHARE_LINK,
-    SHARING_MANAGE, WIKI_COMMENT, WIKI_EDIT, WIKI_MANAGE, WIKI_MODERATE, WIKI_RESTRICT, WIKI_VIEW,
+    ActionDef, CALL_START, GUEST_ADMIT, ITEMS_READ, ITEMS_WRITE, MANAGE, NODE_CREATE, NODE_DELETE,
+    NODE_READ, NODE_SHARE, NODE_UPDATE, PROJECT_ADMIN, PROJECT_EDIT, PROJECT_MODERATE,
+    PROJECT_VIEW, SHARE_FEDERATED, SHARE_LINK, SHARING_MANAGE, WIKI_COMMENT, WIKI_EDIT,
+    WIKI_MANAGE, WIKI_MODERATE, WIKI_RESTRICT, WIKI_VIEW,
 };
+use super::{OFFICE_COMMENT, OFFICE_EDIT, OFFICE_VIEW};
 use crate::iam::model::Ladder;
 
 pub static ACTIONS: &[ActionDef] = &[
@@ -237,5 +239,53 @@ pub static ACTIONS: &[ActionDef] = &[
         summary: "Share a file or folder with others",
         grantable: true,
         bit: 16,
+    },
+    ActionDef {
+        id: SHARE_FEDERATED,
+        ladder: Ladder::Site,
+        area: "Files",
+        summary: "Share with another server (federation)",
+        grantable: true,
+        bit: 0,
+    },
+    ActionDef {
+        id: CALL_START,
+        ladder: Ladder::Site,
+        area: "Calls",
+        summary: "Start a call room",
+        grantable: true,
+        bit: 0,
+    },
+    ActionDef {
+        id: GUEST_ADMIT,
+        ladder: Ladder::Calls,
+        area: "Calls",
+        summary: "Let guests without an account into a call",
+        grantable: true,
+        bit: 0,
+    },
+    ActionDef {
+        id: OFFICE_VIEW,
+        ladder: Ladder::Files,
+        area: "Office",
+        summary: "Open a document, workbook or presentation",
+        grantable: true,
+        bit: 1,
+    },
+    ActionDef {
+        id: OFFICE_COMMENT,
+        ladder: Ladder::Files,
+        area: "Office",
+        summary: "Comment in a document",
+        grantable: true,
+        bit: 1,
+    },
+    ActionDef {
+        id: OFFICE_EDIT,
+        ladder: Ladder::Files,
+        area: "Office",
+        summary: "Change a document, workbook or presentation",
+        grantable: true,
+        bit: 2,
     },
 ];

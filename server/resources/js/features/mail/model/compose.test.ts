@@ -23,6 +23,7 @@ const message: MailMessageView = {
   seen: true,
   flagged: false,
   answered: false,
+  labels: [],
   draft: false,
   text: 'first\n\nsecond',
   hasHtml: false,

@@ -4,9 +4,10 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Disclosure } from '@/ui/Disclosure'
 import { Page } from '@/ui/Page'
-import { moveFocus } from '@/ui/hooks/useHotkeys'
+import { moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
 import { Facets } from './Facets'
 import { HitRow } from './HitRow'
+import { NoHits } from './NoHits'
 import { QueryField } from './QueryField'
 import { cursorOf, fromOf, kindsOf, resultsHref } from './route'
 
@@ -16,6 +17,7 @@ export function ResultsPage({ query, answer }: { query: string; answer: SearchAn
   const kinds = kindsOf(url)
   const cursor = cursorOf(url)
   const from = fromOf(url)
+  useKeyMap({ j: () => moveFocus('[data-hit]', 1), k: () => moveFocus('[data-hit]', -1) })
   const hits = answer.groups.flatMap((group) => group.hits)
   const total = answer.groups.reduce((sum, group) => sum + group.total, 0)
   return (
@@ -40,7 +42,7 @@ export function ResultsPage({ query, answer }: { query: string; answer: SearchAn
         </div>
         <section aria-label={t('search.page.results')} className="min-w-0 flex-1">
           {hits.length === 0 ? (
-            <p className="px-3 py-6 text-sm text-muted-foreground">{t('search.page.none', { q: query })}</p>
+            <NoHits query={query} kinds={kinds} from={from} />
           ) : (
             <ul
               className="divide-y divide-border border-y border-border"

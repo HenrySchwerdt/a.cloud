@@ -21,7 +21,32 @@ static NODE: LazyLock<String> =
 const PASSWORD: &str = include_str!("../../sql/shares/link_password.sql");
 
 impl Shares {
+    async fn require_link_allowed(&self, token: &str) -> Result<()> {
+        let sharer: Option<i64> =
+            sqlx::query_scalar("SELECT sharer_id FROM shares WHERE token = $1")
+                .bind(token)
+                .fetch_optional(&self.db)
+                .await?;
+        let Some(sharer) = sharer else {
+            return Ok(());
+        };
+        let decision = self
+            .iam
+            .decide(
+                sharer,
+                crate::iam::catalogue::SHARE_LINK,
+                crate::iam::Resource::SYSTEM,
+            )
+            .await?;
+        if decision.allowed || decision.hidden {
+            Ok(())
+        } else {
+            Err(Error::NotFound)
+        }
+    }
+
     pub async fn open_link(&self, token: &str) -> Result<Share> {
+        self.require_link_allowed(token).await?;
         let row: ShareRow = sqlx::query_as(rows::OPEN_LINK.as_str())
             .bind(token)
             .bind(unix_now())
@@ -36,6 +61,7 @@ impl Shares {
         password: &str,
         client: &str,
     ) -> Result<()> {
+        self.require_link_allowed(token).await?;
         let reservation = self
             .attempts
             .reserve(&format!(
@@ -59,6 +85,7 @@ impl Shares {
     }
 
     pub async fn link_entry(&self, token: &str, path: &[String]) -> Result<Entry> {
+        self.require_link_allowed(token).await?;
         let row: EntryRow = sqlx::query_as(WALK.as_str())
             .bind(token)
             .bind(unix_now())
@@ -69,6 +96,7 @@ impl Shares {
     }
 
     pub async fn link_children(&self, token: &str, node_id: i64) -> Result<Vec<Entry>> {
+        self.require_link_allowed(token).await?;
         let rows: Vec<EntryRow> = sqlx::query_as(CHILDREN.as_str())
             .bind(token)
             .bind(unix_now())

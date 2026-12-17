@@ -61,6 +61,7 @@ impl Files {
         .bind(unix_now())
         .fetch_one(&self.db)
         .await?;
+        self.record(node_id, user_id, "commented", None).await?;
         self.notify_comment(user_id, node_id, &entry.name, body)
             .await?;
 

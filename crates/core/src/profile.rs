@@ -10,9 +10,6 @@ use crate::throttle::Throttle;
 use crate::users::Users;
 use crate::{Error, Result};
 
-pub const NOTIFICATION_APPS: [&str; 8] = [
-    "files", "calendar", "contacts", "projects", "wiki", "chat", "mail", "calls",
-];
 pub const MAX_AVATAR_BYTES: usize = 512 * 1024;
 
 #[derive(Clone)]
@@ -51,12 +48,6 @@ pub struct Export {
 pub struct Avatar {
     pub png: Vec<u8>,
     pub version: i64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Preference {
-    pub app: &'static str,
-    pub enabled: bool,
 }
 
 impl Profiles {
@@ -196,51 +187,6 @@ impl Profiles {
             .bind(user)
             .execute(&self.db)
             .await?;
-        Ok(())
-    }
-
-    pub async fn preferences(&self, user: i64) -> Result<Vec<Preference>> {
-        let stored: Vec<(String, bool)> =
-            sqlx::query_as("SELECT app, enabled FROM notification_preferences WHERE user_id = $1")
-                .bind(user)
-                .fetch_all(&self.db)
-                .await?;
-        Ok(NOTIFICATION_APPS
-            .iter()
-            .map(|app| Preference {
-                app,
-                enabled: stored
-                    .iter()
-                    .find(|(name, _)| name == app)
-                    .is_none_or(|(_, enabled)| *enabled),
-            })
-            .collect())
-    }
-
-    pub async fn wants(&self, user: i64, app: &str) -> Result<bool> {
-        let stored: Option<bool> = sqlx::query_scalar(
-            "SELECT enabled FROM notification_preferences WHERE user_id = $1 AND app = $2",
-        )
-        .bind(user)
-        .bind(app)
-        .fetch_optional(&self.db)
-        .await?;
-        Ok(stored.unwrap_or(true))
-    }
-
-    pub async fn set_preference(&self, user: i64, app: &str, enabled: bool) -> Result<()> {
-        if !NOTIFICATION_APPS.contains(&app) {
-            return Err(Error::invalid("app", "unknown app"));
-        }
-        sqlx::query(
-            "INSERT INTO notification_preferences (user_id, app, enabled) VALUES ($1, $2, $3)
-             ON CONFLICT (user_id, app) DO UPDATE SET enabled = excluded.enabled",
-        )
-        .bind(user)
-        .bind(app)
-        .bind(enabled)
-        .execute(&self.db)
-        .await?;
         Ok(())
     }
 }

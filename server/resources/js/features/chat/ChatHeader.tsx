@@ -1,17 +1,18 @@
-import { ArrowLeftIcon, HashIcon, InfoIcon, MoreHorizontalIcon, PhoneIcon, SearchIcon, SettingsIcon, VideoIcon } from 'lucide-react'
+import { ArrowLeftIcon, HashIcon, InfoIcon, MoreHorizontalIcon, PhoneIcon, PhoneOffIcon, SearchIcon, SettingsIcon, VideoIcon } from 'lucide-react'
 import type { ChatRoomDetail } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton, IconLink } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
+import { notify } from '@/ui/hooks/snackbar'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { mediaPath } from './actions'
 import { EncryptionMark } from './EncryptionMark'
 import type { ChatTranslator } from './messages'
 import type { PanelId } from './model/roomState'
 
-type Props = { room: ChatRoomDetail; t: ChatTranslator; narrow: boolean; bare?: boolean; inCall: boolean; detailsOpen: boolean; onToggleDetails: () => void; onOpenPanel: (panel: PanelId) => void; onSearch: () => void; onCall: (video: boolean) => void }
+type Props = { room: ChatRoomDetail; t: ChatTranslator; narrow: boolean; calls: boolean; bare?: boolean; inCall: boolean; detailsOpen: boolean; onToggleDetails: () => void; onOpenPanel: (panel: PanelId) => void; onSearch: () => void; onCall: (video: boolean) => void }
 
-export function ChatHeader({ room, t, narrow, bare = false, inCall, detailsOpen, onToggleDetails, onOpenPanel, onSearch, onCall }: Props) {
+export function ChatHeader({ room, t, narrow, calls, bare = false, inCall, detailsOpen, onToggleDetails, onOpenPanel, onSearch, onCall }: Props) {
   const direct = room.kind === 'dm'
   const members = room.members.filter((member) => member.membership === 'join').length
   const entries: MenuEntry[] = [
@@ -28,12 +29,12 @@ export function ChatHeader({ room, t, narrow, bare = false, inCall, detailsOpen,
       <EncryptionMark encrypted={room.encrypted} t={t} label={!narrow} />
       {!direct && !narrow && !bare ? <span className="shrink-0 text-sm text-muted-foreground">{t.plural('chat.members.count', members)}</span> : null}
       <span className="flex-1" />
-      {bare ? null : <HeaderActions room={room} t={t} narrow={narrow} inCall={inCall} detailsOpen={detailsOpen} entries={entries} onToggleDetails={onToggleDetails} onSearch={onSearch} onCall={onCall} />}
+      {bare ? null : <HeaderActions room={room} t={t} narrow={narrow} calls={calls} inCall={inCall} detailsOpen={detailsOpen} entries={entries} onToggleDetails={onToggleDetails} onSearch={onSearch} onCall={onCall} />}
     </header>
   )
 }
 
-function HeaderActions({ room, t, narrow, inCall, detailsOpen, entries, onToggleDetails, onSearch, onCall }: Pick<Props, 'room' | 't' | 'narrow' | 'inCall' | 'detailsOpen' | 'onToggleDetails' | 'onSearch' | 'onCall'> & { entries: MenuEntry[] }) {
+function HeaderActions({ room, t, narrow, calls, inCall, detailsOpen, entries, onToggleDetails, onSearch, onCall }: Pick<Props, 'room' | 't' | 'narrow' | 'calls' | 'inCall' | 'detailsOpen' | 'onToggleDetails' | 'onSearch' | 'onCall'> & { entries: MenuEntry[] }) {
   return (
     <>
       {room.call.active && !inCall && room.call.available ? (
@@ -50,6 +51,8 @@ function HeaderActions({ room, t, narrow, inCall, detailsOpen, entries, onToggle
               <IconButton icon={PhoneIcon} label={t('chat.call.audio')} disabled={inCall} onClick={() => onCall(false)} />
               <IconButton icon={VideoIcon} label={t('chat.call.video')} disabled={inCall} onClick={() => onCall(true)} />
             </>
+          ) : !calls ? (
+            <IconButton icon={PhoneOffIcon} label={t('chat.calls.off')} aria-disabled onClick={() => notify(t('chat.calls.off'))} />
           ) : null}
           <IconButton icon={SearchIcon} label={t('chat.search.open')} onClick={onSearch} />
           <IconButton icon={InfoIcon} label={t('chat.details')} aria-pressed={detailsOpen} className={detailsOpen ? 'bg-accent' : undefined} onClick={onToggleDetails} />

@@ -5,6 +5,17 @@ use crate::projects::*;
 use crate::projects_issue_requests::*;
 use crate::projects_more::*;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts", optional_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct WorklogRequest {
+    pub minutes: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worked_on: Option<String>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct IssueImportRequest {
@@ -191,6 +202,8 @@ pub fn export_projects_types(config: &Config) -> Result<(), ExportError> {
     GadgetView::export_all(config)?;
     ReleaseView::export_all(config)?;
     EpicProgress::export_all(config)?;
+    WorklogView::export_all(config)?;
+    WorklogRequest::export_all(config)?;
     GadgetBucket::export_all(config)?;
     GadgetDataView::export_all(config)?;
     NewGadgetRequest::export_all(config)?;

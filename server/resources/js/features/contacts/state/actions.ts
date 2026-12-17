@@ -1,6 +1,8 @@
 import type { ContactChanges, ContactFields, ContactPatch, ContactView } from '@/types/api'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { downloadFile } from '@/http/downloadFile'
+import { endProgress, onEscape, showProgress } from '@/ui/hooks/progressToast'
+import { percentOf, shouldReport } from '../model/exportProgress'
 import { contactsApi } from '../data/contactsApi'
 import { isForbidden, isStale } from '../data/errors'
 import { refresh, useContacts } from './context'
@@ -139,12 +141,30 @@ export function useContactActions() {
   }
 
   const exportContacts = async (book: string, uids?: readonly string[]) => {
-    notify(t('con.export.preparing'))
+    const id = `export:${book}:${uids?.length ?? 'all'}`
+    const stop = new AbortController()
+    const cancel = { label: t('con.cancel'), run: () => stop.abort() }
+    let shown: number | null = null
+    showProgress(id, t('con.export.preparing'), null, cancel)
+    const release = onEscape(() => stop.abort())
     try {
-      await downloadFile(contactsApi.exportUrl(book, uids), 'contacts.vcf')
+      await downloadFile(contactsApi.exportUrl(book, uids), 'contacts.vcf', {
+        signal: stop.signal,
+        onProgress: (received, total) => {
+          const next = percentOf(received, total)
+          if (!shouldReport(shown, next)) return
+          shown = next
+          showProgress(id, t('con.export.preparing'), next, cancel)
+        },
+      })
+      endProgress(id)
       notify(t('con.export.ready'))
     } catch (cause) {
-      failure(cause)
+      endProgress(id)
+      if (stop.signal.aborted) notify(t('con.export.cancelled'))
+      else failure(cause)
+    } finally {
+      release()
     }
   }
 

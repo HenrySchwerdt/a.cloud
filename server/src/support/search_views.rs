@@ -38,13 +38,26 @@ fn open(hit: &Hit) -> String {
         }
         (Target::File { .. }, _) => format!("/files/search?q={title}"),
         (Target::Issue { project_key, key }, _) => format!("/projects/{project_key}/issues/{key}"),
-        (Target::Mail { mailbox, thread }, _) => format!("/mail/folders/{mailbox}?thread={thread}"),
+        (
+            Target::Mail {
+                mailbox, thread, ..
+            },
+            _,
+        ) => format!("/mail/folders/{mailbox}?thread={thread}"),
         (Target::Chat { .. }, _) | (_, Kind::Chat) => format!("/chat/hit/{}", hit.id),
         (_, Kind::Wiki) => format!("/wiki/pages/{}", hit.id),
         (_, Kind::Event) => "/calendar".to_owned(),
         (_, Kind::Contact | Kind::Person) => format!("/contacts?q={title}"),
         (_, Kind::Mail) => format!("/mail/search?q={title}"),
         (_, Kind::File | Kind::Issue) => "/home".to_owned(),
+    }
+}
+
+fn container(hit: &Hit) -> Option<String> {
+    match &hit.target {
+        Target::Mail { mailbox_name, .. } => Some(mailbox_name.clone()),
+        Target::Chat { room_name, .. } => room_name.clone(),
+        _ => None,
     }
 }
 
@@ -67,6 +80,7 @@ fn hit(found: &Hit) -> SearchHit {
         modified_at: found.modified_at,
         score: found.score,
         open: open(found),
+        container: container(found),
     }
 }
 

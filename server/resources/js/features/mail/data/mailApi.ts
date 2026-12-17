@@ -1,9 +1,10 @@
 import { call } from '@/http/client'
 import { withQuery } from '@/http/url'
-import type { MailComposeFields, MailDraftSaved, MailFlagRequest, MailMoveRequest, MailRuleRequest, MailRuleView, MailSavedFile, MailVacationView, MailboxView, MailSettingsView, MailSuggestion } from '@/types/api'
+import type { MailComposeFields, MailDraftSaved, MailFlagRequest, MailLabelRequest, MailMoveRequest, MailRuleRequest, MailRuleView, MailSavedFile, MailVacationView, MailboxView, MailSettingsView, MailSuggestion } from '@/types/api'
 
 export const mailApi = {
   flag: (body: MailFlagRequest) => call<void>('post', '/mail/messages/flags', body),
+  label: (body: MailLabelRequest) => call<void>('post', '/mail/messages/labels', body),
   move: (body: MailMoveRequest) => call<void>('post', '/mail/messages/move', body),
   createFolder: (name: string) => call<MailboxView>('post', '/mail/folders', { name }),
   renameFolder: (id: number, name: string) => call<MailboxView>('put', `/mail/folders/${id}`, { name }),

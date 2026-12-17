@@ -14,7 +14,7 @@ import { ListPane } from './ListPane'
 import { MailNav } from './MailNav'
 import { NothingOpen, ReaderPane, type ReaderActions } from './ReaderPane'
 
-type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView }
+type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView; labels: string[] }
 
 function useWords(): { words: ComposeWords; when: (message: MailMessageView) => string } {
   const t = useMailT()
@@ -29,7 +29,7 @@ function useWords(): { words: ComposeWords; when: (message: MailMessageView) => 
   return { words, when: (message) => format.dateTime(message.sentAt) }
 }
 
-export function MailApp({ mailboxes, list, thread, senders, settings, rules, vacation }: Props) {
+export function MailApp({ mailboxes, list, thread, senders, settings, rules, vacation, labels }: Props) {
   const navSlot = useSlot(NAV_SLOT)
   const compose = useCompose()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -53,6 +53,8 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
     back: () => go(mailUrl(place)),
     inbox: actions.archiveTo === 'inbox',
     permanent: actions.removal === 'delete',
+    labels,
+    labelThread: (name, value) => void actions.label(targets(), name, value),
   }
   const step = (delta: number) => {
     const row = neighbour(list.rows, open, delta)
@@ -77,7 +79,7 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
   )
   return (
     <>
-      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} onCompose={() => openCompose(blank(senders, settings.signature))} canCompose={senders.length > 0} settings={settings} rules={rules} vacation={vacation} />, navSlot) : null}
+      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} onCompose={() => openCompose(blank(senders, settings.signature))} canCompose={senders.length > 0} settings={settings} rules={rules} vacation={vacation} labels={labels} />, navSlot) : null}
       <div className="flex h-full min-h-0">
         <ListPane mailboxes={mailboxes} list={list} openThread={open} actions={actions} searchRef={searchRef} hideOnPhone={thread !== null} />
         {thread ? <ReaderPane thread={thread} actions={reader} /> : <NothingOpen />}

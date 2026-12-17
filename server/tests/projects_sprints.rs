@@ -127,3 +127,88 @@ async fn bulk_edit_assigns_labels_and_moves_sprints_only_where_the_user_may_edit
     refused.assert_ok();
     assert_eq!(refused.json()["failed"], 1);
 }
+
+#[laravel::test(app = support::app)]
+async fn logged_work_adds_up_lowers_the_remaining_estimate_and_is_deleted_by_its_author(
+    app: Application,
+) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let (_, _) = running_sprint(&app, &alice).await;
+    let id = issue(&app, &alice, "Timed work", 0).await;
+    app.patch(format!("/projects/issue/{id}"))
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"originalEstimate": 240, "remainingEstimate": 240}))
+        .await
+        .assert_ok();
+
+    let log = |who: &Account, body: Value| {
+        app.post(format!("/projects/issue/{id}/worklogs"))
+            .acting_as(who)
+            .from("/projects")
+            .json(body)
+    };
+    log(
+        &alice,
+        json!({"minutes": 90, "workedOn": "2026-12-01", "note": "Pairing"}),
+    )
+    .await
+    .assert_created();
+    log(&alice, json!({"minutes": 60})).await.assert_created();
+    log(&alice, json!({"minutes": 0}))
+        .await
+        .assert_unprocessable();
+    log(&alice, json!({"minutes": 30, "workedOn": "yesterday"}))
+        .await
+        .assert_unprocessable();
+    log(&bob, json!({"minutes": 30})).await.assert_not_found();
+
+    let detail = app
+        .get("/projects/SPR/issues/SPR-3")
+        .acting_as(&alice)
+        .await;
+    detail
+        .assert_inertia()
+        .equals("issue.timeSpent", 150)
+        .equals("issue.remainingEstimate", 90)
+        .equals("issue.worklogs.1.note", "Pairing");
+    let page = app
+        .get("/projects/SPR/issues/SPR-3")
+        .acting_as(&alice)
+        .await;
+    let first = page
+        .assert_inertia()
+        .prop("issue.worklogs.0.id")
+        .and_then(Value::as_i64)
+        .expect("id");
+    app.delete(format!("/projects/worklog/{first}"))
+        .acting_as(&bob)
+        .from("/projects")
+        .await
+        .assert_not_found();
+    app.delete(format!("/projects/worklog/{first}"))
+        .acting_as(&alice)
+        .from("/projects")
+        .await
+        .assert_no_content();
+}
+
+#[laravel::test(app = support::app)]
+async fn work_logged_without_an_estimate_leaves_the_remaining_estimate_empty(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    running_sprint(&app, &alice).await;
+    let plain = issue(&app, &alice, "No estimate", 0).await;
+    app.post(format!("/projects/issue/{plain}/worklogs"))
+        .acting_as(&alice)
+        .from("/projects")
+        .json(json!({"minutes": 30}))
+        .await
+        .assert_created();
+    app.get("/projects/SPR/issues/SPR-3")
+        .acting_as(&alice)
+        .await
+        .assert_inertia()
+        .equals("issue.timeSpent", 30)
+        .equals("issue.remainingEstimate", Value::Null);
+}

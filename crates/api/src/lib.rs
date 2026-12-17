@@ -93,8 +93,9 @@ pub use contacts_requests::{
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;
 pub use files::{
-    CreateFolderRequest, Crumb, EntryPage, FileComment, FileEntry, FileList, FilePlace,
-    FileVersion, FolderView, NewFileComment, PlaceKind, RelocateRequest, SelectedIds, StarRequest,
+    CreateFolderRequest, Crumb, EntryPage, FileActivity, FileComment, FileEntry, FileList,
+    FilePlace, FileVersion, FolderView, NewFileComment, PlaceKind, RelocateRequest, SelectedIds,
+    StarRequest,
 };
 pub use health::{
     HealthCheckView, HealthFact, HealthStatus, StorageSummaryView, StorageUserView,
@@ -117,8 +118,7 @@ pub use identity::{
 };
 pub use instance::{
     DeleteAccountRequest, InstanceInfo, InstanceSettingsView, NotificationPreferenceRequest,
-    NotificationPreferenceView, ProfileView, UpdateInstanceSettings, UpdateProfileRequest,
-    export_instance_types,
+    ProfileView, UpdateInstanceSettings, UpdateProfileRequest, export_instance_types,
 };
 pub use mail::{
     CreateMailDomainRequest, MailDnsCheckView, MailDnsRecordView, MailDomainSetup, MailDomainView,

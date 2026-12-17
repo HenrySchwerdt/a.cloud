@@ -11,7 +11,7 @@ import { DataCard } from './DataCard'
 import { IdentityCard } from './IdentityCard'
 import { ThemeChoice } from './ThemeChoice'
 
-const NO_PROFILE: Profile = { timeZone: '', avatarVersion: null, preferences: [], hasPassword: true, canEditIdentity: true }
+const NO_PROFILE: Profile = { timeZone: '', avatarVersion: null, hasPassword: true, canEditIdentity: true }
 
 export function ProfileView({ profile = NO_PROFILE, addresses = [] }: { profile?: Profile; addresses?: MailAddressView[] }) {
   const t = useT()

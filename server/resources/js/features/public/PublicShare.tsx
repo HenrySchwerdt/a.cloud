@@ -47,7 +47,12 @@ export function PublicShare({ share, view }: Props) {
       <div className="flex min-h-dvh flex-col bg-background text-foreground">
         <Header title={t('public.protected')} />
         <main className="flex flex-1 flex-col items-center gap-4 p-6">
-          <Empty icon={LockIcon} title={t('public.protected')} body={t('public.protectedBody')} />
+          <div className="mt-12 flex flex-col items-center gap-2 text-center">
+            <span className="text-subtle">
+              <Icon icon={LockIcon} size={24} />
+            </span>
+            <p className="text-sm text-muted-foreground">{t('public.protectedBody')}</p>
+          </div>
           <Form action={`/s/${token}/unlock`} method="post" className="flex w-full max-w-90 flex-col gap-3" resetOnError>
             {({ errors, processing }) => (
               <>

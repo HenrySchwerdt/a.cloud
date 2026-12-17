@@ -16,6 +16,7 @@ import { useScope } from '../state/context'
 import { IssueComments } from './IssueComments'
 import { IssueExtras } from './IssueExtras'
 import { IssueFields } from './IssueFields'
+import { IssueWorklog } from './IssueWorklog'
 import { IssueKey, TypeIcon } from './Glyphs'
 import { CopyIcon, EllipsisVerticalIcon, ExternalLinkIcon, EyeIcon, Trash2Icon, XIcon } from 'lucide-react'
 
@@ -54,6 +55,7 @@ export function IssuePanel({ detail, panel }: Props) {
               <RichField value={detail.description} version={issue.updatedAt} labels={richLabels(t, t('prj.description'))} source={richSource(t, project.id)} readOnly={!editable} onSave={async (description) => { await act(() => projectsApi.patch(issue.id, { description })) }} />
             </section>
             <IssueExtras detail={detail} />
+            <IssueWorklog detail={detail} />
             <Tabs value={tab} onValueChange={setTab} className="gap-0 border-b border-border">
               <TabsList className="h-row">
                 <TabsTrigger value="comments">{`${t('prj.comments')} (${detail.comments.length})`}</TabsTrigger>

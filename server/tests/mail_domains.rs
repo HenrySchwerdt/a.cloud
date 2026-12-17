@@ -136,3 +136,43 @@ async fn the_private_key_is_stored_sealed_and_can_be_removed(app: Application) {
     let cleared = cloud.mail.domain(id).await.expect("domain");
     assert!(cleared.dkim_selector.is_none() && cleared.dkim_key_sealed.is_none());
 }
+
+#[laravel::test(app = support::app)]
+async fn a_second_key_retires_the_first_which_stays_published_during_the_overlap(app: Application) {
+    let admin = support::member(&app, "root", true).await;
+    let id = add(&app, &admin, "here.example").await.json()["id"]
+        .as_i64()
+        .expect("id");
+    let path = format!("/admin/mail/domains/{id}/dkim");
+    let first = app.post(&path).acting_as(&admin).await;
+    let first_selector = first.json()["domain"]["dkimSelector"]
+        .as_str()
+        .expect("selector")
+        .to_owned();
+    let second = app.post(&path).acting_as(&admin).await;
+    let second_selector = second.json()["domain"]["dkimSelector"]
+        .as_str()
+        .expect("selector")
+        .to_owned();
+    assert_ne!(first_selector, second_selector);
+    let records = second.json()["records"]
+        .as_array()
+        .expect("records")
+        .clone();
+    let retired = records
+        .iter()
+        .find(|record| record["purpose"] == "dkim-retired")
+        .expect("retired record");
+    assert_eq!(
+        retired["name"],
+        format!("{first_selector}._domainkey.here.example")
+    );
+    let old_value = first.json()["records"]
+        .as_array()
+        .expect("records")
+        .iter()
+        .find(|record| record["purpose"] == "dkim")
+        .expect("first key")["value"]
+        .clone();
+    assert_eq!(retired["value"], old_value);
+}

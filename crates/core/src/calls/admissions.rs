@@ -2,6 +2,8 @@ use super::{
     ADMITTED_SECONDS, Admission, AdmissionStatus, Calls, MAX_NAME_CHARS, MAX_PENDING_PER_ROOM,
     PENDING_SECONDS, Room,
 };
+use crate::iam::Resource;
+use crate::iam::catalogue::GUEST_ADMIT;
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -118,6 +120,9 @@ impl Calls {
         id: i64,
         admit: bool,
     ) -> Result<Admission> {
+        self.iam
+            .require(owner_id, GUEST_ADMIT, Resource::call(room_id))
+            .await?;
         let now = unix_now();
         let (status, expires) = if admit {
             ("admitted", now + ADMITTED_SECONDS)

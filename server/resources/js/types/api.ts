@@ -28,7 +28,7 @@ export type AlertOffset = { minutesBefore: number, };
 
 export type ApiError = { code: string, message: string, field: string | null, };
 
-export type AppTokenView = { id: number, name: string, createdAt: number, lastUsedAt: number | null, };
+export type AppTokenView = { id: number, name: string, createdAt: number, lastUsedAt: number | null, lastIp: string | null, };
 
 export type AttachRequest = { nodeId: number, };
 
@@ -288,6 +288,8 @@ export type EventRange = { fromMs: number, toMs: number, events: Array<CalendarE
 
 export type EventStatus = "confirmed" | "tentative" | "cancelled";
 
+export type FileActivity = { id: number, actor: string | null, kind: string, detail: string | null, createdAt: number, };
+
 export type FileComment = { id: number, authorId: number | null, author: string | null, body: string, createdAt: number, canDelete: boolean, };
 
 export type FileEntry = { id: number, name: string, isDir: boolean, size: number, mime: string, etag: string, modifiedAt: number, createdAt: number, trashedAt: number | null, owner: Person, modifiedBy: Person | null, canEdit: boolean, canDelete: boolean, canShare: boolean, isMount: boolean, isStarred: boolean, isShared: boolean, hasThumbnail: boolean, place: FilePlace | null, };
@@ -426,7 +428,7 @@ export type IssueCommentView = { id: number, authorId: number | null, authorName
 
 export type IssueCreated = { key: string, id: number, };
 
-export type IssueDetailView = { issue: IssueRowView, description: DocNode | null, resolution: string | null, originalEstimate: number | null, remainingEstimate: number | null, componentIds: number[], versionIds: number[], values: Record<string, JsonValue>, links: Array<IssueLinkView>, watchers: Array<IssuePerson>, watching: boolean, attachments: Array<IssueAttachmentView>, subtasks: Array<IssueRowView>, comments: Array<IssueCommentView>, activity: Array<IssueActivityView>, transitions: Array<TransitionView>, mayEdit: boolean, reporterName: string | null, };
+export type IssueDetailView = { issue: IssueRowView, description: DocNode | null, resolution: string | null, originalEstimate: number | null, remainingEstimate: number | null, timeSpent: number, worklogs: Array<WorklogView>, componentIds: number[], versionIds: number[], values: Record<string, JsonValue>, links: Array<IssueLinkView>, watchers: Array<IssuePerson>, watching: boolean, attachments: Array<IssueAttachmentView>, subtasks: Array<IssueRowView>, comments: Array<IssueCommentView>, activity: Array<IssueActivityView>, transitions: Array<TransitionView>, mayEdit: boolean, reporterName: string | null, };
 
 export type IssueFilterShareView = { id: number, userId: number | null, groupId: number | null, name: string, };
 
@@ -506,9 +508,11 @@ export type MailFlagRequest = { mailboxId: number, uids: number[], threadId: num
 
 export type MailFolderRequest = { name: string, };
 
-export type MailListView = { folder: number | null, query: string, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
+export type MailLabelRequest = { mailboxId: number, uids: number[], threadId: number | null, label: string, value: boolean, };
 
-export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
+export type MailListView = { folder: number | null, query: string, label: string | null, rows: Array<MailRowView>, offset: number, hasMore: boolean, };
+
+export type MailMessageView = { message: MailRef, subject: string, from: MailPerson, to: Array<MailPerson>, cc: Array<MailPerson>, bcc: Array<MailPerson>, sentAt: number, seen: boolean, flagged: boolean, answered: boolean, draft: boolean, labels: Array<string>, text: string, hasHtml: boolean, hasRemoteContent: boolean, attachments: Array<MailAttachmentView>, };
 
 export type MailMoveRequest = { mailboxId: number, uids: number[], threadId: number | null, to: MailDestination, targetId: number | null, };
 
@@ -518,7 +522,7 @@ export type MailRecordState = "found" | "missing" | "unknown";
 
 export type MailRef = { mailboxId: number, uid: number, };
 
-export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, };
+export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, labels: Array<string>, };
 
 export type MailRuleRequest = { field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
 
@@ -581,8 +585,6 @@ export type NotificationItem = { id: string, app: string, kind: string, title: s
 export type NotificationPreference = { app: string, enabled: boolean, };
 
 export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
-
-export type NotificationPreferenceView = { app: string, enabled: boolean, };
 
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
@@ -648,7 +650,7 @@ export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts
 
 export type Privacy = "public" | "private" | "secret";
 
-export type ProfileView = { timeZone: string, avatarVersion: number | null, preferences: Array<NotificationPreferenceView>, hasPassword: boolean, canEditIdentity: boolean, };
+export type ProfileView = { timeZone: string, avatarVersion: number | null, hasPassword: boolean, canEditIdentity: boolean, };
 
 export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "updateVersion", id: number, name: string, startDate?: string, releaseDate?: string, description: string, } | { "action": "archiveVersion", id: number, archived: boolean, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
 
@@ -740,7 +742,7 @@ export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<Search
 
 export type SearchGroup = { kind: SearchKind, hits: Array<SearchHit>, total: number, approximate: boolean, };
 
-export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, };
+export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, container: string | null, };
 
 export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person";
 
@@ -991,3 +993,7 @@ export type WikiVersionContent = { version: WikiVersionView, model: JsonValue, }
 export type WikiVersionView = { number: number, title: string, author: WikiPerson | null, createdAt: number, summary: string, };
 
 export type WorkflowStatusView = { id: number, name: string, category: string, position: number, };
+
+export type WorklogRequest = { minutes: number, workedOn?: string, note: string, };
+
+export type WorklogView = { id: number, userId: number | null, userName: string | null, minutes: number, workedOn: string, note: string, };

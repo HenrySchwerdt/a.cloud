@@ -52,6 +52,7 @@ pub fn records(
     hostname: &str,
     selector: Option<&str>,
     public_key: Option<&str>,
+    retired: &[(String, String)],
 ) -> Vec<DnsRecord> {
     let mut records = vec![
         DnsRecord {
@@ -75,6 +76,15 @@ pub fn records(
             name: format!("{selector}._domainkey.{domain}"),
             kind: "TXT",
             value: format!("v=DKIM1; k=rsa; p={public_key}"),
+            priority: None,
+        });
+    }
+    for (old_selector, old_key) in retired {
+        records.push(DnsRecord {
+            purpose: "dkim-retired",
+            name: format!("{old_selector}._domainkey.{domain}"),
+            value: format!("v=DKIM1; k=rsa; p={old_key}"),
+            kind: "TXT",
             priority: None,
         });
     }
@@ -124,7 +134,7 @@ pub async fn check(dns: &Dns, hostname: &str, records: &[DnsRecord]) -> Vec<Stat
                     .txt_lookup::<SpfRecord>(record.name.as_str(), Some(&cache.txt))
                     .await,
             ),
-            "dkim" => state(
+            "dkim" | "dkim-retired" => state(
                 authenticator
                     .txt_lookup::<DomainKey>(record.name.as_str(), Some(&cache.txt))
                     .await,

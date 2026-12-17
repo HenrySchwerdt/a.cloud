@@ -55,6 +55,8 @@ export const enCalendar = {
   'cal.mini.next': 'Next month',
   'cal.birthdays': 'Birthdays',
   'cal.birthdays.open': 'Open contact',
+  'cal.ft.search': 'Search people by name',
+  'cal.ft.noPeople': 'Nobody found',
   'cal.year.label': 'Year overview',
   'cal.view.agenda': 'Schedule',
   'cal.view.label': 'Change view',

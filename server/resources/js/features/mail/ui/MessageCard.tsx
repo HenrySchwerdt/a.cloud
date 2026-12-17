@@ -4,12 +4,13 @@ import { useFormat } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
+import { openInTab } from '@/ui/hooks/openTab'
 import { RowButton } from '@/ui/kit'
 import { displayName, personText } from '../model/compose'
 import { useMailT } from '../messages'
 import { Attachments } from './Attachments'
 import { HtmlFrame } from './HtmlFrame'
-import { ForwardIcon, ImageIcon, MailOpenIcon, MoreHorizontalIcon, PencilIcon, ReplyAllIcon, ReplyIcon, StarIcon } from 'lucide-react'
+import { DownloadIcon, FileCodeIcon, PrinterIcon, ForwardIcon, ImageIcon, MailOpenIcon, MoreHorizontalIcon, PencilIcon, ReplyAllIcon, ReplyIcon, StarIcon } from 'lucide-react'
 
 export type CardActions = {
   reply: (message: MailMessageView, all: boolean) => void
@@ -48,6 +49,7 @@ export function MessageCard({ message, open, onToggle, actions }: { message: Mai
   const t = useMailT()
   const format = useFormat()
   const sender = displayName(message.from)
+  const { mailboxId, uid } = message.message
   return (
     <article aria-label={sender} className="flex flex-col gap-3 border-b border-border px-6 py-4 last:border-b-0">
       <header className="flex items-start gap-3">
@@ -74,6 +76,9 @@ export function MessageCard({ message, open, onToggle, actions }: { message: Mai
               entries={[
                 { id: 'all', label: t('mail.replyAll'), icon: ReplyAllIcon, onSelect: () => actions.reply(message, true) },
                 { id: 'forward', label: t('mail.forward'), icon: ForwardIcon, onSelect: () => actions.forward(message) },
+                { id: 'source', label: t('mail.original'), icon: FileCodeIcon, onSelect: () => openInTab(`/mail/messages/${mailboxId}/${uid}/source`) },
+                { id: 'eml', label: t('mail.original.download'), icon: DownloadIcon, onSelect: () => openInTab(`/mail/messages/${mailboxId}/${uid}/source?download=1`) },
+                { id: 'print', label: t('mail.print'), icon: PrinterIcon, onSelect: () => openInTab(`/mail/messages/${mailboxId}/${uid}/print`) },
                 { id: 'unread', label: t('mail.markUnread'), icon: MailOpenIcon, onSelect: () => actions.unread(message) },
               ]}
             />

@@ -17,6 +17,11 @@ describe('suggest', () => {
     expect(suggest('status = Done ', config).map((entry) => entry.label)).toEqual(['AND', 'OR', 'ORDER BY'])
   })
 
+  it('completes values inside an IN list and skips the ones already named', () => {
+    expect(suggest('status in (', config).map((entry) => entry.text)).toEqual(['status in ("To Do"', 'status in ("In Progress"'])
+    expect(suggest('status in ("To Do", In', config)).toEqual([{ label: 'In Progress', text: 'status in ("To Do", "In Progress"' }])
+  })
+
   it('stays quiet for an empty query and for unknown fields', () => {
     expect(suggest('', config)).toEqual([])
     expect(suggest('colour = re', config)).toEqual([])
