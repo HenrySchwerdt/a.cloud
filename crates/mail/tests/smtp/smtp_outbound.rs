@@ -296,3 +296,90 @@ async fn queued_mail_from_inside_core_is_signed_with_the_domain_key_when_it_leav
     assert!(raw.contains("DKIM-Signature: v=1;"), "{raw}");
     assert!(raw.contains("d=here.example"));
 }
+
+#[tokio::test]
+async fn a_destination_that_keeps_refusing_connections_is_left_alone_until_it_answers() {
+    let pair = pair().await;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        loop {
+            let _ = listener.accept().await;
+        }
+    });
+    for index in 0..3 {
+        queue(
+            &pair.local,
+            &["carol@remote.example"],
+            mail(&format!("down{index}")),
+            "alice@here.example",
+        )
+        .await;
+    }
+    assert_eq!(worker(&pair.local, port, true).run_once().await, 3);
+    let state = pair
+        .local
+        .cloud
+        .mail
+        .destination_state("remote.example")
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.failures, 3);
+    assert!(
+        pair.local
+            .cloud
+            .mail
+            .destination_wait("remote.example")
+            .await
+            .unwrap()
+            > 0
+    );
+    let id = queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("waiting"),
+        "alice@here.example",
+    )
+    .await;
+    worker(&pair.local, pair.port, true).run_once().await;
+    let item = pair.local.cloud.mail.queue_item(id).await.unwrap();
+    assert_eq!(item.recipients[0].status, "deferred");
+    assert!(item.recipients[0].last_error.contains("backing off"));
+    assert!(messages(&pair.remote, pair.remote.alice).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_delivery_clears_the_failures_counted_against_a_destination() {
+    let pair = pair().await;
+    pair.local
+        .cloud
+        .mail
+        .destination_failed("remote.example")
+        .await
+        .unwrap();
+    pair.local
+        .cloud
+        .mail
+        .destination_failed("remote.example")
+        .await
+        .unwrap();
+    queue(
+        &pair.local,
+        &["carol@remote.example"],
+        mail("back"),
+        "alice@here.example",
+    )
+    .await;
+    worker(&pair.local, pair.port, true).run_once().await;
+    assert_eq!(messages(&pair.remote, pair.remote.alice).await.len(), 1);
+    assert!(
+        pair.local
+            .cloud
+            .mail
+            .destination_state("remote.example")
+            .await
+            .unwrap()
+            .is_none()
+    );
+}

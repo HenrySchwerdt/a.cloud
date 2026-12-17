@@ -128,3 +128,43 @@ async fn shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners() {
     );
     drop(running.server);
 }
+
+fn client_hello(version: [u8; 2]) -> Vec<u8> {
+    let mut hello = Vec::new();
+    hello.extend_from_slice(&version);
+    hello.extend_from_slice(&[7_u8; 32]);
+    hello.push(0);
+    hello.extend_from_slice(&[0x00, 0x08, 0xc0, 0x2b, 0xc0, 0x2f, 0xc0, 0x13, 0xc0, 0x09]);
+    hello.extend_from_slice(&[0x01, 0x00]);
+    let mut handshake = vec![0x01, 0x00];
+    handshake.extend_from_slice(&u16::try_from(hello.len()).unwrap().to_be_bytes());
+    handshake.extend_from_slice(&hello);
+    let mut record = vec![0x16, version[0], version[1]];
+    record.extend_from_slice(&u16::try_from(handshake.len()).unwrap().to_be_bytes());
+    record.extend_from_slice(&handshake);
+    record
+}
+
+#[tokio::test]
+async fn sm_25_a_tls_1_0_or_1_1_hello_is_refused_with_an_alert_and_no_server_hello() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let world = world().await;
+    let running = start(&world, Tuning::default()).await;
+    for version in [[0x03, 0x01], [0x03, 0x02]] {
+        let mut stream = tokio::net::TcpStream::connect(running.implicit)
+            .await
+            .unwrap();
+        stream.write_all(&client_hello(version)).await.unwrap();
+        let mut answer = Vec::new();
+        let _ = tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut answer)).await;
+        assert!(
+            answer.is_empty() || answer[0] == 0x15,
+            "{version:?} got {answer:?}"
+        );
+        assert!(
+            !answer
+                .windows(2)
+                .any(|pair| pair == [0x16, 0x03] && answer.len() > 5 && answer[5] == 0x02)
+        );
+    }
+}
