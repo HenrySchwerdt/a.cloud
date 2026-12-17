@@ -1436,10 +1436,10 @@ control = "Query field"
 [[feature]]
 id = "projects.roadmap"
 area = "projects"
-title = "Roadmap of epics on a timeline, dates change by dragging the bars"
+title = "Roadmap of epics on a timeline with week, month and quarter zoom and the progress of each epic, dates change by dragging the bars"
 status = "done"
 endpoints = ["GET /projects/{project}/roadmap"]
-tests = ["crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules"]
+tests = ["crates/core/tests/projects_work/sprints_changes.rs::hierarchy_links_and_attachments_follow_the_rules", "server/tests/projects_releases.rs::the_roadmap_counts_finished_children_per_epic"]
 [feature.ui]
 route = "/projects/{project}/roadmap"
 control = "Roadmap"
