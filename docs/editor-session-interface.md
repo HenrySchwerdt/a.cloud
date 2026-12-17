@@ -101,6 +101,8 @@ class Session {
 }
 ```
 
+The `op` stream event supplies the fields: `seq`, `baseSeq`, `command`, `params`, and `author = connection` (the connection id of the editing instance, never the user id); set the local author with `setAuthor(connection)` from Hello's `you.connection`, and again after every reconnect, before `applyPending` or `applyCommitted` of the client's own operations.
+
 `applyCommitted` is for operations in log order, from other authors and, once acknowledged, from the local author. It reads and removes `@at`, maps it through the effects of the operations with `baseSeq < seq' < seq` by other authors, sets the selection, runs the command, records the effect, and maps the local caret when the author is somebody else. See section 10 of `docs/editing-architecture.md` for the mapping rules, tests and limits. `run` stays the call for local, unsent edits and for the keyboard.
 
 The worker has the same three methods: `setAuthor { author }`, `anchoredParams { params }` (result is the params object) and `applyCommitted { op }` (result is `Outcome`); `recover` replays committed operations through `applyCommitted`.
@@ -120,6 +122,19 @@ The classification of every command is the table `docs/editor-collab-classes.tsv
 ## Autocorrect (additive)
 
 `Session.setAutocorrect(on: boolean)` switches the engine's AutoCorrect and AutoFormat As You Type (one master switch: two initial capitals, sentence capitals, replacements, smart quotes, fractions, ordinals, dashes, links, automatic lists, border lines, heading styles). `applyCommitted` and `runRemote` always run with it off and restore the setting; the checkpoint child replays with it off. A collaborative page must call `setAutocorrect(false)` before it submits the first operation, because an operation is replayed as written: with it on the author's own document would differ from every replica (`QP` typed locally becomes `Qp`, the log says `QP`). The worker has `setAutocorrect { on }`.
+
+## Optimistic local operations (additive)
+
+```
+Session.applyPending(op: string): string   // op = { baseSeq, author, command, params } JSON; returns Outcome JSON
+Session.rewindPending(): string            // returns Outcome JSON
+```
+
+`applyPending` runs a local, not yet acknowledged operation so the author sees it at once. `params` carry `@at` from `anchoredParams`. The first pending operation snapshots the document and the selection. The operation is mapped through the committed effects of other authors with `seq > baseSeq`, run with autocorrect off, and its effect is not recorded in the committed frame.
+
+`rewindPending` restores the snapshot, clears the pending state and clears undo and redo (as `runRemote` does). `Outcome.dirtyFromPage` is the first page that differs, or `0` when a pending command was not a local edit. With nothing pending it returns `changed: false` and `dirtyFromPage: null`.
+
+The client rule for every committed operation, including the author's own acknowledgement: `rewindPending`, then `applyCommitted(op)`, then `applyPending` for each operation still unacknowledged, in send order. The worker has `applyPending { op }` and `rewindPending`; `recover` replays pending operations last.
 
 ## Worker protocol
 

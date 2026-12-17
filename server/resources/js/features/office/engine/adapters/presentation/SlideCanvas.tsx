@@ -7,6 +7,7 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
+import { EMPTY_DECK } from './empty'
 import type { DeckShape, DeckView, Point } from './types'
 
 type Drag = { shape: DeckShape; from: Point; now: Point } | null
@@ -17,13 +18,13 @@ function reduceDrag(_: Drag, next: Drag): Drag {
 
 export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
-  const view = session.window<DeckView>({ version })
+  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
+  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
   const frame = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [drag, setDrag] = useReducer(reduceDrag, null)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
   const scale = fitScale(box, view.slideSize, viewport.zoom)
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)

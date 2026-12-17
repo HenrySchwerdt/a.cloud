@@ -50,6 +50,7 @@ function simulate(seed: number, clients: number, steps: number) {
     for (const op of ops) {
       const entry: LogEntry = {
         seq: log.length + 1,
+        baseSeq: 0,
         clientOpId: op.id,
         connection: `c${client.user}`,
         userId: client.user,
@@ -103,6 +104,7 @@ describe('rebase over a server order', () => {
     a.rebaser.receive({
       type: 'op',
       seq: 1,
+      baseSeq: 0,
       clientOpId: 'x',
       connection: 'c2',
       userId: 2,
@@ -121,6 +123,7 @@ describe('rebase over a server order', () => {
     a.rebaser.receive({
       type: 'op',
       seq: 1,
+      baseSeq: 0,
       clientOpId: 'x',
       connection: 'c2',
       userId: 2,
@@ -131,6 +134,7 @@ describe('rebase over a server order', () => {
     a.rebaser.receive({
       type: 'op',
       seq: 2,
+      baseSeq: 0,
       clientOpId: op.id,
       connection: 'c1',
       userId: 1,
@@ -145,6 +149,7 @@ describe('rebase over a server order', () => {
     const event = (seq: number): OpEvent => ({
       type: 'op',
       seq,
+      baseSeq: 0,
       clientOpId: `r${seq}`,
       connection: 'c2',
       userId: 2,

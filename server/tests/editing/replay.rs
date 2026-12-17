@@ -49,13 +49,7 @@ async fn docx_world() -> World {
     world("notes.docx", docx()).await
 }
 
-fn xlsx() -> Vec<u8> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::read(root.join("../crates/office/tests/corpus/xlsx/format01.xlsx"))
-        .expect("corpus xlsx")
-}
-
-async fn world(name: &str, content: Vec<u8>) -> World {
+pub(super) async fn world(name: &str, content: Vec<u8>) -> World {
     let mut server = Running::start_with(&[
         (
             "EDITOR_BINARY",
@@ -101,18 +95,18 @@ fn typed(id: &str, text: &str) -> Value {
     json!({"clientOpId": id, "baseSeq": 0, "command": "text.insert", "params": {"text": text, "@at": at}})
 }
 
-async fn revision(server: &mut Running, file: i64) -> String {
+pub(super) async fn revision(server: &mut Running, file: i64) -> String {
     let (_, body) = server
         .send(Request::get(&format!("/files/{file}")).header("accept", "application/json"))
         .await;
     json_of(&body)["etag"].as_str().expect("etag").to_owned()
 }
 
-fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
+pub(super) fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> String {
     format!("/editing/{file}/checkpoint/replay?epoch={epoch}&upToSeq={up_to}&revision={revision}")
 }
 
-fn part_names(zip: &[u8]) -> Vec<String> {
+pub(super) fn part_names(zip: &[u8]) -> Vec<String> {
     let mut names = Vec::new();
     let mut at = 0;
     while let Some(found) = zip
@@ -211,6 +205,99 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
     assert_eq!(status, 409, "the old revision is stale now");
 }
 
+async fn connections_of_one_user(w: &mut World) -> (i64, Value, Value) {
+    let file = w.file;
+    let (_, first) = open_at(&mut w.server, file).await;
+    let (_, second) = open_at(&mut w.server, file).await;
+    let epoch = first["epoch"].as_i64().expect("epoch");
+    (epoch, first, second)
+}
+
+fn connection_of(hello: &Value) -> &str {
+    hello["you"]["connection"].as_str().expect("conn")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_connections_of_one_user_are_two_authors_and_the_replay_maps_them_against_each_other() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (epoch, first, second) = connections_of_one_user(&mut w).await;
+    for (hello, id, text) in [(&first, "a1", "X"), (&second, "b1", "Y")] {
+        let conn = connection_of(hello);
+        assert_eq!(
+            post_ops(&mut w.server, file, conn, epoch, &[typed(id, text)])
+                .await
+                .0,
+            200
+        );
+    }
+    let mut again = Stream::open(
+        &w.server,
+        &format!("/editing/{file}/stream?since=0&epoch={epoch}"),
+    )
+    .await;
+    again.until("hello").await;
+    let one = again.until("op").await;
+    let two = again.until("op").await;
+    assert_eq!(one["connection"], connection_of(&first));
+    assert_eq!(two["connection"], connection_of(&second));
+    assert_eq!(one["userId"], two["userId"]);
+
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
+    let model = w
+        .server
+        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .await;
+    assert!(
+        model.body.contains("XY"),
+        "concurrent operations of two tabs keep commit order"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_operation_resubmitted_after_a_reconnect_is_stored_under_the_connection_that_landed_it()
+{
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (epoch, first, second) = connections_of_one_user(&mut w).await;
+    let (old, new) = (connection_of(&first), connection_of(&second));
+    for conn in [old, new] {
+        let sent = post_ops(&mut w.server, file, conn, epoch, &[typed("p1", "X")]).await;
+        assert_eq!((sent.0, sent.1["acks"][0]["seq"].as_i64()), (200, Some(1)));
+    }
+    let lost = post_ops(&mut w.server, file, new, epoch, &[typed("p2", "Y")]).await;
+    assert_eq!(lost.0, 200);
+
+    let mut again = Stream::open(
+        &w.server,
+        &format!("/editing/{file}/stream?since=0&epoch={epoch}"),
+    )
+    .await;
+    again.until("hello").await;
+    let landed = again.until("op").await;
+    let resent = again.until("op").await;
+    assert_eq!(
+        landed["connection"], old,
+        "a duplicate keeps the first landing"
+    );
+    assert_eq!(
+        resent["connection"], new,
+        "an operation that never landed is stored under the new connection"
+    );
+
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_viewer_cannot_replay_and_a_stranger_gets_nothing() {
     let mut w = docx_world().await;
@@ -296,85 +383,5 @@ async fn an_exclusive_lock_makes_other_editors_wait_until_it_is_released() {
             .await
             .0,
         200
-    );
-}
-
-fn cell_op(id: &str, cell: &str, input: &str) -> Value {
-    json!({"clientOpId": id, "baseSeq": 0, "command": "cell.set", "params": {"cell": cell, "input": input, "@at": {"sheet": "Sheet1", "ranges": cell, "active": cell}}})
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_workbook_checkpoint_replays_both_authors_on_the_original_package() {
-    let mut w = world("sheet.xlsx", xlsx()).await;
-    share(&mut w.server, w.folder, "bob", "editor").await;
-    let file = w.file;
-    let original = w
-        .server
-        .send_reply(Request::get(&format!("/files/{file}/content")))
-        .await
-        .bytes;
-    let (_, root_hello) = open_at(&mut w.server, file).await;
-    let epoch = root_hello["epoch"].as_i64().expect("epoch");
-    let root_conn = root_hello["you"]["connection"]
-        .as_str()
-        .expect("conn")
-        .to_owned();
-    assert_eq!(
-        post_ops(
-            &mut w.server,
-            file,
-            &root_conn,
-            epoch,
-            &[cell_op("r1", "F7", "alpha-cell")]
-        )
-        .await
-        .0,
-        200
-    );
-    sign_in(&mut w.server, "bob").await;
-    let (_, bob_hello) = open_at(&mut w.server, file).await;
-    let bob_conn = bob_hello["you"]["connection"]
-        .as_str()
-        .expect("conn")
-        .to_owned();
-    assert_eq!(
-        post_ops(
-            &mut w.server,
-            file,
-            &bob_conn,
-            epoch,
-            &[cell_op("b1", "G7", "beta-cell")]
-        )
-        .await
-        .0,
-        200
-    );
-    let revision = revision(&mut w.server, file).await;
-    let (status, stored) = w
-        .server
-        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
-        .await;
-    assert_eq!(status, 200, "{stored}");
-    let reply = w
-        .server
-        .send_reply(Request::get(&format!("/files/{file}/content")))
-        .await;
-    assert_eq!(&reply.bytes[..2], b"PK");
-    assert_ne!(reply.bytes, original);
-    let (before, after) = (part_names(&original), part_names(&reply.bytes));
-    assert!(
-        before.iter().all(|name| after.contains(name)),
-        "{before:?} vs {after:?}"
-    );
-    let model = w
-        .server
-        .send_reply(
-            Request::get(&format!("/office/{file}/model")).header("accept", "application/json"),
-        )
-        .await;
-    assert!(
-        model.body.contains("alpha-cell") && model.body.contains("beta-cell"),
-        "{}",
-        model.body.chars().take(400).collect::<String>()
     );
 }

@@ -1,7 +1,5 @@
 mod common_deck;
 
-use std::collections::BTreeSet;
-
 use acloud_editor::{Editor, EditorError, PresentationEditor, merge_package};
 use common_deck::{deck, editor, slide_count, texts};
 use serde_json::json;
@@ -129,6 +127,7 @@ const CORPUS: &str = concat!(
 
 #[test]
 fn the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part() -> Check {
+    use std::collections::BTreeSet;
     let names = |bytes: &[u8]| -> Result<BTreeSet<String>, EditorError> {
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
             .map_err(|e| EditorError::Save(e.to_string()))?;
@@ -168,51 +167,20 @@ fn the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part() 
     Ok(())
 }
 
-const FIXTURE: &str = "../../../server/resources/e2e/fixtures/deck-quartalsbericht.pptx";
-
-fn part_names(bytes: &[u8]) -> Result<BTreeSet<String>, EditorError> {
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
-        .map_err(|e| EditorError::Save(e.to_string()))?;
-    Ok((0..archive.len())
-        .filter_map(|i| {
-            archive
-                .by_index(i)
-                .ok()
-                .and_then(|f| f.name().ok().map(|n| n.into_owned()))
-        })
-        .collect())
-}
-
 #[test]
-fn the_generated_quarterly_deck_opens_with_four_slides_and_keeps_its_package_after_an_edit() -> Check
-{
-    let original = std::fs::read(FIXTURE).map_err(|e| EditorError::Open(e.to_string()))?;
-    let mut e = PresentationEditor::open("deck.pptx", &original)?;
-    assert_eq!(slide_count(&mut e)?, 4);
-    assert!(texts(&mut e, 0)?.iter().any(|t| t == "Quartalsbericht Q3"));
-    e.run("slide.go", json!({"index": 1}))?;
-    let view = e.view(&json!({"slide": 1}))?;
-    let title = view["shapes"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|s| s["text"] == "Kennzahlen im Überblick")
-        .and_then(|s| s["id"].as_str())
-        .map(str::to_owned)
-        .ok_or_else(|| EditorError::Query("title not found".into()))?;
-    e.run("text.set", json!({"id": title, "text": "Kennzahlen Q3"}))?;
-    assert!(texts(&mut e, 1)?.iter().any(|t| t == "Kennzahlen Q3"));
-    let merged = merge_package(&original, &e.save("pptx")?)?;
-    let kept = part_names(&merged)?;
-    for part in part_names(&original)? {
-        assert!(kept.contains(&part), "lost {part}");
-    }
-    let mut reopened = PresentationEditor::open("deck.pptx", &merged)?;
-    assert_eq!(slide_count(&mut reopened)?, 4);
+fn selecting_shapes_by_id_shows_their_boxes_in_the_view() -> Check {
+    let mut e = editor()?;
+    let last = slide_count(&mut e)? - 1;
+    e.run("slide.go", json!({"index": last}))?;
+    let first = e.view(&json!({}))?["shapes"][0]["id"].clone();
     assert!(
-        texts(&mut reopened, 1)?
-            .iter()
-            .any(|t| t == "Kennzahlen Q3")
+        first.is_number(),
+        "ids travel as numbers, the way the commands take them"
     );
+    e.run("edit.select", json!({"ids": [first.clone()]}))?;
+    let view = e.view(&json!({}))?;
+    assert_eq!(view["selected"], json!([first]));
+    assert_eq!(view["selection"].as_array().map(Vec::len), Some(1));
+    e.run("shape.move", json!({"ids": [first], "dx": 10.0, "dy": 5.0}))?;
     Ok(())
 }

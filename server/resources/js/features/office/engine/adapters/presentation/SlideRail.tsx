@@ -9,14 +9,15 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { thumbScale } from './model'
+import { EMPTY_DECK } from './empty'
 import type { DeckView } from './types'
 
 const WIDTH = 168
 
 export function SlideRail({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
-  const view = session.window<DeckView>({ version })
+  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
+  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
   const scale = thumbScale(WIDTH, view.slideSize)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const run = (id: string, params: Record<string, unknown> = {}) => runCommand(session, id, params)
@@ -38,7 +39,7 @@ export function SlideRail({ session, readOnly }: AdapterContext) {
         <ToolbarButton label={t('office.deck.duplicateSlide')} icon={<CopyIcon className="size-4" />} disabled={readOnly} onClick={() => run('slide.duplicate')} />
         <ToolbarButton label={t('office.deck.deleteSlide')} icon={<Trash2Icon className="size-4" />} disabled={readOnly || view.slides.length < 2} onClick={() => run('slide.delete')} />
       </div>
-      <ol className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
+      <ol className="min-h-0 flex-1 list-none space-y-2 overflow-y-auto p-2">
         {view.slides.map((slide, index) => (
           <li key={slide.id} data-testid={`slide-item-${index}`} draggable={!readOnly} onDragStart={() => setDragFrom(index)} onDragOver={(event) => event.preventDefault()} onDrop={() => drop(index)} onDragEnd={() => setDragFrom(null)}>
             <ContextMenu entries={entries(index)} onOpen={() => run('slide.go', { index })}>

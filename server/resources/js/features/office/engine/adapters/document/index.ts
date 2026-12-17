@@ -5,6 +5,7 @@ import { ICONS } from './icons'
 import { Ruler } from './Ruler'
 import { checked } from './state'
 import { StylesControls } from './StylesControls'
+import { ViewControls } from './ViewControls'
 
 export const documentAdapter: EditorAdapter = {
   kind: 'document',
@@ -21,6 +22,7 @@ export const documentAdapter: EditorAdapter = {
   panelCommands: { 'edit.findReplace': 'replace', 'edit.find': 'find', 'edit.advancedFind': 'find' },
   context: ['format.bold', 'format.italic', 'format.underline', 'edit.findReplace'],
   Header: Ruler,
-  ToolbarExtra: StylesControls,
+  tabExtras: { Home: StylesControls, View: ViewControls },
+  extraWidth: 300,
   Panel: FindReplacePanel,
 }

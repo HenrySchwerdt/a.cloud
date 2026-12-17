@@ -7,7 +7,7 @@ import { FormatStore } from '@/ui/editor/model/formatState'
 import { documentAdapter } from '.'
 
 const ENGLISH: EditorLabels = {
-  menus: '', formatting: '', paletteTitle: '', palettePlaceholder: '', paletteEmpty: '', paletteOpen: '', sidePanel: '', zoom: '', zoomIn: '', zoomOut: '', context: '', loading: '',
+  menus: '', formatting: '', paletteTitle: '', palettePlaceholder: '', paletteEmpty: '', paletteOpen: '', zoom: '', zoomIn: '', zoomOut: '', context: '', loading: '', more: '', trapped: '', recover: '',
   pageOf: (page, total) => `${page}/${total}`,
   words: (count) => String(count),
   command: (_id, fallback) => fallback,
@@ -34,7 +34,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     session = await openCorpus()
   })
 
-  test('commands that need parameters stay out of menus, optional ones stay in', () => {
+  test('commands that need parameters stay out of menus, optional ones stay in', async () => {
     const byId = (id: string) => {
       const found = session.commands().find((command) => command.id === id)
       if (!found) throw new Error(id)
@@ -45,7 +45,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     expect(isPlain(byId('format.fontDialog'))).toBe(false)
   })
 
-  test('the tabs follow the adapter, with Home before Insert, each with groups of runnable commands', () => {
+  test('the tabs follow the adapter, with Home before Insert, each with groups of runnable commands', async () => {
     ran = []
     const tabs = menuTabs(session.commands(), documentAdapter)
     expect(tabs.map((tab) => tab.name).slice(0, 3)).toEqual(['Home', 'Insert', 'Layout'])
@@ -63,7 +63,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     expect(ran).toEqual(['format.bold'])
   })
 
-  test('read only blocks every command that changes the document and keeps the others', () => {
+  test('read only blocks every command that changes the document and keeps the others', async () => {
     const commands = session.commands()
     const bold = commands.find((c) => c.id === 'format.bold')
     const copy = commands.find((c) => c.id === 'select.all')
@@ -72,7 +72,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     expect(entryFor(copy, runner(true), false)).toMatchObject({ disabled: false })
   })
 
-  test('the palette ranks exact labels first, shows shortcuts, groups by tab and opens panels for find', () => {
+  test('the palette ranks exact labels first, shows shortcuts, groups by tab and opens panels for find', async () => {
     ran = []
     const groups = paletteGroups(session.commands(), 'bold', runner(false), false)
     expect(groups[0]?.items[0]?.label).toBe('Bold')
@@ -83,21 +83,24 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
     expect(paletteGroups(session.commands(), 'zzzzqq', runner(false), false)).toEqual([])
   })
 
-  test('the checked state of the toolbar comes from the engine state at the selection', () => {
+  test('the checked state of the toolbar comes from the engine state at the selection', async () => {
     const store = new FormatStore(session, documentAdapter.queries, (run) => {
       run()
       return () => undefined
     })
     const off = store.subscribe(() => undefined)
-    session.run('caret.docStart', {})
-    session.run('caret.end', { extend: true })
+    await session.run('caret.docStart', {})
+    await session.run('caret.end', { extend: true })
+    await store.settled()
     const before = documentAdapter.checked(store.get(), 'format.bold')
-    session.run('format.bold', {})
+    await session.run('format.bold', {})
+    await store.settled()
     const after = documentAdapter.checked(store.get(), 'format.bold')
     expect(typeof before).toBe('boolean')
     expect(after).toBe(!before)
     expect(documentAdapter.checked(store.get(), 'para.alignLeft')).toBe(true)
-    session.run('para.alignCenter', {})
+    await session.run('para.alignCenter', {})
+    await store.settled()
     expect(documentAdapter.checked(store.get(), 'para.alignCenter')).toBe(true)
     expect(documentAdapter.checked(store.get(), 'para.alignLeft')).toBe(false)
     off()

@@ -3,6 +3,7 @@ import type { EngineSession } from '@/ui/editor/engine/session'
 import { entryFor, isPlain, menuTabs, needsParams, paletteGroups, type Runner } from '@/ui/editor/model/commandModel'
 import { FormatStore } from '@/ui/editor/model/formatState'
 import { spreadsheetAdapter } from './adapters/spreadsheet'
+import { windowOf } from './adapters/realKind'
 import { openSheet, sheetWasmBuilt } from './adapters/spreadsheet/realSheet'
 import { labelsFor } from './labels'
 
@@ -67,31 +68,35 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
     for (const id of spreadsheetAdapter.context) expect(ids.has(id), id).toBe(true)
   })
 
-  test('the toolbar state follows the style of the active cell', () => {
+  test('the toolbar state follows the style of the active cell', async () => {
     const store = new FormatStore(session, spreadsheetAdapter.queries, (run) => {
       run()
       return () => undefined
     })
     const off = store.subscribe(() => undefined)
-    session.run('selection.set', { range: 'A1' })
+    await session.run('selection.set', { range: 'A1' })
+    await store.settled()
     expect(spreadsheetAdapter.checked(store.get(), 'home.bold')).toBe(false)
-    session.run('home.bold', { on: true })
+    await session.run('home.bold', { on: true })
+    await store.settled()
     expect(spreadsheetAdapter.checked(store.get(), 'home.bold')).toBe(true)
-    session.run('home.alignRight')
+    await session.run('home.alignRight')
+    await store.settled()
     expect(spreadsheetAdapter.checked(store.get(), 'home.alignRight')).toBe(true)
     expect(spreadsheetAdapter.checked(store.get(), 'home.alignLeft')).toBe(false)
     off()
   })
 
   test('editing through the session recalculates, undoes and saves a workbook that opens again', async () => {
-    session.run('cell.set', { cell: 'B2', input: '10' })
-    const view = session.window<{ cells: { r: number; c: number; t: string }[]; active: string }>({})
-    expect(view.cells.find((cell) => cell.r === 1 && cell.c === 3)?.t).toBe('15')
-    session.undo()
-    expect(session.window<{ cells: { r: number; c: number; t: string }[] }>({}).cells.find((cell) => cell.r === 1 && cell.c === 3)?.t).toBe('6')
-    const saved = session.save('xlsx')
+    type Cells = { cells: { r: number; c: number; t: string }[] }
+    const total = (view: Cells, row: number) => view.cells.find((cell) => cell.r === row && cell.c === 3)?.t
+    await session.run('cell.set', { cell: 'B2', input: '10' })
+    expect(total(await windowOf<Cells>(session, {}), 1)).toBe('15')
+    await session.undo()
+    expect(total(await windowOf<Cells>(session, {}), 1)).toBe('6')
+    const saved = await session.save('xlsx')
     expect(saved.byteLength).toBeGreaterThan(1000)
     const again = await openSheet('again.xlsx', saved)
-    expect(again.window<{ cells: { r: number; c: number; t: string }[] }>({}).cells.find((cell) => cell.r === 3 && cell.c === 3)?.t).toBe('20.5')
+    expect(total(await windowOf<Cells>(again, {}), 3)).toBe('20.5')
   })
 })

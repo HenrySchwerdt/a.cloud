@@ -6,6 +6,7 @@ import type { Locale } from '@/i18n'
 import { Button } from '@/ui/shadcn/button'
 import { Input } from '@/ui/shadcn/input'
 import { labelsFor } from '@/features/office/engine/labels'
+import { presentationAdapter } from '@/features/office/engine/adapters/presentation'
 import { spreadsheetAdapter } from '@/features/office/engine/adapters/spreadsheet'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
@@ -16,6 +17,8 @@ declare global {
   }
 }
 
+const deck = (name: string): boolean => name.endsWith('.pptx')
+
 function Harness({ locale }: { locale: Locale }) {
   const [palette, setPalette] = useState(false)
   const [session, setSession] = useState<EngineSession | null>(null)
@@ -23,17 +26,17 @@ function Harness({ locale }: { locale: Locale }) {
   const open = async (file: File | undefined) => {
     if (!file) return
     setName(file.name)
-    setSession(await EngineSession.open('spreadsheet', file.name, new Uint8Array(await file.arrayBuffer())))
+    setSession(await EngineSession.open(deck(file.name) ? 'presentation' : 'spreadsheet', file.name, new Uint8Array(await file.arrayBuffer())))
   }
   if (!session) return <Input type="file" aria-label="Open workbook" data-testid="open-file" onChange={(event) => void open(event.target.files?.[0])} />
   const save = () => {
-    window.savedWorkbook = [...session.save('xlsx')]
+    void session.save(deck(name) ? "pptx" : "xlsx").then((bytes) => { window.savedWorkbook = [...bytes] })
   }
   return (
     <div className="h-dvh">
       <EditorHost
         session={session}
-        adapter={spreadsheetAdapter}
+        adapter={deck(name) ? presentationAdapter : spreadsheetAdapter}
         readOnly={false}
         label={name}
         labels={labelsFor(locale)}

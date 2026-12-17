@@ -12,8 +12,6 @@ type Schedule = (run: () => void) => () => void
 
 export type Focus = { page: number; y: number } | null
 
-const BUDGET_MS = 10
-
 const surfaces = new WeakMap<HTMLCanvasElement, Surface>()
 
 export function canvasSurface(canvas: HTMLCanvasElement): Surface {
@@ -35,11 +33,12 @@ export class TilePainter {
   private painted = new WeakMap<Surface, string>()
   private marks: { page: number; epoch: number }[] = []
   private epoch = 0
+  private running: Promise<void> | null = null
   private cancel: (() => void) | null = null
   private focus: Focus = null
   paintedCount = 0
 
-  constructor(private session: EngineSession, private schedule: Schedule = (run) => frame(run), private now: () => number = () => performance.now()) {}
+  constructor(private session: EngineSession, private schedule: Schedule = (run) => frame(run)) {}
 
   attach(key: string, job: StripJob, surface: Surface): () => void {
     this.entries.set(key, { job, surface })
@@ -67,10 +66,10 @@ export class TilePainter {
     return found
   }
 
-  flush(): void {
+  async flush(): Promise<void> {
     this.cancel?.()
     this.cancel = null
-    this.run()
+    await this.run()
   }
 
   private stamp(job: StripJob): string {
@@ -90,22 +89,28 @@ export class TilePainter {
     const cancel = this.schedule(() => {
       fired = true
       this.cancel = null
-      this.run()
+      void this.run()
     })
     this.cancel = fired ? null : cancel
   }
 
-  private run(): void {
-    const started = this.now()
-    for (const [, entry] of this.stale()) {
+  private async run(): Promise<void> {
+    if (this.running) return this.running
+    this.running = this.drain().finally(() => {
+      this.running = null
+    })
+    return this.running
+  }
+
+  private async drain(): Promise<void> {
+    for (let next = this.stale()[0]; next; next = this.stale()[0]) {
+      const [, entry] = next
       const { job } = entry
-      entry.surface.paint(this.session.tile({ page: job.page, x: 0, y: job.y, w: job.w, h: job.h, scale: job.scale }))
-      this.painted.set(entry.surface, this.stamp(job))
+      const stamp = this.stamp(job)
+      const raster = await this.session.tile({ page: job.page, x: 0, y: job.y, w: job.w, h: job.h, scale: job.scale })
+      entry.surface.paint(raster)
+      this.painted.set(entry.surface, stamp)
       this.paintedCount += 1
-      if (this.now() - started > BUDGET_MS) {
-        this.request()
-        return
-      }
     }
   }
 }

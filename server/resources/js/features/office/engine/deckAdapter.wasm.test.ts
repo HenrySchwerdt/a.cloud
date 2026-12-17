@@ -3,6 +3,7 @@ import { de, en, type MessageKey } from '@/i18n/messages'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { entryFor, menuTabs, paletteGroups, type Runner } from '@/ui/editor/model/commandModel'
 import { presentationAdapter } from './adapters/presentation'
+import { windowOf } from './adapters/realKind'
 import { deckWasmBuilt, openDeck } from './adapters/presentation/realDeck'
 import { labelsFor } from './labels'
 
@@ -58,24 +59,25 @@ describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft 
     expect(german.tab('Transitions')).toBe('Übergänge')
   })
 
-  test('the view lists the slides, the shapes with resolved boxes and renders a slide to pixels', () => {
-    const view = session.window<{ slides: unknown[]; shapes: { w: number }[]; pages: unknown[]; slideSize: { w: number; h: number } }>({})
+  test('the view lists the slides, the shapes with resolved boxes and renders a slide to pixels', async () => {
+    const view = await windowOf<{ slides: unknown[]; pages: unknown[]; slideSize: { w: number; h: number } }>(session, {})
     expect(view.slides.length).toBeGreaterThan(0)
     expect(view.pages.length).toBe(view.slides.length)
-    const tile = session.tile({ page: 0, x: 0, y: 0, w: view.slideSize.w, h: view.slideSize.h, scale: 0.25 })
+    const tile = await session.tile({ page: 0, x: 0, y: 0, w: view.slideSize.w, h: view.slideSize.h, scale: 0.25 })
     expect(tile.width).toBe(Math.round(view.slideSize.w * 0.25))
     expect(tile.rgba.length).toBe(tile.width * tile.height * 4)
   })
 
-  test('adding a slide, editing the notes and undoing go through the session', () => {
-    const before = session.window<{ slides: unknown[] }>({}).slides.length
-    session.run('slide.new', {})
-    expect(session.window<{ slides: unknown[] }>({}).slides.length).toBe(before + 1)
-    session.run('slide.notes', { text: 'spoken' })
-    expect(session.window<{ notes: string }>({}).notes).toBe('spoken')
-    session.undo()
-    session.undo()
-    expect(session.window<{ slides: unknown[] }>({}).slides.length).toBe(before)
-    expect(session.save('pptx').byteLength).toBeGreaterThan(1000)
+  test('adding a slide, editing the notes and undoing go through the session', async () => {
+    const count = async () => (await windowOf<{ slides: unknown[] }>(session, {})).slides.length
+    const before = await count()
+    await session.run('slide.new', {})
+    expect(await count()).toBe(before + 1)
+    await session.run('slide.notes', { text: 'spoken' })
+    expect((await windowOf<{ notes: string }>(session, {})).notes).toBe('spoken')
+    await session.undo()
+    await session.undo()
+    expect(await count()).toBe(before)
+    expect((await session.save('pptx')).byteLength).toBeGreaterThan(1000)
   })
 })

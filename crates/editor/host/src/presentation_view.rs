@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 fn shape_json(doc: &Presentation, state: &DocState, shape: &Shape) -> Value {
     let at = xfrm_of(doc, &state.selection, shape);
     json!({
-        "id": shape.id.to_string(), "name": shape.name,
+        "id": shape.id, "name": shape.name,
         "x": at.x, "y": at.y, "w": at.w, "h": at.h, "rot": at.rot,
         "text": shape.text.as_ref().map(|t| t.text()).unwrap_or_default(),
         "placeholder": shape.ph.is_some(), "hidden": shape.hidden, "locked": shape.locked,
@@ -18,7 +18,7 @@ fn shape_json(doc: &Presentation, state: &DocState, shape: &Shape) -> Value {
 fn slides_json(doc: &Presentation) -> Vec<Value> {
     doc.slides
         .iter()
-        .map(|s| json!({"id": s.id.to_string(), "name": s.name, "hidden": s.hidden}))
+        .map(|s| json!({"id": s.id, "name": s.name, "hidden": s.hidden}))
         .collect()
 }
 
@@ -49,19 +49,10 @@ impl PresentationEditor {
             .flat_map(|s| s.shapes.iter())
             .map(|s| shape_json(doc, state, s))
             .collect();
-        let selected: Vec<String> = state
-            .selection
-            .shapes
-            .iter()
-            .map(ToString::to_string)
-            .collect();
+        let selected: Vec<Value> = state.selection.shapes.iter().map(|id| json!(id)).collect();
         let boxes: Vec<Value> = shapes
             .iter()
-            .filter(|s| {
-                s["id"]
-                    .as_str()
-                    .is_some_and(|id| selected.iter().any(|x| x == id))
-            })
+            .filter(|s| selected.contains(&s["id"]))
             .map(|s| json!({"page": current, "x": s["x"], "y": s["y"], "w": s["w"], "h": s["h"]}))
             .collect();
         Ok(json!({
@@ -73,7 +64,7 @@ impl PresentationEditor {
             "shapes": shapes,
             "selected": selected,
             "selection": boxes,
-            "selectedSlides": state.selection.slides.iter().map(ToString::to_string).collect::<Vec<_>>(),
+            "selectedSlides": state.selection.slides.iter().map(|id| json!(id)).collect::<Vec<_>>(),
             "caret": null,
             "notes": slide.map_or_else(String::new, |s| s.notes.text()),
             "layoutMs": 0,

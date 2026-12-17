@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { EngineSession } from '../engine/session'
-import type { EngineBackend } from '../engine/types'
+import { WorkerBackend, type WorkerLike } from '../engine/worker'
 
 const GENERATED = 'resources/js/generated/editor/document'
 const CORPUS = '../crates/office/tests/corpus/docx'
@@ -25,8 +25,26 @@ export async function corpusBytes(name: string): Promise<Uint8Array> {
   return readFileSync(`${CORPUS}/${name}`)
 }
 
+type Handler = (request: { id: number; method: string; args?: object }) => Promise<{ response: unknown; transfer: unknown[] }>
+
+function inProcessWorker(handle: Handler): WorkerLike {
+  const listeners: ((event: MessageEvent) => void)[] = []
+  return {
+    postMessage: (message) => {
+      void handle(message).then(({ response }) => {
+        for (const listener of listeners) listener(new MessageEvent('message', { data: response }))
+      })
+    },
+    addEventListener: (_type, listener) => {
+      listeners.push(listener)
+    },
+  }
+}
+
 export async function openCorpus(name = 'lo-report.docx'): Promise<EngineSession> {
   const module = await glue()
-  const backend: EngineBackend = module.Session.open('document', name, readFileSync(`${CORPUS}/${name}`))
-  return EngineSession.fromBackend(backend, 'document')
+  const { createHandler } = await import('../../../generated/editor/document/worker-handler.js')
+  const worker = new WorkerBackend(inProcessWorker(createHandler(module)))
+  await worker.open('document', name, readFileSync(`${CORPUS}/${name}`))
+  return EngineSession.fromBackend(worker.backend(), 'document')
 }

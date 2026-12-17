@@ -32,6 +32,15 @@ pub struct Outcome {
 
 pub use acloud_editor_protocol::Op as CommittedOp;
 
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingOp {
+    pub base_seq: i64,
+    pub author: String,
+    pub command: String,
+    pub params: Value,
+}
+
 #[derive(Clone, Debug)]
 pub struct Raster {
     pub width: u32,
@@ -58,6 +67,16 @@ pub trait Editor {
     fn apply_committed(&mut self, _op: &CommittedOp) -> Result<Outcome, EditorError> {
         Err(EditorError::Unsupported(
             "this editor has no anchored operations".into(),
+        ))
+    }
+    fn apply_pending(&mut self, _op: &PendingOp) -> Result<Outcome, EditorError> {
+        Err(EditorError::Unsupported(
+            "this editor has no optimistic operations".into(),
+        ))
+    }
+    fn rewind_pending(&mut self) -> Result<Outcome, EditorError> {
+        Err(EditorError::Unsupported(
+            "this editor has no optimistic operations".into(),
         ))
     }
     fn undo(&mut self) -> Result<Outcome, EditorError>;

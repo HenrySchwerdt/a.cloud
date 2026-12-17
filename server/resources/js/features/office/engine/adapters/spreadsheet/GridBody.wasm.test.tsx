@@ -1,16 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
 import { GridBody } from './GridBody'
+import { windowOf } from '../realKind'
 import { openSheet, sheetWasmBuilt } from './realSheet'
 import type { GridView } from './types'
 
 describe.skipIf(!sheetWasmBuilt)('the grid drawn from the view of the real engine', () => {
   test('headers, values, bold, selection and freeze lines', async () => {
     const session = await openSheet()
-    session.run('home.bold', { range: 'A1:D1' })
-    session.run('selection.set', { range: 'B2:C3', active: 'B2' })
-    session.run('view.freezePanes', { cell: 'B2' })
-    const view = session.window<GridView>({ rows: 6, cols: 6 })
+    await session.run('home.bold', { range: 'A1:D1' })
+    await session.run('selection.set', { range: 'B2:C3', active: 'B2' })
+    await session.run('view.freezePanes', { cell: 'B2' })
+    const view = await windowOf<GridView>(session, { rows: 6, cols: 6 })
     const html = renderToStaticMarkup(<GridBody view={view} label="Sheet" />)
     expect(html).toContain('role="grid"')
     for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) expect(html).toContain(`data-column="${'ABCDEF'.indexOf(letter)}"`)
@@ -25,10 +26,10 @@ describe.skipIf(!sheetWasmBuilt)('the grid drawn from the view of the real engin
 
   test('hidden rows and columns are left out and scrolling keeps the frozen lines', async () => {
     const session = await openSheet()
-    session.run('selection.set', { range: 'C1:C1' })
-    session.run('home.hideColumns')
-    session.run('view.freezePanes', { cell: 'B2' })
-    const view = session.window<GridView>({ row: 2, col: 1, rows: 3, cols: 3 })
+    await session.run('selection.set', { range: 'C1:C1' })
+    await session.run('home.hideColumns')
+    await session.run('view.freezePanes', { cell: 'B2' })
+    const view = await windowOf<GridView>(session, { row: 2, col: 1, rows: 3, cols: 3 })
     expect(view.colIndex).not.toContain(2)
     expect(view.rowIndex.slice(0, 2)).toEqual([0, 2])
     const html = renderToStaticMarkup(<GridBody view={view} label="Sheet" />)

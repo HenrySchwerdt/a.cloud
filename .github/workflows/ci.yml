@@ -97,10 +97,10 @@ jobs:
           for kind in document spreadsheet presentation; do
             KIND=$kind sh crates/editor/wasm/build.sh "$PWD/server/resources/js/generated/editor"
           done
-      - name: Run the web tests on the real wasm modules
+      - name: Engine tests in the browser modules (real wasm)
         run: |
           pnpm --dir server install --frozen-lockfile
-          pnpm --dir server exec vitest run resources/js/features/office/engine resources/js/ui/editor
+          pnpm --dir server run test:wasm
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
