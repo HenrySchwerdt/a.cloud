@@ -10,6 +10,7 @@ import { useDropTarget } from '@/ui/hooks/dnd'
 import { cn } from '@/ui/shadcn/utils'
 import { prefetchFolder, type EntryBinding } from './binding'
 import { EllipsisVerticalIcon, StarIcon } from 'lucide-react'
+import { Thumbnail } from '@/ui/Thumbnail'
 
 type Props = { entry: FileEntry; index: number; selected: boolean; active: boolean; binding: EntryBinding }
 
@@ -44,7 +45,7 @@ export function EntryTile({ entry, index, selected, active, binding }: Props) {
       </div>
       {entry.isDir ? null : (
         <div className="mx-2 mb-2 grid aspect-4/3 place-items-center overflow-hidden rounded-sm bg-muted">
-          {showThumb ? <img src={urls.thumbnail(entry)} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} className="block size-full object-cover" /> : <FileTypeIcon mime={entry.mime} name={entry.name} isDir={false} size={48} />}
+          {showThumb ? <Thumbnail src={urls.thumbnail(entry)} loading="lazy" draggable={false} onError={() => setBroken(true)} /> : <FileTypeIcon mime={entry.mime} name={entry.name} isDir={false} size={48} />}
         </div>
       )}
     </div>

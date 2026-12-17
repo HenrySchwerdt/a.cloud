@@ -21,6 +21,7 @@ import type {
   MemberCandidates,
   NewGadgetRequest,
   NewProjectRuleRequest,
+  WorklogRequest,
   ProjectRuleView,
   MentionPerson,
   MoveIssueRequest,
@@ -77,6 +78,8 @@ export const projectsApi = {
   deleteRule: (id: number) => call<void>('delete', `/projects/rule/${id}`),
   addGadget: (body: NewGadgetRequest) => call<GadgetView>('post', '/projects/dashboard/gadgets', body),
   deleteGadget: (id: number) => call<void>('delete', `/projects/dashboard/gadgets/${id}`),
+  addWorklog: (id: number, body: WorklogRequest) => call<void>('post', `/projects/issue/${id}/worklogs`, body),
+  deleteWorklog: (id: number) => call<void>('delete', `/projects/worklog/${id}`),
   importCsv: (project: number, body: IssueImportRequest) => call<IssueImportResult>('post', `/projects/${project}/import`, body),
   readNotices: (id?: number) => call<void>('post', id === undefined ? '/projects/notices/read' : `/projects/notices/read?id=${id}`),
 }

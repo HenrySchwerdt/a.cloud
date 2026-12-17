@@ -3,6 +3,7 @@ import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
 import { fileKind, KIND_ICON } from '@/ui/fileKind'
+import { Thumbnail } from '@/ui/Thumbnail'
 
 export function Continue({ entries }: { entries: FileEntry[] }) {
   const t = useT()
@@ -17,7 +18,7 @@ export function Continue({ entries }: { entries: FileEntry[] }) {
           <li key={entry.id}>
             <Link href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
               <span className="relative grid h-20 place-items-center overflow-hidden bg-muted text-muted-foreground">
-                {entry.hasThumbnail ? <img src={`/files/${entry.id}/thumbnail`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
+                {entry.hasThumbnail ? <Thumbnail src={`/files/${entry.id}/thumbnail`} loading="lazy" className="absolute inset-0" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
               </span>
               <span className="block px-3 py-2">
                 <span className="block truncate text-sm font-medium">{entry.name}</span>

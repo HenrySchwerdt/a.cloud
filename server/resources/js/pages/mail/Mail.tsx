@@ -4,7 +4,7 @@ import SuiteLayout from '@/layouts/SuiteLayout'
 import type { MailListView, MailRuleView, MailSenderView, MailSettingsView, MailThreadView, MailVacationView, MailboxView } from '@/types/api'
 import { MailApp, useMailT } from '@/features/mail'
 
-type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView }
+type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView; labels: string[] }
 
 export default function Mail(props: Props) {
   const t = useMailT()

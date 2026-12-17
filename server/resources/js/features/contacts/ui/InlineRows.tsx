@@ -35,6 +35,7 @@ export function ValueRows({ kind, fields, save, writable, adding, onAdded }: Pro
             <CommitInput
               label={title}
               type={INPUT[kind]}
+              wrap
               autoFocus={entry === null}
               readOnly={!writable}
               value={entry?.value ?? ''}

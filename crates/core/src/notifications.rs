@@ -7,7 +7,7 @@ use crate::secret::unix_now;
 use crate::{Error, Result};
 
 const MAX_LIST: i64 = 100;
-pub const NOTIFYING_APPS: [&str; 3] = ["files", "wiki", "mail"];
+pub const NOTIFYING_APPS: [&str; 6] = ["files", "wiki", "mail", "chat", "calendar", "projects"];
 
 #[derive(Clone, Debug)]
 pub struct NewNotification<'a> {
@@ -89,7 +89,7 @@ impl Notifications {
     }
 
     pub async fn set_enabled(&self, user_id: i64, app: &str, enabled: bool) -> Result<()> {
-        if !crate::profile::NOTIFICATION_APPS.contains(&app) {
+        if !NOTIFYING_APPS.contains(&app) {
             return Err(Error::invalid("app", "unknown app"));
         }
         sqlx::query(

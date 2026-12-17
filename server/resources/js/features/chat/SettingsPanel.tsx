@@ -28,7 +28,7 @@ export function SettingsPanel({ room, people, t }: Props) {
   const direct = room.kind === 'dm'
   const pick = (file: File) => {
     chatApi
-      .upload(file)
+      .upload(file, () => undefined)
       .then((result) => setAvatar(result.mediaId))
       .catch(() => notifyError(t('chat.uploadFailed')))
   }

@@ -3,7 +3,7 @@ import type { MailRowView } from '@/types/api'
 import { mailUrl, neighbour } from './nav'
 
 function row(threadId: number): MailRowView {
-  return { message: { mailboxId: 1, uid: threadId }, threadId, subject: '', from: '', preview: '', sentAt: 0, count: 1, unseen: 0, flagged: false, hasAttachment: false, draft: false }
+  return { message: { mailboxId: 1, uid: threadId }, threadId, subject: '', from: '', preview: '', sentAt: 0, count: 1, unseen: 0, flagged: false, hasAttachment: false, draft: false, labels: [] }
 }
 
 describe('navigation', () => {

@@ -39,7 +39,24 @@ function valuesOf(field: string, config: Known | undefined): string[] {
   }
 }
 
+function listSuggestions(text: string, config: Known | undefined): Suggestion[] | null {
+  const list = /(\w+)\s+(?:not\s+)?in\s*\(([^)]*)$/i.exec(text)
+  if (!list) return null
+  const [, field = '', inside = ''] = list
+  const cut = inside.lastIndexOf(',') + 1
+  const done = inside.slice(0, cut)
+  const partial = inside.slice(cut).trim().replace(/^"/, '')
+  const taken = done.split(',').map((item) => item.trim().replace(/"/g, '').toLowerCase())
+  const head = text.slice(0, text.length - inside.length + cut)
+  return valuesOf(field, config)
+    .filter((candidate) => candidate.toLowerCase().startsWith(partial.toLowerCase()) && !taken.includes(candidate.toLowerCase()))
+    .slice(0, 8)
+    .map((candidate) => ({ label: candidate, text: `${head}${cut > 0 ? ' ' : ''}${quoted(candidate)}` }))
+}
+
 export function suggest(text: string, config?: Known): Suggestion[] {
+  const inList = listSuggestions(text, config)
+  if (inList) return inList
   const value = /(\w+)\s*(?:!=|!~|>=|<=|=|~|>|<)\s*"?([^"\s]*)$/.exec(text)
   if (value) {
     const [match, field = '', partial = ''] = value

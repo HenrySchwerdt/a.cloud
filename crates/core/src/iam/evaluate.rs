@@ -113,6 +113,7 @@ impl Iam {
         resource: Resource,
         held: &Held,
     ) -> Result<Decision> {
+        self.counters().check();
         let definition = catalogue::action(action)
             .filter(|definition| definition.ladder == resource.kind.ladder())
             .ok_or_else(|| {
@@ -165,6 +166,7 @@ impl Iam {
         if !needs_groups {
             return Ok(Vec::new());
         }
+        self.counters().lookup();
         Ok(
             sqlx::query_scalar("SELECT group_id FROM group_members WHERE user_id = $1")
                 .bind(user)

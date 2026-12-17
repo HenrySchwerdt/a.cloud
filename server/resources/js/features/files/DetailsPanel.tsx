@@ -16,8 +16,10 @@ import { PanelTabs } from '@/ui/PanelTabs'
 import { fileKind } from '@/ui/fileKind'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { notify } from '@/ui/hooks/snackbar'
+import { ActivityTab } from './ActivityTab'
 import { CommentsTab } from './CommentsTab'
 import { isPanel, type Panel } from './viewState'
+import { Thumbnail } from '@/ui/Thumbnail'
 
 type Props = {
   entry: FileEntry
@@ -37,7 +39,7 @@ function DetailsTab({ entry }: { entry: FileEntry }) {
     <>
       <div className="mb-4 grid h-40 place-items-center overflow-hidden rounded-lg bg-muted">
         {entry.hasThumbnail && !entry.isDir && !broken ? (
-          <img src={urls.thumbnail(entry, 1024)} alt="" onError={() => setBroken(true)} className="size-full object-cover" />
+          <Thumbnail src={urls.thumbnail(entry, 1024)} onError={() => setBroken(true)} />
         ) : (
           <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} size={72} shared={entry.isShared} />
         )}
@@ -133,7 +135,7 @@ function AccessTab({ entry, onShare }: { entry: FileEntry; onShare: (entry: File
 
 export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
   const t = useT()
-  const tabs: readonly Panel[] = entry.isDir ? ['details', 'comments', 'access'] : ['details', 'versions', 'comments', 'access']
+  const tabs: readonly Panel[] = entry.isDir ? ['details', 'comments', 'activity', 'access'] : ['details', 'versions', 'comments', 'activity', 'access']
   const active = tabs.includes(tab) ? tab : 'details'
   return (
     <aside aria-label={t('files.action.details')} className="flex w-panel flex-none flex-col border-l border-border bg-background">
@@ -147,6 +149,7 @@ export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
         {active === 'details' ? <DetailsTab entry={entry} /> : null}
         {active === 'versions' ? <VersionsTab key={entry.id} entry={entry} /> : null}
         {active === 'comments' ? <CommentsTab key={entry.id} entry={entry} /> : null}
+        {active === 'activity' ? <ActivityTab key={entry.id} entry={entry} /> : null}
         {active === 'access' ? <AccessTab entry={entry} onShare={onShare} /> : null}
       </div>
     </aside>

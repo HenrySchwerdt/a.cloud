@@ -52,7 +52,8 @@ pub async fn notify(
     sqlx::query(
         "INSERT INTO issue_notifications (user_id, issue_id, actor_id, kind, created_at)
          SELECT DISTINCT u, $1, $2, $3, $5 FROM unnest($4::bigint[]) AS u
-         WHERE u <> $2 AND project_role(u, (SELECT project_id FROM issues WHERE id = $1)) > 0",
+         WHERE u <> $2 AND project_role(u, (SELECT project_id FROM issues WHERE id = $1)) > 0
+           AND NOT EXISTS (SELECT 1 FROM notification_preferences p WHERE p.user_id = u AND p.app = 'projects' AND NOT p.enabled)",
     )
     .bind(issue)
     .bind(actor)

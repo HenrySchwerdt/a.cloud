@@ -35,14 +35,15 @@ export function Select<T extends string>({ label, value, options, onChange, onHi
     onHighlight: (on) => onHighlight?.(on ? option.value : null),
     onSelect: () => onChange(option.value),
   }))
+  const fill = field === true && width !== undefined
   const mode = property ? MODES.property : field || pill ? MODES.bordered : undefined
   return (
-    <span data-slot="select" className={cn('inline-flex', property && 'w-full [&>[data-slot=menu-trigger]]:w-full')}>
+    <span data-slot="select" className={cn('inline-flex', (property || fill) && 'w-full [&>[data-slot=menu-trigger]]:w-full', fill && 'min-w-0')}>
       <Menu
         open={open}
         onOpenChange={setOpen}
         restoreFocus={false}
-        trigger={<ToolbarButton label={label} tooltip={tooltip} icon={property ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={mode} />}
+        trigger={<ToolbarButton label={label} tooltip={tooltip} icon={property ? current?.icon : undefined} text={current?.text ?? (typeof current?.label === 'string' ? current.label : '')} menu width={width ?? (field ? 120 : pill ? 96 : undefined)} className={cn(mode, fill && 'w-full')} style={fill ? { minWidth: 0, maxWidth: width } : undefined} />}
         entries={entries}
       />
     </span>

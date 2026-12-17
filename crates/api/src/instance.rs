@@ -46,19 +46,10 @@ pub struct UpdateInstanceSettings {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct NotificationPreferenceView {
-    pub app: String,
-    pub enabled: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
-#[serde(rename_all = "camelCase")]
 pub struct ProfileView {
     pub time_zone: String,
     #[ts(type = "number | null")]
     pub avatar_version: Option<i64>,
-    pub preferences: Vec<NotificationPreferenceView>,
     pub has_password: bool,
     pub can_edit_identity: bool,
 }
@@ -92,7 +83,6 @@ pub fn export_instance_types(config: &Config) -> Result<(), ExportError> {
     InstanceInfo::export_all(config)?;
     InstanceSettingsView::export_all(config)?;
     UpdateInstanceSettings::export_all(config)?;
-    NotificationPreferenceView::export_all(config)?;
     ProfileView::export_all(config)?;
     UpdateProfileRequest::export_all(config)?;
     NotificationPreferenceRequest::export_all(config)?;

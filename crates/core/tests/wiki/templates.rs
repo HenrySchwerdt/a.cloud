@@ -99,3 +99,49 @@ fn has_empty_text(node: &serde_json::Value) -> bool {
             .as_array()
             .is_some_and(|children| children.iter().any(has_empty_text))
 }
+
+#[sqlx::test]
+async fn space_templates_can_be_renamed_by_editors_only_and_only_inside_their_space(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let bob = user(&w, "bob").await;
+    let space = space(&w, ann, "REN").await;
+    let other = crate::kit::space(&w, ann, "OTH").await;
+    let page = space.home_page_id.unwrap();
+    let id = w
+        .cloud
+        .wiki
+        .save_as_template(ann, page, "Old", "")
+        .await
+        .unwrap();
+    w.cloud
+        .wiki
+        .update_template(ann, space.id, id, "  New name ", "Plain")
+        .await
+        .unwrap();
+    let listed = w.cloud.wiki.templates(ann, space.id, "en").await.unwrap();
+    let found = listed.iter().find(|t| t.custom).unwrap();
+    assert_eq!(found.title, "New name");
+    assert_eq!(found.description, "Plain");
+    assert!(
+        w.cloud
+            .wiki
+            .update_template(ann, space.id, id, " ", "")
+            .await
+            .is_err()
+    );
+    assert!(
+        w.cloud
+            .wiki
+            .update_template(bob, space.id, id, "Mine", "")
+            .await
+            .is_err()
+    );
+    assert!(
+        w.cloud
+            .wiki
+            .update_template(ann, other.id, id, "Moved", "")
+            .await
+            .is_err()
+    );
+}

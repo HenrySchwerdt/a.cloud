@@ -7,29 +7,30 @@ import { pieces } from './snippet'
 
 export function HitRow({ hit }: { hit: SearchHit }) {
   const format = useFormat()
+  const where = [hit.container, hit.path, hit.authorName].filter((part) => part !== null && part !== '').join(' · ')
   return (
     <li>
-      <Link href={hit.open} data-hit className="flex gap-3 px-3 py-2 text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
-        <Icon icon={KIND_ICON[hit.kind]} size={16} className="mt-0.5 text-muted-foreground" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{hit.title}</span>
-          {hit.snippet ? (
-            <span className="block text-sm text-muted-foreground wrap-anywhere">
-              {pieces(hit.snippet.text, hit.snippet.marks).map((piece, index) =>
-                piece.marked ? (
-                  <mark key={index} className="bg-transparent font-medium text-foreground">
-                    {piece.text}
-                  </mark>
-                ) : (
-                  <span key={index}>{piece.text}</span>
-                ),
-              )}
-            </span>
-          ) : null}
-          <span className="block truncate text-xs text-subtle">
-            {[hit.path, hit.authorName, format.modified(hit.modifiedAt)].filter((part) => part && part !== '').join(' · ')}
-          </span>
+      <Link href={hit.open} data-hit className="flex flex-col justify-center gap-0.5 px-3 py-1.5 text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
+        <span className="flex h-6 items-center gap-3">
+          <Icon icon={KIND_ICON[hit.kind]} size={16} className="shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{hit.title}</span>
+          <span className="hidden max-w-64 shrink-0 truncate text-sm text-muted-foreground sm:block">{where}</span>
+          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{format.modified(hit.modifiedAt)}</span>
         </span>
+        {hit.snippet ? (
+          <span className="line-clamp-2 pl-7 text-sm text-muted-foreground wrap-anywhere">
+            {pieces(hit.snippet.text, hit.snippet.marks).map((piece, index) =>
+              piece.marked ? (
+                <mark key={index} className="bg-transparent font-medium text-foreground">
+                  {piece.text}
+                </mark>
+              ) : (
+                <span key={index}>{piece.text}</span>
+              ),
+            )}
+          </span>
+        ) : null}
+        <span className="truncate pl-7 text-xs text-subtle sm:hidden">{where}</span>
       </Link>
     </li>
   )

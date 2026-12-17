@@ -12,8 +12,15 @@ function Labels({ children }: { children: ReactNode }) {
   return <FieldLabels value={{ show: t('field.showPassword'), hide: t('field.hidePassword') }}>{children}</FieldLabels>
 }
 
+let current = ''
+
+router.on('navigate', (event) => {
+  current = event.detail.page.component
+})
+
 router.on('httpException', (event) => {
   event.preventDefault()
+  if (current === 'Error') return
   notifyError(tNow(event.detail.response.status === 403 ? 'error.forbidden' : 'error.generic'))
 })
 

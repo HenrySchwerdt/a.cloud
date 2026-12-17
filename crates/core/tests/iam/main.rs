@@ -8,11 +8,14 @@ mod kit;
 mod audit;
 mod collections;
 mod comments;
+mod coverage;
 mod escalation;
 mod explainer;
 mod files;
+mod guests;
 mod links;
 mod migration;
+mod performance;
 mod restrict;
 
 use acloud_core::iam::{Condition, Effect, Principal, Resource, Rule, RuleFields};

@@ -40,6 +40,10 @@ fn spaces(route: &mut Router) {
     route.put("/wiki/spaces/{id}/grants", wiki_spaces::grant);
     route.put("/wiki/spaces/{id}/home", wiki_spaces::home);
     route.post("/wiki/spaces/{id}/pages", wiki_page_actions::create);
+    route.put(
+        "/wiki/spaces/{id}/templates/{template}",
+        wiki_page_actions::update_template,
+    );
     route.delete(
         "/wiki/spaces/{id}/templates/{template}",
         wiki_page_actions::delete_template,

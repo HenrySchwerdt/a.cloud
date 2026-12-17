@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react'
 import { Icon, type LucideIcon } from './Icon'
 import { isRouterHref } from './linkTarget'
 import { Button as Base, type ButtonProps as BaseProps } from './shadcn/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from './shadcn/tooltip'
+import { Tooltip as KitTooltip } from './kit/Tooltip'
 import { cn } from './shadcn/utils'
 
 type Variant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger' | 'raised' | 'fab' | 'neutral' | 'quiet'
@@ -84,12 +84,9 @@ type TipProps = { label: ReactNode; align?: 'start' | 'center' | 'end'; side?: '
 
 export function Tip({ label, align = 'center', side = 'bottom', children }: TipProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} align={align}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
+    <KitTooltip label={label} placement={side} align={align}>
+      {children}
+    </KitTooltip>
   )
 }
 

@@ -2,6 +2,9 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 
+mod activity;
+pub use activity::Activity;
+pub(crate) use activity::record_in;
 mod comments;
 pub use comments::Comment;
 mod limits;
