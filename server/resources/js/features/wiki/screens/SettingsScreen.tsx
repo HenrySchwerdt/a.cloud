@@ -30,7 +30,7 @@ export function SettingsScreen({ space, grants, templates }: Props) {
   return (
     <Page
       title={t('wiki.space.settings')}
-      width="narrow"
+     
       actions={
         <Button variant="text" icon={ArrowLeftIcon} href={space.homePageId ? `/wiki/pages/${space.homePageId}` : '/wiki'}>
           {space.name}

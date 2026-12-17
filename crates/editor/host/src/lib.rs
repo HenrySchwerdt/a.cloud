@@ -23,6 +23,8 @@ mod pdf_commands;
 #[cfg(feature = "pdf")]
 mod pdf_exec;
 #[cfg(feature = "pdf")]
+mod pdf_ids;
+#[cfg(feature = "pdf")]
 mod pdf_pages;
 #[cfg(feature = "pdf")]
 mod pdf_text;
@@ -43,7 +45,7 @@ mod spreadsheet_view;
 
 pub use classify::collab_class;
 pub use error::EditorError;
-pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, Raster};
+pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, PendingOp, Raster};
 pub use kind::{Kind, open};
 pub use merge::merge_package;
 pub use policy::{Refusal, refusal};

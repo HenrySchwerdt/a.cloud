@@ -20,7 +20,7 @@ export type PdfField = {
   widgets: FieldWidget[]
 }
 
-export type PdfAnnotation = Box & { index: number; subtype: string; author: string | null; contents: string | null }
+export type PdfAnnotation = Box & { id: string | null; index: number; subtype: string; author: string | null; contents: string | null }
 
 export type PdfView = {
   revision: number
@@ -48,3 +48,5 @@ export function toolOf(panel: string | null | undefined): ToolId | null {
   const id = panel.slice(TOOL_PREFIX.length)
   return id === 'note' || id === 'freetext' || id === 'ink' || id === 'rectangle' || id === 'oval' || id === 'line' || id === 'redact' ? id : null
 }
+
+export const EMPTY_PDF: PdfView = { revision: 0, pages: [], selection: [], matches: [], matchCount: 0, matchIndex: 0, matchPage: null, selectedText: '', selectedPages: [0], fields: [], annotations: [], redactionMarks: 0 }

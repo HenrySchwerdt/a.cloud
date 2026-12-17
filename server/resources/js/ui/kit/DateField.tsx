@@ -7,7 +7,7 @@ import { Surface } from './Surface'
 import { formatDateText, isoOf, parseDateText, ymdOfIso, type DateLocale, type Ymd } from './dateText'
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
-type Props = { compact?: boolean; plain?: boolean; placeholder?: string; locale: DateLocale; label: string; value: string | null; onChange: (iso: string | null) => void; openLabel: string; min?: string; error?: string | null }
+type Props = { compact?: boolean; bare?: boolean; plain?: boolean; placeholder?: string; locale: DateLocale; label: string; value: string | null; onChange: (iso: string | null) => void; openLabel: string; min?: string; error?: string | null }
 
 type State = { text: string | null; anchor: HTMLElement | null; shown: { year: number; month: number } | null }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
@@ -19,7 +19,7 @@ function daysOf(year: number, month: number): Array<Ymd | null> {
   return [...Array.from({ length: offset }, () => null), ...Array.from({ length: count }, (_, index) => ({ year, month, day: index + 1 }))]
 }
 
-export function DateField({ compact, plain, placeholder, locale, label, value, onChange, openLabel, min, error }: Props) {
+export function DateField({ compact, bare, plain, placeholder, locale, label, value, onChange, openLabel, min, error }: Props) {
   const [state, patch] = useReducer(merge, { text: null, anchor: null, shown: null })
   const current = value ? ymdOfIso(value) : null
   const pretty = current ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(current.year, current.month - 1, current.day)) : ''
@@ -54,7 +54,7 @@ export function DateField({ compact, plain, placeholder, locale, label, value, o
         />
       ) : (
         <TextField
-          filled
+          filled={compact || bare}
           label={label}
           value={text}
           error={error}

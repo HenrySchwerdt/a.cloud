@@ -15,7 +15,7 @@ License: AGPL-3.0-or-later, see `LICENSE`.
 - **Nextcloud clients**: WebDAV, chunked uploads, login flow v2 and the OCS endpoints the desktop and phone programs need.
 - **AI agents**: a Model Context Protocol server, limited to chosen folders.
 
-This is the state of development, not a release. `docs/feature-map.toml` lists every user-visible feature with the page where it lives, its endpoints and the test that proves it. `cargo xtask verify` fails when a named test or endpoint does not exist.
+v0.1.0 is the first release (`docs/releases/v0.1.0.md`). `docs/feature-map.toml` lists every user-visible feature with the page where it lives, its endpoints and the test that proves it. `cargo xtask verify` fails when a named test or endpoint does not exist.
 
 ## What does not work yet
 

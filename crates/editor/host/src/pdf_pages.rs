@@ -220,6 +220,7 @@ impl PdfEditor {
                 let q = info.user_to_view_f64(f64::from(a.rect[2]), f64::from(a.rect[3]));
                 Some(json!({
                     "page": a.page, "index": a.index, "subtype": a.subtype,
+                    "id": a.name.as_ref().map(|n| self.ids.iter().find(|(_, v)| *v == n).map_or_else(|| n.clone(), |(k, _)| k.clone())),
                     "author": a.author, "contents": a.contents,
                     "x": p[0].min(q[0]), "y": p[1].min(q[1]),
                     "w": (p[0] - q[0]).abs(), "h": (p[1] - q[1]).abs(),

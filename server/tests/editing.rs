@@ -2,14 +2,20 @@
 
 #[path = "binary_http/client.rs"]
 mod client;
+#[path = "editing/corpus.rs"]
+mod corpus;
 #[path = "editing/more.rs"]
 mod more;
 #[path = "editing/replay.rs"]
 mod replay;
+#[path = "editing/replay_kinds.rs"]
+mod replay_kinds;
 #[path = "editing/replay_pdf.rs"]
 mod replay_pdf;
 #[path = "binary_http/running.rs"]
 mod running;
+#[path = "editing/saves.rs"]
+mod saves;
 mod support;
 
 use std::time::Duration;

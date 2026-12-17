@@ -82,7 +82,47 @@ impl PdfEditor {
             contents,
             author,
         }))?;
+        self.remember_id(params, page)?;
         Ok(json!({ "page": page }))
+    }
+
+    fn remember_id(&mut self, params: &Value, page: usize) -> Result<(), EditorError> {
+        let Some(id) = params["@id"].as_str() else {
+            return Ok(());
+        };
+        let known: Vec<&String> = self.ids.values().collect();
+        let newest = self
+            .document()?
+            .info
+            .annotations
+            .iter()
+            .filter(|a| a.page == page && a.parent.is_none() && a.subtype != "Popup")
+            .filter_map(|a| a.name.clone().map(|name| (a.index, name)))
+            .filter(|(_, name)| !known.contains(&name))
+            .max_by_key(|(index, _)| *index);
+        if let Some((_, name)) = newest {
+            self.ids.insert(id.to_string(), name);
+        }
+        Ok(())
+    }
+
+    fn located(&self, params: &Value) -> Result<(usize, usize), EditorError> {
+        let Some(id) = params["@ref"].as_str() else {
+            let index = params["index"].as_u64().unwrap_or(0) as usize;
+            return Ok((page_of(params), index));
+        };
+        let names = [self.ids.get(id).cloned(), Some(crate::pdf_ids::uuid_of(id))];
+        self.document()?
+            .info
+            .annotations
+            .iter()
+            .find(|a| {
+                a.name
+                    .as_ref()
+                    .is_some_and(|n| names.iter().flatten().any(|m| m == n))
+            })
+            .map(|a| (a.page, a.index))
+            .ok_or_else(|| EditorError::Command(format!("no comment with id {id}")))
     }
 
     fn quads_of(&mut self, params: &Value) -> Result<(usize, Vec<[f64; 8]>), EditorError> {
@@ -298,19 +338,17 @@ impl PdfEditor {
             "annot.rectangle" => self.shape(params, false),
             "annot.oval" => self.shape(params, true),
             "annot.line" => self.line(params),
-            "annot.delete" => self
-                .apply(Edit::DeleteAnnotation {
-                    page: page_of(params),
-                    index: params["index"].as_u64().unwrap_or(0) as usize,
-                })
-                .map(|()| Value::Null),
-            "annot.contents" => self
-                .apply(Edit::SetAnnotationContents {
-                    page: page_of(params),
-                    index: params["index"].as_u64().unwrap_or(0) as usize,
-                    text: params["text"].as_str().unwrap_or_default().to_string(),
-                })
-                .map(|()| Value::Null),
+            "annot.delete" => {
+                let (page, index) = self.located(params)?;
+                self.apply(Edit::DeleteAnnotation { page, index })
+                    .map(|()| Value::Null)
+            }
+            "annot.contents" => {
+                let (page, index) = self.located(params)?;
+                let text = params["text"].as_str().unwrap_or_default().to_string();
+                self.apply(Edit::SetAnnotationContents { page, index, text })
+                    .map(|()| Value::Null)
+            }
             "redact.mark" => self.mark_redaction(params),
             "redact.apply" => self
                 .apply(Edit::ApplyRedactions {

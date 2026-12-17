@@ -22,11 +22,11 @@ export class PointerController {
   }
 
   down(at: PagePoint, start: PointerStart): void {
-    this.session.run('caret.set', { ...at, extend: start.shift && start.detail < 2 })
+    void this.session.run('caret.set', { ...at, extend: start.shift && start.detail < 2 })
     this.anchor = at
     this.unit = start.detail >= 3 ? 'paragraph' : start.detail === 2 ? 'word' : null
-    if (this.unit === 'paragraph') this.session.run('select.paragraph', {})
-    if (this.unit === 'word') this.session.run('select.word', {})
+    if (this.unit === 'paragraph') void this.session.run('select.paragraph', {})
+    if (this.unit === 'word') void this.session.run('select.word', {})
   }
 
   move(at: PagePoint): void {
@@ -53,7 +53,7 @@ export class PointerController {
     const at = this.pending
     this.pending = null
     if (!at || !this.anchor) return
-    if (this.unit) this.session.run('select.dragUnit', { unit: this.unit, start: this.anchor, end: at })
-    else this.session.run('caret.set', { ...at, extend: true })
+    if (this.unit) void this.session.run('select.dragUnit', { unit: this.unit, start: this.anchor, end: at })
+    else void this.session.run('caret.set', { ...at, extend: true })
   }
 }

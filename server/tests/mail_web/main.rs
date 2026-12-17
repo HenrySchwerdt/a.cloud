@@ -6,6 +6,7 @@ mod support;
 mod attachments;
 mod badges;
 mod folders;
+mod html;
 mod isolation;
 mod labels;
 mod reading;

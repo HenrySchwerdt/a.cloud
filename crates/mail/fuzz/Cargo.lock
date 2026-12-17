@@ -43,6 +43,7 @@ dependencies = [
  "mail-send",
  "rand 0.9.5",
  "rustls",
+ "rustls-native-certs",
  "smtp-proto",
  "thiserror",
  "tokio",

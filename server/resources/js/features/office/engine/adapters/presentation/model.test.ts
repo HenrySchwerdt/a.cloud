@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, thumbScale, toSlide } from './model'
 import type { DeckShape } from './types'
 
-const shape = (id: string, x: number, y: number, w: number, h: number, extra: Partial<DeckShape> = {}): DeckShape => ({ id, name: id, x, y, w, h, rot: 0, text: '', placeholder: false, hidden: false, locked: false, ...extra })
+const shape = (id: number, x: number, y: number, w: number, h: number, extra: Partial<DeckShape> = {}): DeckShape => ({ id, name: String(id), x, y, w, h, rot: 0, text: '', placeholder: false, hidden: false, locked: false, ...extra })
 
 describe('fitting and coordinates', () => {
   test('the slide fits the frame with a margin and the zoom multiplies it', () => {
@@ -18,19 +18,19 @@ describe('fitting and coordinates', () => {
 })
 
 describe('hit testing and selection', () => {
-  const shapes = [shape('back', 0, 0, 500, 500), shape('front', 100, 100, 100, 100), shape('gone', 100, 100, 100, 100, { hidden: true })]
+  const shapes = [shape(1, 0, 0, 500, 500), shape(2, 100, 100, 100, 100), shape(3, 100, 100, 100, 100, { hidden: true })]
 
   test('the topmost visible shape under the point wins and empty space hits nothing', () => {
-    expect(shapeAt(shapes, { x: 150, y: 150 })?.id).toBe('front')
-    expect(shapeAt(shapes, { x: 400, y: 400 })?.id).toBe('back')
+    expect(shapeAt(shapes, { x: 150, y: 150 })?.id).toBe(2)
+    expect(shapeAt(shapes, { x: 400, y: 400 })?.id).toBe(1)
     expect(shapeAt(shapes, { x: 900, y: 900 })).toBeNull()
   })
 
   test('clicking a selected shape keeps the selection, shift toggles, otherwise it replaces', () => {
-    const front = shape('front', 0, 0, 1, 1)
-    expect(selectionParams(front, ['front', 'back'], false)).toEqual({ ids: ['front', 'back'] })
-    expect(selectionParams(front, ['back'], false)).toEqual({ ids: ['front'] })
-    expect(selectionParams(front, ['back'], true)).toEqual({ ids: ['front'], toggle: true })
+    const front = shape(2, 0, 0, 1, 1)
+    expect(selectionParams(front, [2, 1], false)).toEqual({ ids: [2, 1] })
+    expect(selectionParams(front, [1], false)).toEqual({ ids: [2] })
+    expect(selectionParams(front, [1], true)).toEqual({ ids: [2], toggle: true })
   })
 })
 

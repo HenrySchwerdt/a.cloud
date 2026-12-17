@@ -1,7 +1,7 @@
 import { BytesFailure, getBytes, putBytes } from '@/http/bytes'
 import type { OfficePort, SaveOutcome } from '../port/types'
 
-export type BytesChange = { bytes: () => Uint8Array<ArrayBuffer> }
+export type BytesChange = { bytes: () => Promise<Uint8Array<ArrayBuffer>> }
 
 function outcomeOf(cause: unknown): SaveOutcome {
   const status = cause instanceof BytesFailure ? cause.status : 0
@@ -24,7 +24,7 @@ export function createBytesPort(fileId: number): OfficePort<Uint8Array, BytesCha
     save: async ({ revision, change, isCheckpoint }) => {
       try {
         const url = `/office/${fileId}/bytes?revision=${encodeURIComponent(revision)}&checkpoint=${isCheckpoint ? 1 : 0}`
-        const body = new Blob([change.bytes()])
+        const body = new Blob([await change.bytes()])
         return { kind: 'saved', revision: revisionOf(await putBytes(url, body)) }
       } catch (cause) {
         return outcomeOf(cause)

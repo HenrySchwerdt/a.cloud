@@ -26,18 +26,18 @@ export function FindReplacePanel({ session, readOnly, onClose, panel }: Props) {
   const { text, replacement, matchCase, count } = form
   const setReplacement = (value: string) => patch({ replacement: value })
   const options = { text, matchCase }
-  const search = (next: string, sensitive: boolean) => {
+  const search = async (next: string, sensitive: boolean) => {
     patch({ text: next, matchCase: sensitive })
     if (next === '') return patch({ count: null })
-    runCommand(session, 'edit.find', { text: next, matchCase: sensitive })
+    await runCommand(session, 'edit.find', { text: next, matchCase: sensitive })
     patch({ count: countOf(session) })
-    runCommand(session, 'edit.findNext', { text: next, matchCase: sensitive })
+    await runCommand(session, 'edit.findNext', { text: next, matchCase: sensitive })
   }
   const step = (id: 'edit.findNext' | 'edit.findPrevious') => text !== '' && runCommand(session, id, options)
-  const replace = (id: 'edit.replace' | 'edit.replaceAll') => {
+  const replace = async (id: 'edit.replace' | 'edit.replaceAll') => {
     if (text === '' || readOnly) return
-    runCommand(session, id, { ...options, with: replacement })
-    runCommand(session, 'edit.find', options)
+    await runCommand(session, id, { ...options, with: replacement })
+    await runCommand(session, 'edit.find', options)
     patch({ count: countOf(session) })
   }
   return (

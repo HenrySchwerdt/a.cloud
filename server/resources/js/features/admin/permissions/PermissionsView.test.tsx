@@ -63,7 +63,7 @@ test('the permissions page explains roles, lists the rules, and answers can-do a
 
   const roles = renderToStaticMarkup(<RolesPanel catalogue={CATALOGUE} />)
   expect(roles).toContain('How access is decided')
-  expect(roles).toContain('Manages the space.')
+  expect(roles).toContain('Everything in the space, including its grants')
   expect(roles).toContain('Restrict who may view or edit a page')
 
   const rules = renderToStaticMarkup(<RulesPanel data={DATA} highlight={null} />)
@@ -74,7 +74,7 @@ test('the permissions page explains roles, lists the rules, and answers can-do a
   expect(rules.match(/aria-label="Delete /g)).toHaveLength(1)
 
   const t = translatorFor('en')
-  expect(sentence(t, DATA, draftOf(GUESTS, DATA))).toBe('Deny Group Guests: create links that anyone with the address can open. Applies to All of Site.')
+  expect(sentence(t, DATA, draftOf(GUESTS, DATA))).toBe('Deny Group Guests: Create links that anyone with the address can open. Applies to All of Site.')
 
   await httpApi.updateIamRule(2, requestOf({ ...draftOf(GUESTS, DATA), enabled: true }))
   expect(seen[0]).toMatchObject({ method: 'put', url: '/admin/iam/rules/2', data: { enabled: true, principal: { kind: 'group', id: 7 }, condition: 'always', conditionRole: null } })

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { EngineSession } from '@/ui/editor/engine/session'
-import type { PdfView } from './types'
+import { EMPTY_PDF, type PdfView } from './types'
 
 export function usePdfView(session: EngineSession): PdfView {
-  const version = useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion)
-  return session.window<PdfView>({ version })
+  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
+  return session.window<PdfView>({}, tick) ?? EMPTY_PDF
 }
 
 type Store = { page: number; request: { page: number; token: number }; listeners: Set<() => void> }

@@ -139,7 +139,24 @@ pub async fn index(
     Authenticated(account): Authenticated<Account>,
     Query(term): Query<Term>,
     cloud: Inject<Cloud>,
-) -> Result<Json<SearchAnswer>> {
+    request: laravel::http::Request,
+) -> Result<Response> {
+    let page = !request.expects_json()
+        && request
+            .acceptable_types()
+            .first()
+            .is_some_and(|preferred| preferred == "text/html");
+    if page {
+        let target = format!(
+            "/search/results?{}",
+            request.uri().query().unwrap_or_default()
+        );
+        return Ok(Redirect::to(&target).into_response());
+    }
+    Ok(answer(account, term, cloud).await?.into_response())
+}
+
+async fn answer(account: Account, term: Term, cloud: Inject<Cloud>) -> Result<Json<SearchAnswer>> {
     let query = term.q.trim().to_owned();
     let limit =
         usize::try_from(term.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)).unwrap_or(5);

@@ -112,6 +112,8 @@ type EngineHost = {
 - `origin: 'remote'` must not add to the user's undo history. Local runs push exactly one history entry when they change the state; the rebaser compares `historyDepth()` before and after to know which pending commands are applied.
 - Local command: run it, keep it as pending with `baseSeq = lastSeq`, send it.
 - Remote operation (not ours): undo every applied pending command in reverse, run the remote command, rerun the pending commands in order. Our own operation arriving from the server is an acknowledgement: it leaves the pending list and nothing is run.
+- Every `op` event, live and on `since` catch-up, carries `baseSeq`, the head the author saw, exactly as stored in the log. `applyCommitted` needs it to map `@at`. The Hello event's `baseSeq` is the checkpoint base and is a different thing.
+- The author of an operation is the editing instance, its CONNECTION id (`you.connection` in Hello, `connection` on the op event and in the log). The editor calls `setAuthor(connection)` and passes `author = event.connection` to `applyCommitted`; the checkpoint replay passes the stored `connection`. Two tabs of one user are two authors, because neither has seen the other's in-flight operations. After a reconnect the client gets a new connection id, calls `setAuthor(newConnection)` before `applyPending` or `applyCommitted` of its own operations, and re-submits its pending operations under the new connection. The server stores the connection the operation was submitted on. A resubmitted `clientOpId` that had already landed keeps its first connection (idempotent retry), so the client recognises its own operations by `userId` and `clientOpId` and applies the acknowledgement with the connection from the event.
 - A stream operation with `seq <= lastSeq` is ignored, with a gap it reconnects. Own operations are recognised by `userId` and `clientOpId`, so they also match after a reconnect with a new connection id.
 - Property test: 300 random interleavings of 2 to 4 clients with insert, append and trim commands (some of which fail) end in the serial replay of the log on every client.
 
@@ -280,6 +282,14 @@ Wordcraft commands act on the engine's selection, whose positions are `[block, r
   - Commands that read the clipboard, the date or the author (`edit.paste`, date fields, comments, review commands): not replayable, because their result depends on the machine.
   - The author's own earlier unacknowledged operations are not in the mapping frame: if a replica applies `[Y, P1, X]` where the author of P1 and X had not seen Y, X is mapped through Y only. This is exact when the author has at most one operation in flight, and approximate otherwise.
   - A text edit that is also a format change in the same command maps by the text only.
+
+### Optimistic local operations (built, document engine)
+
+The author's own typing is applied as a pending operation on top of the committed state. A committed operation first rewinds all pending operations (document and selection restored from one snapshot, undo and redo cleared), applies the committed operation, then re-applies the pending ones, so the local document is always committed state plus pending edits in send order. Tests in `crates/editor/host/tests/collab.rs`: one pending edit with a concurrent commit ends byte-identical to a replica that applied the committed log; three pending edits rewound and re-applied twice end identical; a rewind with nothing pending changes nothing. Cost: the snapshot clones the block list (shared blocks), and the rewind forces a relayout from `dirtyFromPage`.
+
+### Known limit in v0.1.0: undo is cleared by remote operations
+
+A committed operation from another author (and the author's own acknowledgement) goes through `applyCommitted` or `runRemote` and clears the local undo and redo history of the engine. In a shared document undo therefore only reaches back to the last remote change; typing alone is unaffected. The selective-undo plan below (inverses of the author's own operations, mapped like anchors and submitted as new operations) is not built and is not part of the release.
 
 ### Selective undo for collaboration (plan, not built)
 

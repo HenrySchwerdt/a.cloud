@@ -4,15 +4,17 @@ use crate::pdf_text::TextState;
 use crate::{EditorError, refusal};
 use pdfcraft_engine::{DocId, Session};
 use serde_json::{Value, json};
+use std::cell::Cell;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, Ordering};
 
 const MAX_OPEN_BYTES: usize = 96 * 1024 * 1024;
 
-static OP_TIME: AtomicI64 = AtomicI64::new(0);
+thread_local! {
+    static OP_TIME: Cell<i64> = const { Cell::new(0) };
+}
 
 fn op_time() -> i64 {
-    OP_TIME.load(Ordering::Relaxed)
+    OP_TIME.with(Cell::get)
 }
 
 pub struct PdfEditor {
@@ -23,6 +25,7 @@ pub struct PdfEditor {
     pub(crate) me: String,
     pub(crate) text: TextState,
     pub(crate) pages: Vec<usize>,
+    pub(crate) ids: std::collections::BTreeMap<String, String>,
 }
 
 pub(crate) fn command_error(e: impl std::fmt::Display) -> EditorError {
@@ -49,6 +52,7 @@ impl PdfEditor {
             me: String::new(),
             text: TextState::default(),
             pages: vec![0],
+            ids: std::collections::BTreeMap::new(),
         })
     }
 
@@ -70,7 +74,7 @@ impl PdfEditor {
             find(id).ok_or_else(|| EditorError::Refused(format!("`{id}` is not a pdf command")))?;
         let before = self.document()?.edit_generation();
         let selection = self.text.signature();
-        OP_TIME.store(params["time"].as_i64().unwrap_or(0), Ordering::Relaxed);
+        OP_TIME.with(|t| t.set(params["time"].as_i64().unwrap_or(0)));
         let params = self.with_defaults(id, params);
         let result = self.execute(id, &params)?;
         let changed = self.document()?.edit_generation() != before && spec.edits;
@@ -170,7 +174,7 @@ impl Editor for PdfEditor {
             .session
             .save_bytes(self.doc)
             .map_err(|e| EditorError::Save(e.to_string()))?;
-        Ok(bytes.as_ref().clone())
+        Ok(crate::pdf_ids::renamed(bytes.as_ref(), &self.ids))
     }
 
     fn revision(&self) -> u64 {
@@ -193,7 +197,12 @@ impl Editor for PdfEditor {
     fn apply_committed(&mut self, op: &crate::CommittedOp) -> Result<Outcome, EditorError> {
         let mut params = op.params.clone();
         if let Value::Object(fields) = &mut params {
-            fields.insert("author".into(), Value::String(op.author.clone()));
+            let shown = if op.name.is_empty() {
+                &op.author
+            } else {
+                &op.name
+            };
+            fields.insert("author".into(), Value::String(shown.clone()));
         }
         self.run_remote(&op.command, params)
     }

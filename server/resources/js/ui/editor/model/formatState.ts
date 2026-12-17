@@ -22,6 +22,7 @@ export class FormatStore {
   private listeners = new Set<() => void>()
   private seen = ''
   private scheduled: (() => void) | null = null
+  private pending: Promise<void> = Promise.resolve()
 
   constructor(private session: EngineSession, private queries: Queries, private schedule: (run: () => void) => () => void = (run) => frame(run)) {}
 
@@ -39,25 +40,27 @@ export class FormatStore {
 
   get = (): FormatState => this.snapshot
 
+  settled = async (): Promise<void> => {
+    await this.pending
+  }
+
   private onSession = (): void => {
     if (this.scheduled) return
     let fired = false
     const cancel = this.schedule(() => {
       fired = true
       this.scheduled = null
-      this.refresh()
+      this.pending = this.refresh()
     })
     this.scheduled = fired ? null : cancel
   }
 
-  private refresh(): void {
+  private async refresh(): Promise<void> {
     const next = fingerprint(this.session.state().revision, this.session.view())
     if (next === this.seen) return
     this.seen = next
     const snapshot: Record<string, unknown> = {}
-    for (const [key, id] of Object.entries(this.queries)) {
-      snapshot[key] = this.session.query(id)
-    }
+    for (const [key, id] of Object.entries(this.queries)) snapshot[key] = await this.session.query(id)
     this.snapshot = snapshot
     for (const listener of this.listeners) listener()
   }

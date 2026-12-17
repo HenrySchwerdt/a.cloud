@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { IssueDetailView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { FieldBlock } from '@/ui/FieldBlock'
 import { TextField } from '@/ui/Fields'
 import { DateField } from '@/ui/kit'
 import { useLocale } from '@/i18n'
@@ -25,7 +24,7 @@ function LogDialog({ issueId, onClose }: { issueId: number; onClose: () => void 
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())} title={t('prj.worklog.add')} width={440}>
       <form onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 pt-1">
         <TextField label={t('prj.worklog.time')} value={draft.time} autoFocus onChange={(event) => setDraft({ ...draft, time: event.target.value })} />
-        <FieldBlock label={t('prj.worklog.date')}><DateField locale={locale} label={t('prj.worklog.date')} value={draft.day} onChange={(day) => setDraft({ ...draft, day })} openLabel={t('prj.pickDate')} /></FieldBlock>
+        <DateField locale={locale} label={t('prj.worklog.date')} value={draft.day} onChange={(day) => setDraft({ ...draft, day })} openLabel={t('prj.pickDate')} />
         <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
         <DialogActions>
           <Button variant="quiet" onClick={onClose}>{t('prj.cancel')}</Button>
@@ -42,7 +41,7 @@ export function IssueWorklog({ detail }: { detail: IssueDetailView }) {
   const editable = canEdit && detail.mayEdit
   if (detail.worklogs.length === 0 && !editable) return null
   return (
-    <section className="grid gap-1">
+    <section className="grid grid-cols-1 gap-1">
       <div className="flex min-h-control items-center gap-2">
         <h3 className="text-xs font-medium text-subtle">{t('prj.worklog.title')}</h3>
         {detail.timeSpent > 0 ? <span className="text-xs text-muted-foreground">{t('prj.worklog.logged', { time: minutesText(detail.timeSpent) })}</span> : null}

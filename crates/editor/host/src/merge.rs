@@ -14,6 +14,24 @@ fn bad(message: impl std::fmt::Display) -> EditorError {
     EditorError::Save(message.to_string())
 }
 
+fn escapes(name: &str) -> bool {
+    name.starts_with('/')
+        || name.contains('\\')
+        || name.contains(':')
+        || name.split('/').any(|segment| segment == "..")
+}
+
+pub(crate) fn require_safe_names(bytes: &[u8]) -> Result<(), String> {
+    let archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    for name in archive.file_names() {
+        let name = name.map_err(|e| e.to_string())?;
+        if escapes(&name) {
+            return Err(format!("the part name {name:?} escapes the package"));
+        }
+    }
+    Ok(())
+}
+
 fn read(bytes: &[u8]) -> Result<Parts, EditorError> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(bad)?;
     if archive.len() > MAX_ENTRIES {
@@ -26,6 +44,9 @@ fn read(bytes: &[u8]) -> Result<Parts, EditorError> {
             continue;
         }
         let name = entry.name().map_err(bad)?.into_owned();
+        if escapes(&name) {
+            return Err(bad(format!("the part name {name:?} escapes the package")));
+        }
         let mut data = Vec::new();
         entry
             .take(MAX_PART_BYTES + 1)
@@ -57,6 +78,10 @@ fn write(parts: &Parts) -> Result<Vec<u8>, EditorError> {
 
 fn is_rels(name: &str) -> bool {
     name.ends_with(".rels")
+}
+
+fn is_comments(name: &str) -> bool {
+    name.starts_with("word/comments") && name.ends_with(".xml")
 }
 
 fn is_theme(name: &str) -> bool {
@@ -177,6 +202,10 @@ pub fn merge_package(original: &[u8], produced: &[u8]) -> Result<Vec<u8>, Editor
         .iter()
         .filter(|(n, _)| n.as_str() != CONTENT_TYPES && !is_rels(n))
     {
+        let dropped_by_engine = !out.contains_key(name) && is_comments(name);
+        if dropped_by_engine {
+            continue;
+        }
         if !out.contains_key(name) || is_theme(name) {
             out.insert(name.clone(), data.clone());
             kept.insert(name.clone());

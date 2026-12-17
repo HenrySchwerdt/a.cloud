@@ -26,6 +26,7 @@ pub fn participant(member: &Member) -> api::CollabParticipant {
 pub fn op_event(op: Op) -> api::CollabEvent {
     api::CollabEvent::Op {
         seq: op.seq,
+        base_seq: op.base_seq,
         client_op_id: op.client_op_id,
         connection: op.connection,
         user_id: op.user_id,

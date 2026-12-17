@@ -9,6 +9,7 @@ use tokio::task::JoinSet;
 
 use super::Outcome;
 use super::config::DeliveryConfig;
+use super::policy::{self, Mode};
 use super::route::{self, Target};
 use super::send::{self, Delivery};
 use crate::smtp::Shutdown;
@@ -128,6 +129,28 @@ impl Worker {
         }
     }
 
+    async fn routes(&self, domain: &str) -> Result<(Vec<Target>, bool), Outcome> {
+        let targets = route::targets(&self.config, domain).await?;
+        let policy = if self.config.mta_sts {
+            super::sts::policy_for(&self.cloud, &self.config, domain).await
+        } else {
+            None
+        };
+        let Some(policy) = policy.filter(|p| p.mode == Mode::Enforce) else {
+            return Ok((targets, false));
+        };
+        let allowed: Vec<Target> = targets
+            .into_iter()
+            .filter(|target| policy::mx_allowed(&policy.mx, &target.host))
+            .collect();
+        if allowed.is_empty() {
+            return Err(Outcome::Temporary(
+                "no mail exchanger of the domain is allowed by its MTA-STS policy".to_owned(),
+            ));
+        }
+        Ok((allowed, true))
+    }
+
     async fn deliver_domain(
         &self,
         sender: &str,
@@ -135,9 +158,15 @@ impl Worker {
         recipients: &[String],
         raw: &[u8],
     ) -> Vec<Outcome> {
-        let targets = match route::targets(&self.config, domain).await {
-            Ok(targets) => targets,
-            Err(outcome) => return recipients.iter().map(|_| outcome.clone()).collect(),
+        let all = |outcome: Outcome| recipients.iter().map(|_| outcome.clone()).collect();
+        if self.backing_off(domain).await {
+            return all(Outcome::Temporary(
+                "the destination is backing off after repeated failures".to_owned(),
+            ));
+        }
+        let (targets, enforce) = match self.routes(domain).await {
+            Ok(found) => found,
+            Err(outcome) => return all(outcome),
         };
         let lane = self.lane(domain);
         let _domain_slot = lane.acquire().await;
@@ -147,16 +176,54 @@ impl Worker {
             recipients,
             message: raw,
         };
+        match self.try_hosts(targets, &delivery, enforce).await {
+            Ok(outcomes) => {
+                self.note_destination(domain, &outcomes).await;
+                outcomes
+            }
+            Err(last) => {
+                self.count_failure(domain).await;
+                all(last)
+            }
+        }
+    }
+
+    async fn backing_off(&self, domain: &str) -> bool {
+        self.cloud.mail.destination_wait(domain).await.unwrap_or(0) > 0
+    }
+
+    async fn count_failure(&self, domain: &str) {
+        if let Err(error) = self.cloud.mail.destination_failed(domain).await {
+            tracing::warn!(%error, domain, "a destination failure could not be counted");
+        }
+    }
+
+    async fn try_hosts(
+        &self,
+        targets: Vec<Target>,
+        delivery: &Delivery<'_>,
+        enforce: bool,
+    ) -> Result<Vec<Outcome>, Outcome> {
         let mut last = Outcome::Temporary("no mail exchanger could be reached".to_owned());
         for Target { host, addresses } in targets {
             for address in addresses {
-                match send::attempt(&self.config, &host, address, &delivery).await {
-                    Ok(outcomes) => return outcomes,
+                match send::attempt(&self.config, &host, address, delivery, enforce).await {
+                    Ok(outcomes) => return Ok(outcomes),
                     Err(outcome) => last = outcome,
                 }
             }
         }
-        recipients.iter().map(|_| last.clone()).collect()
+        Err(last)
+    }
+
+    async fn note_destination(&self, domain: &str, outcomes: &[Outcome]) {
+        if outcomes
+            .iter()
+            .any(|outcome| matches!(outcome, Outcome::Delivered))
+            && let Err(error) = self.cloud.mail.destination_ok(domain).await
+        {
+            tracing::warn!(%error, domain, "a destination could not be marked healthy");
+        }
     }
 
     async fn signed(&self, raw: Vec<u8>) -> Vec<u8> {

@@ -85,6 +85,11 @@ impl Session {
         self.editor.set_author(author);
     }
 
+    #[wasm_bindgen(js_name = setAuthorName)]
+    pub fn set_author_name(&mut self, name: &str) {
+        self.editor.set_author_name(name);
+    }
+
     #[wasm_bindgen(js_name = setAutocorrect)]
     pub fn set_autocorrect(&mut self, on: bool) {
         self.editor.set_autocorrect(on);
@@ -100,6 +105,18 @@ impl Session {
         let op: acloud_editor::CommittedOp =
             serde_json::from_str(op).map_err(|e| JsError::new(&e.to_string()))?;
         json(&self.editor.apply_committed(&op).map_err(fail)?)
+    }
+
+    #[wasm_bindgen(js_name = applyPending)]
+    pub fn apply_pending(&mut self, op: &str) -> Result<String, JsError> {
+        let op: acloud_editor::PendingOp =
+            serde_json::from_str(op).map_err(|e| JsError::new(&e.to_string()))?;
+        json(&self.editor.apply_pending(&op).map_err(fail)?)
+    }
+
+    #[wasm_bindgen(js_name = rewindPending)]
+    pub fn rewind_pending(&mut self) -> Result<String, JsError> {
+        json(&self.editor.rewind_pending().map_err(fail)?)
     }
 
     pub fn commands(&self) -> Result<String, JsError> {

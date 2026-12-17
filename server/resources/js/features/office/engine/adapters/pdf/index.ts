@@ -26,6 +26,8 @@ export const pdfAdapter: EditorAdapter = {
     'annot.line': 'tool:line',
     'redact.mark': 'tool:redact',
   },
+  tabExtras: {},
+  extraWidth: 0,
   context: ['edit.copy', 'annot.highlight', 'annot.underline', 'annot.strikeout'],
   Canvas: PdfCanvas,
   Rail,

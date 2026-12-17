@@ -1,5 +1,5 @@
 export type DeckShape = {
-  id: string
+  id: number
   name: string
   x: number
   y: number
@@ -12,7 +12,7 @@ export type DeckShape = {
   locked: boolean
 }
 
-export type DeckSlide = { id: string; name: string; hidden: boolean }
+export type DeckSlide = { id: number; name: string; hidden: boolean }
 
 export type DeckView = {
   revision: number
@@ -21,8 +21,8 @@ export type DeckView = {
   current: number
   slideSize: { w: number; h: number }
   shapes: DeckShape[]
-  selected: string[]
-  selectedSlides: string[]
+  selected: number[]
+  selectedSlides: number[]
   notes: string
 }
 

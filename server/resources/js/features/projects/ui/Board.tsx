@@ -42,7 +42,7 @@ export function Board({ board, selected }: { board: BoardView; selected: string 
   const lanes = lanesOf(visible, group, t('prj.unassigned'))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-toolbar shrink-0 items-center gap-2 overflow-hidden px-6">
+      <div className="flex h-toolbar shrink-0 items-center gap-2 overflow-hidden px-4 md:px-6">
         <QuickFilters value={quick} onChange={setQuick} />
         <span className="ml-auto truncate text-sm text-muted-foreground">{board.sprint?.name}</span>
         <Select label={t('prj.board.group')} value={group} width={140} pill options={[
@@ -52,7 +52,7 @@ export function Board({ board, selected }: { board: BoardView; selected: string 
           { value: 'epic', label: t('prj.group.epic') },
         ]} onChange={(value) => setGroup(choose(GROUPS, value) ?? 'none')} />
       </div>
-      <div className="scroll-thin min-h-0 flex-1 overflow-auto px-6 pb-6">
+      <div className="scroll-thin min-h-0 flex-1 overflow-auto px-4 pb-6 md:px-6">
         <div className="sticky top-0 z-10 flex w-max min-w-full gap-3 bg-background">
           {config.columns.map((column) => <ColumnHead key={column.id} column={column} total={columnOf(column).length} />)}
         </div>

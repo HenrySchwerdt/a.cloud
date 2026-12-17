@@ -7,6 +7,7 @@ use wordcraft_geom::Rect;
 
 const MAX_OPEN_BYTES: usize = 96 * 1024 * 1024;
 const MAX_TILE_POINTS: f32 = 4000.0;
+const DEFAULT_AUTHOR: &str = "WordCraft User";
 
 pub struct DocumentEditor {
     pub(crate) session: Session,
@@ -14,7 +15,9 @@ pub struct DocumentEditor {
     pub(crate) applied: Vec<crate::anchor::Applied>,
     pub(crate) me: Option<String>,
     name: String,
+    author_name: String,
     revision: u64,
+    pub(crate) pending: Option<crate::committed::Pending>,
 }
 
 fn command_error(e: impl std::fmt::Display) -> EditorError {
@@ -63,6 +66,9 @@ impl DocumentEditor {
                 bytes.len()
             )));
         }
+        if name.ends_with(".docx") {
+            crate::merge::require_safe_names(bytes).map_err(EditorError::Open)?;
+        }
         let doc = wordcraft_engine::io::open_bytes(name, bytes).map_err(EditorError::Open)?;
         Ok(Self {
             session: Session::new(doc),
@@ -70,11 +76,26 @@ impl DocumentEditor {
             applied: Vec::new(),
             me: None,
             name: name.to_string(),
+            author_name: DEFAULT_AUTHOR.to_string(),
             revision: 1,
+            pending: None,
         })
     }
 
-    fn pages_of(&mut self, selection: &wordcraft_engine::Selection) -> Vec<usize> {
+    pub(crate) fn apply_author(&mut self, name: &str) {
+        let wanted = if name.trim().is_empty() {
+            DEFAULT_AUTHOR
+        } else {
+            name
+        };
+        let _ = self.session.run("file.setAuthor", &json!({"name": wanted}));
+    }
+
+    pub(crate) fn own_author(&self) -> &str {
+        &self.author_name
+    }
+
+    pub(crate) fn pages_of(&mut self, selection: &wordcraft_engine::Selection) -> Vec<usize> {
         let layout = self.session.layout();
         let hint = self.session.page_hint;
         [&selection.anchor, &selection.focus]
@@ -110,6 +131,29 @@ impl DocumentEditor {
         }
     }
 
+    pub(crate) fn outcome_unchanged(&self) -> Outcome {
+        Outcome {
+            result: Value::Null,
+            revision: self.revision,
+            changed: false,
+            selection_changed: false,
+            dirty: self.session.dirty,
+            can_undo: self.session.undo_depth() > 0,
+            can_redo: self.session.can_redo(),
+            dirty_from_page: None,
+        }
+    }
+
+    pub(crate) fn outcome_rewound(&mut self, dirty_from_page: usize) -> Outcome {
+        self.revision += 1;
+        Outcome {
+            changed: true,
+            selection_changed: true,
+            dirty_from_page: Some(dirty_from_page),
+            ..self.outcome_unchanged()
+        }
+    }
+
     fn mark(&mut self, structural: bool, track: bool) -> Mark {
         let selection = self.session.sel.clone();
         let pages = if track {
@@ -127,7 +171,7 @@ impl DocumentEditor {
     }
 }
 
-fn is_local_edit(id: &str) -> bool {
+pub(crate) fn is_local_edit(id: &str) -> bool {
     ["text.", "format.", "para.", "caret.", "select."]
         .iter()
         .any(|p| id.starts_with(p))
@@ -262,6 +306,11 @@ impl Editor for DocumentEditor {
         self.me = Some(author.to_string());
     }
 
+    fn set_author_name(&mut self, name: &str) {
+        self.author_name = name.to_string();
+        self.apply_author(name);
+    }
+
     fn set_autocorrect(&mut self, on: bool) {
         self.session.prefs.autocorrect.enabled = on;
     }
@@ -272,6 +321,14 @@ impl Editor for DocumentEditor {
 
     fn apply_committed(&mut self, op: &crate::CommittedOp) -> Result<Outcome, EditorError> {
         self.apply_committed_op(op)
+    }
+
+    fn apply_pending(&mut self, op: &crate::PendingOp) -> Result<Outcome, EditorError> {
+        self.apply_pending_op(op)
+    }
+
+    fn rewind_pending(&mut self) -> Result<Outcome, EditorError> {
+        Ok(self.rewind_pending_op())
     }
 
     fn undo(&mut self) -> Result<Outcome, EditorError> {

@@ -1,6 +1,7 @@
 import type { MessageKey, Translator } from '@/i18n'
 import type { IamRuleView } from '@/types/api'
 import { ACTION_LABELS, APP_LABELS, groupName, parseKey, personName, resourceLabel, type Data, type Draft } from './model'
+import { ACTION_SUMMARIES, actionSummary } from './catalogueText'
 
 type Pieces = Pick<Draft, 'effect' | 'app' | 'actions' | 'who' | 'scope' | 'condition' | 'role'>
 
@@ -11,7 +12,9 @@ export function appLabel(t: Translator, app: string): string {
 
 export function actionLabel(t: Translator, id: string): string {
   const key: MessageKey | undefined = ACTION_LABELS[id]
-  return key ? t(key) : id
+  if (key) return t(key)
+  const summary = ACTION_SUMMARIES[id]
+  return summary ? t(summary) : id
 }
 
 export function whoText(t: Translator, data: Data, who: string): string {
@@ -30,8 +33,8 @@ export function whenText(t: Translator, pieces: Pick<Pieces, 'effect' | 'conditi
 }
 
 export function actionsText(t: Translator, data: Data, actions: readonly string[]): string {
-  const summaries = actions.map((id) => data.catalogue.actions.find((entry) => entry.id === id)?.summary ?? id)
-  return summaries.length === 0 ? t('admin.permissions.sentence.nothing') : summaries.map((text) => text.toLowerCase()).join('; ')
+  const summaries = actions.map((id) => actionSummary(t, id, data.catalogue.actions.find((entry) => entry.id === id)?.summary ?? id))
+  return summaries.length === 0 ? t('admin.permissions.sentence.nothing') : summaries.join('; ')
 }
 
 export function sentence(t: Translator, data: Data, pieces: Pieces): string {

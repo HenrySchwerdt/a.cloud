@@ -53,6 +53,16 @@ export function createHandler(glue) {
       if (JSON.parse(text).changed) log.push({ command: op.command, params: op.params, committed: op })
       return JSON.parse(text)
     },
+    applyPending({ op }) {
+      const result = JSON.parse(session.applyPending(JSON.stringify(op)))
+      if (result.changed) log.push({ pending: op })
+      return result
+    },
+    rewindPending() {
+      const result = JSON.parse(session.rewindPending())
+      log = log.filter((step) => !step.pending)
+      return result
+    },
     undo: () => JSON.parse(session.undo()),
     redo: () => JSON.parse(session.redo()),
     commands: () => JSON.parse(session.commands()),
@@ -74,7 +84,8 @@ export function createHandler(glue) {
       const replay = log
       log = []
       for (const step of replay) {
-        if (step.committed) methods.applyCommitted({ op: step.committed })
+        if (step.pending) methods.applyPending({ op: step.pending })
+        else if (step.committed) methods.applyCommitted({ op: step.committed })
         else methods.run({ command: step.command, params: step.params, origin: 'local' })
       }
       dead = false

@@ -11,12 +11,13 @@ export function sizesOf(scale: number, slide: { w: number; h: number }, ratio: n
 
 export function paintSlide(session: EngineSession, canvas: HTMLCanvasElement | null, page: number, slide: { w: number; h: number }, pixels: number): void {
   if (!canvas) return
-  try {
-    const raster = session.tile({ page, x: 0, y: 0, w: slide.w, h: slide.h, scale: pixels })
-    canvas.width = raster.width
-    canvas.height = raster.height
-    canvas.getContext('2d')?.putImageData(new ImageData(raster.rgba, raster.width, raster.height), 0, 0)
-  } catch {
-    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-  }
+  void session
+    .tile({ page, x: 0, y: 0, w: slide.w, h: slide.h, scale: pixels })
+    .then((raster) => {
+      if (!canvas.isConnected) return
+      canvas.width = raster.width
+      canvas.height = raster.height
+      canvas.getContext('2d')?.putImageData(new ImageData(raster.rgba, raster.width, raster.height), 0, 0)
+    })
+    .catch(() => canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height))
 }

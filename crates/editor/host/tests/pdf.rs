@@ -122,33 +122,31 @@ fn a_selection_is_copied_as_text() -> Check {
     Ok(())
 }
 
-fn unnamed(bytes: Vec<u8>) -> String {
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    let mut out = String::new();
-    let mut rest = text.as_str();
-    while let Some(at) = rest.find("/NM (") {
-        let (head, tail) = rest.split_at(at + 5);
-        out.push_str(head);
-        out.push_str("id");
-        rest = tail.find(')').map_or("", |end| &tail[end..]);
+fn same(x: Vec<u8>, y: Vec<u8>) {
+    if let Some(at) = x.iter().zip(&y).position(|(p, q)| p != q) {
+        let lo = at.saturating_sub(80);
+        panic!(
+            "differ at {at}: {:?} vs {:?}",
+            String::from_utf8_lossy(&x[lo..at + 40]),
+            String::from_utf8_lossy(&y[lo..at + 40])
+        );
     }
-    out.push_str(rest);
-    out
+    assert_eq!(x.len(), y.len());
 }
 
 fn annotate(e: &mut PdfEditor) -> Check {
     select_word(e, "Alpha")?;
     e.run(
         "annot.highlight",
-        json!({"time": 1_700_000_000, "author": "c1"}),
+        json!({"time": 1_700_000_000, "author": "c1", "@id": "a-1"}),
     )?;
-    e.run("annot.note", json!({"page": 0, "x": 300, "y": 120, "text": "check", "time": 1_700_000_100, "author": "c2"}))?;
+    e.run("annot.note", json!({"page": 0, "x": 300, "y": 120, "text": "check", "time": 1_700_000_100, "author": "c2", "@id": "a-2"}))?;
     e.run(
         "annot.rectangle",
-        json!({"page": 0, "rect": [60, 200, 200, 240], "time": 1_700_000_200, "author": "c1"}),
+        json!({"page": 0, "rect": [60, 200, 200, 240], "time": 1_700_000_200, "author": "c1", "@id": "a-3"}),
     )?;
-    e.run("annot.ink", json!({"page": 0, "strokes": [[[10, 10], [40, 30], [80, 12]]], "time": 1_700_000_300, "author": "c2"}))?;
-    e.run("annot.freetext", json!({"page": 0, "rect": [60, 300, 240, 330], "text": "Hallo", "time": 1_700_000_400, "author": "c1"}))?;
+    e.run("annot.ink", json!({"page": 0, "strokes": [[[10, 10], [40, 30], [80, 12]]], "time": 1_700_000_300, "author": "c2", "@id": "a-4"}))?;
+    e.run("annot.freetext", json!({"page": 0, "rect": [60, 300, 240, 330], "text": "Hallo", "time": 1_700_000_400, "author": "c1", "@id": "a-5"}))?;
     Ok(())
 }
 
@@ -182,15 +180,15 @@ fn two_replicas_replaying_the_same_annotation_ops_save_identical_bytes() -> Chec
     let (mut a, mut b) = (editor()?, editor()?);
     annotate(&mut a)?;
     annotate(&mut b)?;
-    assert_eq!(unnamed(a.save("pdf")?), unnamed(b.save("pdf")?));
+    same(a.save("pdf")?, b.save("pdf")?);
     let ops = [
         (
             "annot.note",
-            json!({"page": 0, "x": 90, "y": 90, "text": "remote", "time": 1_700_001_000}),
+            json!({"page": 0, "x": 90, "y": 90, "text": "remote", "time": 1_700_001_000, "@id": "b-1"}),
         ),
         (
             "annot.oval",
-            json!({"page": 0, "rect": [100, 400, 180, 460], "time": 1_700_001_100}),
+            json!({"page": 0, "rect": [100, 400, 180, 460], "time": 1_700_001_100, "@id": "b-2"}),
         ),
     ];
     for (seq, (command, params)) in ops.into_iter().enumerate() {
@@ -198,13 +196,14 @@ fn two_replicas_replaying_the_same_annotation_ops_save_identical_bytes() -> Chec
             seq: seq as i64 + 1,
             base_seq: 0,
             author: "other".into(),
+            name: String::new(),
             command: command.into(),
             params,
         };
         a.apply_committed(&op)?;
         b.apply_committed(&op)?;
     }
-    assert_eq!(unnamed(a.save("pdf")?), unnamed(b.save("pdf")?));
+    same(a.save("pdf")?, b.save("pdf")?);
     Ok(())
 }
 
@@ -359,6 +358,91 @@ fn the_form_fixture_for_the_web_tests_opens_with_its_fields() -> Check {
             .as_u64()
             .unwrap_or(0)
             >= 1
+    );
+    Ok(())
+}
+
+fn op(seq: i64, author: &str, command: &str, params: Value) -> acloud_editor::CommittedOp {
+    acloud_editor::CommittedOp {
+        seq,
+        base_seq: 0,
+        author: author.into(),
+        name: String::new(),
+        command: command.into(),
+        params,
+    }
+}
+
+fn history() -> Vec<acloud_editor::CommittedOp> {
+    vec![
+        op(
+            1,
+            "alice",
+            "annot.note",
+            json!({"page": 0, "x": 90, "y": 90, "text": "first", "time": 1_700_000_000, "@id": "alice-1"}),
+        ),
+        op(
+            2,
+            "alice",
+            "annot.rectangle",
+            json!({"page": 0, "rect": [60, 200, 200, 240], "time": 1_700_000_100, "@id": "alice-2"}),
+        ),
+        op(
+            3,
+            "bob",
+            "annot.contents",
+            json!({"@ref": "alice-1", "text": "edited by bob", "time": 1_700_000_200}),
+        ),
+        op(
+            4,
+            "bob",
+            "annot.delete",
+            json!({"@ref": "alice-2", "time": 1_700_000_300}),
+        ),
+        op(
+            5,
+            "bob",
+            "annot.oval",
+            json!({"page": 0, "rect": [100, 400, 180, 460], "time": 1_700_000_400, "@id": "bob-1"}),
+        ),
+    ]
+}
+
+fn replayed() -> Result<Vec<u8>, EditorError> {
+    let mut e = editor()?;
+    for entry in history() {
+        e.apply_committed(&entry)?;
+    }
+    e.save("pdf")
+}
+
+#[test]
+fn a_comment_created_edited_and_deleted_by_other_authors_ends_byte_identical_on_every_replica_and_after_a_reopen()
+-> Check {
+    let (first, second, third) = (replayed()?, replayed()?, replayed()?);
+    assert_eq!(first, second);
+    assert_eq!(second, third);
+    let mut reopened = PdfEditor::open("report.pdf", &first)?;
+    let items = reopened.view(&json!({}))?["annotations"].clone();
+    let texts: Vec<&str> = items
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| a["contents"].as_str())
+        .collect();
+    assert_eq!(texts, ["edited by bob"]);
+    assert_eq!(items.as_array().map(Vec::len), Some(2));
+    reopened.apply_committed(&op(
+        6,
+        "carol",
+        "annot.delete",
+        json!({"@ref": "bob-1", "time": 1_700_000_500}),
+    ))?;
+    assert_eq!(
+        reopened.view(&json!({}))?["annotations"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
     );
     Ok(())
 }

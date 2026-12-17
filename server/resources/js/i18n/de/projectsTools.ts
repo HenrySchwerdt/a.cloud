@@ -77,4 +77,7 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.worklog.note': 'Notiz',
   'prj.worklog.delete': 'Eintrag löschen',
   'prj.worklog.none': 'Noch keine Arbeit erfasst.',
+  'prj.workflow.matrixHint': 'Setze Haken, damit ein Vorgang vom Status der Zeile in den Status der Spalte wechseln darf. „Beliebiger Status“ erlaubt den Wechsel von überall.',
+  'prj.workflow.fromTo': 'Von → nach',
+  'prj.workflow.move': 'Wechsel von {from} nach {to}',
 }

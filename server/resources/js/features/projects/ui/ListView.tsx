@@ -41,7 +41,7 @@ export function ListView({ url, result, query, error, filters, selected, offset 
   const check = (ids: number[], on: boolean) => setView((current) => ({ ...current, checked: new Set(on ? [...current.checked, ...ids] : [...current.checked].filter((id) => !ids.includes(id))) }))
   const page = (next: number) => router.visit(withParam(url, 'offset', next > 0 ? String(next) : null), { preserveState: true, preserveScroll: false })
   return (
-    <div className="grid gap-4 px-6 py-4">
+    <div className="grid gap-4 px-4 md:px-6 py-4">
       <QueryBar url={url} query={query} error={error} total={result.total} filters={filters} config={config} />
       <div className="flex flex-wrap items-center gap-3">
         {checked.size > 0 && canEdit ? <BulkBar ids={[...checked]} onDone={() => setView({ ...view, checked: new Set() })} /> : null}

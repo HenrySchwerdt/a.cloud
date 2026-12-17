@@ -90,7 +90,7 @@ export function PdfCanvas({ session, readOnly, viewport, panel, setPanel }: Adap
                 chosen={chosen}
                 onChoose={setChosen}
                 readOnly={readOnly}
-                onDelete={(annotation: PdfAnnotation) => runCommand(session, 'annot.delete', { page: annotation.page, index: annotation.index })}
+                onDelete={(annotation: PdfAnnotation) => runCommand(session, 'annot.delete', annotation.id ? { '@ref': annotation.id } : { page: annotation.page, index: annotation.index })}
               />
               <FieldLayer fields={view.fields} page={slot.index} css={css} session={session} readOnly={readOnly} />
               <DraftLayer draft={draft} css={css} page={slot.index} />

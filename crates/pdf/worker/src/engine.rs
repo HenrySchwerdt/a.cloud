@@ -93,14 +93,15 @@ fn names_in(folder: &Path) -> Result<Vec<String>> {
 }
 
 pub fn execute(input: &[u8], scratch: &Path) -> Result<Vec<u8>> {
-    let all = frames::decode(input).map_err(|_| PdfError::Child("the request is damaged".into()))?;
+    let all =
+        frames::decode(input).map_err(|_| PdfError::Child("the request is damaged".into()))?;
     let mut request = None;
     for (name, body) in &all {
         if name == REQUEST {
-            request = Some(
-                serde_json::from_slice::<Request>(body)
-                    .map_err(|error| PdfError::Child(format!("the request is invalid: {error}")))?,
-            );
+            request =
+                Some(serde_json::from_slice::<Request>(body).map_err(|error| {
+                    PdfError::Child(format!("the request is invalid: {error}"))
+                })?);
         } else if plain_name(name) {
             std::fs::write(scratch.join(name), body)?;
         } else {
@@ -120,17 +121,24 @@ pub fn execute(input: &[u8], scratch: &Path) -> Result<Vec<u8>> {
     let mut pictures = Vec::new();
     let mut results = Vec::new();
     for (index, step) in request.steps.iter().enumerate() {
-        results.push(run_step(&mut tools, index, step, doc, scratch, &mut pictures)?);
+        results.push(run_step(
+            &mut tools,
+            index,
+            step,
+            doc,
+            scratch,
+            &mut pictures,
+        )?);
     }
     let reply = serde_json::to_vec(&Reply { results })
         .map_err(|error| PdfError::Child(error.to_string()))?;
     let mut wanted: Vec<String> = pictures.iter().chain(&request.collect).cloned().collect();
     if request.collect_new {
-        wanted.extend(
-            names_in(scratch)?
-                .into_iter()
-                .filter(|name| !before.contains(name) && !wanted.contains(name)),
-        );
+        let fresh: Vec<String> = names_in(scratch)?
+            .into_iter()
+            .filter(|name| !before.contains(name) && !wanted.contains(name))
+            .collect();
+        wanted.extend(fresh);
     }
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     for name in &wanted {
@@ -140,6 +148,10 @@ pub fn execute(input: &[u8], scratch: &Path) -> Result<Vec<u8>> {
         files.push((name.clone(), std::fs::read(scratch.join(name))?));
     }
     let mut out: Vec<(&str, &[u8])> = vec![(REPLY, &reply)];
-    out.extend(files.iter().map(|(name, body)| (name.as_str(), body.as_slice())));
+    out.extend(
+        files
+            .iter()
+            .map(|(name, body)| (name.as_str(), body.as_slice())),
+    );
     Ok(frames::encode(&out))
 }

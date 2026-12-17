@@ -29,12 +29,10 @@ function Thumb({ session, page, w, h, revision }: { session: EngineSession; page
       style={{ width: WIDTH, height: h * scale }}
       ref={(canvas) => {
         if (!canvas) return
-        try {
-          const raster = session.tile({ page, x: 0, y: 0, w, h, scale: pixels })
-          canvas.getContext('2d')?.putImageData(new ImageData(raster.rgba, raster.width, raster.height), 0, 0)
-        } catch {
-          canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
-        }
+        void session
+          .tile({ page, x: 0, y: 0, w, h, scale: pixels })
+          .then((raster) => canvas.isConnected && canvas.getContext('2d')?.putImageData(new ImageData(raster.rgba, raster.width, raster.height), 0, 0))
+          .catch(() => canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height))
       }}
     />
   )
