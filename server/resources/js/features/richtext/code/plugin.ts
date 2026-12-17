@@ -7,7 +7,7 @@ import {
   type Transaction,
 } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
-import styles from "../richtext.module.css";
+import styles from "../blocks.module.css";
 import { isLoaded, languageOf, loadLanguage } from "./languages";
 import { highlight } from "./tokens";
 
