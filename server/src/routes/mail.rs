@@ -1,7 +1,9 @@
 use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
-use crate::http::handlers::{mail_compose, mail_folders, mail_messages, mail_page, mail_settings};
+use crate::http::handlers::{
+    mail_attachments, mail_compose, mail_folders, mail_messages, mail_page, mail_settings,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/mail", mail_page::index);
@@ -18,6 +20,10 @@ pub fn routes(route: &mut Router) {
     route.get(
         "/mail/messages/{mailbox}/{uid}/attachments/{index}",
         mail_messages::attachment,
+    );
+    route.post(
+        "/mail/messages/{mailbox}/{uid}/attachments/{index}/save",
+        mail_attachments::save,
     );
     route
         .post("/mail/send", mail_compose::send)
