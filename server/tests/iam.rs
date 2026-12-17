@@ -3,6 +3,7 @@
 mod support;
 
 use acloud_core::Cloud;
+use acloud_core::iam::Ladder;
 use laravel::testing::prelude::*;
 
 #[laravel::test(app = support::app)]
@@ -20,7 +21,7 @@ async fn only_administrators_reach_the_iam_dashboard_data(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("admin/Permissions")
-        .has_count("catalogue.apps", 3)
+        .has_count("catalogue.apps", Ladder::ALL.len())
         .has_count("rules", 1)
         .equals("rules.0.builtIn", true)
         .has("resources.0.label")

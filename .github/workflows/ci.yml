@@ -22,23 +22,24 @@ jobs:
   ci:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: acloud
+          POSTGRES_DB: acloud
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5499:5432
+        options: >-
+          --health-cmd "pg_isready -U acloud -d acloud"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Start PostgreSQL with pgvector 0.8
-        run: |
-          docker build -f deploy/Dockerfile.db \
-            --build-arg POSTGRES_IMAGE=public.ecr.aws/docker/library/postgres:17-alpine \
-            -t acloud-db:ci deploy
-          docker run -d --name ci-db -p 5499:5432 \
-            -e POSTGRES_USER=acloud -e POSTGRES_DB=acloud -e POSTGRES_HOST_AUTH_METHOD=trust \
-            acloud-db:ci
-          for attempt in $(seq 1 40); do
-            docker exec ci-db pg_isready -U acloud -d acloud && break
-            sleep 3
-          done
-          docker exec ci-db psql -U acloud -d acloud -c "SELECT name, default_version FROM pg_available_extensions WHERE name = 'vector'"
       - name: Install the Rust toolchain
         run: |
           rustup toolchain install 1.99 --profile minimal --component rustfmt --component clippy
