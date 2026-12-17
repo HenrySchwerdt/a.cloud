@@ -71,6 +71,17 @@ pub enum ConfigChange {
     DeleteVersion {
         id: i64,
     },
+    UpdateVersion {
+        id: i64,
+        name: String,
+        start_date: Option<String>,
+        release_date: Option<String>,
+        description: String,
+    },
+    ArchiveVersion {
+        id: i64,
+        archived: bool,
+    },
     AddField {
         name: String,
         kind: String,
@@ -114,7 +125,7 @@ impl Projects {
             "SELECT id, name FROM components WHERE project_id = $1 ORDER BY lower(name)",
         );
         let versions = sqlx::query_as::<_, FixVersion>(
-            "SELECT id, name, release_date, released FROM fix_versions WHERE project_id = $1 ORDER BY released, release_date NULLS LAST, id",
+            "SELECT id, name, start_date, release_date, description, released, archived FROM fix_versions WHERE project_id = $1 ORDER BY archived, released, release_date NULLS LAST, id",
         );
         let sprints = sqlx::query_as::<_, Sprint>(
             "SELECT id, project_id, name, goal, state, starts_at, ends_at, completed_at, committed_points, completed_points FROM sprints

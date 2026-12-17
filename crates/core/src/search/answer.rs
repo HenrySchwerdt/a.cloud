@@ -4,6 +4,7 @@ use sqlx::FromRow;
 
 use super::fuse::Fused;
 use super::model::{DateCount, Facets, Group, Hit, KindCount, PersonCount, Snippet};
+use super::targets::Target;
 use super::{Kind, Search};
 use crate::Result;
 
@@ -78,6 +79,7 @@ impl Search {
 
     pub(super) async fn hits_for(
         &self,
+        user: i64,
         verified: &[Fused],
         query: &str,
         with_snippets: bool,
@@ -91,7 +93,7 @@ impl Search {
         .fetch_all(&self.db)
         .await?;
         let rows: HashMap<i64, DocRow> = rows.into_iter().map(|row| (row.id, row)).collect();
-        let places = self.file_places(verified).await?;
+        let mut targets = self.targets(user, verified).await?;
         let snippets = if with_snippets {
             self.snippets(verified, query).await?
         } else {
@@ -111,27 +113,9 @@ impl Search {
                     author_name: row.author_name.clone(),
                     modified_at: row.modified_at,
                     score: f.score,
-                    parent_id: places.get(&f.ref_id).and_then(|place| place.0),
-                    is_folder: places.get(&f.ref_id).is_some_and(|place| place.1),
+                    target: targets.remove(&(f.kind, f.ref_id)).unwrap_or(Target::None),
                 })
             })
-            .collect())
-    }
-
-    async fn file_places(&self, verified: &[Fused]) -> Result<HashMap<i64, (Option<i64>, bool)>> {
-        let ids: Vec<i64> = verified
-            .iter()
-            .filter(|f| f.kind == Kind::File.code())
-            .map(|f| f.ref_id)
-            .collect();
-        let rows: Vec<(i64, Option<i64>, bool)> =
-            sqlx::query_as("SELECT id, parent_id, is_dir FROM nodes WHERE id = ANY($1)")
-                .bind(&ids)
-                .fetch_all(&self.db)
-                .await?;
-        Ok(rows
-            .into_iter()
-            .map(|(id, parent, folder)| (id, (parent, folder)))
             .collect())
     }
 

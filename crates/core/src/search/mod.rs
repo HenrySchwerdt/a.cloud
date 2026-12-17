@@ -1,4 +1,5 @@
 mod answer;
+pub mod backfill;
 pub mod embed;
 pub mod extract;
 mod fuse;
@@ -18,6 +19,7 @@ pub mod outbox;
 mod query;
 pub mod rerank;
 mod store;
+mod targets;
 pub mod text;
 mod verify;
 mod worker;
@@ -36,6 +38,7 @@ pub use kind::{Kind, MAILBOX_JOB, PROJECT_JOB, ROOM_JOB, WIKI_SPACE_JOB};
 pub use model::{Answer, Facets, Group, Hit, Mode, Request, Snippet};
 pub use outbox::{Backlog, Lane, Op, touch};
 pub use rerank::Reranker;
+pub use targets::Target;
 pub use worker::WorkReport;
 
 #[derive(Clone)]

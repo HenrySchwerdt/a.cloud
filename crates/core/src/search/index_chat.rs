@@ -37,7 +37,8 @@ impl Search {
                               ORDER BY x.stream_pos DESC LIMIT 1), e.content ->> 'body') AS body,
                     (SELECT n.content ->> 'name' FROM chat_current_state s JOIN chat_events n ON n.event_id = s.event_id
                      WHERE s.room_id = e.room_id AND s.event_type = 'm.room.name' AND s.state_key = '') AS room_name
-             FROM chat_events e WHERE e.stream_pos = $1 AND e.event_type = 'm.room.message'",
+             FROM chat_events e WHERE e.stream_pos = $1 AND e.event_type = 'm.room.message'
+               AND e.content -> 'm.relates_to' ->> 'rel_type' IS DISTINCT FROM 'm.replace'",
         )
         .bind(stream_pos)
         .fetch_optional(&self.db)

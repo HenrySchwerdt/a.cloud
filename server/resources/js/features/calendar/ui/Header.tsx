@@ -5,7 +5,7 @@ import { Select } from '@/ui/kit/Select'
 import { useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER, type ViewKind } from '../state/range'
-import { ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, PlusIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
 
 type Props = {
   title: string
@@ -20,7 +20,6 @@ type Props = {
   onToday: () => void
   onUndo: () => void
   onRedo: () => void
-  onCreate: () => void
   onSecondZone: (zone: string | null) => void
   onShortcuts: () => void
   onSettings: () => void
@@ -75,11 +74,6 @@ export function Header(props: Props) {
             ...[null, ...props.zones].map((zone) => ({ id: zone ?? 'none', label: zone ?? t('cal.zone.none'), checked: props.secondZone === zone, onSelect: () => props.onSecondZone(zone) })),
           ]}
         />
-        {compact ? null : (
-          <Button variant="filled" icon={PlusIcon} onClick={props.onCreate}>
-            {t('cal.create')}
-          </Button>
-        )}
       </div>
     </header>
   )

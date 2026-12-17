@@ -1,4 +1,4 @@
-use acloud_api::{BacklogView, BoardView, IssuePage, IssueRowView, ProjectReportView};
+use acloud_api::{BacklogView, BoardView, IssuePage, IssueRowView, ProjectReportView, ReleaseView};
 use acloud_core::Cloud;
 use acloud_core::projects::Search;
 use laravel::inertia::{self, Page, props};
@@ -147,6 +147,21 @@ pub async fn reports(
     Ok(inertia::render(
         "projects/Reports",
         props! { project => f.project, config => f.config, projects => f.projects, filters => f.filters, report },
+    ))
+}
+
+pub async fn releases(
+    Authenticated(account): Authenticated<Account>,
+    Params(reference): Params<String>,
+    cloud: Inject<Cloud>,
+) -> Result<Page> {
+    let me = account.user.id;
+    let f = frame(&cloud, me, &reference, None).await?;
+    let releases: Vec<ReleaseView> = convert(&cloud.projects.releases(me, f.project.id).await?)?;
+
+    Ok(inertia::render(
+        "projects/Releases",
+        props! { project => f.project, config => f.config, projects => f.projects, filters => f.filters, releases },
     ))
 }
 

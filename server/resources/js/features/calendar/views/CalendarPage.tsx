@@ -1,10 +1,10 @@
 import { useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { router, usePage } from '@inertiajs/react'
-import { Button } from '@/ui/Button'
-import { useLocale } from '@/i18n'
+import { useLocale, useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
+import { useContributeNewEntries } from '@/ui/hooks/newEntries'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { calendarTranslator } from '../messages'
@@ -34,7 +34,7 @@ import { YearView } from './YearView'
 import { ymdOfDay } from '../engine/time'
 import { useCalendarModel } from './useCalendarModel'
 import { usePageKeys } from './usePageKeys'
-import { PlusIcon } from 'lucide-react'
+import { CalendarPlusIcon } from 'lucide-react'
 
 export type CalendarPageProps = {
   store: CalendarStore
@@ -120,6 +120,8 @@ export function CalendarPage(props: CalendarPageProps) {
     openCreate()
     router.replace({ url: '/calendar', preserveState: true })
   })
+  const core = useT()
+  useContributeNewEntries('calendar', [{ id: 'event', label: core('shell.new.event'), icon: CalendarPlusIcon, onSelect: openCreate }])
   const gotoPicked = (index: number) => {
     const suggestion = model.suggestions[index]
     dispatch({ type: 'findTime', value: { picked: index } })
@@ -221,7 +223,6 @@ export function CalendarPage(props: CalendarPageProps) {
           onToday={() => dispatch({ type: 'goto', day: model.today })}
           onUndo={() => store.undo()}
           onRedo={() => store.redo()}
-          onCreate={openCreate}
           onSecondZone={(zone) => dispatch({ type: 'secondZone', value: zone })}
           onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
           onSettings={() => setSettingsOpen(true)}
@@ -249,11 +250,6 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           ) : null}
         </div>
-        {phone ? (
-          <div className="fixed right-4 bottom-5 z-1100">
-            <Button variant="filled" icon={PlusIcon} aria-label={t('cal.create')} onClick={openCreate} className="size-14 rounded-lg p-0" />
-          </div>
-        ) : null}
         <PageDialogs
           view={view}
           dispatch={dispatch}

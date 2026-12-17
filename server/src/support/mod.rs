@@ -1,4 +1,5 @@
 mod account;
+pub mod archive;
 pub mod avatar;
 pub mod calendar_feed;
 pub mod calendar_views;
@@ -31,6 +32,7 @@ pub mod render;
 pub mod retention;
 pub mod search_views;
 pub mod share_views;
+pub mod suite;
 pub mod thumbnails;
 pub mod views;
 pub mod wiki_files;
