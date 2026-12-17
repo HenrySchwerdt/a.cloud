@@ -53,6 +53,26 @@ pub struct PlaceholderBox {
     pub idx: Option<u32>,
     pub geometry: Option<Geometry>,
     pub prompt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub level: Option<TextLevel>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+pub struct TextLevel {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub size: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub align: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bold: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bullet: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -62,6 +82,9 @@ pub struct ThemeInfo {
     pub colors: BTreeMap<String, String>,
     pub major_font: String,
     pub minor_font: String,
+    #[serde(default)]
+    #[ts(type = "{ [style: string]: Array<TextLevel> }")]
+    pub text_styles: BTreeMap<String, Vec<TextLevel>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -103,6 +126,9 @@ pub enum Fill {
         #[serde(rename = "ref")]
         #[ts(rename = "ref")]
         reference: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        color: Option<String>,
     },
 }
 

@@ -1,6 +1,8 @@
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { copyText, readText } from '@/ui/hooks/clipboard'
 import { later } from '@/ui/timers'
+import { ContextMenu } from '@/ui/Menu'
+import { useT } from '@/i18n'
 import type { BoundCommand } from '../commands/types'
 import { findByShortcut } from '../commands/shortcuts'
 import { cellRect, layoutOf, HEADER_H, HEADER_W } from './grid/geometry'
@@ -13,9 +15,14 @@ import { cellIn } from './engine/read'
 import type { SheetStore } from './engine/SheetStore'
 import type { SheetsState } from './engine/state'
 import { AriaGrid } from './ui/AriaGrid'
+import { PrintSheet } from './ui/PrintSheet'
+import { ChartLayer } from './ui/ChartLayer'
+import { FilterMenu } from './ui/FilterMenu'
 import { FunctionHints } from './ui/FunctionHints'
 import { CellEditor, coloredText, type EditorBox } from './ui/CellEditor'
 import { useSheet } from './ui/useSheet'
+import { gridEntries, selectForMenu } from './ui/gridMenu'
+import type { Hit } from './grid/geometry'
 
 const FALLBACK_MS = 150
 const NATIVE_COMMANDS = new Set(['copy', 'cut', 'paste', 'pastePlain', 'selectAll'])
@@ -27,6 +34,9 @@ export function GridView({ store, commands }: Props) {
   const zoom = useSheet(store, (state) => state.zoom)
   const edit = useSheet(store, (state) => state.edit)
   const editingState = useSheet(store, (state) => (state.edit ? state : null))
+  const t = useT()
+  const [menuHit, setMenuHit] = useState<Hit | null>(null)
+  useSheet(store, (state) => state.selection)
   const valuesOnly = useRef(false)
   const armed = useRef<(() => void) | null>(null)
   const disarm = () => {
@@ -91,9 +101,10 @@ export function GridView({ store, commands }: Props) {
     <div
       ref={scrollerRef(store)}
       onScroll={(event) => store.setScroll(event.currentTarget.scrollLeft, event.currentTarget.scrollTop)}
-      className="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain bg-background outline-none">
-      <div className="sticky top-0 left-0 z-1 size-0 overflow-visible">
+      className="relative min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain bg-background outline-none print:h-auto print:overflow-visible">
+      <div className="sticky top-0 left-0 z-1 size-0 overflow-visible print:hidden">
         <AriaGrid store={store} />
+        <ContextMenu entries={gridEntries(store, menuHit, t)} disabled={!store.state.writable}>
         <canvas
           ref={canvasRef(store)}
           aria-hidden
@@ -111,7 +122,13 @@ export function GridView({ store, commands }: Props) {
           onPointerUp={() => pointerOf(store)?.up()}
           onPointerCancel={() => pointerOf(store)?.up()}
           onDoubleClick={(event) => pointerOf(store)?.doubleClick(event)}
+          onContextMenu={(event) => {
+            const hit = pointerOf(store)?.hitAt(event) ?? null
+            if (hit) selectForMenu(store, hit)
+            setMenuHit(hit)
+          }}
         />
+        </ContextMenu>
         <CellEditor edit={edit} box={box} focusRef={(element) => store.registerEditor(element)} fontSize={fontSize}
           onChange={(text, start, end) => {
             if (store.state.edit) setEditText(store, text, start, end)
@@ -123,13 +140,16 @@ export function GridView({ store, commands }: Props) {
           onSelect={(start, end) => setEditCaret(store, start, end)}
           onKeyDown={onKeyDown} onCopy={onCopy} onCut={onCut} onPaste={onPaste} />
         <FunctionHints store={store} anchor={editorAnchor} source="cell" />
+        <ChartLayer store={store} />
+        <FilterMenu store={store} />
         {edit?.source === 'bar' && box && (
           <div aria-hidden className="absolute z-3 border-2 border-primary bg-background px-1 py-0.5 font-sans whitespace-pre-wrap text-foreground" style={{ left: box.x, top: box.y, minWidth: box.width, minHeight: box.height, fontSize }}>
             {coloredText(edit.text)}
           </div>
         )}
       </div>
-      <div style={{ width: spacerWidth, height: spacerHeight }} />
+      <div className="print:hidden" style={{ width: spacerWidth, height: spacerHeight }} />
+      <PrintSheet store={store} />
     </div>
   )
 }

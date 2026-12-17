@@ -29,9 +29,29 @@ pub fn opaque_block(
     with_attrs("opaqueBlock", attrs)
 }
 
+fn is_page_break(paragraph: &Element) -> bool {
+    let mut parts = paragraph.elements();
+    let (Some(run), None) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    let mut inner = run.elements();
+    let (Some(br), None) = (inner.next(), inner.next()) else {
+        return false;
+    };
+    paragraph.attrs.is_empty()
+        && run.attrs.is_empty()
+        && run.local_name() == "r"
+        && br.local_name() == "br"
+        && br.attrs.len() == 1
+        && br.attr("type") == Some("page")
+}
+
 pub fn import_block(element: &Element, id: &str, raw: Option<String>, ctx: &mut Ctx) -> DocNode {
     ctx.why.clear();
     let mapped = match element.local_name() {
+        "p" if is_page_break(element) => {
+            Some(with_attrs("pageBreak", attrs_of(&[("id", json!(id))])))
+        }
         "p" => import_paragraph(element, id, ctx),
         "tbl" => import_table(element, id, ctx),
         _ => None,

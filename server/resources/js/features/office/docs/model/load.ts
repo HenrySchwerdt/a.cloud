@@ -30,7 +30,7 @@ export function loadDocument(model: DocumentModel, media: MediaUrl, extensions: 
   const resolver = new StyleResolver(styles, defaults)
   const schema = createSchema(media, extensions)
   try {
-    const doc = PmNode.fromJSON(schema, liftUnknown(schema, model.doc))
+    const doc = PmNode.fromJSON(schema, liftUnknown(schema, { ...model.doc, attrs: { ...model.doc.attrs, comments: JSON.parse(JSON.stringify(model.comments ?? [])) } }))
     doc.check()
     const { doc: _doc, styles: _styles, defaults: _defaults, page, ...rest } = model
     return { ok: true, loaded: { schema, doc, resolver, styles, defaults, page: sanePage(page), rest } }

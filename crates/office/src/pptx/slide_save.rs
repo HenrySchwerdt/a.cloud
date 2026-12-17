@@ -42,6 +42,8 @@ fn others<'a>(deck: &'a Deck, skip: Option<&str>) -> Vec<Sources<'a>> {
         .map(|slide| Sources {
             elements: &slide.elements,
             shapes: &slide.shapes,
+            rels: Some(&slide.rels),
+            part: &slide.part,
         })
         .collect()
 }
@@ -116,6 +118,8 @@ pub fn patch_slide(
         own: Sources {
             elements: &base.elements,
             shapes: &base.shapes,
+            rels: Some(&base.rels),
+            part: &base.part,
         },
         others: others(deck, Some(&base.id)),
         home: None,
@@ -237,6 +241,8 @@ pub fn build_slide(deck: &Deck, new: &Slide, part: &str, layout_part: &str) -> R
         own: Sources {
             elements: &no_elements,
             shapes: &no_shapes,
+            rels: None,
+            part: "",
         },
         others: others(deck, None),
         home: donor,

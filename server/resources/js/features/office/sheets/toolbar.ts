@@ -11,7 +11,7 @@ const AGGREGATES: readonly Aggregate[] = ['SUM', 'AVERAGE', 'COUNT', 'MAX', 'MIN
 const DEFAULT_FONT = 'Arial'
 const DEFAULT_SIZE = 10
 
-export function sheetsToolbar(ctx: ToolContext, store: SheetStore, view: { zoom: number; onZoom: (zoom: number) => void }): ToolItem[] {
+export function sheetsToolbar(ctx: ToolContext, store: SheetStore, view: { zoom: number; onZoom: (zoom: number) => void; onCustomFormat: () => void }): ToolItem[] {
   const style = activeStyle(store)
   const { locale } = store.state
   const { t } = ctx
@@ -22,7 +22,7 @@ export function sheetsToolbar(ctx: ToolContext, store: SheetStore, view: { zoom:
     ...buttons(ctx, 'currency', 'percent', 'decimalLess', 'decimalMore'),
     {
       kind: 'dropdown', id: 'numberFormat', icon: '123', label: t('office.cmd.moreFormats'), editing: true,
-      options: PRESETS.map((preset) => ({ id: preset.id, label: `${t(preset.label)}   ${example(preset, locale)}`, selected: activePreset(style.numFmt, locale) === preset.id ? true : undefined, onSelect: () => applyStyle(store, { numFmt: preset.code(locale) }) })),
+      options: PRESETS.map((preset) => ({ id: preset.id, label: `${t(preset.label)}   ${example(preset, locale)}`, selected: activePreset(style.numFmt, locale) === preset.id ? true : undefined, onSelect: () => applyStyle(store, { numFmt: preset.code(locale) }) })).concat([{ id: 'custom', label: t('sheets.fmt.custom'), selected: activePreset(style.numFmt, locale) === 'custom' ? true : undefined, onSelect: view.onCustomFormat }]),
     },
     divider('d2'),
     { kind: 'select', id: 'font', label: t('office.cmd.font'), value: style.font?.name ?? DEFAULT_FONT, width: 112, editing: true, options: FONTS.map((name) => ({ id: name, label: name, selected: name === (style.font?.name ?? DEFAULT_FONT) ? true : undefined, onSelect: () => applyStyle(store, { font: { name } }) })) },

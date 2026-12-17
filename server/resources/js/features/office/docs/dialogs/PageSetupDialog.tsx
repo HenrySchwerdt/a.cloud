@@ -79,7 +79,7 @@ export function PageSetupDialog({ page, onApply, onClose }: Props) {
           <Preview state={state} width={sized.width} height={sized.height} />
           <div className="grid gap-2">
             <p className="text-sm text-muted-foreground">{t('office.page.size')}</p>
-            <Select label={t('office.page.size')} value={state.paper} width={220} options={PAPER_IDS.map((id) => ({ value: id, label: t(PAPER_LABELS[id]) }))} onChange={(paper) => dispatch({ type: 'paper', paper })} />
+            <Select label={t('office.page.size')} tooltip={false} value={state.paper} width={220} options={PAPER_IDS.map((id) => ({ value: id, label: t(PAPER_LABELS[id]) }))} onChange={(paper) => dispatch({ type: 'paper', paper })} />
             <SegmentedIcons
               label={t('office.page.orientation')}
               items={[

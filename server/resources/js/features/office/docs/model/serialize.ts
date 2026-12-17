@@ -5,7 +5,7 @@ import type { LoadedDocument } from './load'
 
 type Json = { [key: string]: JsonValue }
 
-const EDITOR_ONLY: ReadonlySet<string> = new Set(['colwidth'])
+const EDITOR_ONLY: ReadonlySet<string> = new Set(['colwidth', 'comments'])
 
 function clean(node: Json): DocNode {
   const out: DocNode = { type: String(node.type) }
@@ -25,4 +25,8 @@ export type DocumentParts = { styles: DocStyle[]; defaults: DocDefaults; page: P
 export function serializeDocument(doc: PmNode, parts: DocumentParts): DocumentModel {
   const root: Json = JSON.parse(JSON.stringify(doc.toJSON()))
   return { ...parts.rest, kind: 'document', doc: restoreKept(clean(root)), styles: parts.styles, defaults: parts.defaults, page: parts.page }
+}
+
+export function serializeNode(node: PmNode): DocNode {
+  return restoreKept(clean(JSON.parse(JSON.stringify(node.toJSON()))))
 }

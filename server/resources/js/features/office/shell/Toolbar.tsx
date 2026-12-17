@@ -37,7 +37,7 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
   const [more, setMore] = useState<HTMLElement | null>(null)
   const [active, setActive] = useState<string | null>(null)
   const { shown, hidden } = fitToolbar(visibleIn(items, mode), width, MORE_WIDTH)
-  const firstId = shown.find((item) => item.kind !== 'divider')?.id ?? null
+  const firstId = shown.find((item) => item.kind !== 'divider' && !('disabled' in item && item.disabled))?.id ?? null
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const owner = rovingOwner(event.target)
     if (owner) setActive(owner.getAttribute(ROVING_ATTRIBUTE))
@@ -56,7 +56,7 @@ export function Toolbar({ items, menus, commands, mode, onModeChange, onCollapse
         onKeyDown={onKeyDown}
         role="toolbar"
         aria-label={t('office.toolbar')}
-        className="flex h-toolbar flex-none items-center gap-1 border-b border-border bg-background px-6 pointer-coarse:h-12 print:hidden"
+        className="flex h-toolbar flex-none items-center gap-1 border-b border-border bg-background px-3 sm:px-6 pointer-coarse:h-12 print:hidden"
       >
         <CommandSearch menus={menus} commands={commands} />
         <div ref={area} className="flex min-w-0 flex-1 items-center overflow-hidden pl-1">

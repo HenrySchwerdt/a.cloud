@@ -4,6 +4,7 @@ import { Menu } from '@/ui/Menu'
 import { ToolbarButton } from '@/ui/kit'
 import type { BoundCommand } from '../commands/types'
 import { menuEntries, type CustomRenderers } from './menuEntries'
+import { focusEditingSurface } from '@/ui/hooks/menuBarKeys'
 import { nextStop, rovingOwner, ROVING_ATTRIBUTE } from './roving'
 import { useShortcutStyle } from './shortcutStyle'
 import type { MenuSpec } from './types'
@@ -21,6 +22,11 @@ export function MenuBar({ menus, commands, custom = {} }: Props) {
     if (owner) setFocused(owner.getAttribute(ROVING_ATTRIBUTE))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape' && open === null) {
+      event.preventDefault()
+      focusEditingSurface()
+      return
+    }
     const target = nextStop(event.currentTarget, rovingOwner(event.target), event.key)
     if (!target) return
     event.preventDefault()

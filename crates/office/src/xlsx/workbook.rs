@@ -1,3 +1,4 @@
+use super::features::Dxfs;
 use super::sheet_read::{SheetBase, SheetHeader, read_sheet};
 use super::strings::SharedStrings;
 use super::styles::read_styles;
@@ -23,6 +24,7 @@ pub struct Workbook {
     pub styles_xml: String,
     pub styles_root: Element,
     pub styles: Vec<CellStyle>,
+    pub dxfs: Dxfs,
     pub sheets: Vec<SheetBase>,
     pub defined_names: Vec<DefinedName>,
     pub date1904: bool,
@@ -66,18 +68,16 @@ pub fn read_workbook(package: &mut Package, limits: &Limits) -> Result<Workbook>
         styles_part,
         styles_xml,
         styles_root,
+        dxfs: Dxfs::default(),
         styles,
         sheets: Vec::new(),
         defined_names: Vec::new(),
         date1904: false,
         active: String::new(),
     };
+    workbook.dxfs = Dxfs::read(&workbook.styles_root, &workbook.palette);
     read_headers(&mut workbook);
-    for header in &workbook.headers {
-        let text = package.read_text(&header.part)?;
-        let base = read_sheet(header, text, &workbook.strings, &workbook.palette, limits)?;
-        workbook.sheets.push(base);
-    }
+    read_sheets(&mut workbook, package, limits)?;
     read_names(&mut workbook);
     workbook.active = active_sheet(&workbook);
     workbook.date1904 = workbook
@@ -86,6 +86,23 @@ pub fn read_workbook(package: &mut Package, limits: &Limits) -> Result<Workbook>
         .and_then(|p| p.attr("date1904"))
         .is_some_and(|v| matches!(v, "1" | "true"));
     Ok(workbook)
+}
+
+fn read_sheets(workbook: &mut Workbook, package: &mut Package, limits: &Limits) -> Result<()> {
+    for header in &workbook.headers {
+        let text = package.read_text(&header.part)?;
+        let mut base = read_sheet(
+            header,
+            text,
+            &workbook.strings,
+            &workbook.palette,
+            &workbook.dxfs,
+            limits,
+        )?;
+        base.model.charts = super::charts::read_charts(package, &header.part, limits)?;
+        workbook.sheets.push(base);
+    }
+    Ok(())
 }
 
 fn read_workbook_styles(

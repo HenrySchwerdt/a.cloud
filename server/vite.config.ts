@@ -6,6 +6,7 @@ import inertia from '@inertiajs/vite'
 import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { compress } from './scripts/compress.ts'
+import { sonnerNonce } from './scripts/sonnerNonce.ts'
 
 export default defineConfig({
   plugins: process.env.VITEST
@@ -13,6 +14,7 @@ export default defineConfig({
     : [
         laravel({ input: 'resources/js/app.tsx', refresh: ['resources/views/**'], detectTls: false }),
         inertia(),
+        sonnerNonce(),
         tailwindcss(),
         react(),
         babel({ presets: [reactCompilerPreset()] }),

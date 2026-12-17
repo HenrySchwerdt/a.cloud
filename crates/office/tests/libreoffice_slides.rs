@@ -183,3 +183,53 @@ fn libreoffice_opens_the_blank_deck_and_a_deck_with_structure_changes() {
     assert!(text.contains("QQSECONDQQ"), "the new slide: {text}");
     assert!(text.contains("QQNOTEQQ"), "the created notes: {text}");
 }
+
+#[test]
+fn libreoffice_opens_a_deck_with_editor_shapes_a_table_and_the_two_column_layout() {
+    let Some(program) = soffice() else { return };
+    let work = tempfile::tempdir().expect("tempdir");
+    let blank = blank_file(OfficeKind::Presentation).expect("blank");
+    let opened = open(OfficeKind::Presentation, blank.clone(), &Limits::STANDARD).expect("open");
+    let OfficeModel::Presentation(mut model) = opened.model else {
+        panic!("kind")
+    };
+    let two = model
+        .layouts
+        .iter()
+        .find(|layout| layout.name == "Two Content")
+        .expect("layout")
+        .id
+        .clone();
+    let slide: acloud_office::Slide = serde_json::from_value(serde_json::json!({
+        "id": "n_edit", "layoutId": two, "hidden": false, "hasTransition": false, "background": {"type": "solid", "color": "#FFF2CC"}, "notes": null,
+        "shapes": [
+            {"kind": "text", "id": "sh2", "name": "Title", "geometry": null, "placeholder": {"type": "title", "idx": null}, "preset": null, "fill": null, "line": null,
+             "text": {"paragraphs": [{"level": 0, "runs": [{"kind": "text", "text": "QQTWOQQ"}]}]}},
+            {"kind": "text", "id": "sh3", "name": "Left", "geometry": null, "placeholder": {"type": "body", "idx": 1}, "preset": null, "fill": null, "line": null,
+             "text": {"paragraphs": [{"level": 0, "runs": [{"kind": "text", "text": "QQLEFTQQ"}]}]}},
+            {"kind": "text", "id": "sh4", "name": "Oval", "geometry": {"x": 1000000, "y": 5000000, "cx": 2000000, "cy": 900000}, "placeholder": null, "preset": "ellipse",
+             "fill": {"type": "solid", "color": "#ED7D31"}, "line": null, "text": {"paragraphs": [{"level": 0, "runs": [{"kind": "text", "text": "QQOVALQQ"}]}]}},
+            {"kind": "line", "id": "sh5", "name": "Arrow", "geometry": null, "start": {"x": 4000000, "y": 5000000}, "end": {"x": 6000000, "y": 5400000}, "line": {"color": "#000000", "width": 2.0}, "head": null, "tail": "triangle"},
+            {"kind": "table", "id": "sh6", "name": "Table", "geometry": {"x": 7000000, "y": 4800000, "cx": 4000000, "cy": 600000}, "columns": [2000000, 2000000],
+             "rows": [{"id": "r1", "height": 600000, "cells": [
+                {"text": {"paragraphs": [{"level": 0, "runs": [{"kind": "text", "text": "QQCELLQQ"}]}]}, "colspan": 1, "rowspan": 1, "merged": false, "fill": null},
+                {"text": {"paragraphs": [{"level": 0, "runs": []}]}, "colspan": 1, "rowspan": 1, "merged": false, "fill": null}]}]}
+        ]
+    }))
+    .expect("slide");
+    model.slides.push(slide);
+    let saved = save(
+        OfficeKind::Presentation,
+        blank,
+        &OfficeModel::Presentation(model),
+        &Limits::STANDARD,
+    )
+    .expect("save");
+    let file = work.path().join("editor.pptx");
+    fs::write(&file, saved).expect("write");
+    convert(&program, &work.path().join("profile"), work.path(), &[file]);
+    let text = words(&work.path().join("editor.fodp"));
+    for marker in ["QQTWOQQ", "QQLEFTQQ", "QQOVALQQ", "QQCELLQQ"] {
+        assert!(text.contains(marker), "{marker} missing: {text}");
+    }
+}

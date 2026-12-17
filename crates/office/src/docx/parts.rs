@@ -6,6 +6,7 @@ use crate::model::{DocComment, HeaderFooter, Margins, MediaRef, PageSetup};
 use crate::package::Package;
 use crate::rels::resolve_target;
 use crate::xml::{Element, parse_xml};
+use std::collections::HashMap;
 
 pub fn page_setup(section: Option<&Element>) -> PageSetup {
     let twips = |value: Option<&str>, fallback: f64| {
@@ -91,6 +92,41 @@ pub fn read_headers(
     Ok(out)
 }
 
+fn extended_info(
+    package: &mut Package,
+    ctx: &Ctx,
+) -> Result<HashMap<String, (Option<String>, bool)>> {
+    let mut out = HashMap::new();
+    let Some(rel) = ctx.rels.first_of("commentsExtended").cloned() else {
+        return Ok(out);
+    };
+    let part = resolve_target(&ctx.part, &rel.target);
+    if !package.contains(&part) {
+        return Ok(out);
+    }
+    let root = parse_xml(&package.read_text(&part)?, &ctx.limits)?;
+    for entry in root.elements().filter(|e| e.local_name() == "commentEx") {
+        let Some(para) = entry.attr("paraId") else {
+            continue;
+        };
+        let done = matches!(entry.attr("done"), Some("1" | "true"));
+        out.insert(
+            para.to_owned(),
+            (entry.attr("paraIdParent").map(str::to_owned), done),
+        );
+    }
+    Ok(out)
+}
+
+fn last_para_id(comment: &Element) -> Option<String> {
+    comment
+        .elements()
+        .filter(|e| e.local_name() == "p")
+        .last()
+        .and_then(|p| p.attr("paraId"))
+        .map(str::to_owned)
+}
+
 pub fn read_comments(package: &mut Package, ctx: &mut Ctx) -> Result<Vec<DocComment>> {
     let Some(rel) = ctx.rels.first_of("comments").cloned() else {
         return Ok(Vec::new());
@@ -99,23 +135,46 @@ pub fn read_comments(package: &mut Package, ctx: &mut Ctx) -> Result<Vec<DocComm
     if !package.contains(&part) {
         return Ok(Vec::new());
     }
+    let extended = extended_info(package, ctx)?;
     let root = parse_xml(&package.read_text(&part)?, &ctx.limits)?;
     let saved = ctx.enter(package, &part)?;
-    let mut out = Vec::new();
+    let mut raw: Vec<(String, DocComment)> = Vec::new();
     for comment in root.elements().filter(|e| e.local_name() == "comment") {
         let id = comment.attr("id").unwrap_or_default().to_owned();
         let elements: Vec<&Element> = comment.elements().collect();
         let mut doc = node("doc");
         doc.content = Some(import_blocks(&elements, &format!("c{id}"), ctx));
-        out.push(DocComment {
-            id,
-            author: comment.attr("author").unwrap_or_default().to_owned(),
-            date: comment.attr("date").map(str::to_owned),
-            doc,
-        });
+        let para_id = last_para_id(comment);
+        let (parent, resolved) = para_id
+            .as_ref()
+            .and_then(|p| extended.get(p))
+            .cloned()
+            .unwrap_or((None, false));
+        raw.push((
+            parent.unwrap_or_default(),
+            DocComment {
+                id,
+                author: comment.attr("author").unwrap_or_default().to_owned(),
+                date: comment.attr("date").map(str::to_owned),
+                doc,
+                parent: None,
+                resolved,
+                para_id,
+            },
+        ));
     }
     ctx.leave(package, saved)?;
-    Ok(out)
+    let ids: HashMap<String, String> = raw
+        .iter()
+        .filter_map(|(_, c)| Some((c.para_id.clone()?, c.id.clone())))
+        .collect();
+    Ok(raw
+        .into_iter()
+        .map(|(parent, mut comment)| {
+            comment.parent = ids.get(&parent).cloned();
+            comment
+        })
+        .collect())
 }
 
 pub fn media_list(package: &Package) -> Vec<MediaRef> {

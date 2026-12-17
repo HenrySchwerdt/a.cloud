@@ -4,7 +4,9 @@ export type DialogId = 'link' | 'image' | 'alt' | 'wordCount' | 'page' | 'symbol
 
 export type FindMode = 'find' | 'replace' | null
 
-export type UiState = { mode: ModeId; zoom: number; rulers: boolean; dialog: DialogId; outline: boolean; find: FindMode }
+export type HfTarget = { kind: 'header' | 'footer'; variant: 'default' | 'first' | 'even'; page: number }
+
+export type UiState = { mode: ModeId; zoom: number; rulers: boolean; dialog: DialogId; outline: boolean; find: FindMode; hf: HfTarget | null; comments: boolean; composing: boolean }
 
 export type UiAction =
   | { type: 'mode'; mode: ModeId }
@@ -12,9 +14,11 @@ export type UiAction =
   | { type: 'toggleRulers' }
   | { type: 'toggleOutline' }
   | { type: 'find'; mode: FindMode }
+  | { type: 'hf'; target: HfTarget | null }
+  | { type: 'comments'; open: boolean; composing?: boolean }
   | { type: 'dialog'; dialog: DialogId }
 
-export const INITIAL_UI: UiState = { mode: 'edit', zoom: 1, rulers: true, dialog: null, outline: false, find: null }
+export const INITIAL_UI: UiState = { mode: 'edit', zoom: 1, rulers: true, dialog: null, outline: false, find: null, hf: null, comments: false, composing: false }
 
 export const clampZoom = (zoom: number): number => Math.min(2, Math.max(0.5, Math.round(zoom * 100) / 100))
 
@@ -30,6 +34,10 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
       return { ...state, outline: !state.outline }
     case 'find':
       return { ...state, find: action.mode }
+    case 'hf':
+      return { ...state, hf: action.target }
+    case 'comments':
+      return { ...state, comments: action.open, composing: action.open && Boolean(action.composing) }
     case 'dialog':
       return { ...state, dialog: action.dialog }
   }

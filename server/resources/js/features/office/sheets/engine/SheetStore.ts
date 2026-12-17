@@ -1,11 +1,12 @@
-import type { Cell, CellStyle } from '@/types/api'
+import type { Cell, CellStyle, DefinedName } from '@/types/api'
 import { createCalcClient, type CalcClient, type WorkerFactory } from '../calc/client'
 import type { Computed, Input } from '../calc/protocol'
 import { emptyChange, sheetChange, type SheetsChange, type SheetsModel } from '../model'
 import { keyCol, keyRow } from './addr'
 import { loadSheet, setCells, wireKey, type SheetData } from './sheetData'
 import { single, type Selection } from './selection'
-import type { CellEdit, EditState, HistoryEntry, SheetsState, Value } from './state'
+import type { CellEdit, EditState, HistoryEntry, SheetsState, TabSnapshot, Value } from './state'
+import { calcMessages, tabsChange } from './sheetOps'
 import type { Locale } from './formula'
 import { valueOf, isEmptyValue } from './values'
 import { fromComputed, sameValue, withValue } from './computedValues'
@@ -28,18 +29,20 @@ export class SheetStore {
   private unsentStyles: CellStyle[] = []
   private undoStack: HistoryEntry[] = []
   private redoStack: HistoryEntry[] = []
+  definedNames: readonly DefinedName[]
 
   constructor(model: SheetsModel, private options: StoreOptions) {
+    this.definedNames = model.definedNames
     const data = new Map(model.sheets.map((sheet) => [sheet.id, loadSheet(sheet)]))
     const first = model.sheets.find((sheet) => sheet.id === model.activeSheet && sheet.state === 'visible') ?? model.sheets.find((sheet) => sheet.state === 'visible') ?? model.sheets[0]
     this.state = {
       locale: options.locale, styles: model.styles,
       sheets: model.sheets.map((sheet) => ({ id: sheet.id, name: sheet.name, state: sheet.state, ...(sheet.tabColor ? { tabColor: sheet.tabColor } : {}) })),
       data, computed: new Map(), activeId: first?.id ?? '', selection: single({ row: 0, col: 0 }), scroll: { x: 0, y: 0 }, viewport: { width: 800, height: 600 },
-      edit: null, marching: null, zoom: 1, fillPreview: null, ready: false, writable: options.writable, canUndo: false, canRedo: false,
+      edit: null, marching: null, zoom: 1, fillPreview: null, filterMenu: null, chartMenu: null, panel: null, ready: false, writable: options.writable, canUndo: false, canRedo: false,
     }
     model.styles.forEach((style, index) => { if (!this.styleIds.has(styleKey(style))) this.styleIds.set(styleKey(style), index) })
-    if (options.spawn) this.startCalc(options.spawn, model)
+    if (options.spawn) this.startCalc(options.spawn)
   }
 
   internStyle(style: CellStyle): number {
@@ -110,14 +113,14 @@ export class SheetStore {
 
   hasData = (row: number, col: number): boolean => !isEmptyValue(this.valueAt(row, col))
 
-  private startCalc(spawn: WorkerFactory, model: SheetsModel) {
+  private startCalc(spawn: WorkerFactory) {
     this.calc = createCalcClient(spawn, {
       values: (sheet, cells) => this.receive(sheet, cells),
       formulas: () => undefined,
       ready: () => this.set({ ready: true }),
       failed: () => this.set({ ready: false }),
     })
-    const sheets = model.sheets.map((sheet) => {
+    const sheets = this.state.sheets.map((sheet) => {
       const data = this.state.data.get(sheet.id)
       const cells: Input[] = []
       for (const [key, cell] of data?.cells ?? []) {
@@ -201,7 +204,8 @@ export class SheetStore {
     if (entry.kind === 'cells') {
       this.apply(entry.sheetId, new Map([...entry.cells].map(([key, edit]) => [key, edit.before])))
       this.set({ activeId: entry.sheetId, selection: entry.selection })
-    } else {
+    } else if (entry.kind === 'tabs') this.installTabs(this.snapshot(), entry.before)
+    else {
       this.swapSheets(entry.before)
       this.set({ selection: entry.selection })
     }
@@ -213,6 +217,7 @@ export class SheetStore {
     const entry = this.redoStack.pop()
     if (!entry) return
     if (entry.kind === 'cells') this.apply(entry.sheetId, new Map([...entry.cells].map(([key, edit]) => [key, edit.after])))
+    else if (entry.kind === 'tabs') this.installTabs(this.snapshot(), entry.after)
     else this.swapSheets(entry.after)
     this.undoStack.push(entry)
     this.set({ canUndo: true, canRedo: this.redoStack.length > 0 })
@@ -249,6 +254,42 @@ export class SheetStore {
     }
     this.set({ data: merged, computed })
     if (patches.length) this.options.onChange({ ...emptyChange(), sheets: patches, styles: this.takeStyles() })
+  }
+
+  snapshot(): TabSnapshot {
+    return { sheets: this.state.sheets, data: this.state.data, activeId: this.state.activeId, definedNames: this.definedNames }
+  }
+
+  changeTabs(next: TabSnapshot) {
+    if (!this.state.writable) return
+    const before = this.snapshot()
+    this.installTabs(before, next)
+    this.undoStack.push({ kind: 'tabs', before, after: this.snapshot() })
+    this.redoStack = []
+    this.set({ canUndo: true, canRedo: false })
+  }
+
+  private installTabs(before: TabSnapshot, next: TabSnapshot) {
+    const change = tabsChange(before, next)
+    const computed = new Map(this.state.computed)
+    for (const id of computed.keys()) if (!next.data.has(id)) computed.delete(id)
+    for (const patch of change.sheets) if (patch.cells && Object.keys(patch.cells).length) computed.delete(patch.id)
+    const moved = next.activeId !== this.state.activeId
+    this.definedNames = next.definedNames
+    this.set({ sheets: next.sheets, data: next.data, activeId: next.activeId, computed, edit: null, marching: null, ...(moved ? { selection: single({ row: 0, col: 0 }), scroll: { x: 0, y: 0 } } : {}) })
+    this.syncCalc(before, next)
+    this.options.onChange({ ...change, styles: this.takeStyles() })
+  }
+
+  private syncCalc(before: TabSnapshot, next: TabSnapshot) {
+    const spawn = this.options.spawn
+    if (!spawn) return
+    const messages = calcMessages(before, next)
+    if (messages) messages.forEach((message) => this.calc?.send(message))
+    else {
+      this.calc?.close()
+      this.startCalc(spawn)
+    }
   }
 
   activate(id: string) {

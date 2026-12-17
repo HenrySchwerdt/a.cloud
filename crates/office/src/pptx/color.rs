@@ -82,6 +82,15 @@ impl Theme {
         }
     }
 
+    fn first_color(&self, fill: &Element) -> Option<String> {
+        let holder = match fill.local_name() {
+            "gradFill" => fill.child("gsLst")?.elements().next()?,
+            "pattFill" => fill.child("fgClr")?,
+            _ => return None,
+        };
+        self.color_of(holder).map(|(color, _)| color)
+    }
+
     pub fn fill_of(&self, properties: &Element, opaques: &mut Opaques) -> Option<Fill> {
         for child in properties.elements() {
             match child.local_name() {
@@ -94,6 +103,7 @@ impl Theme {
                     return Some(Fill::Opaque {
                         label: child.local_name().to_owned(),
                         reference: opaques.add(to_xml(child)),
+                        color: self.first_color(child),
                     });
                 }
                 _ => {}
