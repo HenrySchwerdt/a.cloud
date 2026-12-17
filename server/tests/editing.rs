@@ -10,6 +10,8 @@ mod more;
 mod replay;
 #[path = "binary_http/running.rs"]
 mod running;
+#[path = "editing/saves.rs"]
+mod saves;
 mod support;
 
 use std::time::Duration;
