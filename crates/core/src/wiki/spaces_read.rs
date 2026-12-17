@@ -41,6 +41,20 @@ impl Wiki {
         .await?)
     }
 
+    pub async fn watch_space(&self, user: i64, space: i64, on: bool) -> Result<()> {
+        self.space(user, space).await?;
+        if on {
+            sqlx::query("INSERT INTO wiki_space_watchers (space_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+        } else {
+            sqlx::query("DELETE FROM wiki_space_watchers WHERE space_id = $1 AND user_id = $2")
+        }
+        .bind(space)
+        .bind(user)
+        .execute(&self.db)
+        .await?;
+        Ok(())
+    }
+
     pub async fn star_space(&self, user: i64, space: i64, starred: bool) -> Result<()> {
         self.space(user, space).await?;
         if starred {

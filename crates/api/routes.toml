@@ -148,6 +148,7 @@ me = "Me | null"
 "PUT /wiki/spaces/{id}" = { input = "WikiSpaceRequest", access = "session" }
 "POST /wiki/spaces/{id}/archive" = { input = "WikiToggleRequest", access = "session" }
 "PUT /wiki/spaces/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/watch" = { input = "WikiToggleRequest", access = "session" }
 "PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
 "PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
 "POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
@@ -318,6 +319,7 @@ me = "Me | null"
 "POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
 "GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
 "GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }
+"GET /wiki/spaces/{id}/export.pdf" = { output = "one portable document with every published page of the space the person may see, in tree order, at most 200 pages; readers of the space", access = "session" }
 "GET /wiki/pages/{id}/export.pdf" = { output = "a portable document as a download with text, headings, lists and tables; readers of the page", access = "session" }
 "GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }
 "PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }

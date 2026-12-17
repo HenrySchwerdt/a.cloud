@@ -1038,6 +1038,28 @@ route = "/home"
 control = "Today page, Wiki card"
 
 [[feature]]
+id = "wiki.space_watch"
+area = "wiki"
+title = "Watch a space and be notified of new and changed pages the person may see, never of their own edits and never of restricted pages"
+status = "done"
+endpoints = ["PUT /wiki/spaces/{id}/watch"]
+tests = ["crates/core/tests/wiki/space_watch.rs::watching_a_space_is_personal_and_needs_access_to_it", "crates/core/tests/wiki/space_watch.rs::space_watchers_hear_of_new_and_changed_pages_they_may_see_but_not_their_own", "crates/core/tests/wiki/space_watch.rs::people_who_watch_the_space_and_the_page_hear_of_a_change_once", "server/tests/wiki_space.rs::watching_a_space_is_a_toggle_only_members_can_use"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Watch space"
+
+[[feature]]
+id = "wiki.space_export"
+area = "wiki"
+title = "Export a whole space as one PDF with every published page the person may see in tree order"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/export.pdf"]
+tests = ["crates/core/tests/wiki/space_watch.rs::a_space_export_lists_published_pages_in_tree_order_without_restricted_ones", "server/tests/wiki_space.rs::a_space_exports_as_one_pdf_for_readers_without_restricted_pages"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Export space as PDF"
+
+[[feature]]
 id = "wiki.attachments"
 area = "wiki"
 title = "Images and files on pages and uploaded cover images, stored in the blob store and readable only with the rights on the page"

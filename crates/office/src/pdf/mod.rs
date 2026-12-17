@@ -26,17 +26,28 @@ pub fn pdf_image_ids(model: &Value) -> Vec<i64> {
 }
 
 pub fn document_pdf(model: &Value, title: &str, images: &[(i64, Vec<u8>)]) -> Vec<u8> {
+    documents_pdf(&[(title, model)], images)
+}
+
+pub fn documents_pdf(entries: &[(&str, &Value)], images: &[(i64, Vec<u8>)]) -> Vec<u8> {
     let Some(mut fonts) = Fonts::new() else {
         return Vec::new();
     };
     let mut items = Vec::new();
-    if !title.trim().is_empty() {
-        items.push(Item::Text(title_line(title)));
+    let mut referenced = Vec::new();
+    for (title, model) in entries {
+        if !title.trim().is_empty() {
+            let mut line = title_line(title);
+            if !items.is_empty() {
+                line.gap = 24.0;
+            }
+            items.push(Item::Text(line));
+        }
+        if let Some(doc) = model.get("doc") {
+            collect(doc, &mut items);
+        }
+        referenced.extend(pdf_image_ids(model));
     }
-    if let Some(doc) = model.get("doc") {
-        collect(doc, &mut items);
-    }
-    let referenced = pdf_image_ids(model);
     let pictures: Vec<(i64, Picture)> = images
         .iter()
         .filter(|(id, _)| referenced.contains(id))

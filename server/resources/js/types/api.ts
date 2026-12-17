@@ -814,7 +814,7 @@ export type WikiSaved = { savedAt: number, };
 
 export type WikiSpaceRequest = { key: string, name: string, description: string, emoji: string, color: string, defaultRole: WikiRole | null, starter: WikiStarter | null, locale: string | null, };
 
-export type WikiSpaceView = { id: number, key: string, name: string, description: string, emoji: string, color: string, personal: boolean, archived: boolean, defaultRole: WikiRole | null, homePageId: number | null, role: WikiRole, starred: boolean, };
+export type WikiSpaceView = { id: number, key: string, name: string, description: string, emoji: string, color: string, personal: boolean, archived: boolean, defaultRole: WikiRole | null, homePageId: number | null, role: WikiRole, starred: boolean, watching: boolean, };
 
 export type WikiStarter = "blank" | "team" | "knowledge" | "project";
 
