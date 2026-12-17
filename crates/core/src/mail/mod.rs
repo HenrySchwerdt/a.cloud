@@ -11,7 +11,9 @@ mod mailboxes;
 mod messages;
 mod notify;
 mod queue;
+mod queue_stats;
 mod queue_work;
+mod rates;
 mod raw;
 mod rules;
 mod search;
@@ -44,6 +46,7 @@ pub use queue::{
     DSN_RETENTION_SECONDS, MAX_QUEUE_RECIPIENTS, NewQueued, QUEUE_LIFETIME_SECONDS, QueueItem,
     QueueRecipient, RecipientState,
 };
+pub use queue_stats::QueueStats;
 pub use rules::{NewRule, Rule};
 pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};

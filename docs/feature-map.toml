@@ -1346,6 +1346,28 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
+id = "mail.limits.persistent"
+area = "mail"
+title = "Hourly sending limits per account for messages and recipients are kept in the database, so they hold across restarts, and apply to submission and to sending from the web"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::sending_counts_survive_a_restart_and_start_over_after_the_window", "crates/mail/tests/smtp/smtp_auth.rs::sb_14_a_burst_of_messages_is_cut_by_the_hourly_limit"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.queue.statistics"
+area = "mail"
+title = "The outbound queue reports how many messages are open, deferred, due and failed without a notice, and the age of the oldest, for the administration health page"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::queue_statistics_count_open_deferred_due_and_unreported_failures"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
 id = "mail.outbound.mta-sts-dane"
 area = "mail"
 title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
