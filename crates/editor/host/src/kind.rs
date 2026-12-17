@@ -20,6 +20,12 @@ impl Kind {
     }
 }
 
+#[cfg(not(all(
+    feature = "document",
+    feature = "presentation",
+    feature = "spreadsheet",
+    feature = "pdf"
+)))]
 fn unavailable(kind: Kind) -> Result<Box<dyn Editor>, EditorError> {
     Err(EditorError::Unsupported(format!(
         "{kind:?} is not built into this editor"
