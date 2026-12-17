@@ -44,5 +44,3 @@ if (links.length) {
   }, { rootMargin: '-60px 0px -70% 0px' })
   document.querySelectorAll('.docs h2[id]').forEach((heading) => seen.observe(heading))
 }
-const film = document.querySelector('video')
-if (film && matchMedia('(prefers-reduced-motion: reduce)').matches) { film.removeAttribute('autoplay'); film.pause() }

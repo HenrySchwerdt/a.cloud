@@ -11,9 +11,11 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+<script src="home.js" defer></script>
 <script src="site.js" defer></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
 <a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a>
@@ -21,14 +23,23 @@
 <button class="btn" type="button" data-theme-toggle>Theme</button>
 </header>
 <main id="main">
-<div class="hero"><div class="wrap">
-<h1>Your whole office, on your own server.</h1>
-<p>Files, documents, calendar, mail, chat, wiki and projects in one suite you host yourself. One server written in Rust, one PostgreSQL, and the Nextcloud apps you already have keep syncing.</p>
-<div class="row"><a class="btn main" href="docs.html#start">Try it with Docker</a><a class="btn" href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div>
-</div></div>
-<div class="wrap"><div class="film"><video src="media/tour.mp4" poster="media/poster.webp" width="1920" height="1080" autoplay muted loop playsinline controls preload="metadata" aria-label="A tour through the apps, 51 seconds, without sound"></video></div></div>
-<section id="apps"><div class="wrap">
-<h2>One suite, thirteen places</h2>
+<div class="night"><div class="tiles" aria-hidden="true"><svg viewBox="0 0 24 24" style="right:50%;top:35%;animation-delay:0s"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg><svg viewBox="0 0 24 24" style="right:7%;top:9%;animation-delay:-2s"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg><svg viewBox="0 0 24 24" style="right:17%;top:25%;animation-delay:-4s"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg><svg viewBox="0 0 24 24" style="right:4%;top:36%;animation-delay:-1s"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><svg viewBox="0 0 24 24" style="right:30%;top:37%;animation-delay:-5s"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg><svg viewBox="0 0 24 24" style="right:12%;top:50%;animation-delay:-3s"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></div>
+<div class="open"><h1><span>Your whole office,</span><span>on your own server.</span></h1>
+<p>Files, documents, calendar, mail, chat, wiki and projects in one suite you host yourself. The Nextcloud apps you already have keep syncing.</p>
+<div class="row"><a class="btn main" href="docs.html#start">Try it with Docker</a><a class="btn" href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div></div>
+<div class="stage"><div class="screen" data-screen><video src="media/launch.mp4" poster="media/poster.webp" width="1920" height="1080" playsinline preload="none" data-film></video><button class="play" type="button" data-play><span><i></i>Watch the film, 55 seconds</span></button></div></div>
+</div>
+<div class="day" id="day"><h2>One day. One place.</h2><p>It is launch day for the Harbour app, and a question comes in. Follow it through the suite.</p>
+<div class="story"><div><article class="step" data-step="mail"><time>11:39</time><h3>Ostby has one question.</h3><p>Sofia writes: can the harbour master print the list of arrivals? The mail server is part of a.cloud, so mail between colleagues stays on your machine.</p><video src="media/loop-mail.mp4" poster="media/loop-mail.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+<article class="step" data-step="chat"><time>11:40</time><h3>The team already has the answer.</h3><p>Maya asks in the room, Jonas replies a moment later. Chat runs on the Matrix protocol, with files, threads and reactions.</p><video src="media/loop-chat.mp4" poster="media/loop-chat.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+<article class="step" data-step="board"><time>11:45</time><h3>One drag. Done.</h3><p>The card moves from review to done. Sprints, backlog and roadmap live in the same place as the conversation about them.</p><video src="media/loop-board.mp4" poster="media/loop-board.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+<article class="step" data-step="docs"><time>11:50</time><h3>It goes into the plan.</h3><p>One more line in a real Word file. What the editor does not know stays in the file as it was.</p><video src="media/loop-docs.mp4" poster="media/loop-docs.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+<article class="step" data-step="sheets"><time>12:10</time><h3>The numbers are ready.</h3><p>A formula, an average, saved as an Excel file that opens everywhere.</p><video src="media/loop-sheets.mp4" poster="media/loop-sheets.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+<article class="step" data-step="calendar"><time>13:00</time><h3>The demo moves up. The evening stays free.</h3><p>Drag, drop, done. Everybody sees it, phones included, over CalDAV.</p><video src="media/loop-calendar.mp4" poster="media/loop-calendar.webp" width="1440" height="900" muted loop playsinline preload="none"></video></article>
+</div><div class="view" aria-hidden="true"><video data-view="mail" src="media/loop-mail.mp4" poster="media/loop-mail.webp" width="1440" height="900" muted loop playsinline preload="none"></video><video data-view="chat" src="media/loop-chat.mp4" poster="media/loop-chat.webp" width="1440" height="900" muted loop playsinline preload="none"></video><video data-view="board" src="media/loop-board.mp4" poster="media/loop-board.webp" width="1440" height="900" muted loop playsinline preload="none"></video><video data-view="docs" src="media/loop-docs.mp4" poster="media/loop-docs.webp" width="1440" height="900" muted loop playsinline preload="none"></video><video data-view="sheets" src="media/loop-sheets.mp4" poster="media/loop-sheets.webp" width="1440" height="900" muted loop playsinline preload="none"></video><video data-view="calendar" src="media/loop-calendar.mp4" poster="media/loop-calendar.webp" width="1440" height="900" muted loop playsinline preload="none"></video></div></div></div>
+<div class="ones"><p class="mega"><span>One login.</span><span>One search.</span><span>One server.</span><span>Yours.</span></p><div class="has-dark"><img class="light-only" src="media/search.webp" width="1920" height="1200" alt="One search finds wiki pages, issues, events and mail" loading="lazy"><img class="dark-only" src="media/search-dark.webp" width="1920" height="1200" alt="One search finds wiki pages, issues, events and mail" loading="lazy"></div></div>
+<section id="apps"><div class="wrap wide">
+<h2>Everything in it</h2>
 <p class="lead">Every app shares the same accounts, rights, search and look. Pick one to see it.</p>
 <div class="suite"><div role="tablist" aria-label="Apps" aria-orientation="vertical">
 <button role="tab" id="t-home" aria-controls="p-home" aria-selected="true" tabindex="0" type="button">Home</button>
@@ -60,9 +71,9 @@
 <figure role="tabpanel" id="p-admin" aria-labelledby="t-admin" hidden><figcaption><b>Admin.</b> People, groups, permissions, mail domains, storage and an audit log.</figcaption><img src="media/admin.webp" width="1920" height="1200" alt="Admin in a.cloud" loading="lazy"></figure>
 </div></div>
 </div></section>
-<section><div class="wrap"><h2>The same on the phone</h2><p class="lead">The web app adapts to small screens. Files, calendars and contacts also sync with the apps on the device.</p><div class="phones"><img src="media/home-phone.webp" width="780" height="1688" alt="Home on a phone" loading="lazy"><img src="media/files-phone.webp" width="780" height="1688" alt="Files on a phone" loading="lazy"><img src="media/calendar-phone.webp" width="780" height="1688" alt="Calendar on a phone" loading="lazy"><img src="media/chat-phone.webp" width="780" height="1688" alt="Chat on a phone" loading="lazy"></div></div></section>
+<div class="night pocket"><div class="wrap"><h2>The same in your pocket</h2><p>The web app adapts to small screens. Files, calendars and contacts also sync with the apps on the device.</p><div class="phones"><img src="media/home-phone.webp" width="780" height="1688" alt="Home on a phone" loading="lazy"><img src="media/files-phone.webp" width="780" height="1688" alt="Files on a phone" loading="lazy"><img src="media/calendar-phone.webp" width="780" height="1688" alt="Calendar on a phone" loading="lazy"><img src="media/chat-phone.webp" width="780" height="1688" alt="Chat on a phone" loading="lazy"></div></div></div>
 <section><div class="wrap"><h2>Works with what you have</h2>
-<div class="scroll"><table><tr><th>You use</th><th>It talks to a.cloud over</th></tr>
+<div class="scroll" style="margin-top:22px"><table><tr><th>You use</th><th>It talks to a.cloud over</th></tr>
 <tr><td>Nextcloud desktop and phone apps</td><td>WebDAV, chunked uploads, login flow v2</td></tr>
 <tr><td>Calendars on phones, Thunderbird, Apple Calendar</td><td>CalDAV</td></tr>
 <tr><td>Contacts on phones, Apple Contacts</td><td>CardDAV</td></tr>
@@ -79,12 +90,10 @@
 <tr><td>Chat, mail, wiki, projects</td><td><span class="tag wip">Young</span></td><td>Built and tested by machine, little used by people so far</td></tr>
 <tr><td>Video calls</td><td><span class="tag wip">Optional</span></td><td>Needs a LiveKit server beside a.cloud</td></tr>
 <tr><td>Tasks, forms, S3 storage</td><td><span class="tag">Planned</span></td><td>Not there yet</td></tr></table></div></div></section>
-<section><div class="wrap two"><div><h2>Built to be looked after</h2>
-<h3>One server, one database</h3><p>All apps run in the same program on PostgreSQL. Several copies can run side by side behind Traefik.</p>
-<h3>Backups you can restore</h3><p>One command writes the database and every file while the server runs, with checksums. Another one puts it back.</p></div>
-<div><h2>Careful with strange files</h2>
-<h3>Previews and conversion run apart</h3><p>Foreign documents are read by separate processes with limits on time and memory. On Linux they have no access to files or the network.</p>
-<h3>Accounts</h3><p>Two-factor, passkeys, single sign-on, app passwords, sessions you can end, and an audit log.</p></div></div></section>
+<div class="night last"><div class="wrap"><h2>Run it tonight.</h2><pre><code>git clone https://github.com/HenrySchwerdt/a.cloud.git
+cd a.cloud
+deploy/setup.sh http://localhost:8080
+docker compose -f deploy/compose.yml up -d --build</code></pre><div class="row"><a class="btn main" href="docs.html">Read the docs</a><a class="btn" href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div></div></div>
 </main>
 <footer><div class="wrap">a.cloud is free software under AGPL-3.0. The people and the company in the pictures are invented. <a href="https://github.com/HenrySchwerdt/a.cloud">Source on GitHub</a></div></footer>
 </body>
