@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { useReducer, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '@/i18n'
 import { Input } from '@/ui/shadcn/input'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
@@ -9,6 +9,7 @@ import { SheetTabs } from './SheetTabs'
 import { cellName, clampScroll, scaled, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
 import { EMPTY_GRID } from './empty'
 import type { GridView, Scroll } from './types'
+import { useGridView } from './useGridView'
 
 type Edit = { text: string } | null
 
@@ -26,7 +27,6 @@ function reducePosition(_: Position, next: Position): Position {
 
 export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
   const frame = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [position, setPosition] = useReducer(reducePosition, { scroll: { row: 0, col: 0 }, seen: '' })
@@ -37,7 +37,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const zoom = viewport.zoom
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20 * zoom)
   const cols = visibleCount(box.width - HEADER_WIDTH, 64 * zoom)
-  const raw = session.window<GridView>({ row: scroll.row, col: scroll.col, rows, cols }, tick, true)
+  const raw = useGridView(session, { row: scroll.row, col: scroll.col, rows, cols }, null, true)
   const view = scaled(raw ?? EMPTY_GRID, zoom)
   const active = activeCell(view)
   if (raw && box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })

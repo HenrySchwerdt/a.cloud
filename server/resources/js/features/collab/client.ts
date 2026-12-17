@@ -1,19 +1,23 @@
 import { later } from '@/ui/timers'
 import { HttpFailure } from '@/http/client'
 import type { CollabEvent, Focus, SubmitOp } from '@/types/api'
-import { Rebaser } from './rebase'
-import type { CollabSnapshot, EngineHost, Timers, Transport } from './types'
+import { withLock } from './lock'
+import { Outbox, type AnchoredHost } from './outbox'
+import type { CollabSnapshot, OpEvent, Timers, Transport } from './types'
 
 const BATCH = 100
 const BACKOFF = [500, 1000, 2000, 5000, 10000, 15000]
 const RETRY_POST_MS = 1000
 const FOCUS_MS = 100
+const CHECKPOINT_MS = 2000
+const DRAIN_STEPS = 50
+const DRAIN_MS = 100
 
 export type CollabOptions = {
   fileId: number
   revision: string
   userId: number
-  host: EngineHost
+  host: AnchoredHost
   transport: Transport
   timers?: Timers
   onSnapshotDue?: (upToSeq: number) => void
@@ -23,7 +27,11 @@ export type CollabOptions = {
 const realTimers: Timers = { later }
 
 export class CollabClient {
-  private readonly rebaser: Rebaser
+  private readonly rebaser: Outbox
+  private inbound: Promise<void> = Promise.resolve()
+  private revision: string
+  private cancelCheckpoint: (() => void) | null = null
+  private checkpointing = false
   private readonly timers: Timers
   private readonly listeners = new Set<() => void>()
   private control: AbortController | null = null
@@ -41,11 +49,13 @@ export class CollabClient {
     roster: [],
     pending: 0,
     head: 0,
+    saved: 0,
   }
 
   constructor(private readonly options: CollabOptions) {
-    this.rebaser = new Rebaser(options.host, options.userId)
+    this.rebaser = new Outbox(options.host, options.userId, '')
     this.timers = options.timers ?? realTimers
+    this.revision = options.revision
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -65,6 +75,30 @@ export class CollabClient {
     this.control?.abort()
     this.cancelRetry?.()
     this.cancelFocus?.()
+    this.cancelCheckpoint?.()
+  }
+
+  async checkpoint(): Promise<boolean> {
+    const upToSeq = this.rebaser.lastSeq
+    const send = this.options.transport.checkpoint
+    if (!send || this.epoch === null || this.checkpointing || upToSeq <= this.state.saved || this.state.permission === 'view') return false
+    this.checkpointing = true
+    try {
+      const stored = await send(this.options.fileId, { epoch: this.epoch, upToSeq, revision: this.revision })
+      this.revision = stored.revision
+      this.publish({ saved: stored.upToSeq })
+      return true
+    } catch (cause) {
+      if (cause instanceof HttpFailure && cause.status === 409) this.publish({ status: 'reset' })
+      return false
+    } finally {
+      this.checkpointing = false
+    }
+  }
+
+  private scheduleCheckpoint(): void {
+    this.cancelCheckpoint?.()
+    this.cancelCheckpoint = this.timers.later(() => void this.checkpoint(), CHECKPOINT_MS)
   }
 
   reconnectNow(): void {
@@ -74,13 +108,25 @@ export class CollabClient {
     void this.connect()
   }
 
-  submit(command: string, params: unknown): boolean {
+  async submit(command: string, params: unknown): Promise<boolean> {
     if (this.state.permission === 'view' || this.isTerminal()) return false
-    const op = this.rebaser.local(command, params)
+    const op = await this.rebaser.local(command, params)
     if (!op) return false
     this.publish({})
     this.flush()
     return true
+  }
+
+  submitExclusive(command: string, params: unknown, waiting: (by: string | null) => void): Promise<boolean> {
+    const lock = this.options.transport.lock
+    if (!lock) return this.submit(command, params)
+    return withLock({ lock, fileId: this.options.fileId, connection: this.connection, timers: this.timers, waiting, run: () => this.submit(command, params), drained: () => this.drained() })
+  }
+
+  private async drained(): Promise<void> {
+    for (let wait = 0; wait < DRAIN_STEPS && (this.inflight || this.rebaser.unsent(1).length > 0); wait += 1) {
+      await new Promise<void>((resolve) => this.timers.later(resolve, DRAIN_MS))
+    }
   }
 
   setFocus(focus: Focus | null): void {
@@ -142,13 +188,22 @@ export class CollabClient {
   }
 
   private handle(event: CollabEvent): void {
+    this.inbound = this.inbound.then(() => this.process(event))
+  }
+
+  private async receive(event: OpEvent): Promise<void> {
+    if ((await this.rebaser.receive(event)) === 'gap') this.control?.abort()
+    this.publish({})
+    this.flush()
+    this.scheduleCheckpoint()
+  }
+
+  private async process(event: CollabEvent): Promise<void> {
     switch (event.type) {
       case 'hello':
         return this.hello(event)
       case 'op':
-        if (this.rebaser.receive(event) === 'gap') this.control?.abort()
-        this.publish({})
-        return this.flush()
+        return this.receive(event)
       case 'presence':
         return this.publish({
           roster: [...this.state.roster.filter((p) => p.connection !== event.participant.connection), event.participant],
@@ -168,14 +223,20 @@ export class CollabClient {
       case 'reset':
         return this.publish({ status: 'reset' })
       case 'snapshot_due':
-        return this.options.onSnapshotDue?.(event.upToSeq)
+        this.options.onSnapshotDue?.(event.upToSeq)
+        void this.checkpoint()
+        return undefined
       case 'throttled':
         return undefined
     }
   }
 
-  private hello(event: Extract<CollabEvent, { type: 'hello' }>): void {
-    if (this.epoch === null) this.rebaser.lastSeq = event.baseSeq
+  private async hello(event: Extract<CollabEvent, { type: 'hello' }>): Promise<void> {
+    await this.rebaser.join(event.you.connection)
+    if (this.epoch === null) {
+      this.rebaser.lastSeq = event.baseSeq
+      this.state = { ...this.state, saved: event.baseSeq }
+    }
     this.epoch = event.epoch
     this.connection = event.you.connection
     this.attempts = 0

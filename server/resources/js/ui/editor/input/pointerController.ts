@@ -15,13 +15,14 @@ export class PointerController {
   private pending: PagePoint | null = null
   private cancel: (() => void) | null = null
 
-  constructor(private session: EngineSession, private schedule: Schedule = (run) => frame(run)) {}
+  constructor(private session: EngineSession, private schedule: Schedule = (run) => frame(run), private before: () => void = () => undefined) {}
 
   get dragging(): boolean {
     return this.anchor !== null
   }
 
   down(at: PagePoint, start: PointerStart): void {
+    this.before()
     void this.session.run('caret.set', { ...at, extend: start.shift && start.detail < 2 })
     this.anchor = at
     this.unit = start.detail >= 3 ? 'paragraph' : start.detail === 2 ? 'word' : null

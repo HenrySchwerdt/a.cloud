@@ -24,6 +24,8 @@ export function useCollab(options: Options) {
   return {
     ...snapshot,
     submit: client.submit.bind(client),
+    submitExclusive: client.submitExclusive.bind(client),
+    checkpoint: client.checkpoint.bind(client),
     setFocus: client.setFocus.bind(client),
     reconnectNow: client.reconnectNow.bind(client),
     takePending: client.takePending.bind(client),

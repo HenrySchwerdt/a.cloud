@@ -9,17 +9,41 @@ import { labelsFor } from './labels'
 
 describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft engine', () => {
   let session: EngineSession
-  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en') })
+  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en'), collab: false })
   beforeAll(async () => {
     session = await openDeck()
   })
 
   test('the menus come from the engine and the toolbar commands exist', () => {
     const tabs = menuTabs(session.commands(), presentationAdapter).map((tab) => tab.name)
-    expect(tabs.slice(0, 3)).toEqual(['Home', 'Insert', 'Edit'])
+    expect(tabs.slice(0, 3)).toEqual(['Home', 'Insert', 'Design'])
     const ids = new Set(session.commands().map((command) => command.id))
     for (const tool of presentationAdapter.quick) expect(ids.has(tool.id), tool.id).toBe(true)
     for (const id of presentationAdapter.context) expect(ids.has(id), id).toBe(true)
+  })
+
+  test('a shape text set with the id from the view lands in the deck and undo takes it back', async () => {
+    type Shapes = { shapes: { id: string; text: string }[] }
+    const target = (await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.text !== '')
+    if (!target) throw new Error('no text shape')
+    await session.run('text.set', { id: target.id, text: 'Neuer Titel' })
+    expect((await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.id === target.id)?.text).toBe('Neuer Titel')
+    await session.undo()
+    expect((await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.id === target.id)?.text).toBe(target.text)
+  })
+
+  test('going to a slide moves the current slide in the cached window', async () => {
+    const current = () => {
+      const cached = session.lastWindow({})
+      return typeof cached === 'object' && cached !== null && 'current' in cached ? cached.current : -1
+    }
+    await windowOf<{ current: number }>(session, {})
+    await session.run('slide.new', {})
+    await session.settled()
+    expect(current()).toBe(1)
+    await session.run('slide.go', { index: 0 })
+    await session.settled()
+    expect(current()).toBe(0)
   })
 
   test('read only blocks commands that change the deck and keeps the others', () => {

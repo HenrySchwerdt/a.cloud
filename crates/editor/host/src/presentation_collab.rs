@@ -1,5 +1,5 @@
 use crate::EditorError;
-use crate::host::{CommittedOp, Outcome};
+use crate::host::{CommittedOp, Outcome, PendingOp};
 use crate::presentation::PresentationEditor;
 use deckcraft_engine::Selection;
 use serde_json::{Map, Value, json};
@@ -67,7 +67,35 @@ impl PresentationEditor {
     }
 
     pub(crate) fn apply_committed_op(&mut self, op: &CommittedOp) -> Result<Outcome, EditorError> {
-        let mut fields = match &op.params {
+        self.apply_anchored(&op.command, &op.params)
+    }
+
+    pub(crate) fn apply_pending_op(&mut self, op: &PendingOp) -> Result<Outcome, EditorError> {
+        if self.pending.is_none() {
+            self.pending = self
+                .session
+                .active()
+                .map(|state| (state.doc.clone(), state.selection.clone()));
+        }
+        self.apply_anchored(&op.command, &op.params)
+    }
+
+    pub(crate) fn rewind_pending_op(&mut self) -> Result<Outcome, EditorError> {
+        if let (Some((doc, selection)), Some(state)) =
+            (self.pending.take(), self.session.active_mut())
+        {
+            state.doc = doc;
+            state.selection = selection;
+            state.history.undo.clear();
+            state.history.redo.clear();
+            self.revision += 1;
+            return Ok(self.rewound());
+        }
+        self.run_checked("slide.go", json!({"index": self.selection().slide}))
+    }
+
+    fn apply_anchored(&mut self, command: &str, params: &Value) -> Result<Outcome, EditorError> {
+        let mut fields = match params {
             Value::Object(f) => f.clone(),
             _ => Map::new(),
         };
@@ -77,7 +105,7 @@ impl PresentationEditor {
         {
             return self.run_checked("slide.go", json!({"index": self.selection().slide}));
         }
-        match self.run_checked(&op.command, Value::Object(fields)) {
+        match self.run_checked(command, Value::Object(fields)) {
             Err(EditorError::Command(_)) => {
                 let kept = self.selection().slide;
                 self.run_checked("slide.go", json!({"index": kept}))

@@ -11,6 +11,7 @@ import type { EditorAdapter } from './adapter'
 import { EditorContextMenu } from './chrome/EditorContextMenu'
 import { EditorPalette } from './chrome/EditorPalette'
 import { EditorRibbon } from './chrome/EditorRibbon'
+import { SidePanelSheet, SidePanelToggle, useNarrow, useSidePanel } from './chrome/SidePanel'
 import { StatusBar } from './chrome/StatusBar'
 import type { EngineSession } from './engine/session'
 import { isPaletteKey } from './input/keyboard'
@@ -28,6 +29,7 @@ export type EditorHostProps = {
   label: string
   labels: EditorLabels
   actions?: ReactNode
+  collab: boolean
   paletteOpen: boolean
   onPaletteOpenChange: (open: boolean) => void
   statusExtra?: ReactNode
@@ -40,9 +42,11 @@ function merge(state: UiState, change: Partial<UiState>): UiState {
   return { ...state, ...change }
 }
 
-function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
+function Editor({ session, adapter, readOnly, label, labels, actions, statusExtra, collab, paletteOpen, onPaletteOpenChange, remotes = [] }: EditorHostProps) {
   const apple = isApplePlatform()
   const phone = useIsPhone()
+  const narrow = useNarrow()
+  const side = useSidePanel()
   const { format, input, pointer, painter } = useEditorControllers(session, adapter.queries, readOnly, apple)
   const formatState = useSyncExternalStore(format.subscribe, format.get)
   const view = useSyncExternalStore(session.subscribe, session.view)
@@ -65,11 +69,11 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
       setPalette(true)
     }
   })
-  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels }
+  const runner: Runner = { run: (id, params) => runCommand(session, id, params), readOnly, format: formatState, adapter, openPanel: setPanel, labels, collab }
   const css = PX_PER_PT * zoom
   const layout = layoutPages(view.pages, css, box.width)
   const page = pageAtOffset(layout, box.top + box.height / 3) + 1
-  const context = { session, readOnly, format: formatState, viewport: { zoom, css, box, page }, panel, setPanel }
+  const context = { session, readOnly, collab, format: formatState, viewport: { zoom, css, box, page }, panel, setPanel }
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-testid="engine-editor">
       {trapped ? (
@@ -78,10 +82,11 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
           <Button variant="filled" compact onClick={() => void session.recover()}>{labels.recover}</Button>
         </div>
       ) : null}
-      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={actions} />
+      <EditorRibbon session={session} runner={runner} apple={apple} extras={Object.fromEntries(Object.entries(adapter.tabExtras).map(([tab, Extra]) => [tab, <Extra key={tab} {...context} />]))} extraWidth={adapter.extraWidth} trailing={<>{narrow && adapter.Rail ? <SidePanelToggle label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen} /> : null}{actions}</>} />
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
-        {adapter.Rail ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && !narrow ? <adapter.Rail {...context} /> : null}
+        {adapter.Rail && narrow ? <SidePanelSheet label={labels.sidePanel} open={side.open} onOpenChange={side.setOpen}><adapter.Rail {...context} /></SidePanelSheet> : null}
         {adapter.Canvas ? (
           <div data-testid="engine-canvas" aria-label={labels.context} className="flex min-w-0 flex-1 flex-col">
             <adapter.Canvas {...context} />

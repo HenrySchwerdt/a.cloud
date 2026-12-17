@@ -1,14 +1,17 @@
-import { useReducer, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useT } from '@/i18n'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { Textarea } from '@/ui/shadcn/input'
 import { cn } from '@/ui/shadcn/utils'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
+import { DRAW_TEXT, rectFrom } from './drawModel'
+import { ShapeHandles } from './ShapeHandles'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
-import { EMPTY_DECK } from './empty'
-import type { DeckShape, DeckView, Point } from './types'
+import { resizable } from './resizeModel'
+import { useDeckView } from './useDeckView'
+import type { DeckShape, Point } from './types'
 
 type Drag = { shape: DeckShape; from: Point; now: Point } | null
 
@@ -16,15 +19,15 @@ function reduceDrag(_: Drag, next: Drag): Drag {
   return next
 }
 
-export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
+export function SlideCanvas({ session, readOnly, viewport, panel, setPanel }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
+  const view = useDeckView(session)
   const frame = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
   const [drag, setDrag] = useReducer(reduceDrag, null)
   const [editing, setEditing] = useState<number | null>(null)
+  const [draw, setDraw] = useState<{ from: Point; now: Point } | null>(null)
   const scale = fitScale(box, view.slideSize, viewport.zoom)
   const run = (id: string, params: Record<string, unknown> = {}) => {
     if (!readOnly || !session.commands().find((c) => c.id === id)?.replayable) runCommand(session, id, params)
@@ -37,6 +40,11 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
     const at = point(event)
     if (!at || editing) return
     frame.current?.focus()
+    if (panel === DRAW_TEXT && !readOnly) {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      setDraw({ from: at, now: at })
+      return
+    }
     const hit = shapeAt(view.shapes, at)
     if (!hit) {
       run('edit.deselect')
@@ -49,9 +57,17 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   }
   const onPointerMove = (event: PointerEvent) => {
     const at = point(event)
+    if (at && draw) setDraw({ ...draw, now: at })
     if (at && drag) setDrag({ ...drag, now: at })
   }
   const onPointerUp = () => {
+    if (draw) {
+      const rect = rectFrom(draw.from, draw.now)
+      setDraw(null)
+      setPanel?.(null)
+      if (rect) run('insert.textBox', { rect })
+      return
+    }
     if (!drag) return
     const delta = dragDelta(drag.from, drag.now, 1)
     setDrag(null)
@@ -78,13 +94,15 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   }
   const shift = drag ? dragDelta(drag.from, drag.now, 1) : { x: 0, y: 0 }
   const editedShape = view.shapes.find((shape) => shape.id === editing)
+  const only = view.selected.length === 1 ? view.shapes.find((shape) => shape.id === view.selected[0]) : undefined
+  const handled = only && !readOnly && resizable(only) ? only : null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={frame} tabIndex={0} data-testid="slide-viewport" aria-label={t('office.deck.slide')} className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset" onKeyDown={onKeyDown}>
         <div
           ref={stage}
           data-testid="slide-stage"
-          className="relative shrink-0 select-none bg-background shadow-sm"
+          className="relative shrink-0 select-none border border-border bg-background shadow-sm"
           style={{ width: view.slideSize.w * scale, height: view.slideSize.h * scale }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -100,10 +118,23 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
                 data-testid="shape-selection"
                 data-shape-id={shape.id}
                 className={cn('pointer-events-none absolute border-2 border-primary', dragging && 'bg-primary/10')}
-                style={{ left: (shape.x + (dragging ? shift.x : 0)) * scale, top: (shape.y + (dragging ? shift.y : 0)) * scale, width: shape.w * scale, height: shape.h * scale }}
+                style={{ left: (shape.x + (dragging ? shift.x : 0)) * scale, top: (shape.y + (dragging ? shift.y : 0)) * scale, width: shape.w * scale, height: shape.h * scale, transform: shape.rot === 0 ? undefined : `rotate(${shape.rot}deg)` }}
               />
             )
           })}
+          {draw ? <div data-testid="draw-preview" className="pointer-events-none absolute border border-dashed border-primary" style={{ left: Math.min(draw.from.x, draw.now.x) * scale, top: Math.min(draw.from.y, draw.now.y) * scale, width: Math.abs(draw.now.x - draw.from.x) * scale, height: Math.abs(draw.now.y - draw.from.y) * scale }} /> : null}
+          {handled && !editing && !drag ? (
+            <ShapeHandles
+              key={`${handled.id}:${view.revision}`}
+              shape={handled}
+              scale={scale}
+              onResize={(next) => {
+                run('shape.resize', { ids: [handled.id], w: next.w, h: next.h })
+                if (next.x !== handled.x || next.y !== handled.y) run('shape.move', { ids: [handled.id], dx: next.x - handled.x, dy: next.y - handled.y })
+              }}
+              onRotate={() => run('arrange.rotateRight', { ids: [handled.id] })}
+            />
+          ) : null}
           {editedShape ? (
             <Textarea
               autoFocus

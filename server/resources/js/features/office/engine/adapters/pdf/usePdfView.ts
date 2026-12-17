@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'react'
+import { useSessionWindow } from '@/ui/hooks/useSessionWindow'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { EMPTY_PDF, type PdfView } from './types'
 
+export function isPdfView(value: unknown): value is PdfView {
+  return typeof value === 'object' && value !== null && 'pages' in value && 'fields' in value && 'annotations' in value
+}
+
 export function usePdfView(session: EngineSession): PdfView {
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  return session.window<PdfView>({}, tick) ?? EMPTY_PDF
+  return useSessionWindow(session, {}, isPdfView, EMPTY_PDF, true)
 }
 
 type Store = { page: number; request: { page: number; token: number }; listeners: Set<() => void> }

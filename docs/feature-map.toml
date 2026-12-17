@@ -2693,7 +2693,7 @@ area = "office"
 title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::duplicates, deletes and moves slides but keeps the last slide", "server/resources/js/features/office/slides/ops/ops.test.ts::adds a slide after another with placeholders of the layout", "crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
+tests = ["crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
 [feature.ui]
 route = "/office/{id}"
 control = "Filmstrip, New slide button and slide context menu"
@@ -2704,7 +2704,7 @@ area = "office"
 title = "Insert text boxes, rectangles, ellipses, lines, arrows and images; move, resize, rotate with handles, snap to guides and grid"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::builds rect, ellipse, text box, line and arrow in the middle of the slide", "server/resources/js/features/office/slides/edit/gestures.test.ts::snaps a moving box centre to the slide centre", "server/resources/js/features/office/slides/edit/gestures.test.ts::resizes from the north west corner and keeps a minimum size", "server/resources/js/features/office/slides/edit/gestures.test.ts::rotates by the pointer angle and snaps to 15 degrees"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a selected shape is resized from its handles and rotated by a quarter turn", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a text box is drawn on the slide after arming the tool in the Insert tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu and toolbar; selection handles on the canvas"
@@ -2715,7 +2715,7 @@ area = "office"
 title = "Edit text in boxes: bold, italic, underline, size, colour, alignment and bullet lists"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::describes a body for the editable box with sizes in pixels", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::turns parsed paragraphs back into runs in points and keeps paragraph properties", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns and bullets paragraphs", "server/resources/js/features/office/slides/ops/ops.test.ts::styles every run of the selected shapes and reports the toggle state"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload"]
 [feature.ui]
 route = "/office/{id}"
 control = "Double click a text box; Format menu and toolbar"
@@ -2726,7 +2726,7 @@ area = "office"
 title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::applies a layout, keeps filled placeholders and drops empty ones that no longer exist", "server/resources/js/features/office/slides/ops/ops.test.ts::sets background and notes", "crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
+tests = ["crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide menu, Layout and Background; notes pane under the canvas"
@@ -2737,7 +2737,7 @@ area = "office"
 title = "Undo and redo of slide edits, one drag is one step, ids of new slides map to the saved file"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/ops/ops.test.ts::undoes and redoes whole edits and reports each edit as one change", "server/resources/js/features/office/slides/ops/ops.test.ts::merges a drag gesture into a single undo step", "server/resources/js/features/office/slides/ops/ops.test.ts::maps client ids to the ids of the saved file in the model and in history"]
+tests = ["crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it"]
 [feature.ui]
 route = "/office/{id}"
 control = "Undo and Redo in the toolbar and Edit menu"
@@ -2748,7 +2748,7 @@ area = "office"
 title = "Present mode in full screen with arrow keys, space, page keys, escape and a slide counter; read-only phone view with swipe"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::maps arrow keys, space, page keys, home and end to slides"]
+tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves"]
 [feature.ui]
 route = "/office/{id}"
 control = "View menu, Present from start; toolbar present button"
@@ -2781,7 +2781,7 @@ area = "office"
 title = "Insert a table with a size picker, edit its cells, add and delete rows and columns on a slide, saved into the PPTX table"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted", "server/resources/js/features/office/slides/ops/tableOps.test.ts::inserts and deletes rows and columns and keeps the frame in step"]
+tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Table; table bar above a selected table"
@@ -2792,7 +2792,7 @@ area = "office"
 title = "Resize and rotate several shapes together, align and distribute, outline weight and style, shadow and a slide sorter view on slides"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/slides/edit/groupTransform.test.ts::scales every shape with the union box", "server/resources/js/features/office/slides/ops/ops.test.ts::aligns to the selection and distributes evenly", "crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
+tests = ["crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Toolbar: Arrange, Shadow, Outline weight; View menu: Slide sorter"
@@ -2825,18 +2825,7 @@ area = "office"
 title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
 status = "done"
 endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::takes sizes from the master styles and the layout override of the placeholder"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-links-fonts"
-area = "office"
-title = "Hyperlinks and font family on selected text in a slide, only web and mail addresses accepted"
-status = "done"
-endpoints = []
-tests = ["server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::accepts web and mail links and rejects scripts", "server/resources/js/features/office/slides/edit/textRoundTrip.test.ts::keeps a link on the run when editing"]
+tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide canvas"
@@ -2979,7 +2968,7 @@ area = "editing"
 title = "Live editing stream per file with catch-up from a sequence number and fan-out across replicas"
 status = "done"
 endpoints = ["GET /editing/{id}/stream"]
-tests = ["server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit", "server/tests/editing/more.rs::reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets", "crates/core/tests/it/editing_more.rs::two_replicas_deliver_the_same_ops", "server/resources/js/features/collab/client.test.ts::keeps changes while offline and sends them after reconnecting with since"]
+tests = ["server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit", "server/tests/editing/more.rs::reconnecting_with_since_replays_the_missed_ops_and_a_stale_epoch_resets", "crates/core/tests/it/editing_more.rs::two_replicas_deliver_the_same_ops", "server/resources/js/features/collab/client.wasm.test.ts::keeps changes while offline and sends them after reconnecting with since"]
 [feature.ui]
 route = "/office/{id}"
 control = "Connection status chip"
@@ -3001,7 +2990,7 @@ area = "editing"
 title = "Who is in a file: avatars, server-set name and colour, focus ranges, expiry"
 status = "done"
 endpoints = ["POST /editing/{id}/presence"]
-tests = ["crates/core/tests/it/editing_more.rs::presence_is_per_file_server_named_and_capped", "server/resources/js/features/collab/client.test.ts::converges two clients through the server"]
+tests = ["crates/core/tests/it/editing_more.rs::presence_is_per_file_server_named_and_capped", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server"]
 [feature.ui]
 route = "/office/{id}"
 control = "Presence avatar stack"
@@ -3023,7 +3012,7 @@ area = "editing"
 title = "Clients undo pending commands, apply remote ones and reapply, and converge under any interleaving"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/features/collab/rebase.test.ts::converges to the serial replay of the log under random interleavings", "server/resources/js/features/collab/client.test.ts::refuses edits when the role is view and shows revocation", "server/resources/js/features/collab/client.test.ts::reports a reset and stops reconnecting"]
+tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::converges to the serial replay of the log under random interleavings", "server/resources/js/features/collab/client.wasm.test.ts::refuses edits when the role is view and shows revocation", "server/resources/js/features/collab/client.wasm.test.ts::reports a reset and stops reconnecting"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor canvas"
@@ -3067,7 +3056,7 @@ area = "office"
 title = "Typing, IME composition with the preedit shown at the caret, keyboard shortcuts from the engine commands, copy, cut and paste of text and HTML, read-only refusal"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy and paste move it, cut removes it, undo and redo walk the history"]
+tests = ["server/resources/js/ui/editor/input/inputController.wasm.test.ts::typed text lands in the document and counts as words", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::IME: nothing reaches the engine until the composition ends, then the committed text is inserted once", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::clipboard shortcuts are left to the browser so that it fires copy, cut and paste events", "server/resources/js/ui/editor/input/inputController.wasm.test.ts::a read-only editor refuses typing, cutting and pasting but still copies", "server/resources/e2e/editor.spec.ts::IME composition shows the preedit text, commits once and undo takes it back in one step", "server/resources/e2e/editor.spec.ts::drag selects text, copy gives text and html, cut removes it and paste inserts text and html"]
 [feature.ui]
 route = "/office/{id}"
 control = "Hidden text input of the page canvas"
@@ -3100,7 +3089,7 @@ area = "office"
 title = "Only the visible strips of the visible pages are rendered, repainted caret strip first after a change, with zoom, page indicator, word count and fast typing on long documents"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.wasm.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
+tests = ["server/resources/js/ui/editor/viewport/layout.test.ts::only the pages near the viewport are returned, even in a 300 page document", "server/resources/js/ui/editor/viewport/layout.test.ts::strips cover only the visible band of a page, aligned to the strip grid", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a strip is painted once and not again until the document changes", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::selection changes do not repaint, content changes repaint the strip with the caret first", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::typing latency on a long document: command, relayout and the repaint of the strips in view", "server/resources/js/ui/editor/viewport/TilePainter.wasm.test.ts::a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a change reports the first dirty page once, selection moves report none", "server/resources/js/ui/editor/engine/session.wasm.test.ts::query reads engine state without notifying, changing the view or the history", "server/resources/js/ui/editor/engine/session.wasm.test.ts::a window query is fetched once, cached for synchronous reads and refreshed after every change", "server/resources/js/ui/editor/engine/session.wasm.test.ts::prepare rewrites the parameters of local commands before they run", "server/resources/e2e/editor.spec.ts::only the visible strips of a long document are in the page and typing stays quick"]
 [feature.ui]
 route = "/office/{id}"
 control = "Status bar of the new editor"
@@ -3474,7 +3463,7 @@ area = "editing"
 title = "Presentations open on the deckcraft engine in the browser: slide rail with thumbnails, slide canvas drawn by the engine, selecting, moving and deleting shapes, editing a shape's text and the speaker notes, adding, duplicating and deleting slides"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::a_slide_renders_to_pixels_at_the_requested_scale", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::selecting_shapes_by_id_shows_their_boxes_in_the_view", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::every command the menus and the palette show has an english and a german label", "server/resources/js/features/office/engine/adapters/presentation/model.test.ts::the topmost visible shape under the point wins and empty space hits nothing", "server/resources/e2e/editor-deck.spec.ts::a real deck opens with its slides in the rail, adds a slide, edits notes and a shape, and saves bytes that open again", "server/resources/e2e/editor-deck.spec.ts::clicking a shape selects it, double click edits its text, arrow keys move it and delete removes it", "server/resources/e2e/editor-deck-real.spec.ts::a deck opens through /office/{id}?core=1, a new slide is saved through PUT /office/{id}/bytes and is there after a reload"]
+tests = ["crates/editor/host/tests/presentation.rs::opens_a_deck_and_the_view_lists_slides_shapes_and_notes", "crates/editor/host/tests/presentation.rs::a_slide_renders_to_pixels_at_the_requested_scale", "crates/editor/host/tests/presentation.rs::editing_text_changes_the_revision_and_undo_restores_it", "crates/editor/host/tests/presentation.rs::selecting_shapes_by_id_shows_their_boxes_in_the_view", "crates/editor/host/tests/presentation.rs::the_pptx_corpus_opens_renders_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::every command the menus and the palette show has an english and a german label", "server/resources/js/features/office/engine/adapters/presentation/model.test.ts::the topmost visible shape under the point wins and empty space hits nothing", "server/resources/e2e/editor-deck.spec.ts::a real deck opens with its slides in the rail, adds a slide, edits notes and a shape, and saves bytes that open again", "server/resources/e2e/editor-deck.spec.ts::clicking a shape selects it, double click edits its text, arrow keys move it and delete removes it", "server/resources/e2e/editor-deck-real.spec.ts::a deck opens through /office/{id}?core=1, a new slide is saved through PUT /office/{id}/bytes and is there after a reload", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::slides are reordered by drag in the rail and the context menu hides and deletes a slide", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::below 768 px the slide rail moves into a sheet opened from the ribbon", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens in the presentation editor by default, a slide text is edited in place, saved and still there after a reload", "server/resources/js/features/office/engine/adapters/presentation/showModel.test.ts::hidden slides are skipped in both directions and the ends stay put", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves", "server/resources/js/features/office/engine/adapters/presentation/resizeModel.test.ts::the west and north handles keep the opposite edge where it is", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a selected shape is resized from its handles and rotated by a quarter turn", "server/resources/js/features/office/engine/adapters/presentation/drawModel.test.ts::any drag direction gives the same positive rectangle", "server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a text box is drawn on the slide after arming the tool in the Insert tab"]
 [feature.ui]
 route = "/office/{id}"
 control = "Slide rail and slide canvas of the presentation editor"
@@ -3485,7 +3474,7 @@ area = "editing"
 title = "Presentation edits are collaboration operations anchored to slide and shape ids, structural slide commands are exclusive, and a checkpoint replays the log of a deck on the original package"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::an_op_on_a_slide_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry", "server/tests/editing/replay_kinds.rs::a_deck_checkpoint_replays_both_authors_on_the_original_package"]
+tests = ["crates/editor/host/tests/presentation_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/presentation_collab.rs::an_edit_follows_its_slide_when_another_author_inserts_or_moves_slides_before_it", "crates/editor/host/tests/presentation_collab.rs::an_op_on_a_slide_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/presentation_collab.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry", "server/tests/editing/replay_kinds.rs::a_deck_checkpoint_replays_both_authors_on_the_original_package", "crates/editor/host/tests/presentation_collab.rs::a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_committed_replica"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
@@ -3511,6 +3500,17 @@ tests = ["crates/editor/host/tests/collab.rs::a_pending_edit_is_rewound_for_a_co
 [feature.ui]
 route = "/office/{id}"
 control = "No control, used by the editor while the author types"
+
+[[feature]]
+id = "editor.collab"
+area = "office"
+title = "Several people edit one document at once: local edits show at once and are sent as anchored operations, committed operations are applied in log order, exclusive commands take the document lock, local-only edits are disabled, autocorrect is off, and the file is saved by the server replay checkpoint"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/collab/outbox.wasm.test.ts::concurrent inserts at the same offset converge in commit order, and each author sees its own text at once", "server/resources/js/features/collab/outbox.wasm.test.ts::keeps a local edit on screen while remote ops arrive and orders it after them", "server/resources/js/features/collab/outbox.wasm.test.ts::a local edit and an incoming commit that overlap in time are applied one after the other", "server/resources/js/features/collab/outbox.wasm.test.ts::a selection made while an edit is pending survives the acknowledgement of that edit", "server/resources/js/features/collab/client.wasm.test.ts::converges two clients through the server", "server/resources/js/features/collab/client.wasm.test.ts::an exclusive command waits while somebody else holds the lock, then runs and releases", "server/resources/js/features/collab/client.wasm.test.ts::a viewer cannot submit", "server/resources/e2e/editor.spec.ts::open, type, see it on the canvas, save through PUT /office/{id}/bytes and find it in the saved file"]
+[feature.ui]
+route = "/office/{id}"
+control = "Page canvas of the new editor (?core=1)"
 
 [[feature]]
 id = "editing.engine-corpus"

@@ -1,17 +1,19 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useReducer, useSyncExternalStore } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
 import { useEngineSession } from '@/ui/hooks/useEngineSession'
+import { useRunWhen } from '@/ui/hooks/useRunWhen'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { useCollab, type EngineHost } from '@/features/collab/light'
+import { collabRoute, useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
 import { EngineHeader } from './EngineHeader'
+import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
 import type { EngineKind } from '@/ui/editor/engine/types'
@@ -59,30 +61,48 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
   return { session, extra: controller }
 }
 
-function inertHost(session: EngineSession): EngineHost {
-  return { run: () => false, undo: () => undefined, redo: () => undefined, historyDepth: () => session.historyDepth() }
+function collabStatus(pending: number, head: number, saved: number): SaveStatus {
+  return pending > 0 || head > saved ? { kind: 'dirty' } : { kind: 'saved' }
 }
 
 type Dialog = 'share' | 'versions' | null
+
+type Ui = { palette: boolean; dialog: Dialog; waiting: string | null }
+
+function merge(state: Ui, change: Partial<Ui>): Ui {
+  return { ...state, ...change }
+}
 
 function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
   const labels = useEditorLabels()
   const me = usePage().props.me
   const userId = me?.id ?? 0
-  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: inertHost(session) })
-  const [palette, setPalette] = useState(false)
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [ui, patch] = useReducer(merge, { palette: false, dialog: null, waiting: null })
+  const { palette, dialog, waiting } = ui
+  const setPalette = (open: boolean) => patch({ palette: open })
+  const setDialog = (next: Dialog) => patch({ dialog: next })
+  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
+  const live = collab.status === 'live'
+  const closed = collab.status === 'revoked' || collab.status === 'reset' || collab.status === 'view'
+  useRunWhen(live, () => {
+    void session.setAutocorrect(false)
+    session.routeThrough(collabRoute(collab, (by) => patch({ waiting: by })))
+  })
+  useRunWhen(closed, () => {
+    session.routeThrough(null)
+  })
   const t = useT()
   useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   const you = collab.you?.connection ?? null
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
+      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
+      {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1">
-        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
+        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
       </div>
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
       {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}

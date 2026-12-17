@@ -13,6 +13,7 @@ export type Runner = {
   adapter: EditorAdapter
   openPanel: (panel: string) => void
   labels: EditorLabels
+  collab: boolean
 }
 
 const KEY = /"(\w+)"(\?)?\s*:/g
@@ -28,8 +29,8 @@ export function isPlain(command: CommandDescriptor): boolean {
   return !needsParams(command) && !SILENT.test(command.id)
 }
 
-export function isBlocked(command: CommandDescriptor, readOnly: boolean): boolean {
-  return !command.enabled || (readOnly && command.replayable)
+export function isBlocked(command: CommandDescriptor, readOnly: boolean, collab = false): boolean {
+  return !command.enabled || (readOnly && command.replayable) || (collab && command.replayable && command.collab === 'local')
 }
 
 export function shortcutLabel(command: CommandDescriptor, apple: boolean): string | undefined {
@@ -52,7 +53,7 @@ export function entryFor(command: CommandDescriptor, runner: Runner, apple: bool
     icon,
     checked,
     shortcut: shortcutLabel(command, apple),
-    disabled: isBlocked(command, runner.readOnly),
+    disabled: isBlocked(command, runner.readOnly, runner.collab),
     onSelect: execute(runner, command),
   }
 }
@@ -102,7 +103,7 @@ export function paletteGroups(commands: readonly CommandDescriptor[], query: str
   const tabs = runner.adapter.tabs
   const found = commands
     .filter((command) => isPlain(command) && tabs.includes(command.location.split('›')[0]?.trim() ?? ''))
-    .filter((command) => !isBlocked(command, runner.readOnly) && matches(command, shownOf(command, runner), words))
+    .filter((command) => !isBlocked(command, runner.readOnly, runner.collab) && matches(command, shownOf(command, runner), words))
     .sort((a, b) => score(shownOf(a, runner), text) - score(shownOf(b, runner), text) || shownOf(a, runner).localeCompare(shownOf(b, runner)))
     .slice(0, LIMIT)
   const byTab = new Map<string, PaletteItem[]>()
