@@ -2648,7 +2648,7 @@ area = "office"
 title = "Dialogs and toasts do not violate the style content security policy"
 status = "done"
 endpoints = []
-tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerNonce.test.ts::the installed sonner injects its stylesheet with the page nonce", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
+tests = ["server/resources/js/ui/hooks/csp.test.ts::exposes the page nonce to libraries that inject style elements, such as the Radix scroll lock", "server/resources/js/ui/hooks/sonnerStylesheet.test.ts::the installed sonner no longer injects an inline stylesheet", "server/resources/e2e/office-shell.spec.ts::dialogs open without a content security policy violation, the shortcuts dialog lists the commands and F10 reaches the menus"]
 [feature.ui]
 route = "/office/{id}"
 control = "Any dialog of the editors"
