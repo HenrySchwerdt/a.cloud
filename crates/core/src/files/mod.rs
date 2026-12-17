@@ -2,6 +2,8 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 
+mod comments;
+pub use comments::Comment;
 mod limits;
 mod mounts;
 mod places;

@@ -38,6 +38,7 @@ pub mod contact_transfers;
 pub mod contacts;
 pub mod contacts_page;
 pub mod file_archive;
+pub mod file_comments;
 pub mod file_content;
 pub mod file_copies;
 pub mod file_relocations;

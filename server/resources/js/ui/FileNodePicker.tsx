@@ -23,7 +23,7 @@ export function FileNodePicker({ title, placeholder, emptyText, search, onPick, 
       <div className="mb-2">
         <SearchField label={placeholder} placeholder={placeholder} value={text} onChange={setText} inputProps={{ autoFocus: true }} />
       </div>
-      <ul className="scroll-thin flex max-h-80 min-h-50 flex-col overflow-y-auto">
+      <ul className="p-0 scroll-thin flex max-h-80 min-h-50 flex-col overflow-y-auto">
         {shown.map((entry) => (
           <li key={entry.id}>
             <RowButton className="h-9 px-2" onClick={() => onPick(entry)}>

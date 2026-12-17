@@ -34,7 +34,7 @@ function Browser({ view, moving, disableAt, onOpen, onChoose }: BrowserProps) {
         {parent ? <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
         <h3 className="text-base font-semibold">{name}</h3>
       </div>
-      <ul className="scroll-thin h-60 overflow-y-auto rounded-md border border-border">
+      <ul className="p-0 scroll-thin h-60 overflow-y-auto rounded-md border border-border">
         {folders.map((folder) => (
           <li key={folder.id}>
             <RowButton className="h-9 px-3 disabled:opacity-50" disabled={moving.has(folder.id)} onClick={() => onOpen(folder.id)}>
