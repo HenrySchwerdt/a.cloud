@@ -8,6 +8,7 @@ use super::fuse::{TITLE_WEIGHT, VECTOR_WEIGHT, WORD_WEIGHT, fuse};
 use super::lanes::{Candidate, Filter, kind_codes};
 use super::model::{Answer, Facets, Group, Hit, Mode, Request};
 use super::operators::{self, Parsed};
+use super::targets::Target;
 use super::text::escape_like;
 use super::{Kind, Search};
 use crate::Result;
@@ -110,6 +111,7 @@ impl Search {
         let (verified, mut pool) = self.verified(request.user, &fused).await?;
         let mut hits = self
             .hits_for(
+                request.user,
                 &verified,
                 &parsed.words_and_phrases(),
                 request.mode == Mode::Full,
@@ -201,8 +203,7 @@ impl Search {
                 author_name: None,
                 modified_at: 0,
                 score: 0.0,
-                parent_id: None,
-                is_folder: false,
+                target: Target::None,
             })
             .collect();
         hits.sort_by_key(|hit| ids.iter().position(|id| *id == hit.id));
