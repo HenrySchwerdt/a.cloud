@@ -248,3 +248,55 @@ async fn delivery_can_target_another_role_such_as_junk(db: PgPool) {
             .is_empty()
     );
 }
+
+#[sqlx::test]
+async fn a_message_in_the_inbox_notifies_only_its_recipient(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let bob = user(&w, "bob").await;
+    w.cloud.mail.deliver(&[ann], simple("hello")).await.unwrap();
+
+    let seen = w.cloud.notifications.list(ann, 10).await.unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].app, "mail");
+    assert_eq!(seen[0].kind, "received");
+    assert!(seen[0].title.contains("hello"));
+    let inbox = inbox(&w, ann).await;
+    assert!(
+        seen[0]
+            .href
+            .as_deref()
+            .is_some_and(|href| href.starts_with(&format!("/mail/folders/{inbox}?thread=")))
+    );
+    assert!(
+        w.cloud
+            .notifications
+            .list(bob, 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[sqlx::test]
+async fn a_message_filed_elsewhere_does_not_notify(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let options = DeliveryOptions {
+        role: Some(Role::Drafts),
+        ..DeliveryOptions::default()
+    };
+    w.cloud
+        .mail
+        .deliver_with(&[ann], simple("draft"), &options)
+        .await
+        .unwrap();
+    assert!(
+        w.cloud
+            .notifications
+            .list(ann, 10)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

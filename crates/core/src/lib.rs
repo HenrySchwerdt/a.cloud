@@ -148,9 +148,10 @@ impl Cloud {
 
         let identity = Identity::new(db.clone(), settings.clone(), users.clone());
 
+        let notifications = notifications::Notifications::new(db.clone());
         let wiki = Wiki::new(
             db.clone(),
-            identity.notices.clone(),
+            notifications.clone(),
             iam.clone(),
             Arc::clone(&blobs),
         );
@@ -183,7 +184,7 @@ impl Cloud {
             jobs: Jobs::new(db.clone()),
             locks: Locks::new(db.clone()),
             mail: Mail::new(db.clone(), files.clone()),
-            notifications: notifications::Notifications::new(db.clone()),
+            notifications,
             projects: projects::Projects::new(db.clone(), files.clone(), iam.clone()),
             properties: Properties::new(db.clone()),
             search,

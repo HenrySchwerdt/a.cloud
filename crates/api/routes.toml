@@ -12,6 +12,7 @@
 "GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
 "GET /files/trash" = { page = "files/Collection", props = "collection: 'trash', entries: FileEntry[]", access = "session" }
 "GET /search/results" = { page = "search/Results", props = "query: string, answer: SearchAnswer; ?q=&kinds=&cursor=&from=&to=&in=", access = "session" }
+"GET /account/notifications" = { page = "account/Notifications", props = "apps: NotificationPreference[]", access = "session" }
 "GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=&place=root|shared|<folder id>", access = "session" }
 "GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
 "GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
@@ -81,6 +82,7 @@ me = "Me | null"
 "POST /s/{token}/unlock" = { input = "PublicPasswordRequest", access = "public" }
 "PUT /account/start-page" = { input = "StartPageRequest", access = "session" }
 "PUT /account/theme" = { input = "ThemeRequest", access = "session" }
+"PUT /account/notifications" = { input = "NotificationPreferenceRequest", access = "session" }
 "POST /notifications/read" = { input = "ReadNotificationsRequest", output = "204; id = account-N, project-N or suite-N for one notification, app for all of one app, neither for everything; only the signed-in person's own", access = "session" }
 "PUT /account/password" = { input = "ChangePasswordRequest", access = "session" }
 "DELETE /account/agents/{id}" = { access = "session" }
