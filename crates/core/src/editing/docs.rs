@@ -85,6 +85,43 @@ impl Editing {
         Ok(state)
     }
 
+    pub async fn adopt(&self, file_id: i64, etag: &str) -> Result<Option<DocState>> {
+        let now = unix_now();
+        let mut tx = self.db.begin().await?;
+        let Some(row) = sqlx::query(&format!(
+            "SELECT {COLUMNS} FROM editing_docs WHERE file_id = $1 FOR UPDATE"
+        ))
+        .bind(file_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        else {
+            return Ok(None);
+        };
+        let mut state = DocState::from_row(&row)?;
+        if state.base_etag != etag {
+            let row = sqlx::query(&format!(
+                "UPDATE editing_docs SET epoch = epoch + 1, head = 0, base_seq = 0, base_etag = $2,
+                     last_op_at = 0, last_op_connection = NULL, log_bytes = 0,
+                     checkpointing_until = 0, updated_at = $3
+                 WHERE file_id = $1 RETURNING {COLUMNS}"
+            ))
+            .bind(file_id)
+            .bind(etag)
+            .bind(now)
+            .fetch_one(&mut *tx)
+            .await?;
+            state = DocState::from_row(&row)?;
+            sqlx::query("DELETE FROM editing_ops WHERE file_id = $1 AND epoch < $2")
+                .bind(file_id)
+                .bind(state.epoch)
+                .execute(&mut *tx)
+                .await?;
+            hub::notify(&mut tx, &format!("r:{file_id}:{}", state.epoch)).await?;
+        }
+        tx.commit().await?;
+        Ok(Some(state))
+    }
+
     pub async fn state(&self, file_id: i64) -> Result<Option<DocState>> {
         let row = sqlx::query(&format!(
             "SELECT {COLUMNS} FROM editing_docs WHERE file_id = $1"

@@ -3489,3 +3489,14 @@ tests = ["crates/editor/host/tests/pdf_ids.rs::a_comment_created_edited_and_dele
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
+
+[[feature]]
+id = "editor.save-adoption"
+area = "office"
+title = "A bytes save made by an editing connection becomes the base of a new epoch on the server and the saver continues on it, while everybody else is told to reload on the new base"
+status = "done"
+endpoints = ["PUT /office/{id}/bytes"]
+tests = ["crates/core/tests/it/editing_more.rs::adopting_a_save_starts_a_new_epoch_on_it_once_and_is_idempotent", "server/tests/editing/saves.rs::a_bytes_save_with_a_connection_adopts_the_new_version_as_the_base_of_a_new_epoch", "server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: autosave while alone, joining of a second person"

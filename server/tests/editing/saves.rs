@@ -309,3 +309,43 @@ async fn the_old_model_save_of_a_document_is_gone_and_names_the_editing_route() 
     assert_eq!(status, 410);
     assert_eq!(revision(&mut w.server, file).await, rev);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bytes_save_with_a_connection_adopts_the_new_version_as_the_base_of_a_new_epoch() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (mut stream, hello) = open_at(&mut w.server, file).await;
+    let epoch = hello["epoch"].as_i64().expect("epoch");
+    let conn = hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let rev = revision(&mut w.server, file).await;
+    let put = |revision: &str, connection: &str| {
+        Request::new(
+            "PUT",
+            &format!("/office/{file}/bytes?revision={revision}&checkpoint=0{connection}"),
+        )
+        .header("content-type", "application/octet-stream")
+        .header("accept", "application/json")
+        .bytes(lo_report())
+    };
+    let (status, body) = w
+        .server
+        .send(put(&rev, &format!("&connection={conn}")))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let saved = json_of(&body);
+    assert_eq!(saved["adopted"]["epoch"], epoch + 1);
+    assert_eq!(saved["adopted"]["head"], 0);
+    assert_eq!(saved["adopted"]["baseSeq"], 0);
+    let reset = stream.until("reset").await;
+    assert_eq!(reset["epoch"], epoch + 1);
+    let next = saved["revision"].as_str().expect("revision").to_owned();
+    let (status, body) = w.server.send(put(&next, "")).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        json_of(&body).get("adopted").is_none(),
+        "no connection, no adoption"
+    );
+}

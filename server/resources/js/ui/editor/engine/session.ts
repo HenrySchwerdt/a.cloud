@@ -188,6 +188,10 @@ export class EngineSession {
     return this.enqueue(async () => void (await this.backend.setHistoryMode(mode)))
   }
 
+  setAuthorName(name: string): Promise<void> {
+    return this.enqueue(async () => void (await this.backend.setAuthorName(name)))
+  }
+
   setAuthor(author: string): Promise<void> {
     return this.enqueue(async () => void (await this.backend.setAuthor(author)))
   }

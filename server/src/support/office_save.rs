@@ -154,5 +154,6 @@ async fn describe(
         kept,
         id_map,
         reload,
+        adopted: None,
     })
 }

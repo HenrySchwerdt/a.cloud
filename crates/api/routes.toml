@@ -344,7 +344,7 @@ instance = "InstanceInfo"
 "DELETE /contacts/shares/{id}" = { output = "204", access = "session" }
 "GET /files/{id}" = { output = "FileEntry", access = "session" }
 "PUT /office/{id}" = { input = "SaveOfficeRequest", output = "SavedOffice; 409 revision_conflict, 422 unknown opaque reference, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
-"PUT /office/{id}/bytes" = { input = "raw body: the whole file; ?revision=&checkpoint=1", output = "SavedOffice; the bytes are opened in the sandboxed converter child before a version is stored; 409 revision_conflict, 422 unreadable_file, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
+"PUT /office/{id}/bytes" = { input = "raw body: the whole file; ?revision=&checkpoint=1&connection=", output = "SavedOffice; with ?connection= and an open editing session the saved version becomes the base of a new epoch (log cleared, every stream gets reset) and the response carries adopted {epoch, head, baseSeq} so the saver continues on that epoch; the bytes are opened in the sandboxed converter child before a version is stored; 409 revision_conflict, 422 unreadable_file, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
 "PATCH /office/{id}" = { input = "PatchOfficeRequest", output = "SavedOffice; spreadsheets only, same errors as PUT", access = "session" }
 "POST /office/{id}/copy" = { input = "SaveOfficeCopyRequest", output = "FileEntry", access = "session", caller = "none since the v0.1.0 editor switch; removed with the converter model routes right after the release (docs/v0.1.0-known-limits.md)" }
 "GET /files/suggest" = { output = "FileList; ?q=", access = "session" }

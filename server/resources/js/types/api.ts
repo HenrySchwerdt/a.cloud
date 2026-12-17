@@ -20,6 +20,8 @@ export type AdminUser = { id: number, username: string, displayName: string, ema
 
 export type AdmissionDecision = { admit: boolean, };
 
+export type AdoptedBase = { epoch: number, head: number, baseSeq: number, };
+
 export type AgentCallView = { id: number, agentName: string, tool: string, summary: string, outcome: string, createdAt: number, };
 
 export type AgentFolderOption = { id: number, name: string, };
@@ -756,7 +758,7 @@ export type SaveOfficeCopyRequest = { parentId: number, name: string, model: Off
 
 export type SaveOfficeRequest = { revision: string, isCheckpoint: boolean, model: OfficeModel, };
 
-export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptContent>, idMap: { [clientId: string]: string }, reload: boolean, };
+export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptContent>, idMap: { [clientId: string]: string }, reload: boolean, adopted?: AdoptedBase | null, };
 
 export type Scope = "this" | "following" | "all";
 

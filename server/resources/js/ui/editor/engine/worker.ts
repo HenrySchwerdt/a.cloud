@@ -75,6 +75,7 @@ export class WorkerBackend {
       redo: () => text('redo'),
       setHistoryMode: async (mode: HistoryMode) => void (await this.call('setHistoryMode', { mode })),
       setAuthor: async (author) => void (await this.call('setAuthor', { author })),
+      setAuthorName: async (name) => void (await this.call('setAuthorName', { name })),
       anchoredParams: (params) => text('anchoredParams', { params: JSON.parse(params) }),
       applyCommitted: (op) => text('applyCommitted', { op: JSON.parse(op) }),
       applyPending: (op) => text('applyPending', { op: JSON.parse(op) }),

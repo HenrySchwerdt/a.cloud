@@ -1,7 +1,8 @@
+import { Adoption } from './adoption'
 import { postFocus } from './focus'
 import { later } from '@/ui/timers'
 import { HttpFailure } from '@/http/client'
-import type { CollabEvent, Focus, SubmitOp } from '@/types/api'
+import type { AdoptedBase, CollabEvent, Focus, SubmitOp } from '@/types/api'
 import { storeCheckpoint } from './checkpoint'
 import { withLock } from './lock'
 import { Outbox, type AnchoredHost } from './outbox'
@@ -33,13 +34,14 @@ export class CollabClient {
   private inbound: Promise<void> = Promise.resolve()
   revision: string
   private rebased = ''
+  private readonly adoption = new Adoption()
   private cancelCheckpoint: (() => void) | null = null
   private checkpointing = false
   private readonly timers: Timers
   private readonly listeners = new Set<() => void>()
   private control: AbortController | null = null
   private epoch: number | null = null
-  private connection = ''
+  connection = ''
   private inflight = false
   private stopped = false
   private attempts = 0
@@ -57,6 +59,7 @@ export class CollabClient {
 
   constructor(private readonly options: CollabOptions) {
     this.rebaser = new Outbox(options.host, options.userId, '')
+    this.rebaser.nameOf = (userId) => this.state.roster.find((participant) => participant.userId === userId)?.name
     this.timers = options.timers ?? realTimers
     this.revision = options.revision
   }
@@ -107,11 +110,20 @@ export class CollabClient {
 
   rebase(revision: string): void {
     if (this.stopped || (this.state.status === 'reset' && this.rebased === revision)) return
-    this.rebased = revision
-    this.revision = revision
-    this.epoch = null
+    ;[this.rebased, this.revision, this.epoch] = [revision, revision, null]
     this.publish({ status: 'connecting' })
     this.reconnect()
+  }
+
+  beginSave(): void {
+    this.adoption.begin()
+  }
+
+  finishSave(base: AdoptedBase | null, revision: string | null): void {
+    const late = this.adoption.finish(base)
+    if (base) [this.epoch, this.rebaser.lastSeq, this.revision] = [base.epoch, base.baseSeq, revision ?? this.revision]
+    if (base) this.publish({ saved: base.baseSeq })
+    else if (late) this.publish({ status: 'reset' })
   }
 
   reconnectNow(): void {
@@ -224,7 +236,7 @@ export class CollabClient {
       case 'revoked':
         return this.publish({ status: 'revoked' })
       case 'reset':
-        return this.publish({ status: 'reset' })
+        return this.adoption.reset(event.epoch) === 'apply' ? this.publish({ status: 'reset' }) : undefined
       case 'snapshot_due':
         this.options.onSnapshotDue?.(event.upToSeq)
         void this.checkpoint()
@@ -236,6 +248,7 @@ export class CollabClient {
 
   private async hello(event: Extract<CollabEvent, { type: 'hello' }>): Promise<void> {
     await this.rebaser.join(event.you.connection)
+    await this.options.host.setAuthorName?.(event.you.name)
     if (this.epoch === null) {
       this.rebaser.lastSeq = event.baseSeq
       this.state = { ...this.state, saved: event.baseSeq }
@@ -262,14 +275,7 @@ export class CollabClient {
     const body = {
       connection: this.connection,
       epoch: this.epoch,
-      ops: ops.map(
-        (op): SubmitOp => ({
-          clientOpId: op.id,
-          baseSeq: op.baseSeq,
-          command: op.command,
-          params: op.params,
-        }),
-      ),
+      ops: ops.map((op): SubmitOp => ({ clientOpId: op.id, baseSeq: op.baseSeq, command: op.command, params: op.params })),
     }
     this.inflight = true
     this.rebaser.markSent(ops.map((op) => op.id))
@@ -279,12 +285,7 @@ export class CollabClient {
         this.inflight = false
         this.flush()
       })
-      .catch((cause: unknown) =>
-        this.postFailed(
-          cause,
-          ops.map((op) => op.id),
-        ),
-      )
+      .catch((cause: unknown) => this.postFailed(cause, ops.map((op) => op.id)))
   }
 
   private postFailed(cause: unknown, ids: string[]): void {
