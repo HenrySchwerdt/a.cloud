@@ -200,6 +200,34 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn replay_names_the_author_by_user_id_so_two_connections_of_one_user_are_one_author() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    let (_, first) = open_at(&mut w.server, file).await;
+    let (_, second) = open_at(&mut w.server, file).await;
+    let epoch = first["epoch"].as_i64().expect("epoch");
+    for (hello, id, text) in [(&first, "a1", "X"), (&second, "b1", "Y")] {
+        let conn = hello["you"]["connection"].as_str().expect("conn");
+        let posted = post_ops(&mut w.server, file, conn, epoch, &[typed(id, text)]).await;
+        assert_eq!(posted.0, 200);
+    }
+    let revision = revision(&mut w.server, file).await;
+    let (status, stored) = w
+        .server
+        .send(Request::post(&replay_url(file, epoch, 2, &revision)))
+        .await;
+    assert_eq!(status, 200, "{stored}");
+    let model = w
+        .server
+        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .await;
+    assert!(
+        model.body.contains("YX"),
+        "one author is not mapped through its own earlier operation"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_viewer_cannot_replay_and_a_stranger_gets_nothing() {
     let mut w = docx_world().await;
     share(&mut w.server, w.folder, "carol", "viewer").await;

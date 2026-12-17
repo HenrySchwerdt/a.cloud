@@ -109,6 +109,8 @@ pub enum CollabEvent {
     Op {
         #[ts(type = "number")]
         seq: i64,
+        #[ts(type = "number")]
+        base_seq: i64,
         client_op_id: String,
         connection: String,
         #[ts(type = "number")]

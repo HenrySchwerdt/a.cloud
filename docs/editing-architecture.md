@@ -112,6 +112,8 @@ type EngineHost = {
 - `origin: 'remote'` must not add to the user's undo history. Local runs push exactly one history entry when they change the state; the rebaser compares `historyDepth()` before and after to know which pending commands are applied.
 - Local command: run it, keep it as pending with `baseSeq = lastSeq`, send it.
 - Remote operation (not ours): undo every applied pending command in reverse, run the remote command, rerun the pending commands in order. Our own operation arriving from the server is an acknowledgement: it leaves the pending list and nothing is run.
+- Every `op` event, live and on `since` catch-up, carries `baseSeq`, the head the author saw, exactly as stored in the log. `applyCommitted` needs it to map `@at`. The Hello event's `baseSeq` is the checkpoint base and is a different thing.
+- The author of an operation is `String(userId)` everywhere: the editor calls `setAuthor(String(me))`, and the checkpoint replay passes `userId` as the author, so two connections of one user are one author. The connection id is never an author.
 - A stream operation with `seq <= lastSeq` is ignored, with a gap it reconnects. Own operations are recognised by `userId` and `clientOpId`, so they also match after a reconnect with a new connection id.
 - Property test: 300 random interleavings of 2 to 4 clients with insert, append and trim commands (some of which fail) end in the serial replay of the log on every client.
 

@@ -101,6 +101,8 @@ class Session {
 }
 ```
 
+The `op` stream event supplies the fields: `seq`, `baseSeq`, `command`, `params`, and `author = String(userId)`; set the local author with `setAuthor(String(me))`.
+
 `applyCommitted` is for operations in log order, from other authors and, once acknowledged, from the local author. It reads and removes `@at`, maps it through the effects of the operations with `baseSeq < seq' < seq` by other authors, sets the selection, runs the command, records the effect, and maps the local caret when the author is somebody else. See section 10 of `docs/editing-architecture.md` for the mapping rules, tests and limits. `run` stays the call for local, unsent edits and for the keyboard.
 
 The worker has the same three methods: `setAuthor { author }`, `anchoredParams { params }` (result is the params object) and `applyCommitted { op }` (result is `Outcome`); `recover` replays committed operations through `applyCommitted`.
