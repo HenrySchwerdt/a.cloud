@@ -32,15 +32,6 @@ pub struct ProfileInput {
 #[laravel::input]
 #[validate(authenticated)]
 #[serde(rename_all = "camelCase")]
-pub struct PreferenceInput {
-    #[validate(required.message("required"))]
-    app: String,
-    enabled: bool,
-}
-
-#[laravel::input]
-#[validate(authenticated)]
-#[serde(rename_all = "camelCase")]
 pub struct DeleteInput {
     #[serde(default)]
     password: Option<Password>,
@@ -63,19 +54,6 @@ pub async fn update(
     cloud
         .profiles
         .set_time_zone(user, input.time_zone.as_deref().unwrap_or_default())
-        .await?;
-
-    Ok(Redirect::back())
-}
-
-pub async fn preference(
-    Authenticated(account): Authenticated<Account>,
-    cloud: Inject<Cloud>,
-    Valid(input): Valid<PreferenceInput>,
-) -> Result<Redirect> {
-    cloud
-        .profiles
-        .set_preference(account.user.id, &input.app, input.enabled)
         .await?;
 
     Ok(Redirect::back())

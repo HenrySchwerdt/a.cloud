@@ -572,17 +572,12 @@ export type NotificationFeed = { unread: number, items: Array<NotificationItem>,
 
 export type NotificationItem = { id: string, app: string, kind: string, title: string, href: string | null, details: { [key in string]: string }, at: number, read: boolean, };
 
-<<<<<<< HEAD
 export type NotificationPreference = { app: string, enabled: boolean, };
 
 export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
 
-=======
-export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
-
 export type NotificationPreferenceView = { app: string, enabled: boolean, };
 
->>>>>>> origin/claude/ui-admin-account
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
 export type OfficeEditor = { file: FileEntry, parentId: number | null, kind: OfficeKind, permission: OfficePermission, revision: string, blank: boolean, readOnly: ReadOnlyReason | null, kept: Array<KeptContent>, limits: OfficeLimits, summary: OfficeSummary, };
@@ -821,13 +816,11 @@ export type StartPageRequest = { page: string, };
 
 export type StartSprintRequest = { name?: string, goal: string, startsAt: number, endsAt: number, };
 
-<<<<<<< HEAD
-export type SubscribeCalendarRequest = { name: string, color: string, url: string, refreshSeconds: number | null, };
-=======
 export type StorageSummaryView = { used: number, trashed: number, diskFree: number | null, diskTotal: number | null, top: Array<StorageUserView>, nearQuota: Array<StorageUserView>, };
 
 export type StorageUserView = { id: number, username: string, displayName: string, used: number, trashed: number, quota: number | null, };
->>>>>>> origin/claude/ui-admin-account
+
+export type SubscribeCalendarRequest = { name: string, color: string, url: string, refreshSeconds: number | null, };
 
 export type Suggestion = { entry: FileEntry, reason: SuggestionReason, at: number, by: Person | null, };
 

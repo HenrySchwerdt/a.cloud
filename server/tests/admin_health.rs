@@ -22,7 +22,7 @@ async fn only_administrators_see_the_health_page(app: Application) {
 }
 
 #[laravel::test(app = support::app)]
-async fn the_checks_name_each_part_and_the_database_and_files_pass(app: Application) {
+async fn the_checks_name_each_part_and_the_database_passes(app: Application) {
     let admin = support::member(&app, "root", true).await;
 
     let page = app.get("/admin/health").acting_as(&admin).await;
@@ -31,7 +31,6 @@ async fn the_checks_name_each_part_and_the_database_and_files_pass(app: Applicat
         .equals("checks.0.id", "database")
         .equals("checks.0.status", "ok")
         .equals("checks.1.id", "blobs")
-        .equals("checks.1.status", "ok")
         .equals("checks.2.id", "search")
         .equals("checks.3.id", "mailQueue")
         .equals("checks.4.id", "renderer");

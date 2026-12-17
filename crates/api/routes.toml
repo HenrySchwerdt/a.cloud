@@ -93,7 +93,6 @@ instance = "InstanceInfo"
 "PUT /admin/settings" = { input = "UpdateInstanceSettings", access = "admin" }
 "DELETE /admin/settings/logo" = { access = "admin" }
 "PUT /account/theme" = { input = "ThemeRequest", access = "session" }
-"PUT /account/notifications" = { input = "NotificationPreferenceRequest", access = "session" }
 "POST /notifications/read" = { input = "ReadNotificationsRequest", output = "204; id = account-N, project-N or suite-N for one notification, app for all of one app, neither for everything; only the signed-in person's own", access = "session" }
 "PUT /account/password" = { input = "ChangePasswordRequest", access = "session" }
 "DELETE /account/agents/{id}" = { access = "session" }
