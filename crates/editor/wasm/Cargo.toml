@@ -13,6 +13,7 @@ crate-type = ["cdylib"]
 default = ["document"]
 document = ["acloud-editor/document"]
 spreadsheet = ["acloud-editor/spreadsheet"]
+presentation = ["acloud-editor/presentation"]
 
 [dependencies]
 acloud-editor = { path = "../host", default-features = false }

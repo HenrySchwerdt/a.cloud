@@ -1,6 +1,8 @@
 #[cfg(feature = "document")]
 mod anchor;
 mod classify;
+#[cfg(any(feature = "spreadsheet", feature = "presentation"))]
+mod command_text;
 #[cfg(feature = "document")]
 mod committed;
 #[cfg(feature = "document")]
@@ -14,6 +16,12 @@ mod rels;
 
 #[cfg(feature = "document")]
 mod document;
+#[cfg(feature = "presentation")]
+mod presentation;
+#[cfg(feature = "presentation")]
+mod presentation_collab;
+#[cfg(feature = "presentation")]
+mod presentation_view;
 #[cfg(feature = "spreadsheet")]
 mod spreadsheet;
 #[cfg(feature = "spreadsheet")]
@@ -32,6 +40,8 @@ pub use policy::{Refusal, refusal};
 pub use anchor::Anchor;
 #[cfg(feature = "document")]
 pub use document::DocumentEditor;
+#[cfg(feature = "presentation")]
+pub use presentation::PresentationEditor;
 #[cfg(feature = "spreadsheet")]
 pub use spreadsheet::SpreadsheetEditor;
 
