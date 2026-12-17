@@ -12,7 +12,7 @@ import { addThread, deleteThread, jumpToComment, replyTo, selectionQuote } from 
 import type { DocsEngine } from './engine/DocsEngine'
 import { CommentThread } from './CommentThread'
 
-type Props = { engine: DocsEngine; me: string; composing: boolean; onComposed: () => void; onClose: () => void }
+type Props = { engine: DocsEngine; me: string; readOnly: boolean; composing: boolean; onComposed: () => void; onClose: () => void }
 
 type Local = { showResolved: boolean; draft: string; origin: number; heights: Record<string, number> }
 
@@ -44,21 +44,21 @@ function measureOrigin(element: HTMLElement | null, phone: boolean, origin: numb
   if (top !== origin) set(top)
 }
 
-export function CommentsPanel({ engine, me, composing, onComposed, onClose }: Props) {
+export function CommentsPanel({ engine, me, readOnly, composing, onComposed, onClose }: Props) {
   const t = useT()
   const phone = useIsPhone()
   const comments = useSyncExternalStore(engine.subscribe, engine.extras.getComments, engine.extras.getComments)
   const activeId = useSyncExternalStore(engine.subscribe, engine.getActiveComment, engine.getActiveComment)
-  useScrollTick(() => engine.getView()?.dom.closest('[role="region"]') ?? null)
+  const scrolled = useScrollTick(() => engine.getView()?.dom.closest('[role="region"]') ?? null)
+  const state = useSyncExternalStore(engine.subscribe, engine.getState, engine.getState)
   const [local, patch] = useReducer((known: Local, change: Change) => reduce(known, change), { showResolved: false, draft: '', origin: 0, heights: {} })
   const { showResolved, draft, origin, heights } = local
   const setShowResolved = (value: boolean) => patch({ showResolved: value })
   const setDraft = (value: string) => patch({ draft: value })
-  const canEdit = !engine.isReadOnly()
-  const state = engine.getState()
+  const canEdit = !readOnly
   const ranges = commentRanges(state.doc)
   const view = engine.getView()
-  const anchorTop = (pos: number | undefined) => (pos === undefined || !view || phone ? 0 : Math.max(0, view.coordsAtPos(pos).top - origin))
+  const anchorTop = (pos: number | undefined) => (pos === undefined || !view || phone ? 0 : Math.max(0, view.coordsAtPos(pos).top - origin + scrolled * 0))
   const roots = comments.filter((item) => !item.parent).sort((a, b) => (ranges.get(a.id)?.from ?? Infinity) - (ranges.get(b.id)?.from ?? Infinity))
   const shown = roots.filter((item) => showResolved || !item.resolved)
   const submit = () => {

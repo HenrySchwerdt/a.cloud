@@ -19,11 +19,11 @@ import { ContextMenu } from '@/ui/Menu'
 import { PAGE_GAP_PX } from './pagination/geometry'
 import { PX_PER_PT } from './schema/units'
 
-type Props = { engine: DocsEngine; zoom: number; showRulers: boolean; onOutline: () => void; dispatch: Dispatch<UiAction>; contextEntries: readonly MenuEntry[]; hf: HfTarget | null; children?: ReactNode }
+type Props = { engine: DocsEngine; readOnly: boolean; zoom: number; showRulers: boolean; onOutline: () => void; dispatch: Dispatch<UiAction>; contextEntries: readonly MenuEntry[]; hf: HfTarget | null; children?: ReactNode }
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
 
-export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onOutline, dispatch, contextEntries, hf, children }: Props) {
+export function DocsPage({ engine, readOnly, zoom: requested, showRulers: wantsRulers, onOutline, dispatch, contextEntries, hf, children }: Props) {
   const t = useT()
   const phone = useIsPhone()
   const scroller = useRef<HTMLDivElement>(null)
@@ -83,7 +83,7 @@ export function DocsPage({ engine, zoom: requested, showRulers: wantsRulers, onO
               <div className={styles.scaler}>
                 {Array.from({ length: pages }, (_, index) => (
                   <div key={index} role="presentation" className="absolute left-0 box-border border border-input bg-white print:border-0" style={{ top: `calc(${index} * (${heightPx}px + var(--page-gap)))`, width: widthPx, height: heightPx }}>
-                    <PageBands engine={engine} index={index} total={pages} editable={!phone && !engine.isReadOnly()} hf={hf} dispatch={dispatch} />
+                    <PageBands engine={engine} index={index} total={pages} editable={!phone && !readOnly} hf={hf} dispatch={dispatch} />
                   </div>
                 ))}
                 <ContextMenu entries={contextEntries} disabled={contextEntries.length === 0}>
