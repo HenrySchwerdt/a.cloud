@@ -54,3 +54,13 @@ export async function storeCheckpoint(fileId: number, position: CheckpointPositi
   if (!response.ok) throw new HttpFailure(response.status, 'http_error', `HTTP ${response.status}`)
   return response.json()
 }
+
+export async function replayCheckpoint(fileId: number, position: CheckpointPosition): Promise<CheckpointStored> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const token = xsrf()
+  if (token) headers['X-XSRF-TOKEN'] = token
+  const query = new URLSearchParams({ epoch: String(position.epoch), upToSeq: String(position.upToSeq), revision: position.revision })
+  const response = await fetch(`/editing/${fileId}/checkpoint/replay?${query}`, { method: 'POST', headers, credentials: 'same-origin' })
+  if (!response.ok) throw new HttpFailure(response.status, 'http_error', `HTTP ${response.status}`)
+  return response.json()
+}

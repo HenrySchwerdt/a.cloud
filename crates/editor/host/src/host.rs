@@ -29,6 +29,8 @@ pub struct Outcome {
     pub dirty_from_page: Option<usize>,
 }
 
+pub use acloud_editor_protocol::Op as CommittedOp;
+
 #[derive(Clone, Debug)]
 pub struct Raster {
     pub width: u32,
@@ -47,6 +49,15 @@ pub trait Editor {
     fn revision(&self) -> u64;
     fn run_remote(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError>;
     fn set_per_run_history(&mut self, on: bool);
+    fn set_author(&mut self, _author: &str) {}
+    fn anchored_params(&self, params: Value) -> Value {
+        params
+    }
+    fn apply_committed(&mut self, _op: &CommittedOp) -> Result<Outcome, EditorError> {
+        Err(EditorError::Unsupported(
+            "this editor has no anchored operations".into(),
+        ))
+    }
     fn undo(&mut self) -> Result<Outcome, EditorError>;
     fn redo(&mut self) -> Result<Outcome, EditorError>;
 }

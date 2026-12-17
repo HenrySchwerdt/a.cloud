@@ -2,8 +2,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use acloud_office::{
-    OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, child_program, open_in_child,
-    part_in_child, save_in_child, split_open,
+    OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, checkpoint_in_child, child_program,
+    editor_program, open_in_child, part_in_child, save_in_child, split_open,
 };
 use flate2::Compression;
 use flate2::read::GzDecoder;
@@ -23,15 +23,17 @@ pub enum Remembered {
 
 pub struct Office {
     program: PathBuf,
+    editor: PathBuf,
     worker: Worker,
 }
 
 type Fallible<T> = Result<T, OfficeError>;
 
 impl Office {
-    pub fn new(program: Option<PathBuf>, cache: PathBuf) -> Self {
+    pub fn new(program: Option<PathBuf>, editor: Option<PathBuf>, cache: PathBuf) -> Self {
         Self {
             program: program.or_else(|| child_program().ok()).unwrap_or_default(),
+            editor: editor.or_else(|| editor_program().ok()).unwrap_or_default(),
             worker: Worker::new(cache),
         }
     }
@@ -159,6 +161,16 @@ impl Office {
     ) -> Fallible<Saved> {
         let _slot = self.slot(user_id).await?;
         save_in_child(&self.program, kind, source, model_json).await
+    }
+
+    pub async fn checkpoint(
+        &self,
+        user_id: i64,
+        original: &Path,
+        ops: &[acloud_office::EditorOp],
+    ) -> Fallible<Vec<u8>> {
+        let _slot = self.slot(user_id).await?;
+        checkpoint_in_child(&self.editor, original, ops).await
     }
 
     pub async fn part(

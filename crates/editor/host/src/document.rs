@@ -9,8 +9,10 @@ const MAX_OPEN_BYTES: usize = 96 * 1024 * 1024;
 const MAX_TILE_POINTS: f32 = 4000.0;
 
 pub struct DocumentEditor {
-    session: Session,
+    pub(crate) session: Session,
     per_run_history: bool,
+    pub(crate) applied: Vec<crate::anchor::Applied>,
+    pub(crate) me: Option<String>,
     name: String,
     revision: u64,
 }
@@ -37,6 +39,23 @@ fn num(query: &Value, key: &str) -> f32 {
 }
 
 impl DocumentEditor {
+    pub(crate) fn run_tracked(
+        &mut self,
+        id: &str,
+        params: Value,
+        track: bool,
+    ) -> Result<Outcome, EditorError> {
+        if let Some(r) = refusal(id, &params) {
+            return Err(EditorError::Refused(r.0));
+        }
+        if self.per_run_history {
+            self.session.close_typing();
+        }
+        let before = self.mark(!is_local_edit(id), track);
+        let result = self.session.run(id, &params).map_err(command_error)?;
+        Ok(self.outcome(result, before))
+    }
+
     pub fn open(name: &str, bytes: &[u8]) -> Result<Self, EditorError> {
         if bytes.len() > MAX_OPEN_BYTES {
             return Err(EditorError::Open(format!(
@@ -48,6 +67,8 @@ impl DocumentEditor {
         Ok(Self {
             session: Session::new(doc),
             per_run_history: false,
+            applied: Vec::new(),
+            me: None,
             name: name.to_string(),
             revision: 1,
         })
@@ -67,7 +88,7 @@ impl DocumentEditor {
         if changed {
             self.revision += 1;
         }
-        let dirty_from_page = changed.then(|| {
+        let dirty_from_page = (changed && before.track).then(|| {
             let after = self.session.sel.clone();
             let mut pages = before.pages;
             pages.extend(self.pages_of(&after));
@@ -89,14 +110,19 @@ impl DocumentEditor {
         }
     }
 
-    fn mark(&mut self, structural: bool) -> Mark {
+    fn mark(&mut self, structural: bool, track: bool) -> Mark {
         let selection = self.session.sel.clone();
-        let pages = self.pages_of(&selection);
+        let pages = if track {
+            self.pages_of(&selection)
+        } else {
+            Vec::new()
+        };
         Mark {
             rev: self.session.rev(),
             selection,
             pages,
             structural,
+            track,
         }
     }
 }
@@ -112,6 +138,7 @@ struct Mark {
     selection: wordcraft_engine::Selection,
     pages: Vec<usize>,
     structural: bool,
+    track: bool,
 }
 
 impl Editor for DocumentEditor {
@@ -120,15 +147,7 @@ impl Editor for DocumentEditor {
     }
 
     fn run(&mut self, id: &str, params: Value) -> Result<Outcome, EditorError> {
-        if let Some(r) = refusal(id, &params) {
-            return Err(EditorError::Refused(r.0));
-        }
-        if self.per_run_history {
-            self.session.close_typing();
-        }
-        let before = self.mark(!is_local_edit(id));
-        let result = self.session.run(id, &params).map_err(command_error)?;
-        Ok(self.outcome(result, before))
+        self.run_tracked(id, params, true)
     }
 
     fn commands(&self) -> Vec<CommandDescriptor> {
@@ -232,6 +251,18 @@ impl Editor for DocumentEditor {
 
     fn set_per_run_history(&mut self, on: bool) {
         self.per_run_history = on;
+    }
+
+    fn set_author(&mut self, author: &str) {
+        self.me = Some(author.to_string());
+    }
+
+    fn anchored_params(&self, params: Value) -> Value {
+        self.anchor_params(params)
+    }
+
+    fn apply_committed(&mut self, op: &crate::CommittedOp) -> Result<Outcome, EditorError> {
+        self.apply_committed_op(op)
     }
 
     fn undo(&mut self) -> Result<Outcome, EditorError> {

@@ -39,6 +39,16 @@ export function createHandler(glue) {
       const text = origin === 'remote' ? session.runRemote(command, JSON.stringify(params)) : session.run(command, JSON.stringify(params))
       return JSON.parse(record(command, params, text))
     },
+    setAuthor({ author }) {
+      session.setAuthor(author)
+      return null
+    },
+    anchoredParams: ({ params }) => JSON.parse(session.anchoredParams(JSON.stringify(params ?? {}))),
+    applyCommitted({ op }) {
+      const text = session.applyCommitted(JSON.stringify(op))
+      if (JSON.parse(text).changed) log.push({ command: op.command, params: op.params, committed: op })
+      return JSON.parse(text)
+    },
     undo: () => JSON.parse(session.undo()),
     redo: () => JSON.parse(session.redo()),
     commands: () => JSON.parse(session.commands()),
@@ -59,7 +69,10 @@ export function createHandler(glue) {
       reopen()
       const replay = log
       log = []
-      for (const step of replay) methods.run({ command: step.command, params: step.params, origin: 'local' })
+      for (const step of replay) {
+        if (step.committed) methods.applyCommitted({ op: step.committed })
+        else methods.run({ command: step.command, params: step.params, origin: 'local' })
+      }
       dead = false
       return { replayed: replay.length }
     },

@@ -1,3 +1,9 @@
+#[cfg(feature = "document")]
+mod anchor;
+#[cfg(feature = "document")]
+mod committed;
+#[cfg(feature = "document")]
+mod diff;
 mod error;
 mod host;
 mod kind;
@@ -9,11 +15,13 @@ mod rels;
 mod document;
 
 pub use error::EditorError;
-pub use host::{CommandDescriptor, Editor, Outcome, Raster};
+pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, Raster};
 pub use kind::{Kind, open};
 pub use merge::merge_package;
 pub use policy::{Refusal, refusal};
 
+#[cfg(feature = "document")]
+pub use anchor::Anchor;
 #[cfg(feature = "document")]
 pub use document::DocumentEditor;
 

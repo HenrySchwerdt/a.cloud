@@ -63,6 +63,18 @@ describe.skipIf(!built)('engine worker protocol', () => {
     expect(field((await send('state')).result, 'words')).toBe(words)
   })
 
+  test('anchored params carry the selection and applyCommitted maps it through concurrent operations', async () => {
+    await send('recover')
+    await send('setAuthor', { author: 'me' })
+    const anchored = await send('anchoredParams', { params: { text: 'X' } })
+    expect(field(anchored.result, '@at')).toBeDefined()
+    const op = (seq: number, author: string) => ({ seq, baseSeq: 0, author, command: 'text.insert', params: anchored.result })
+    const first = await send('applyCommitted', { op: op(100, 'other') })
+    const second = await send('applyCommitted', { op: op(101, 'third') })
+    expect(field(first.result, 'changed')).toBe(true)
+    expect(field(second.result, 'changed')).toBe(true)
+  })
+
   test('save returns the file bytes as a transferable', async () => {
     const reply = await send('save', { format: 'docx' })
     expect(reply.ok).toBe(true)
