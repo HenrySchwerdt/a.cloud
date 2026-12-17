@@ -249,6 +249,14 @@ async fn only_administrators_read_and_change_the_embedding_settings_and_remote_n
     assert_eq!(changed["embeddings"]["model"], "text-embedding-3-small");
     assert!(!changed["embeddings"]["kinds"].to_string().contains("mail"));
     assert!(!changed["embeddings"]["kinds"].to_string().contains("chat"));
+}
+
+#[laravel::test(app = support::app)]
+async fn only_administrators_start_the_backfill_and_it_reports_running(app: Application) {
+    support::member(&app, "root", true).await;
+    support::member(&app, "alice", false).await;
+    let admin = sign_in(&app, "root").await;
+    let member = sign_in(&app, "alice").await;
     app.post("/admin/search/backfill")
         .with_cookies_from(&member)
         .header("accept", "application/json")
