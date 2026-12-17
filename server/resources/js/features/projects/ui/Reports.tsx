@@ -36,6 +36,7 @@ export function Reports({ report, url }: { report: ProjectReportView; url: strin
         </Tabs>
         {tab === 'burndown' ? <Select label={t('prj.field.sprint')} value={sprintValue} width={200} pill options={[{ value: '', label: t('prj.report.latest'), text: t('prj.report.latest') }, ...sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name, text: sprint.name }))]} onChange={(value) => router.visit(withParam(url, 'sprint', value || null), { preserveState: true })} /> : null}
       </div>
+      {tab === 'burndown' && report.sprint ? <p className="text-sm text-muted-foreground">{t('prj.report.sprintSummary', { name: report.sprint.name, done: report.sprintDone, open: report.sprintOpen, completed: report.sprint.completedPoints ?? 0, committed: report.sprint.committedPoints ?? 0 })}</p> : null}
       {body ?? <EmptyState icon={ClockIcon} title={t('prj.report.empty')} body={t('prj.report.emptyBody')} />}
       <p className="text-xs text-muted-foreground">{t(`prj.report.${tab}.hint`)}</p>
     </div>

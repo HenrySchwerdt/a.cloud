@@ -126,6 +126,10 @@ pub struct CreatedResolvedPoint {
 #[serde(rename_all = "camelCase")]
 pub struct ProjectReportView {
     pub sprint: Option<SprintView>,
+    #[ts(type = "number")]
+    pub sprint_done: i64,
+    #[ts(type = "number")]
+    pub sprint_open: i64,
     pub burndown: Vec<BurndownPoint>,
     pub flow: Vec<FlowPoint>,
     pub velocity: Vec<VelocityBar>,

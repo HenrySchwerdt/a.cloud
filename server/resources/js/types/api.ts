@@ -560,7 +560,7 @@ export type ProjectMemberRequest = { userId?: number, groupId?: number, role: st
 
 export type ProjectMemberView = { id: number, userId: number | null, groupId: number | null, name: string, role: string, };
 
-export type ProjectReportView = { sprint: SprintView | null, burndown: Array<BurndownPoint>, flow: Array<FlowPoint>, velocity: Array<VelocityBar>, throughput: Array<CreatedResolvedPoint>, };
+export type ProjectReportView = { sprint: SprintView | null, sprintDone: number, sprintOpen: number, burndown: Array<BurndownPoint>, flow: Array<FlowPoint>, velocity: Array<VelocityBar>, throughput: Array<CreatedResolvedPoint>, };
 
 export type ProjectRuleView = { id: number, name: string, event: string, toStatusId: number | null, action: string, argument: string, };
 

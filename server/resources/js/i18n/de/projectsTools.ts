@@ -56,4 +56,6 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.roadmap.zoom.week': 'Wochen',
   'prj.roadmap.zoom.month': 'Monate',
   'prj.roadmap.zoom.quarter': 'Quartale',
+  'prj.report.sprintSummary': '{name}: {done} erledigt, {open} offen, {completed} von {committed} Punkten abgeschlossen',
+  'prj.sprint.completeSummary': 'Erledigt: {done} · Offen: {open}. Offene Vorgänge ziehen mit der Wahl unten weiter.',
 }

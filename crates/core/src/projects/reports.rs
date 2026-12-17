@@ -44,6 +44,8 @@ pub struct CreatedResolved {
 #[serde(rename_all = "camelCase")]
 pub struct Report {
     pub sprint: Option<Sprint>,
+    pub sprint_done: i64,
+    pub sprint_open: i64,
     pub burndown: Vec<BurndownPoint>,
     pub flow: Vec<FlowPoint>,
     pub velocity: Vec<VelocityBar>,
@@ -70,6 +72,18 @@ impl Projects {
         .bind(sprint)
         .fetch_optional(&self.db)
         .await?;
+        let (sprint_done, sprint_open) = match &sprint {
+            Some(sprint) => {
+                sqlx::query_as(
+                    "SELECT count(*) FILTER (WHERE s.category = 'done'), count(*) FILTER (WHERE s.category <> 'done')
+                     FROM issues i JOIN statuses s ON s.id = i.status_id WHERE i.sprint_id = $1",
+                )
+                .bind(sprint.id)
+                .fetch_one(&self.db)
+                .await?
+            }
+            None => (0, 0),
+        };
         let burndown = match &sprint {
             Some(sprint) => self.burndown(sprint, today).await?,
             None => Vec::new(),
@@ -90,6 +104,8 @@ impl Projects {
             flow: self.flow(project, today, days).await?,
             throughput: self.throughput(project, today, days).await?,
             sprint,
+            sprint_done,
+            sprint_open,
             velocity,
         })
     }
