@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::error::{OfficeError, Result};
 use crate::model::{Sheet, SheetPatch, SpreadsheetModel, SpreadsheetPatch};
 
@@ -9,9 +11,21 @@ fn sheet_mut<'a>(model: &'a mut SpreadsheetModel, id: &str) -> Result<&'a mut Sh
         .ok_or_else(|| OfficeError::Model(format!("unknown sheet {id}")))
 }
 
-fn apply_sheet(sheet: &mut Sheet, patch: &SheetPatch) {
+fn merge_map<V: Clone>(target: &mut BTreeMap<String, V>, changes: &BTreeMap<String, Option<V>>) {
+    for (key, value) in changes {
+        match value {
+            Some(value) => target.insert(key.clone(), value.clone()),
+            None => target.remove(key),
+        };
+    }
+}
+
+fn apply_identity(sheet: &mut Sheet, patch: &SheetPatch) {
     if let Some(name) = &patch.name {
         sheet.name.clone_from(name);
+    }
+    if let Some(color) = &patch.tab_color {
+        sheet.tab_color = (!color.is_empty()).then(|| color.clone());
     }
     if let Some(state) = &patch.state {
         sheet.state.clone_from(state);
@@ -22,30 +36,32 @@ fn apply_sheet(sheet: &mut Sheet, patch: &SheetPatch) {
     if let Some(ids) = &patch.col_ids {
         sheet.col_ids.clone_from(ids);
     }
-    for (key, cell) in &patch.cells {
-        match cell {
-            Some(cell) => sheet.cells.insert(key.clone(), cell.clone()),
-            None => sheet.cells.remove(key),
-        };
-    }
-    for (key, info) in &patch.rows {
-        match info {
-            Some(info) => sheet.rows.insert(key.clone(), info.clone()),
-            None => sheet.rows.remove(key),
-        };
-    }
-    for (key, info) in &patch.cols {
-        match info {
-            Some(info) => sheet.cols.insert(key.clone(), info.clone()),
-            None => sheet.cols.remove(key),
-        };
-    }
+}
+
+fn apply_features(sheet: &mut Sheet, patch: &SheetPatch) {
     if let Some(merges) = &patch.merges {
         sheet.merges.clone_from(merges);
     }
     if let Some(frozen) = patch.frozen {
         sheet.frozen = frozen;
     }
+    if let Some(filter) = &patch.auto_filter {
+        sheet.auto_filter.clone_from(&filter.filter);
+    }
+    if let Some(formats) = &patch.conditional_formats {
+        sheet.conditional_formats.clone_from(formats);
+    }
+    if let Some(charts) = &patch.charts {
+        sheet.charts.clone_from(charts);
+    }
+}
+
+fn apply_sheet(sheet: &mut Sheet, patch: &SheetPatch) {
+    apply_identity(sheet, patch);
+    merge_map(&mut sheet.cells, &patch.cells);
+    merge_map(&mut sheet.rows, &patch.rows);
+    merge_map(&mut sheet.cols, &patch.cols);
+    apply_features(sheet, patch);
 }
 
 pub fn apply_patch(model: &mut SpreadsheetModel, patch: &SpreadsheetPatch) -> Result<()> {

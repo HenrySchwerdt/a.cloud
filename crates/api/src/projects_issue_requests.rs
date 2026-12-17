@@ -234,6 +234,8 @@ pub struct BulkIssuesRequest {
     #[serde(default, with = "nullable", skip_serializing_if = "Option::is_none")]
     #[ts(type = "number | null")]
     pub sprint_id: Option<Option<i64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub add_label: Option<String>,
     #[serde(default)]
     pub delete: bool,
 }

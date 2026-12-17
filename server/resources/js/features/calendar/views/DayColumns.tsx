@@ -46,7 +46,7 @@ function laneSegments(lane: Lane, zone: string, day: number): LaneSegments {
 }
 
 export const DayColumns = memo(function DayColumns(props: Props) {
-  const { fmt, t } = useEnv()
+  const { fmt, t, prefs } = useEnv()
   const { days, layouts, hourHeight, zone } = props
   const count = days.length
   const lanePad = props.lanes.length > 0 ? props.lanes.length * LANE_PX + 2 : 0
@@ -56,7 +56,7 @@ export const DayColumns = memo(function DayColumns(props: Props) {
       {layouts.map((layout, index) => {
         const day = layout.day
         const weekday = isoWeekday(day)
-        const weekend = weekday >= 6
+        const weekend = !prefs.workDays.includes(weekday)
         const shape = dayShape(zone, day)
         const cellStyle = { left: `${(index / count) * 100}%`, width: `${100 / count}%` }
         return (

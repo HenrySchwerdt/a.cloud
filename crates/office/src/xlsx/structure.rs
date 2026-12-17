@@ -78,7 +78,6 @@ pub fn rewrite_structure(
     }
     slots.retain(|slot| !removed.contains(&slot.id));
     apply_renames(&mut slots, &model.sheets);
-    reorder(&mut slots, &model_ids);
     for (id, xml) in added {
         let sheet = model
             .sheets
@@ -87,6 +86,7 @@ pub fn rewrite_structure(
             .ok_or_else(|| OfficeError::Model("sheet".into()))?;
         slots.push(add_sheet(package, workbook, sheet, xml, &slots)?);
     }
+    reorder(&mut slots, &model_ids);
     write_workbook(package, workbook, &slots, model, recalc, limits)?;
     Ok(true)
 }
@@ -179,12 +179,16 @@ fn add_sheet(
     let rel_id = workbook
         .rels
         .internal_id(SHEET_REL, &format!("worksheets/sheet{number}.xml"));
-    let next = slots
+    let used: Vec<u32> = slots
         .iter()
         .filter_map(|s| s.element.attr("sheetId")?.parse::<u32>().ok())
-        .max()
-        .unwrap_or(0)
-        + 1;
+        .collect();
+    let wanted = sheet
+        .id
+        .strip_prefix('s')
+        .and_then(|digits| digits.parse::<u32>().ok())
+        .filter(|number| *number > 0 && !used.contains(number));
+    let next = wanted.unwrap_or_else(|| used.iter().max().copied().unwrap_or(0) + 1);
     let mut element = Element::new("sheet");
     element.set_attr("name", &sheet.name);
     element.set_attr("sheetId", &next.to_string());

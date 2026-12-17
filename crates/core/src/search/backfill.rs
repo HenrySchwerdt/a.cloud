@@ -1,5 +1,8 @@
+use serde::{Deserialize, Serialize};
+
 use super::Search;
 use crate::Result;
+use crate::secret::unix_now;
 
 pub const BATCH: i64 = 1000;
 pub const MAX_PENDING: i64 = 5000;
@@ -38,7 +41,7 @@ const SOURCES: [Source; 6] = [
     },
 ];
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Cursor {
     source: usize,
     last: i64,
@@ -103,5 +106,87 @@ impl Search {
             cursor = step.next;
         }
         Ok(total)
+    }
+}
+
+const KEY: &str = "search.backfill";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Progress {
+    pub running: bool,
+    pub queued: i64,
+    pub total: i64,
+    pub source: String,
+    pub started_at: i64,
+    pub finished_at: i64,
+    cursor: Cursor,
+}
+
+impl Search {
+    pub async fn backfill_progress(&self) -> Result<Progress> {
+        let stored = self.settings.get(KEY).await?;
+        Ok(stored
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default())
+    }
+
+    async fn save_backfill(&self, progress: &Progress) -> Result<()> {
+        let text = serde_json::to_string(progress).unwrap_or_default();
+        sqlx::query(
+            "INSERT INTO settings (key, value) VALUES ($1, $2)
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .bind(KEY)
+        .bind(text)
+        .execute(&self.db)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn backfill_start(&self) -> Result<Progress> {
+        let current = self.backfill_progress().await?;
+        if current.running {
+            return Ok(current);
+        }
+        let total: i64 = sqlx::query_scalar(
+            "SELECT (SELECT count(*) FROM nodes WHERE parent_id IS NOT NULL)
+                  + (SELECT count(*) FROM wiki_pages) + (SELECT count(*) FROM issues)
+                  + (SELECT count(*) FROM dav_objects WHERE component IN ('VEVENT', 'VCARD'))
+                  + (SELECT count(*) FROM mail_messages)
+                  + (SELECT count(*) FROM chat_events WHERE event_type = 'm.room.message')",
+        )
+        .fetch_one(&self.db)
+        .await?;
+        let progress = Progress {
+            running: true,
+            total,
+            source: Cursor::default().label().to_owned(),
+            started_at: unix_now(),
+            ..Progress::default()
+        };
+        self.save_backfill(&progress).await?;
+        Ok(progress)
+    }
+
+    pub async fn backfill_tick(&self) -> Result<bool> {
+        let mut progress = self.backfill_progress().await?;
+        if !progress.running || self.backfill_pending().await? > MAX_PENDING {
+            return Ok(false);
+        }
+        let step = self.backfill_step(progress.cursor, BATCH).await?;
+        progress.queued += step.queued;
+        match step.next {
+            Some(next) => {
+                progress.cursor = next;
+                progress.source = next.label().to_owned();
+            }
+            None => {
+                progress.running = false;
+                progress.finished_at = unix_now();
+                progress.source = String::new();
+            }
+        }
+        self.save_backfill(&progress).await?;
+        Ok(true)
     }
 }

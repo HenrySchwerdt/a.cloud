@@ -5,7 +5,7 @@ import { httpApi } from '@/http/client'
 import { withQuery } from '@/http/url'
 import { useT } from '@/i18n'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { RowButton, SearchField } from '@/ui/kit'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { useDebounced } from '@/ui/hooks/useDebounced'
@@ -24,8 +24,8 @@ function Results({ q, entries, active }: { q: string; entries: readonly FileEntr
   if (entries === null) {
     return (
       <div className="flex flex-col gap-2 px-3 py-2">
-        <Placeholder className="h-8" />
-        <Placeholder className="h-8" />
+        <Skeleton className="h-8" />
+        <Skeleton className="h-8" />
       </div>
     )
   }

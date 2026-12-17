@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use super::chart_save::write_charts;
 use super::sheet_read::SheetBase;
 use super::sheet_write::{Patch, blank_sheet_xml, empty_sheet, patch_sheet};
 use super::structure::rewrite_structure;
@@ -8,7 +9,7 @@ use super::workbook::{Workbook, read_workbook};
 use crate::content_types::{ensure_override, remove_override};
 use crate::error::{OfficeError, Result};
 use crate::limits::Limits;
-use crate::model::SpreadsheetModel;
+use crate::model::{Sheet, SpreadsheetModel};
 use crate::package::Package;
 
 pub fn save(package: &mut Package, model: &SpreadsheetModel, limits: &Limits) -> Result<()> {
@@ -26,37 +27,17 @@ pub fn save(package: &mut Package, model: &SpreadsheetModel, limits: &Limits) ->
         match known.get(&sheet.id) {
             Some(index) if workbook.sheets[*index].model == *sheet => {}
             Some(index) => {
-                let xml = {
-                    let base = &workbook.sheets[*index];
-                    let mut patch = Patch {
-                        base,
-                        strings: &mut workbook.strings,
-                        limits,
-                    };
-                    patch_sheet(&mut patch, sheet)?
-                };
-                package.set(&workbook.sheets[*index].part.clone(), xml.into_bytes())?;
+                save_existing(package, &mut workbook, *index, sheet, limits)?;
                 changed = true;
             }
             None => {
-                let base = SheetBase {
-                    part: String::new(),
-                    xml: blank_sheet_xml(),
-                    model: empty_sheet(&sheet.id, &sheet.name),
-                    row_spans: HashMap::new(),
-                    groups: HashMap::new(),
-                };
-                let mut patch = Patch {
-                    base: &base,
-                    strings: &mut workbook.strings,
-                    limits,
-                };
-                new_sheets.push((sheet.id.clone(), patch_sheet(&mut patch, sheet)?));
+                new_sheets.push((sheet.id.clone(), render_new(&mut workbook, sheet, limits)?));
                 changed = true;
             }
         }
     }
     save_styles(package, &workbook, model, base_styles)?;
+    save_dxfs(package, &workbook)?;
     if !workbook.strings.added.is_empty() {
         write_strings(package, &mut workbook)?;
     }
@@ -140,4 +121,58 @@ fn drop_calc_chain(package: &mut Package, workbook: &mut Workbook) -> Result<()>
     workbook.rels.items.retain(|item| item.id != rel.id);
     workbook.rels.changed = true;
     remove_override(package, &part)
+}
+
+fn save_dxfs(package: &mut Package, workbook: &Workbook) -> Result<()> {
+    let Some(part) = workbook.styles_part.clone() else {
+        return Ok(());
+    };
+    if workbook.dxfs.added.is_empty() {
+        return Ok(());
+    }
+    let xml = package.read_text(&part)?;
+    if let Some(next) = super::features::dxfs_part(&xml, &workbook.dxfs)? {
+        package.set(&part, next.into_bytes())?;
+    }
+    Ok(())
+}
+
+fn save_existing(
+    package: &mut Package,
+    workbook: &mut Workbook,
+    index: usize,
+    sheet: &Sheet,
+    limits: &Limits,
+) -> Result<()> {
+    let xml = {
+        let base = &workbook.sheets[index];
+        let mut patch = Patch {
+            base,
+            strings: &mut workbook.strings,
+            limits,
+            dxfs: &mut workbook.dxfs,
+        };
+        patch_sheet(&mut patch, sheet)?
+    };
+    let part = workbook.sheets[index].part.clone();
+    let charts = &workbook.sheets[index].model.charts;
+    let xml = write_charts(package, &part, xml, charts, &sheet.charts, limits)?;
+    package.set(&part, xml.into_bytes())
+}
+
+fn render_new(workbook: &mut Workbook, sheet: &Sheet, limits: &Limits) -> Result<String> {
+    let base = SheetBase {
+        part: String::new(),
+        xml: blank_sheet_xml(),
+        model: empty_sheet(&sheet.id, &sheet.name),
+        row_spans: HashMap::new(),
+        groups: HashMap::new(),
+    };
+    let mut patch = Patch {
+        base: &base,
+        strings: &mut workbook.strings,
+        limits,
+        dxfs: &mut workbook.dxfs,
+    };
+    patch_sheet(&mut patch, sheet)
 }

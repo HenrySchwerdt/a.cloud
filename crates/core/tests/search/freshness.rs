@@ -166,3 +166,25 @@ async fn the_backfill_walks_its_sources_in_small_steps(db: PgPool) {
     assert!(queued >= 5);
     assert!(steps > 3);
 }
+
+#[sqlx::test]
+async fn the_backfill_runs_in_the_worker_reports_progress_and_can_start_only_once(db: PgPool) {
+    let w = world(db);
+    let alice = user(&w, "alice").await;
+    let root = root_id(&w, alice).await;
+    file(&w, alice, root, "progress.txt", "progressword").await;
+    index(&w).await;
+    sqlx::query("DELETE FROM search_doc")
+        .execute(&w.db)
+        .await
+        .unwrap();
+    assert!(!w.cloud.search.backfill_progress().await.unwrap().running);
+    let started = w.cloud.search.backfill_start().await.unwrap();
+    assert!(started.running && started.total >= 1);
+    let again = w.cloud.search.backfill_start().await.unwrap();
+    assert_eq!(again.started_at, started.started_at);
+    index(&w).await;
+    let done = w.cloud.search.backfill_progress().await.unwrap();
+    assert!(!done.running && done.finished_at >= done.started_at && done.queued >= 1);
+    assert_eq!(hits(&find(&w, alice, "progressword").await).len(), 1);
+}

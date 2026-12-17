@@ -360,6 +360,8 @@ mod saves;
 mod security;
 #[path = "office/sheets.rs"]
 mod sheets;
+#[path = "office/slides.rs"]
+mod slides;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_document_without_a_folder_is_created_in_the_root() {

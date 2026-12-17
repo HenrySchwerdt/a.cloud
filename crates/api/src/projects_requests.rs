@@ -190,6 +190,7 @@ pub fn export_projects_types(config: &Config) -> Result<(), ExportError> {
     ProjectRuleView::export_all(config)?;
     GadgetView::export_all(config)?;
     ReleaseView::export_all(config)?;
+    EpicProgress::export_all(config)?;
     GadgetBucket::export_all(config)?;
     GadgetDataView::export_all(config)?;
     NewGadgetRequest::export_all(config)?;

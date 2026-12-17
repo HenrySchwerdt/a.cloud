@@ -6,7 +6,7 @@ import { groupMessages } from './model/group'
 
 export function Divider({ label, tone }: { label: string; tone: 'day' | 'unread' }) {
   return (
-    <div role="separator" aria-label={label} className="flex items-center gap-3 px-4 pt-3 text-xs">
+    <div role="separator" data-unread={tone === 'unread' || undefined} aria-label={label} className="flex items-center gap-3 px-4 pt-3 text-xs">
       <span className="h-px flex-1 bg-border" />
       <span className={tone === 'unread' ? 'font-medium text-primary' : 'text-subtle'}>{label}</span>
       <span className="h-px flex-1 bg-border" />

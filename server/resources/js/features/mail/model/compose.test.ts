@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { MailMessageView, MailSenderView } from '@/types/api'
-import { addressList, forward, fromDraft, quote, reply, type ComposeWords } from './compose'
+import { addressList, blank, forward, fromDraft, quote, reply, type ComposeWords } from './compose'
 
 const words: ComposeWords = {
   replyPrefix: 'Re: ',
@@ -64,6 +64,13 @@ describe('composing', () => {
     expect(init.draft).toEqual(message.message)
     expect(init.bcc).toBe('x@far.example')
     expect(init.body).toBe('first\n\nsecond')
+  })
+
+  test('the signature sits above the quote of a reply and alone in a new message', () => {
+    expect(reply(message, senders, false, words, 'Mon', 'Anna').body.startsWith('\n\n-- \nAnna\n\nCarol wrote')).toBe(true)
+    expect(forward(message, senders, words, 'Mon', 'Anna').body.startsWith('\n\n-- \nAnna\n\n---')).toBe(true)
+    expect(blank(senders, 'Anna').body).toBe('\n\n-- \nAnna')
+    expect(blank(senders).body).toBe('')
   })
 
   test('addresses split on commas, semicolons and lines', () => {

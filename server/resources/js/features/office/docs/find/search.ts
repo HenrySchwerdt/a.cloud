@@ -27,9 +27,10 @@ function toPosition(pieces: readonly Piece[], index: number): number {
   return last ? last.start + last.text.length : 0
 }
 
-export function findMatches(doc: PmNode, query: string, matchCase: boolean): Match[] {
+export function findMatches(doc: PmNode, query: string, matchCase: boolean, wholeWord = false): Match[] {
   if (query.length === 0) return []
-  const pattern = new RegExp(escapePattern(query), matchCase ? 'g' : 'gi')
+  const body = escapePattern(query)
+  const pattern = new RegExp(wholeWord ? `(?<![\\p{L}\\p{N}_])${body}(?![\\p{L}\\p{N}_])` : body, matchCase ? 'gu' : 'giu')
   const matches: Match[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true

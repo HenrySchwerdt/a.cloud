@@ -1,4 +1,4 @@
-use acloud_api::{MailListView, MailSenderView, MailThreadView, MailboxView};
+use acloud_api::{MailListView, MailSenderView, MailSettingsView, MailThreadView, MailboxView};
 use acloud_core::mail::{Mailbox, Order, Query as MailQuery, Role};
 use acloud_core::{Cloud, Error};
 use laravel::inertia::{self, Page, props};
@@ -166,10 +166,13 @@ async fn render(
         None => None,
     };
     let senders = senders(cloud, account).await?;
+    let settings = MailSettingsView {
+        signature: cloud.mail.signature(me).await?,
+    };
 
     Ok(inertia::render(
         "mail/Mail",
-        props! { mailboxes, list, thread, senders },
+        props! { mailboxes, list, thread, senders, settings },
     ))
 }
 

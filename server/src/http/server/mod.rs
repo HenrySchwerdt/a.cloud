@@ -27,8 +27,21 @@ use crate::config::{CallsConfig, CloudConfig};
 pub fn router(app: &Application, cloud: &Cloud) -> Router {
     let proxies = TrustedProxies(app.config().section::<CloudConfig>().trusted_networks());
     let app_url = app.config().app.url.clone();
+    let thumbnails = std::sync::Arc::new(crate::services::Thumbnails::new(
+        app.config()
+            .section::<CloudConfig>()
+            .data_dir
+            .join("thumbnails"),
+    ));
+    let thumbnailer: acloud_matrix::Thumbnailer =
+        std::sync::Arc::new(move |source, blob, size, mime| {
+            let thumbnails = std::sync::Arc::clone(&thumbnails);
+            Box::pin(async move { thumbnails.get(&source, &blob, size, &mime).await.ok() })
+        });
     let matrix = acloud_matrix::MatrixConfig {
+        thumbnailer: Some(thumbnailer),
         public_url: app_url.clone(),
+        push_allow_local: app.config().section::<CloudConfig>().chat_push_allow_local,
         rtc_focus_url: app
             .config()
             .section::<CallsConfig>()

@@ -6,6 +6,7 @@ mod differential_rrule_tests;
 #[cfg(test)]
 mod differential_tests;
 mod edit;
+mod feed;
 mod finish;
 mod freebusy;
 pub mod ics;
@@ -22,9 +23,12 @@ mod scope;
 mod search;
 mod series;
 mod service;
+mod settings;
+mod subscriptions;
 mod time;
 mod write;
 
+pub use feed::MAX_FEED_EVENTS;
 pub use freebusy::{BusyStatus, Interval, PersonBusy};
 pub use invitations::Invitation;
 pub use mask::{Visibility, mask_text, visibility};
@@ -41,4 +45,6 @@ pub use service::{
     CalendarEntry, Calendars, Change, Changed, MAX_ANSWER_OCCURRENCES, MAX_RANGE_SECONDS, Range,
     Update,
 };
+pub use settings::Settings;
+pub use subscriptions::{Due, Imported, Subscription, normalize_url};
 pub(crate) use time::day_span;

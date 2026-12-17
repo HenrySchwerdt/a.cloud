@@ -51,4 +51,12 @@ export const enProjectsTools = {
   'prj.release.empty': 'No versions yet',
   'prj.release.emptyBody': 'Create a version, then set it as the version of issues to follow its progress.',
   'prj.release.due': 'Due {date}',
+  'prj.roadmap.zoom.week': 'Weeks',
+  'prj.roadmap.zoom.month': 'Months',
+  'prj.roadmap.zoom.quarter': 'Quarters',
+  'prj.report.sprintSummary': '{name}: {done} done, {open} open, {completed} of {committed} points completed',
+  'prj.sprint.completeSummary': 'Done: {done} · Open: {open}. Open issues move on with the choice below.',
+  'prj.bulk.addLabel': 'Add label',
+  'prj.bulk.label': 'Label',
+  'prj.query.suggestions': 'Query suggestions',
 } as const

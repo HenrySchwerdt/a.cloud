@@ -1,5 +1,6 @@
 import type { CellStyle } from '@/types/api'
 import type { SheetStore } from '../engine/SheetStore'
+import { conditionalStyle } from '../engine/conditional'
 import { showValue } from '../engine/values'
 import { cellRect, screenPos, type Layout, type Segment } from './geometry'
 import { CELL_PAD_X, CELL_PAD_Y, DEFAULT_FONT_PT, FONT_FAMILY, PT_TO_PX, SHEET_COLORS } from './theme'
@@ -111,7 +112,9 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: number): 
 
 export function paintCell(ctx: CanvasRenderingContext2D, store: SheetStore, layout: Layout, row: number, col: number, rect: Rect, clipRight: number) {
   const cell = store.cellAt(row, col)
-  const style = cell?.s === undefined ? undefined : store.state.styles[cell.s]
+  const base = cell?.s === undefined ? undefined : store.state.styles[cell.s]
+  const flagged = layout.data.conditionalFormats.length ? conditionalStyle(store, layout.data, row, col) : null
+  const style: CellStyle | undefined = flagged ? { numFmt: base?.numFmt ?? null, border: base?.border ?? null, align: base?.align ?? null, fill: flagged.fill ?? base?.fill ?? null, font: { ...base?.font, ...(flagged.color ? { color: flagged.color } : {}), ...(flagged.bold ? { bold: true } : {}) } } : base
   if (style?.fill) {
     ctx.fillStyle = style.fill
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height)

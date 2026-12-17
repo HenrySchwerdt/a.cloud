@@ -3,7 +3,7 @@ use sqlx::{Postgres, Transaction};
 
 use super::Wiki;
 use super::model::{Role, VersionInfo, VersionView};
-use super::text::{Extract, extract};
+use super::text::{Extract, extract, repair_document};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -91,12 +91,13 @@ impl Wiki {
         .bind(number)
         .fetch_optional(&self.db)
         .await?;
-        let doc: Value =
+        let mut doc: Value =
             sqlx::query_scalar("SELECT doc FROM wiki_versions WHERE page_id = $1 AND number = $2")
                 .bind(page)
                 .bind(number)
                 .fetch_one(&self.db)
                 .await?;
+        repair_document(&mut doc);
         Ok(VersionView {
             info: info.ok_or(Error::NotFound)?,
             doc,

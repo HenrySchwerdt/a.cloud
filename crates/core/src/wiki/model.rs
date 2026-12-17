@@ -71,6 +71,7 @@ pub struct Space {
     pub created_at: i64,
     pub role: i32,
     pub starred: bool,
+    pub watching: bool,
 }
 
 #[derive(Clone, Debug, Default)]

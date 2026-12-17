@@ -12,30 +12,36 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   menu?: boolean
   text?: string
   width?: number
+  tooltip?: boolean
 }
 
 export const toolbarButtonClass =
   "inline-flex h-control min-w-control cursor-pointer items-center justify-center gap-1 rounded-md text-sm whitespace-nowrap text-muted-foreground outline-none select-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-accent aria-pressed:text-foreground data-[state=open]:bg-accent [&_svg]:shrink-0"
 
-export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function ToolbarButton({ icon, label, shortcut, pressed, menu, text, width, disabled, className, style, type = 'button', ...rest }, ref) {
-  return (
+export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function ToolbarButton({ icon, label, shortcut, pressed, menu, text, width, tooltip = true, disabled, className, style, type = 'button', ...rest }, ref) {
+  const button = (
+    <button
+      ref={ref}
+      type={type}
+      data-slot="toolbar-button"
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={pressed}
+      aria-haspopup={menu ? 'menu' : undefined}
+      className={cn(toolbarButtonClass, (text || menu) && 'px-2', className)}
+      style={width ? { minWidth: width, ...style } : style}
+      {...rest}
+    >
+      {glyph(icon, 16)}
+      {text ? <span className="truncate">{text}</span> : null}
+      {menu ? <Icon icon={ChevronDownIcon} size={14} className="text-subtle" /> : null}
+    </button>
+  )
+  return tooltip ? (
     <Tooltip label={label} shortcut={shortcut}>
-      <button
-        ref={ref}
-        type={type}
-        data-slot="toolbar-button"
-        disabled={disabled}
-        aria-label={label}
-        aria-pressed={pressed}
-        aria-haspopup={menu ? 'menu' : undefined}
-        className={cn(toolbarButtonClass, (text || menu) && 'px-2', className)}
-        style={width ? { minWidth: width, ...style } : style}
-        {...rest}
-      >
-        {glyph(icon, 16)}
-        {text ? <span className="truncate">{text}</span> : null}
-        {menu ? <Icon icon={ChevronDownIcon} size={14} className="text-subtle" /> : null}
-      </button>
+      {button}
     </Tooltip>
+  ) : (
+    button
   )
 })

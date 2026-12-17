@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react'
 import type { AuditEventView, AuditPage, AuditSettings } from '@/types/api'
 import { useFormat, useT, type Translator } from '@/i18n'
 import { Button } from '@/ui/Button'
-import { EmptyNote } from '@/ui/EmptyNote'
+import { Empty } from '@/ui/Empty'
 import { SelectField, TextField } from '@/ui/Fields'
 import type { Signal } from '@/ui/theme/signal'
 import { Card } from '@/ui/Card'
@@ -132,7 +132,7 @@ export function AuditView({ page, settings }: Props) {
         </Button>
       </form>
       {page.events.length === 0 ? (
-        <EmptyNote title={t('audit.none')} />
+        <Empty layout="note" title={t('audit.none')} />
       ) : (
         <TableCard>
           <Table aria-label={t('audit.title')}>

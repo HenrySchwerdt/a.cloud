@@ -20,4 +20,9 @@ describe('SegmentedControl', () => {
     expect(html).toContain('aria-checked:bg-background')
     expect(html).not.toMatch(/aria-checked:bg-primary/)
   })
+
+  test('block fills the width', () => {
+    const html = renderToStaticMarkup(<SegmentedControl block items={items} value="day" onChange={() => undefined} label="View" />)
+    expect(html).toContain('w-full')
+  })
 })

@@ -121,6 +121,7 @@ pub struct CalendarEntry {
     pub role: Role,
     pub owner_name: Option<String>,
     pub owner_display_name: Option<String>,
+    pub subscription: Option<super::subscriptions::Subscription>,
 }
 
 impl Calendars {
@@ -159,6 +160,7 @@ impl Calendars {
                 role: Role::Owner,
                 owner_name: None,
                 owner_display_name: None,
+                subscription: None,
             })
             .collect();
         for shared in self.collections.shared_with(user, Kind::Calendar).await? {
@@ -168,7 +170,13 @@ impl Calendars {
                 role: shared.role,
                 owner_name: Some(shared.owner_username),
                 owner_display_name: Some(shared.owner_display_name),
+                subscription: None,
             });
+        }
+        let ids: Vec<i64> = entries.iter().map(|entry| entry.collection.id).collect();
+        let mut subscriptions = self.subscriptions_of(&ids).await?;
+        for entry in &mut entries {
+            entry.subscription = subscriptions.remove(&entry.collection.id);
         }
         Ok(entries)
     }

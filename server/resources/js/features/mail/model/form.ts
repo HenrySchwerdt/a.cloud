@@ -1,6 +1,8 @@
 import type { MailAttachmentView, MailComposeFields, MailRef } from '@/types/api'
 import { addressList, type ComposeInit } from './compose'
 
+export type PickedFile = { id: number; name: string }
+
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
 
 export type Form = {
@@ -12,15 +14,18 @@ export type Form = {
   body: string
   files: File[]
   kept: MailAttachmentView[]
+  cloud: PickedFile[]
+  inline: File[]
   extra: boolean
   busy: boolean
+  picking: boolean
   touched: boolean
   saved: SaveState
 }
 
 export function start(init: ComposeInit): Form {
   const { from, to, cc, bcc, subject, body, kept } = init
-  return { from, to, cc, bcc, subject, body, files: [], kept, extra: Boolean(cc || bcc), busy: false, touched: false, saved: 'idle' }
+  return { from, to, cc, bcc, subject, body, files: [], kept, cloud: [], inline: [], extra: Boolean(cc || bcc), busy: false, picking: false, touched: false, saved: 'idle' }
 }
 
 export function merge(form: Form, change: Partial<Form>): Form {
@@ -38,6 +43,7 @@ export function fieldsOf(form: Form, init: ComposeInit, draft: MailRef | null): 
     replyTo: init.replyTo,
     source: init.source,
     keep: form.kept.map((item) => item.index),
+    fileIds: form.cloud.map((file) => file.id),
     draft,
   }
 }

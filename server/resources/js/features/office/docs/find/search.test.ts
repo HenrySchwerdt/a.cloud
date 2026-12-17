@@ -47,3 +47,11 @@ describe('findMatches', () => {
     expect(currentIndex(matches, 50)).toBe(0)
   })
 })
+
+describe('whole word', () => {
+  test('skips matches inside longer words and keeps umlauts as letters', () => {
+    expect(findMatches(docOf(['Haus Hausmeister Vorhaus Haus.']), 'Haus', true, true)).toHaveLength(2)
+    expect(findMatches(docOf(['Maß Maßnahme']), 'Maß', true, true)).toHaveLength(1)
+    expect(findMatches(docOf(['Haus Hausmeister']), 'Haus', true, false)).toHaveLength(2)
+  })
+})

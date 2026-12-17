@@ -95,8 +95,12 @@ async fn write(
 }
 
 impl Collections {
-    pub async fn transfer(&self, user_id: i64, kind: Kind, plan: Transfer<'_>) -> Result<Stored> {
+    async fn check_transfer(&self, user_id: i64, kind: Kind, plan: &Transfer<'_>) -> Result<()> {
         validate_uri(plan.new_object)?;
+        self.refuse_feed(user_id, kind, plan.to).await?;
+        if plan.is_move {
+            self.refuse_feed(user_id, kind, plan.from).await?;
+        }
         self.ensure_if_default(user_id, kind, plan.from).await?;
         self.ensure_if_default(user_id, kind, plan.to).await?;
         if plan.from == plan.to && plan.object == plan.new_object {
@@ -105,6 +109,11 @@ impl Collections {
                 "the source and the target are the same",
             ));
         }
+        Ok(())
+    }
+
+    pub async fn transfer(&self, user_id: i64, kind: Kind, plan: Transfer<'_>) -> Result<Stored> {
+        self.check_transfer(user_id, kind, &plan).await?;
         let mut tx = self.pool().begin().await?;
         let names = vec![plan.from.to_owned(), plan.to.to_owned()];
         let pair: Vec<Collection> = sqlx::query_as(LOCK_PAIR)

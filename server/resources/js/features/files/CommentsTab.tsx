@@ -6,7 +6,7 @@ import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 
@@ -47,7 +47,7 @@ export function CommentsTab({ entry }: { entry: FileEntry }) {
       .catch(() => notifyError(t('error.generic')))
   return (
     <div className="flex flex-col gap-4">
-      {loaded === null ? <Placeholder /> : null}
+      {loaded === null ? <Skeleton rows={3} /> : null}
       {loaded && 'failed' in loaded ? <p role="alert" className="text-sm text-muted-foreground">{t('details.comments.failed')}</p> : null}
       {loaded && 'comments' in loaded && loaded.comments.length === 0 ? <p className="text-sm text-muted-foreground">{t('details.comments.none')}</p> : null}
       {loaded && 'comments' in loaded ? (

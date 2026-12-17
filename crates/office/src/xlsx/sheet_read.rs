@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
 use super::cells::{expand_shared, parse_cell_element, position_of, value_is_empty};
+use super::features::{Dxfs, read_conditional_formats};
+use super::filters::read_auto_filter;
 use super::refs::{col_id, parse_range, row_id};
 use super::strings::SharedStrings;
 use super::theme::Palette;
@@ -114,23 +116,42 @@ fn read_view(root: &Element, model: &mut Sheet) {
     }
 }
 
+fn top_elements(xml: &str, limits: &Limits) -> Result<Element> {
+    let root_children = container(xml, &["worksheet"])?;
+    let mut top = Element::new("worksheet");
+    for span in &root_children.children {
+        if matches!(
+            crate::xml::local(&span.name),
+            "sheetViews"
+                | "cols"
+                | "mergeCells"
+                | "sheetFormatPr"
+                | "sheetPr"
+                | "autoFilter"
+                | "conditionalFormatting"
+        ) {
+            top.push(parse_xml(span.slice(xml), limits)?);
+        }
+    }
+    Ok(top)
+}
+
+fn format_number(top: &Element, key: &str, fallback: f64) -> f64 {
+    top.child("sheetFormatPr")
+        .and_then(|f| f.attr(key))
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(fallback)
+}
+
 pub fn read_sheet(
     header: &SheetHeader,
     xml: String,
     strings: &SharedStrings,
     palette: &Palette,
+    dxfs: &Dxfs,
     limits: &Limits,
 ) -> Result<SheetBase> {
-    let root_children = container(&xml, &["worksheet"])?;
-    let mut top = Element::new("worksheet");
-    for span in &root_children.children {
-        if matches!(
-            crate::xml::local(&span.name),
-            "sheetViews" | "cols" | "mergeCells" | "sheetFormatPr" | "sheetPr"
-        ) {
-            top.push(parse_xml(span.slice(&xml), limits)?);
-        }
-    }
+    let top = top_elements(&xml, limits)?;
     let data = container(&xml, &["worksheet", "sheetData"])?;
     let mut model = Sheet {
         id: header.id.clone(),
@@ -148,16 +169,11 @@ pub fn read_sheet(
         merges: read_merges(&top),
         frozen: Frozen::default(),
         show_grid: true,
-        default_row_height: top
-            .child("sheetFormatPr")
-            .and_then(|f| f.attr("defaultRowHeight"))
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(15.0),
-        default_col_width: top
-            .child("sheetFormatPr")
-            .and_then(|f| f.attr("defaultColWidth"))
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(8.43),
+        default_row_height: format_number(&top, "defaultRowHeight", 15.0),
+        default_col_width: format_number(&top, "defaultColWidth", 8.43),
+        auto_filter: read_auto_filter(&top),
+        conditional_formats: read_conditional_formats(&top, dxfs),
+        charts: Vec::new(),
     };
     read_view(&top, &mut model);
     let mut base = SheetBase {

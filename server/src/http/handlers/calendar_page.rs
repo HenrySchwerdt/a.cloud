@@ -1,4 +1,4 @@
-use acloud_api::CalendarView;
+use acloud_api::{CalendarSettings, CalendarView};
 use acloud_core::Cloud;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -18,5 +18,11 @@ pub async fn index(
         .map(calendar_views::calendar)
         .collect();
 
-    Ok(inertia::render("calendar/Calendar", props! { calendars }))
+    let settings: CalendarSettings =
+        calendar_views::convert(&cloud.calendars.settings(account.user.id).await?)?;
+
+    Ok(inertia::render(
+        "calendar/Calendar",
+        props! { calendars, settings },
+    ))
 }

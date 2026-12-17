@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { MessageKey } from '@/i18n'
 import type { OfficeIconName } from '../icons/OfficeIcon'
 
-export type EditorKind = 'docs' | 'sheets'
+export type EditorKind = 'docs' | 'sheets' | 'slides'
 
 export type OfficeUser = { id: number; name: string }
 

@@ -1,6 +1,6 @@
 import type { IssueNoticeView } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { Page } from '@/ui/Page'
 import { RowItem, RowList } from '@/ui/RowList'
 import { cn } from '@/ui/shadcn/utils'
@@ -19,7 +19,7 @@ export function NoticesView({ notices }: { notices: IssueNoticeView[] }) {
   }
   return (
     <Page title={t('prj.nav.notifications')} width="narrow" actions={<Button variant="outlined" disabled={notices.every((notice) => notice.read)} onClick={() => void act(() => projectsApi.readNotices(), 'notices')}>{t('prj.notices.readAll')}</Button>}>
-      {notices.length === 0 ? <EmptyState icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : (
+      {notices.length === 0 ? <Empty icon={ClockIcon} title={t('prj.notices.empty')} body={t('prj.notices.emptyBody')} /> : (
         <RowList label={t('prj.nav.notifications')}>
           {notices.map((notice) => (
             <RowItem key={notice.id} onClick={() => open(notice)} unread={!notice.read} className="min-h-14 py-2">

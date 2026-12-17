@@ -1,4 +1,8 @@
 export { AddMeet } from './AddMeet'
+export { NewMeetingAction } from './NewMeetingAction'
+export { MeetNav } from './MeetNav'
+export type { StageLayout } from './layout'
+export { nextLayout } from './layout'
 export { Stage } from './Stage'
 export { useMeetT } from './messages'
 export { linkParts } from './chatText'

@@ -2,8 +2,10 @@ import { useReducer } from 'react'
 import { LockIcon } from 'lucide-react'
 import type { ChatMessage, ChatPerson, ChatRoomDetail } from '@/types/api'
 import { chatApi } from '@/http/chat'
-import { Blank } from '@/ui/Blank'
-import { Button } from '@/ui/Button'
+import { Empty } from '@/ui/Empty'
+import { ArrowLeftIcon } from 'lucide-react'
+import { Button, IconButton } from '@/ui/Button'
+import { cn } from '@/ui/shadcn/utils'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
@@ -13,16 +15,19 @@ import { ChatHeader } from './ChatHeader'
 import { Composer } from './Composer'
 import { ChatContext, type MessageContext } from './context'
 import { DetailsPanel } from './DetailsPanel'
+import { SaveToFiles } from './SaveToFiles'
+import { SearchPanel } from './SearchPanel'
+import { SettingsPanel } from './SettingsPanel'
 import type { ChatTranslator } from './messages'
-import { ROOM_START, roomReducer } from './model/roomState'
+import { NARROW_START, ROOM_START, roomReducer } from './model/roomState'
 import { targetIn } from './model/target'
 import { ThreadPanel } from './ThreadPanel'
 import { Timeline } from './Timeline'
 
-type Props = { room: ChatRoomDetail; unread: number; invited: boolean; people: ChatPerson[]; t: ChatTranslator }
+type Props = { room: ChatRoomDetail; narrow: boolean; unread: number; invited: boolean; people: ChatPerson[]; t: ChatTranslator }
 
-export function ChatRoom({ room, unread, invited, people, t }: Props) {
-  const [{ target, call, panel }, dispatch] = useReducer(roomReducer, ROOM_START)
+export function ChatRoom({ room, narrow, unread, invited, people, t }: Props) {
+  const [{ target, call, panel, search, saving }, dispatch] = useReducer(roomReducer, narrow ? NARROW_START : ROOM_START)
   const last = room.messages[room.messages.length - 1]
   useWhenVisible(unread > 0 && last !== undefined, last?.id ?? '', () => (last ? chatActions.read(room.id, { eventId: last.id }) : undefined))
   const contextFor = (scope: string | null): MessageContext => ({
@@ -32,6 +37,7 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
     canSend: room.canSend && !room.encrypted,
     threadRoot: scope,
     onReply: (message: ChatMessage) => dispatch({ type: 'target', target: { mode: 'reply', message, scope } }),
+    onSave: (message: ChatMessage) => dispatch({ type: 'saving', message }),
     onEdit: (message: ChatMessage) => dispatch({ type: 'target', target: { mode: 'edit', message, scope } }),
   })
   const start = (video: boolean) => {
@@ -40,10 +46,22 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
       .then((join) => dispatch({ type: 'call', call: { join, video } }))
       .catch(() => notifyError(t('chat.call.failed')))
   }
+  const switchTab = (value: string) => {
+    if (value === 'search') return
+    if (value !== 'details' && value !== 'settings') return
+    dispatch({ type: 'search', term: null })
+    if (room.thread) chatActions.openThread(room.id, null)
+    dispatch({ type: 'panel', panel: value })
+  }
+  const closeSearch = () => {
+    dispatch({ type: 'search', term: null })
+    chatActions.openThread(room.id, null)
+  }
+  const closeSide = () => (search !== null ? closeSearch() : room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel', panel: 'closed' }))
   const clear = () => dispatch({ type: 'target', target: null })
   const main = targetIn(target, null)
   const body = invited ? (
-    <Blank
+    <Empty layout="fill"
       icon={LockIcon}
       title={room.name}
       body={t('chat.invitedAs')}
@@ -59,7 +77,7 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
       }
     />
   ) : room.encrypted ? (
-    <Blank icon={LockIcon} title={t('chat.encrypted.title')} body={t('chat.encrypted.lead')} />
+    <Empty icon={LockIcon} title={t('chat.encrypted.title')} layout="fill" body={t('chat.encrypted.lead')} />
   ) : call ? (
     <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
         chatApi.leave(room.id, call.join.identity).catch(() => undefined)
@@ -69,38 +87,50 @@ export function ChatRoom({ room, unread, invited, people, t }: Props) {
     <Timeline room={room} />
   )
   const showComposer = !invited && !room.encrypted && !call
-  const side = call ? (
+  const side = invited ? null : call && narrow ? null : call ? (
     <aside aria-label={t('chat.call.chat')} className="flex w-column shrink-0 flex-col border-l border-border">
       <h3 className="flex h-toolbar shrink-0 items-center border-b border-border px-4 text-sm font-semibold">{t('chat.call.chat')}</h3>
       <Timeline room={room} />
       <Composer key={main?.message.id ?? 'call'} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} onClearReply={clear} onClearEdit={clear} />
     </aside>
-  ) : room.thread || panel === 'details' ? (
-    <aside className="flex w-column shrink-0 flex-col border-l border-border">
-      <Tabs value={room.thread ? 'thread' : 'details'} onValueChange={(value) => (value === 'details' ? chatActions.openThread(room.id, null) : undefined)} className="min-h-0 flex-1 gap-0">
-        <TabsList className="h-toolbar shrink-0 border-b border-border px-2">
+  ) : room.thread || search !== null || panel !== 'closed' ? (
+    <aside className={cn('flex shrink-0 flex-col border-border', narrow ? 'min-w-0 flex-1' : 'w-column border-l')}>
+      <Tabs value={room.thread ? 'thread' : search !== null ? 'search' : panel} onValueChange={(value) => switchTab(value)} className="min-h-0 flex-1 gap-0">
+        <TabsList className="h-toolbar shrink-0 items-center border-b border-border px-2">
+          {narrow ? <IconButton icon={ArrowLeftIcon} label={t('chat.backPanel')} onClick={closeSide} /> : null}
           {room.thread ? <TabsTrigger value="thread">{t('chat.threadTitle')}</TabsTrigger> : null}
+          {search !== null ? <TabsTrigger value="search">{t('chat.search.tab')}</TabsTrigger> : null}
           <TabsTrigger value="details">{t('chat.details')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('chat.settings')}</TabsTrigger>
         </TabsList>
         {room.thread ? (
           <TabsContent value="thread" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
             <ThreadPanel thread={room.thread} roomName={room.name} context={contextFor(room.thread.root.id)} target={targetIn(target, room.thread.root.id)} onClear={clear} />
           </TabsContent>
         ) : null}
+        {search !== null ? (
+          <TabsContent value="search" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+            <SearchPanel room={room} term={search} t={t} onTerm={(term) => dispatch({ type: 'search', term })} onClose={closeSearch} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="details" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <DetailsPanel room={room} people={people} t={t} />
+        </TabsContent>
+        <TabsContent value="settings" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+          <SettingsPanel room={room} people={people} t={t} />
         </TabsContent>
       </Tabs>
     </aside>
   ) : null
   return (
     <ChatContext value={contextFor(null)}>
-      <section className="flex min-w-0 flex-1 flex-col">
-        <ChatHeader room={room} t={t} inCall={call !== null} detailsOpen={panel === 'details'} onToggleDetails={() => (room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel' }))} onCall={start} />
+      <section className={cn('min-w-0 flex-1 flex-col', narrow && side !== null && !call ? 'hidden' : 'flex')}>
+        <ChatHeader room={room} t={t} narrow={narrow} bare={invited} inCall={call !== null} detailsOpen={panel !== 'closed'} onToggleDetails={() => (room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel' }))} onOpenPanel={(next) => dispatch({ type: 'panel', panel: next })} onSearch={() => dispatch({ type: 'search', term: search ?? '' })} onCall={start} />
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
         {showComposer ? <Composer key={main?.message.id ?? 'main'} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} onClearReply={clear} onClearEdit={clear} /> : null}
       </section>
       {side}
+      {saving ? <SaveToFiles message={saving} t={t} onClose={() => dispatch({ type: 'saving', message: null })} /> : null}
     </ChatContext>
   )
 }

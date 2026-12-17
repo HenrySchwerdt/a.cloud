@@ -9,9 +9,9 @@ type Props = { title: ReactNode; back?: () => void; actions?: ReactNode; childre
 export function ScreenHeader({ title, back, actions, children }: Props) {
   const { t } = useContacts()
   return (
-    <div className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-background px-6">
+    <div className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
       {back ? <IconButton small icon={ArrowLeftIcon} label={t('con.back')} onClick={back} /> : null}
-      <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>
+      <h1 className={`min-w-0 truncate text-base font-semibold${children ? ' max-sm:hidden' : ''}`}>{title}</h1>
       {children}
       <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
     </div>

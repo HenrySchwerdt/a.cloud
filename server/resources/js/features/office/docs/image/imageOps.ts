@@ -1,10 +1,16 @@
 import { NodeSelection, type Command, type EditorState } from 'prosemirror-state'
 import { newId } from '../schema/units'
 
-export function selectedImage(state: EditorState): { pos: number; width: number; height: number; alt: string } | null {
+export type WrapMode = 'inline' | 'left' | 'right' | 'break'
+
+function wrapOf(value: unknown): WrapMode {
+  return value === 'left' || value === 'right' || value === 'break' ? value : 'inline'
+}
+
+export function selectedImage(state: EditorState): { pos: number; width: number; height: number; alt: string; wrap: WrapMode } | null {
   const { selection } = state
   if (!(selection instanceof NodeSelection) || selection.node.type.name !== 'image') return null
-  return { pos: selection.from, width: Number(selection.node.attrs.width), height: Number(selection.node.attrs.height), alt: typeof selection.node.attrs.alt === 'string' ? selection.node.attrs.alt : '' }
+  return { pos: selection.from, width: Number(selection.node.attrs.width), height: Number(selection.node.attrs.height), alt: typeof selection.node.attrs.alt === 'string' ? selection.node.attrs.alt : '', wrap: wrapOf(selection.node.attrs.wrap) }
 }
 
 export function setImageSize(width: number, height: number, history: boolean): Command {
@@ -56,6 +62,19 @@ export function insertImageBlock(src: string, width: number, height: number, alt
         const tr = state.tr.insert(at, paragraph.create({ id: newId() }, picture))
         dispatch(tr.setSelection(NodeSelection.create(tr.doc, at + 1)).scrollIntoView())
       }
+    }
+    return true
+  }
+}
+
+export function setImageWrap(wrap: WrapMode): Command {
+  return (state, dispatch) => {
+    const found = selectedImage(state)
+    const node = found ? state.doc.nodeAt(found.pos) : null
+    if (!found || !node) return false
+    if (dispatch) {
+      const tr = state.tr.setNodeMarkup(found.pos, undefined, { ...node.attrs, wrap })
+      dispatch(tr.setSelection(NodeSelection.create(tr.doc, found.pos)))
     }
     return true
   }

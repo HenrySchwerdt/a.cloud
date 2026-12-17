@@ -3,7 +3,10 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{Cell, CellStyle, ColInfo, DefinedName, Frozen, Merge, RowInfo, Sheet};
+use super::{
+    AutoFilterPatch, Cell, CellStyle, Chart, ColInfo, ConditionalFormat, DefinedName, Frozen,
+    Merge, RowInfo, Sheet,
+};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
@@ -25,6 +28,7 @@ pub struct SheetPatch {
     pub id: String,
     pub name: Option<String>,
     pub state: Option<String>,
+    pub tab_color: Option<String>,
     pub row_ids: Option<Vec<String>>,
     pub col_ids: Option<Vec<String>>,
     pub cells: BTreeMap<String, Option<Cell>>,
@@ -32,4 +36,7 @@ pub struct SheetPatch {
     pub cols: BTreeMap<String, Option<ColInfo>>,
     pub merges: Option<Vec<Merge>>,
     pub frozen: Option<Frozen>,
+    pub auto_filter: Option<AutoFilterPatch>,
+    pub conditional_formats: Option<Vec<ConditionalFormat>>,
+    pub charts: Option<Vec<Chart>>,
 }

@@ -6,7 +6,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { Placeholder } from '@/ui/Placeholder'
+import { Skeleton } from '@/ui/Skeleton'
 import { RowButton } from '@/ui/kit'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { TransferMode } from './dialogState'
@@ -74,7 +74,7 @@ export function TransferDialog({ entries, mode, startId, onClose }: Props) {
       width={480}
       actions={<Button onClick={onClose}>{t('common.cancel')}</Button>}
     >
-      {ready ? <Browser view={ready} moving={moving} disableAt={mode === 'move' ? startId : null} onOpen={setBrowsing} onChoose={choose} /> : <Placeholder className="h-56" />}
+      {ready ? <Browser view={ready} moving={moving} disableAt={mode === 'move' ? startId : null} onOpen={setBrowsing} onChoose={choose} /> : <Skeleton className="h-56" />}
     </Dialog>
   )
 }

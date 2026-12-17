@@ -1,19 +1,18 @@
 import { useState } from 'react'
-import { LogOutIcon, UserPlusIcon } from 'lucide-react'
+import { UserPlusIcon } from 'lucide-react'
 import type { ChatPerson, ChatRoomDetail } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
-import { Dialog, DialogActions } from '@/ui/Dialog'
 import { Tag } from '@/ui/kit'
-import { chatActions } from './actions'
 import { InviteDialog } from './InviteDialog'
+import { LeaveButton } from './LeaveButton'
 import type { ChatTranslator } from './messages'
+import { roleOf } from './model/roles'
 
 type Props = { room: ChatRoomDetail; people: ChatPerson[]; t: ChatTranslator }
 
 export function DetailsPanel({ room, people, t }: Props) {
   const [inviting, setInviting] = useState(false)
-  const [leaving, setLeaving] = useState(false)
   const members = room.members.filter((member) => member.membership === 'join' || member.membership === 'invite')
   const direct = room.kind === 'dm'
   return (
@@ -40,31 +39,13 @@ export function DetailsPanel({ room, people, t }: Props) {
             <li key={member.userId} className="flex h-row items-center gap-2">
               <Avatar name={member.name} size={20} />
               <span className="min-w-0 flex-1 truncate text-base">{member.name}</span>
-              {member.membership === 'invite' ? <Tag>{t('chat.invites')}</Tag> : !direct && member.power >= 50 ? <Tag strong>{member.power >= 100 ? 'Admin' : 'Mod'}</Tag> : null}
+              {member.membership === 'invite' ? <Tag>{t('chat.invites')}</Tag> : !direct && roleOf(member) !== 'member' ? <Tag strong>{t(`chat.role.${roleOf(member)}`)}</Tag> : null}
             </li>
           ))}
         </ul>
       </section>
-      <Button variant="quiet" className="-ml-2 justify-start self-start text-destructive hover:text-destructive" icon={LogOutIcon} onClick={() => setLeaving(true)}>
-        {t('chat.leave')}
-      </Button>
+      <LeaveButton roomId={room.id} t={t} />
       <InviteDialog open={inviting} onOpenChange={setInviting} room={room} people={people} t={t} />
-      <Dialog
-        open={leaving}
-        onOpenChange={setLeaving}
-        title={t('chat.leaveConfirm')}
-        closeLabel={t('chat.close')}
-        actions={
-          <DialogActions>
-            <Button variant="text" onClick={() => setLeaving(false)}>
-              {t('chat.cancel')}
-            </Button>
-            <Button variant="danger" onClick={() => chatActions.leave(room.id)}>
-              {t('chat.leave')}
-            </Button>
-          </DialogActions>
-        }
-      />
     </div>
   )
 }

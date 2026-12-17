@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import type { ContactList, ContactSummary } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { EmptyHint } from '@/ui/EmptyHint'
+import { Empty as EmptyBlock } from '@/ui/Empty'
 import { RowCheck } from '@/ui/RowCheck'
 import { moveFocus, useKeyMap } from '@/ui/hooks/useHotkeys'
 import type { ContactsTranslator } from '../messages'
@@ -35,7 +35,7 @@ function Columns({ selecting, all, onToggleAll }: { selecting: boolean; all: boo
   const { t } = useContacts()
   const cell = 'truncate'
   return (
-    <div className="sticky top-toolbar z-10 flex h-row shrink-0 items-center gap-3 border-b border-border bg-sidebar px-6 text-xs font-medium text-muted-foreground">
+    <div className="sticky top-toolbar z-10 hidden h-row shrink-0 items-center gap-3 border-b border-border bg-sidebar px-6 text-xs font-medium text-muted-foreground md:flex">
       <span className="w-4 shrink-0">
         <RowCheck checked={selecting ? all : false} onChange={onToggleAll} label={t('con.selection.toggleAll')} />
       </span>
@@ -60,7 +60,7 @@ function Empty({ view }: { view: ListView }) {
   const { t, go, defaultBook } = useContacts()
   if (!view.q && !view.label && !view.book) {
     return (
-      <EmptyHint
+      <EmptyBlock
         icon={UsersIcon}
         title={t('con.empty.title')}
         body={t('con.empty.body')}
@@ -73,7 +73,7 @@ function Empty({ view }: { view: ListView }) {
       />
     )
   }
-  return <EmptyHint icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
+  return <EmptyBlock icon={SearchIcon} title={t('con.noResults')} body={view.q ? t('con.noResults.body', { q: view.q }) : undefined} role="status" />
 }
 
 export function ListScreen({ list, view }: { list: ContactList; view: ListView }) {

@@ -9,8 +9,13 @@ use crate::support::Account;
 use crate::support::chat::{self, Open, fail};
 
 #[laravel::query]
+#[derive(Default)]
 pub struct Opened {
     thread: Option<String>,
+    window: Option<i64>,
+    around: Option<String>,
+    since: Option<i64>,
+    q: Option<String>,
 }
 
 async fn render(
@@ -18,7 +23,7 @@ async fn render(
     matrix: &Matrix,
     calls: bool,
     room: Option<&str>,
-    thread: Option<&str>,
+    opened: &Opened,
 ) -> Result<Page> {
     let session = matrix
         .web_session(account.user.id, "web")
@@ -29,7 +34,11 @@ async fn render(
         user_id: account.user.id,
         viewer: &session.mxid,
         calls,
-        thread,
+        thread: opened.thread.as_deref(),
+        window: opened.window,
+        around: opened.around.as_deref(),
+        since: opened.since,
+        query: opened.q.as_deref(),
     };
     let chat = chat::home(&open, room).await?;
 
@@ -41,7 +50,14 @@ pub async fn index(
     matrix: Inject<Matrix>,
     config: Section<CallsConfig>,
 ) -> Result<Page> {
-    render(&account, &matrix, config.enabled(), None, None).await
+    render(
+        &account,
+        &matrix,
+        config.enabled(),
+        None,
+        &Opened::default(),
+    )
+    .await
 }
 
 pub async fn show(
@@ -51,12 +67,5 @@ pub async fn show(
     matrix: Inject<Matrix>,
     config: Section<CallsConfig>,
 ) -> Result<Page> {
-    render(
-        &account,
-        &matrix,
-        config.enabled(),
-        Some(&room),
-        opened.thread.as_deref(),
-    )
-    .await
+    render(&account, &matrix, config.enabled(), Some(&room), &opened).await
 }

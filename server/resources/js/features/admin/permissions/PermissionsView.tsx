@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '@/i18n'
 import { Page } from '@/ui/Page'
-import { Segmented } from '@/ui/Segmented'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { CanDo } from './CanDo'
 import type { Data } from './model'
 import { RolesPanel } from './RolesPanel'
@@ -22,11 +22,11 @@ export function PermissionsView(props: Data) {
   return (
     <Page title={t('admin.permissions.title')} lead={t('admin.permissions.lead')}>
       <div className="mb-4">
-        <Segmented
+        <SegmentedControl
           label={t('admin.permissions.tabs')}
           value={tab}
           onChange={setTab}
-          options={[
+          items={[
             { id: 'rules', label: t('admin.permissions.tab.rules') },
             { id: 'roles', label: t('admin.permissions.tab.roles') },
             { id: 'explain', label: t('admin.permissions.tab.explain') },

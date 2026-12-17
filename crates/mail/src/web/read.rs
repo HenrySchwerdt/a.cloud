@@ -85,6 +85,23 @@ fn part_of(index: usize, part: &mail_parser::MessagePart<'_>) -> Part {
     }
 }
 
+fn media_of<'m>(message: &'m mail_parser::Message<'m>) -> Vec<mail_parser::MessagePart<'m>> {
+    let inline = message
+        .html_body()
+        .filter(|part| matches!(part.kind(), PartKind::InlineBinary | PartKind::Binary));
+    let mut seen = Vec::new();
+    message
+        .attachments()
+        .chain(inline)
+        .filter(|part| {
+            let fresh = !seen.contains(&part.id());
+            seen.push(part.id());
+            fresh
+        })
+        .take(MAX_PARTS)
+        .collect()
+}
+
 pub fn parse(raw: &[u8]) -> Option<Parsed> {
     let message = MessageParser::default().parse(raw)?;
     let has_html = message
@@ -102,19 +119,19 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
         } else {
             None
         },
-        parts: message
-            .attachments()
-            .take(MAX_PARTS)
+        parts: media_of(&message)
+            .iter()
             .enumerate()
-            .map(|(index, part)| part_of(index, &part))
+            .map(|(index, part)| part_of(index, part))
             .collect(),
     })
 }
 
 pub fn attachment(raw: &[u8], index: usize) -> Option<(Part, Vec<u8>)> {
     let message = MessageParser::default().parse(raw)?;
-    let part = message.attachments().nth(index)?;
-    Some((part_of(index, &part), part.decoded().into_owned()))
+    let parts = media_of(&message);
+    let part = parts.get(index)?;
+    Some((part_of(index, part), part.decoded().into_owned()))
 }
 
 pub fn has_remote_content(html: &str) -> bool {

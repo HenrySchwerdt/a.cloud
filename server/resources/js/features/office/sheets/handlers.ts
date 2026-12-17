@@ -5,8 +5,10 @@ import { clearContents } from './engine/editOps'
 import { currencyCode, lessDecimals, moreDecimals } from './engine/formats'
 import { activeStyle, applyStyle, clearFormatting, toggle } from './engine/formatOps'
 import { selectEverything } from './engine/navigation'
-import { deleteAxis, insertAxis, setFrozen } from './engine/structureOps'
+import { deleteAxis, insertAxis, mergeSelection, setFrozen, unmergeSelection } from './engine/structureOps'
 import type { SheetStore } from './engine/SheetStore'
+import { insertChart } from './engine/charts'
+import { toggleFilter } from './engine/filter'
 import { sortSelection } from './engine/sort'
 import { lastRange } from './engine/selection'
 
@@ -56,6 +58,12 @@ export function sheetHandlers(store: SheetStore): CommandHandlers {
     colRight: () => insertAxis(store, 'col', 'after'),
     rowDelete: () => deleteAxis(store, 'row'),
     colDelete: () => deleteAxis(store, 'col'),
+    filter: () => toggleFilter(store),
+    chart: () => { insertChart(store, 'bar') },
+    chartLine: () => { insertChart(store, 'line') },
+    conditional: () => store.set({ panel: 'conditional' }),
+    merge: () => mergeSelection(store, 'all'),
+    unmerge: () => unmergeSelection(store),
     freezeNone: () => setFrozen(store, 0, 0),
     freezeRow: () => setFrozen(store, Math.min(lastRange(store.state.selection).top + 1, store.sheet().rowCount - 1), store.sheet().frozen.cols),
     freezeCol: () => setFrozen(store, store.sheet().frozen.rows, Math.min(lastRange(store.state.selection).left + 1, store.sheet().colCount - 1)),

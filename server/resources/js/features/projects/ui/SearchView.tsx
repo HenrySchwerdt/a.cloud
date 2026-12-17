@@ -1,5 +1,5 @@
 import type { IssueFilterView, IssuePage } from '@/types/api'
-import { EmptyState } from '@/ui/EmptyState'
+import { Empty } from '@/ui/Empty'
 import { RowItem, RowList } from '@/ui/RowList'
 import { cn } from '@/ui/shadcn/utils'
 import { useProjectsT } from '../messages'
@@ -18,7 +18,7 @@ export function SearchView({ url, result, query, error, filters }: Props) {
     <div className="grid max-w-300 gap-4 px-6 py-4">
       <QueryBar url={url} query={query} error={error} total={result.total} filters={filters} />
       {query === '' ? <p className="max-w-160 text-sm text-muted-foreground">{t('prj.query.help')}</p> : null}
-      {query !== '' && result.issues.length === 0 && !error ? <EmptyState icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
+      {query !== '' && result.issues.length === 0 && !error ? <Empty icon={SearchIcon} title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
       {result.issues.length > 0 ? (
         <RowList label={t('prj.nav.search')}>
           {result.issues.map((issue) => (

@@ -21,6 +21,7 @@ pub fn emit_block(node: &DocNode, ctx: &mut Ctx) -> Result<Element> {
     match node.kind.as_str() {
         "paragraph" | "heading" => emit_paragraph(node, ctx),
         "table" => emit_table(node, ctx),
+        "pageBreak" => Ok(page_break()),
         "opaqueBlock" => {
             let reference = attr_str(node, "ref").unwrap_or_default();
             let xml = ctx.opaques.get(reference).ok_or_else(|| {
@@ -34,4 +35,14 @@ pub fn emit_block(node: &DocNode, ctx: &mut Ctx) -> Result<Element> {
 
 pub fn emit_blocks(nodes: &[DocNode], ctx: &mut Ctx) -> Result<Vec<Element>> {
     nodes.iter().map(|node| emit_block(node, ctx)).collect()
+}
+
+fn page_break() -> Element {
+    let mut br = Element::new("w:br");
+    br.set_attr("w:type", "page");
+    let mut run = Element::new("w:r");
+    run.push(br);
+    let mut paragraph = Element::new("w:p");
+    paragraph.push(run);
+    paragraph
 }

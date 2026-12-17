@@ -48,9 +48,10 @@ pub use calendar::{
     ParticipationStatus, Privacy, RecurrenceOverride, RecurrenceRule, Weekday,
 };
 pub use calendar_requests::{
-    CalendarKind, CalendarRights, CalendarView, CreateCalendarRequest, CreateEventRequest,
-    EventChange, EventChanges, EventRange, Occurrence, Scope, UpdateCalendarRequest,
-    UpdateEventRequest, export_calendar_types,
+    CalendarFeed, CalendarImportResult, CalendarKind, CalendarRights, CalendarSettings,
+    CalendarView, CreateCalendarRequest, CreateEventRequest, EventChange, EventChanges, EventRange,
+    Occurrence, Scope, SubscribeCalendarRequest, UpdateCalendarRequest, UpdateEventRequest,
+    export_calendar_types,
 };
 pub use calls::{
     AdmissionDecision, CallToken, ChatSetting, CreateMeetingRequest, GuestNameRequest,
@@ -58,10 +59,11 @@ pub use calls::{
     export_calls_types,
 };
 pub use chat::{
-    ChatCallJoin, ChatCallState, ChatHome, ChatMedia, ChatMember, ChatMessage,
+    ChatCallJoin, ChatCallState, ChatFileRef, ChatHome, ChatMedia, ChatMember, ChatMessage,
     ChatNotificationView, ChatPerson, ChatQuote, ChatReaction, ChatRoomDetail, ChatRoomView,
-    ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember, ReactChatMessage,
-    ReadChatRoom, SendChatMessage, TypingChatRoom, export_chat_types,
+    ChatSearchHit, ChatThread, ChatUpload, CreateChatRoom, EditChatMessage, InviteChatMember,
+    ReactChatMessage, ReadChatRoom, SaveChatFile, SendChatMessage, SetChatNotifications,
+    SetChatRole, ShareFileToChat, TypingChatRoom, UpdateChatRoom, export_chat_types,
 };
 pub use collection_sharing::{
     BusyInterval, BusyStatus, CollectionGrantee, CollectionShare, CreateCollectionShare,
@@ -73,9 +75,10 @@ pub use contacts::{
     LabeledValue,
 };
 pub use contacts_requests::{
-    AddressBookName, AddressBookRights, AddressBookView, BookDuplicates, ContactChange,
-    ContactChanges, ContactCounts, ContactList, CreateContactRequest, ImportResult, MergeRequest,
-    RelabelRequest, UpdateContactRequest, export_contact_types,
+    AddressBookName, AddressBookRights, AddressBookView, BirthdayRange, BirthdayView,
+    BookDuplicates, ContactChange, ContactChanges, ContactCounts, ContactList,
+    CreateContactRequest, ImportResult, MergeRequest, RelabelRequest, UpdateContactRequest,
+    export_contact_types,
 };
 pub use deletion::{DeleteUserRequest, DeletedAccountView, DeletionMode, DeletionPlanView};
 pub use error::ApiError;
@@ -106,7 +109,8 @@ pub use mail::{
 pub use mail_admin::*;
 pub use mail_web::*;
 pub use notifications::{
-    NotificationFeed, NotificationItem, ReadNotificationsRequest, export_notification_types,
+    NotificationFeed, NotificationItem, NotificationPreference, NotificationPreferenceRequest,
+    ReadNotificationsRequest, export_notification_types,
 };
 pub use office::*;
 pub use projects::*;
@@ -114,10 +118,10 @@ pub use projects_issue_requests::*;
 pub use projects_more::*;
 pub use projects_requests::*;
 pub use search::{
-    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBacklog, SearchChip,
-    SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit, SearchKind,
-    SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet, UpdateSearchEmbeddings,
-    export_search_types,
+    CalendarSearchAnswer, CalendarSearchHit, SearchAnswer, SearchBackfill, SearchBacklog,
+    SearchChip, SearchDateCount, SearchEmbeddingSettings, SearchFacets, SearchGroup, SearchHit,
+    SearchKind, SearchKindCount, SearchPersonCount, SearchSettings, SearchSnippet,
+    UpdateSearchEmbeddings, export_search_types,
 };
 pub use sharing::{
     CreateShareRequest, NewShareGrantee, PasswordUpdate, PublicPasswordRequest, PublicShare, Role,

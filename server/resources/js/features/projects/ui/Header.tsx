@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AppHeader } from '@/ui/AppHeader'
 import { usePage } from '@inertiajs/react'
 import { IconButton } from '@/ui/Button'
 import { TabLinks } from '@/ui/kit'
@@ -24,13 +25,10 @@ export function Header({ actions }: { actions?: ReactNode }) {
   ].map((tab) => ({ ...tab, href: `${base}/${tab.id}` }))
   const active = tabs.find((tab) => path.startsWith(tab.href))?.id ?? null
   return (
-    <div className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-background px-6">
-      <ProjectAvatar name={project.name} color={project.color} size={20} />
-      <h1 className="truncate text-base font-semibold">{project.name}</h1>
+    <AppHeader title={project.name} leading={<ProjectAvatar name={project.name} color={project.color} size={20} />} sticky gap="normal" actions={actions}>
       <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
       <div className="mx-1 h-4 w-px bg-border" />
       <TabLinks tabs={tabs} active={active} label={project.name} />
-      <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
-    </div>
+    </AppHeader>
   )
 }
