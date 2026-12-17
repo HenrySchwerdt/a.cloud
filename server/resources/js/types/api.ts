@@ -624,6 +624,8 @@ export type Scope = "this" | "following" | "all";
 
 export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, reranked: boolean, tookMs: number, nextCursor: string | null, };
 
+export type SearchBackfill = { running: boolean, queued: number, total: number, source: string, startedAt: number, finishedAt: number, };
+
 export type SearchBacklog = { pending: number, claimed: number, dead: number, };
 
 export type SearchChip = { operator: string, value: string, };
@@ -644,7 +646,7 @@ export type SearchKindCount = { kind: SearchKind, count: number, };
 
 export type SearchPersonCount = { id: number, name: string, count: number, };
 
-export type SearchSettings = { embeddings: SearchEmbeddingSettings, backlog: SearchBacklog, vectorsAvailable: boolean, embedderAvailable: boolean, };
+export type SearchSettings = { embeddings: SearchEmbeddingSettings, backlog: SearchBacklog, backfill: SearchBackfill, vectorsAvailable: boolean, embedderAvailable: boolean, };
 
 export type SearchSnippet = { text: string, marks: Array<[number, number]>, };
 

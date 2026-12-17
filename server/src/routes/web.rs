@@ -354,4 +354,5 @@ fn administration(route: &mut Router) {
     route.put("/audit/settings", admin_audit::update_settings);
     route.get("/search", admin_search::show);
     route.put("/search/settings", admin_search::update);
+    route.post("/search/backfill", admin_search::backfill);
 }

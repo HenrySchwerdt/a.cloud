@@ -249,4 +249,15 @@ async fn only_administrators_read_and_change_the_embedding_settings_and_remote_n
     assert_eq!(changed["embeddings"]["model"], "text-embedding-3-small");
     assert!(!changed["embeddings"]["kinds"].to_string().contains("mail"));
     assert!(!changed["embeddings"]["kinds"].to_string().contains("chat"));
+    app.post("/admin/search/backfill")
+        .with_cookies_from(&member)
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+    let started = app
+        .post("/admin/search/backfill")
+        .with_cookies_from(&admin)
+        .await;
+    started.assert_ok();
+    assert_eq!(started.json()["backfill"]["running"], true);
 }

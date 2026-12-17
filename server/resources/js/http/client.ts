@@ -71,6 +71,7 @@ export const httpApi = {
   removeDkim: (id: number) => call<void>('delete', `/admin/mail/domains/${id}/dkim`),
   mailRecords: (id: number) => call<MailDomainSetup>('get', `/admin/mail/domains/${id}/records`),
   checkMailDns: (id: number) => call<MailDnsCheckView[]>('get', `/admin/mail/domains/${id}/check`),
+  startSearchBackfill: () => call<SearchSettings>('post', '/admin/search/backfill'),
   updateSearchSettings: (body: UpdateSearchEmbeddings) => call<SearchSettings>('put', '/admin/search/settings', body),
   createIamRule: (body: IamRuleRequest) => call<IamRuleView>('post', '/admin/iam/rules', body),
   updateIamRule: (id: number, body: IamRuleRequest) => call<IamRuleView>('put', `/admin/iam/rules/${id}`, body),
