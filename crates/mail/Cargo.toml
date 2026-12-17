@@ -16,7 +16,6 @@ mail-auth = { version = "0.17", default-features = false, features = ["dns-hicko
 mail-builder = "2.0"
 mailcraft-html = { git = "https://github.com/UCSLabs/mailcraft", rev = "b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761" }
 mail-parser = "1.0"
-mailcraft-html = { git = "https://github.com/UCSLabs/mailcraft", rev = "b0ad4dc3dfa6f39e36bd27585b1b5822d6c6f761" }
 mail-send = { version = "0.7", default-features = false, features = ["aws-lc-rs", "tls12"] }
 rand.workspace = true
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "aws-lc-rs"] }
