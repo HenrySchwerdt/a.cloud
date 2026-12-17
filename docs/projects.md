@@ -43,7 +43,7 @@ Not used, with the reason:
 
 | Gap | Today | Next step |
 | --- | --- | --- |
-| Releases and versions | A version is a name with a released flag, set on issues as "versions" | Start and release dates, a release page with progress, release notes from issues, "fix version" separate from "affects version" |
+| Releases and versions | Versions have start and release dates, a description, released and archived states, and the releases page shows progress and links to the issues of a version (`fixVersion = "name"`) | Release notes generated from issues, "affects version" separate from "fix version" |
 | Custom fields | Per-project fields of type text, number, date and select, shown on the issue | Field contexts per issue type, required fields on transitions, multi-select and user fields, use in the query language and in list columns |
 | Time tracking | Original and remaining estimate | Work logs per issue with a worklog report and timesheet export |
 | Workflows | Statuses with categories and transitions between them | Transition screens, conditions and validators, post functions, resolution on transition |

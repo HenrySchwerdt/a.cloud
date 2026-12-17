@@ -19,6 +19,7 @@ export function Header({ actions }: { actions?: ReactNode }) {
     { id: 'issues', label: t('prj.tab.issues') },
     { id: 'roadmap', label: t('prj.tab.roadmap') },
     { id: 'reports', label: t('prj.tab.reports') },
+    { id: 'releases', label: t('prj.tab.releases') },
     { id: 'settings', label: t('prj.tab.settings') },
   ].map((tab) => ({ ...tab, href: `${base}/${tab.id}` }))
   const active = tabs.find((tab) => path.startsWith(tab.href))?.id ?? null
