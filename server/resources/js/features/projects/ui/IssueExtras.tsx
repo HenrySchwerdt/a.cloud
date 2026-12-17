@@ -19,7 +19,7 @@ import { LockIcon, PaperclipIcon, PlusIcon, XIcon } from 'lucide-react'
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="grid gap-0.5">
+    <section className="grid grid-cols-1 gap-0.5">
       <div className="flex min-h-control items-center">
         <h3 className="flex-1 text-xs font-medium text-subtle">{title}</h3>
         {action}

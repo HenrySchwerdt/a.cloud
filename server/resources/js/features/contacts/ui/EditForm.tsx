@@ -61,7 +61,7 @@ export function EditForm({ state, dispatch, view }: Props) {
         <ValueRows list="urls" title="con.field.website" rows={fields.urls} dispatch={dispatch} addKey="con.website.add" type="url" autoComplete="url" />
         <FormField label={t('con.birthday')}>
           <div className="max-w-64">
-            <DateField locale={t.locale === 'de' ? 'de' : 'en'} label={t('con.birthday')} value={fields.birthday} onChange={(iso) => dispatch({ type: 'field', key: 'birthday', value: iso })} openLabel={t('con.birthday.open')} />
+            <DateField bare locale={t.locale === 'de' ? 'de' : 'en'} label={t('con.birthday')} value={fields.birthday} onChange={(iso) => dispatch({ type: 'field', key: 'birthday', value: iso })} openLabel={t('con.birthday.open')} />
           </div>
         </FormField>
         <DateRows rows={fields.dates} dispatch={dispatch} />
