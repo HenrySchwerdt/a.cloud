@@ -13,6 +13,7 @@ impl Projects {
              WHERE i.assignee_id IS NOT NULL AND i.resolved_at IS NULL
                AND i.due_date <= to_char(to_timestamp($1 + $2) AT TIME ZONE 'UTC', 'YYYY-MM-DD')
                AND project_role(i.assignee_id, i.project_id) > 0
+               AND NOT EXISTS (SELECT 1 FROM notification_preferences p WHERE p.user_id = i.assignee_id AND p.app = 'projects' AND NOT p.enabled)
              ON CONFLICT DO NOTHING",
         )
         .bind(now)

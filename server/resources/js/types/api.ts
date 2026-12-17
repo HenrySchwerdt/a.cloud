@@ -584,8 +584,6 @@ export type NotificationPreference = { app: string, enabled: boolean, };
 
 export type NotificationPreferenceRequest = { app: string, enabled: boolean, };
 
-export type NotificationPreferenceView = { app: string, enabled: boolean, };
-
 export type Occurrence = { eventId: string, recurrenceId: string | null, startMs: number, endMs: number, };
 
 export type OfficeEditor = { file: FileEntry, parentId: number | null, kind: OfficeKind, permission: OfficePermission, revision: string, blank: boolean, readOnly: ReadOnlyReason | null, kept: Array<KeptContent>, limits: OfficeLimits, summary: OfficeSummary, };
@@ -650,7 +648,7 @@ export type PresentationModel = { size: SlideSize, slides: Array<Slide>, layouts
 
 export type Privacy = "public" | "private" | "secret";
 
-export type ProfileView = { timeZone: string, avatarVersion: number | null, preferences: Array<NotificationPreferenceView>, hasPassword: boolean, canEditIdentity: boolean, };
+export type ProfileView = { timeZone: string, avatarVersion: number | null, hasPassword: boolean, canEditIdentity: boolean, };
 
 export type ProjectConfigChange = { "action": "addStatus", name: string, category: string, } | { "action": "renameStatus", id: number, name: string, category: string, } | { "action": "deleteStatus", id: number, } | { "action": "addTransition", name: string, fromStatusId: number | null, toStatusId: number, } | { "action": "removeTransition", id: number, } | { "action": "setColumns", columns: Array<ColumnRequest>, } | { "action": "addType", name: string, icon: string, color: string, level: number, } | { "action": "deleteType", id: number, } | { "action": "addComponent", name: string, } | { "action": "deleteComponent", id: number, } | { "action": "addVersion", name: string, releaseDate?: string, } | { "action": "releaseVersion", id: number, released: boolean, } | { "action": "deleteVersion", id: number, } | { "action": "updateVersion", id: number, name: string, startDate?: string, releaseDate?: string, description: string, } | { "action": "archiveVersion", id: number, archived: boolean, } | { "action": "addField", name: string, kind: string, options: Array<string>, } | { "action": "deleteField", id: number, };
 

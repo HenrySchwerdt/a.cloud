@@ -76,24 +76,23 @@ async fn pushed_items(cloud: &Cloud, user_id: i64) -> laravel::Result<Vec<Notifi
 }
 
 pub async fn feed(cloud: &Cloud, user_id: i64) -> laravel::Result<NotificationFeed> {
-    let muted: Vec<&str> = {
-        let mut off = Vec::new();
-        for preference in cloud.profiles.preferences(user_id).await.map_err(failed)? {
-            if !preference.enabled {
-                off.push(preference.app);
-            }
-        }
-        off
-    };
+    let muted: Vec<String> = cloud
+        .notifications
+        .enabled_apps(user_id)
+        .await
+        .map_err(failed)?
+        .into_iter()
+        .filter_map(|(app, enabled)| (!enabled).then_some(app))
+        .collect();
     let mut items = account_items(cloud, user_id).await?;
-    if !muted.contains(&"projects") {
+    if !muted.iter().any(|app| app == "projects") {
         items.extend(project_items(cloud, user_id).await?);
     }
     items.extend(
         pushed_items(cloud, user_id)
             .await?
             .into_iter()
-            .filter(|item| !muted.contains(&item.app.as_str())),
+            .filter(|item| !muted.contains(&item.app)),
     );
     let unread = if muted.is_empty() {
         cloud
