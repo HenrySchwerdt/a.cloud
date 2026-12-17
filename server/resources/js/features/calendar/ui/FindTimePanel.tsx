@@ -117,7 +117,7 @@ export function FindTimePanel(props: Props) {
           })}
         </section>
       </div>
-      <div className="shrink-0 border-t border-border p-3 max-md:pr-32">
+      <div className="shrink-0 border-t border-border p-3">
         <Button block variant="filled" disabled={props.picked === null} onClick={props.onCreate}>
           {t('cal.ft.create')}
         </Button>
