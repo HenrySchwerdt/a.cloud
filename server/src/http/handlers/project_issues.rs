@@ -131,6 +131,10 @@ pub async fn bulk(
                     .map(|_| ()),
                 None => Ok(()),
             };
+            let patched = match (&input.add_label, patched) {
+                (Some(label), Ok(())) => cloud.projects.add_label(me, *id, label).await,
+                (_, other) => other,
+            };
             match (patched, moves) {
                 (Ok(()), true) => cloud
                     .projects

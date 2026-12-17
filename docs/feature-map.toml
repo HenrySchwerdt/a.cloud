@@ -1458,10 +1458,10 @@ control = "Backlog"
 [[feature]]
 id = "projects.list"
 area = "projects"
-title = "List of issues with a column chooser, sorting, grouping and bulk edit"
+title = "List of issues with a column chooser, sorting, grouping, query suggestions and bulk edit of status, priority, assignee, sprint, version and labels"
 status = "done"
 endpoints = ["GET /projects/{project}/issues"]
-tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql"]
+tests = ["crates/core/tests/projects_work/queries.rs::the_query_language_filters_sorts_and_is_not_an_injection_path", "server/tests/projects.rs::hostile_queries_are_answered_with_a_message_and_never_reach_sql", "server/tests/projects_sprints.rs::bulk_edit_assigns_labels_and_moves_sprints_only_where_the_user_may_edit", "server/resources/js/features/projects/model/suggest.test.ts::offers the values of a field and keeps the text before it"]
 [feature.ui]
 route = "/projects/{project}/issues"
 control = "Issue list"

@@ -48,7 +48,7 @@ export type BookDuplicates = { book: string, group: DuplicateGroup, members: Arr
 
 export type BorderSide = { style: string, color?: string, };
 
-export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, delete: boolean, };
+export type BulkIssuesRequest = { ids: number[], patch?: IssuePatchRequest, statusId?: number, sprintId?: number | null, addLabel?: string, delete: boolean, };
 
 export type BulkResult = { changed: number, failed: number, };
 

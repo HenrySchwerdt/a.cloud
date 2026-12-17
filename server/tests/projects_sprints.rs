@@ -17,7 +17,7 @@ async fn issue(app: &Application, who: &Account, summary: &str, sprint: i64) -> 
         .post("/projects/SPR/issues")
         .acting_as(who)
         .from("/projects")
-        .json(json!({"typeId": task, "summary": summary, "sprintId": sprint, "labels": [], "componentIds": [], "versionIds": []}))
+        .json(json!({"typeId": task, "summary": summary, "sprintId": (sprint != 0).then_some(sprint), "labels": [], "componentIds": [], "versionIds": []}))
         .await;
     made.assert_created();
     made.json()["id"].as_i64().expect("id")
@@ -93,4 +93,37 @@ async fn the_sprint_report_counts_done_and_open_issues_and_completion_moves_the_
         .await
         .assert_inertia()
         .equals("backlog.issues.0.sprintId", Value::Null);
+}
+
+#[laravel::test(app = support::app)]
+async fn bulk_edit_assigns_labels_and_moves_sprints_only_where_the_user_may_edit(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let (sprint, _) = running_sprint(&app, &alice).await;
+    let backlog = issue(&app, &alice, "Backlog work", 0).await;
+    let bulk = |who: &Account, body: Value| {
+        let request = app
+            .post("/projects/issue/bulk")
+            .acting_as(who)
+            .from("/projects")
+            .json(body);
+        async move { request.await }
+    };
+
+    let done = bulk(&alice, json!({"ids": [backlog], "addLabel": "triage", "patch": {"assigneeId": alice.user.id}, "sprintId": sprint})).await;
+    done.assert_ok();
+    assert_eq!(done.json()["changed"], 1);
+    let detail = app
+        .get("/projects/SPR/issues/SPR-3")
+        .acting_as(&alice)
+        .await;
+    detail
+        .assert_inertia()
+        .equals("issue.issue.labels.0", "triage")
+        .equals("issue.issue.sprintId", sprint)
+        .equals("issue.issue.assigneeId", alice.user.id);
+
+    let refused = bulk(&bob, json!({"ids": [backlog], "addLabel": "hacked"})).await;
+    refused.assert_ok();
+    assert_eq!(refused.json()["failed"], 1);
 }

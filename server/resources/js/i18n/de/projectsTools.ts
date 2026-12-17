@@ -58,4 +58,7 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.roadmap.zoom.quarter': 'Quartale',
   'prj.report.sprintSummary': '{name}: {done} erledigt, {open} offen, {completed} von {committed} Punkten abgeschlossen',
   'prj.sprint.completeSummary': 'Erledigt: {done} · Offen: {open}. Offene Vorgänge ziehen mit der Wahl unten weiter.',
+  'prj.bulk.addLabel': 'Label hinzufügen',
+  'prj.bulk.label': 'Label',
+  'prj.query.suggestions': 'Abfrage-Vorschläge',
 }
