@@ -1,6 +1,7 @@
 import { useReducer } from 'react'
 import { router } from '@inertiajs/react'
 import type { AdminUser, DeletedAccountView, TeamFolderView } from '@/types/api'
+import { useMailT } from '@/features/mail/light'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { Button, IconButton } from '@/ui/Button'
@@ -17,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { noUserDialog, reduceUserDialog } from './adminDialogState'
 import { DeletedAccounts } from './DeletedAccounts'
 import { UserDialogs } from './UserDialogs'
-import { ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon } from 'lucide-react'
+import { MailIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon, UserPlusIcon } from 'lucide-react'
 
 const PAGE_SIZE = 100
 
@@ -27,6 +28,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
   const t = useT()
   const format = useFormat()
   const { used, quota } = user.usage
+  const mailLabel = useMailT()('mail.admin.menu')
   return (
     <TableRow data-row tabIndex={-1} className={ROW_CLASS} onClick={(event) => openRow(event, () => onOpen('edit'))}>
       <TableCell>
@@ -58,6 +60,7 @@ function Row({ user, onOpen }: { user: AdminUser; onOpen: (kind: 'edit' | 'reset
           entries={[
             { id: 'edit', label: t('admin.users.edit'), icon: PencilIcon, onSelect: () => onOpen('edit') },
             { id: 'reset', label: t('admin.users.resetPassword'), icon: RotateCcwKeyIcon, onSelect: () => onOpen('reset') },
+            { id: 'mail', label: mailLabel, icon: MailIcon, onSelect: () => router.get('/admin/mail', { user: user.id }) },
             { kind: 'separator', id: 'sep' },
             { id: 'delete', label: t('admin.users.delete'), icon: Trash2Icon, danger: true, onSelect: () => onOpen('delete') },
           ]}

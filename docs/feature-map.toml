@@ -2049,3 +2049,14 @@ tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step thro
 [feature.ui]
 route = "/mail"
 control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "mail.admin.addresses"
+area = "mail"
+title = "Administrators assign mail addresses and aliases to people, and each person sees their own addresses in the account settings"
+status = "done"
+endpoints = ["GET /admin/mail/addresses", "POST /admin/mail/addresses", "DELETE /admin/mail/addresses/{id}", "GET /account"]
+tests = ["server/tests/mail_addresses.rs::only_administrators_manage_addresses_and_each_person_sees_their_own"]
+[feature.ui]
+route = "/admin/mail"
+control = "Addresses table with the add dialog, the person's menu entry in Users and the Mail addresses card in the account profile"
