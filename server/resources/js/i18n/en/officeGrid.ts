@@ -87,4 +87,8 @@ export const enOfficeGrid = {
   'office.grid.sortAscending': 'Sort A to Z',
   'office.grid.sortDescending': 'Sort Z to A',
   'office.grid.filterData': 'Filter',
+  'office.grid.insertRows': 'Insert rows',
+  'office.grid.insertColumns': 'Insert columns',
+  'office.grid.deleteRows': 'Delete rows',
+  'office.grid.deleteColumns': 'Delete columns',
 } as const

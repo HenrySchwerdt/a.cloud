@@ -1,4 +1,4 @@
-import { ArrowDownAZIcon, ArrowUpAZIcon, BaselineIcon, FilterIcon, PaintBucketIcon, SigmaIcon } from 'lucide-react'
+import { ArrowDownAZIcon, ArrowUpAZIcon, BaselineIcon, BetweenHorizontalStartIcon, BetweenVerticalStartIcon, Columns3Icon, FilterIcon, PaintBucketIcon, Rows3Icon, SigmaIcon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { Select, ToolbarButton, type SelectOption } from '@/ui/kit'
 import type { AdapterContext } from '@/ui/editor/adapter'
@@ -8,6 +8,13 @@ import { ColorButton } from './ColorButton'
 import { NumberFormat } from './NumberFormat'
 
 const FONTS = ['Calibri', 'Arial', 'Liberation Sans', 'Liberation Serif', 'Times New Roman', 'Courier New', 'Verdana']
+
+const CELLS = [
+  { id: 'home.insertRows', label: 'office.grid.insertRows', icon: BetweenHorizontalStartIcon },
+  { id: 'home.insertColumns', label: 'office.grid.insertColumns', icon: BetweenVerticalStartIcon },
+  { id: 'home.deleteRows', label: 'office.grid.deleteRows', icon: Rows3Icon },
+  { id: 'home.deleteColumns', label: 'office.grid.deleteColumns', icon: Columns3Icon },
+] as const
 
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
 
@@ -39,6 +46,9 @@ export function HomeControls(context: AdapterContext) {
       <ToolbarButton label={t('office.grid.sortAscending')} icon={<ArrowDownAZIcon className="size-4" />} disabled={readOnly} onClick={() => run('data.sortAscending', {})} />
       <ToolbarButton label={t('office.grid.sortDescending')} icon={<ArrowUpAZIcon className="size-4" />} disabled={readOnly} onClick={() => run('data.sortDescending', {})} />
       <ToolbarButton label={t('office.grid.filterData')} icon={<FilterIcon className="size-4" />} disabled={readOnly} onClick={() => run('data.filter', {})} />
+      {CELLS.map(({ id, label, icon: Icon }) => (
+        <ToolbarButton key={id} label={t(label)} icon={<Icon className="size-4" />} disabled={readOnly} onClick={() => run(id, {})} data-testid={id} />
+      ))}
     </>
   )
 }

@@ -89,4 +89,8 @@ export const deOfficeGrid: Record<keyof typeof enOfficeGrid, string> = {
   'office.grid.sortAscending': 'Aufsteigend sortieren',
   'office.grid.sortDescending': 'Absteigend sortieren',
   'office.grid.filterData': 'Filtern',
+  'office.grid.insertRows': 'Zeilen einfügen',
+  'office.grid.insertColumns': 'Spalten einfügen',
+  'office.grid.deleteRows': 'Zeilen löschen',
+  'office.grid.deleteColumns': 'Spalten löschen',
 }
