@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use sqlx::PgConnection;
 
 use super::rows::{ChildRow, EntryRow};
-use super::{Crumb, Entry, Files, Node, Usage, mounts, sql};
+use super::{Crumb, Entry, Node, Usage, mounts, sql};
 use crate::secret::unix_now;
 use crate::{Error, Result};
 
@@ -302,85 +302,6 @@ fn like_pattern(query: &str) -> String {
     }
     pattern.push('%');
     pattern
-}
-
-impl Files {
-    pub async fn root(&self, user_id: i64) -> Result<Entry> {
-        root(&mut *self.db.acquire().await?, user_id).await
-    }
-
-    pub async fn find(&self, user_id: i64, node_id: i64) -> Result<Entry> {
-        find(&mut *self.db.acquire().await?, user_id, node_id).await
-    }
-
-    pub async fn children(&self, user_id: i64, node_id: i64) -> Result<Vec<Entry>> {
-        children(&mut *self.db.acquire().await?, user_id, node_id).await
-    }
-
-    pub async fn crumbs(&self, user_id: i64, node_id: i64) -> Result<Vec<Crumb>> {
-        crumbs(&mut *self.db.acquire().await?, user_id, node_id).await
-    }
-
-    pub async fn crumbs_of(&self, user_id: i64, entry: &Entry) -> Result<Vec<Crumb>> {
-        crumbs_of(&mut *self.db.acquire().await?, user_id, entry).await
-    }
-
-    pub async fn recent(&self, user_id: i64, limit: i64) -> Result<Vec<Entry>> {
-        recent(&mut *self.db.acquire().await?, user_id, limit).await
-    }
-
-    pub async fn starred(&self, user_id: i64) -> Result<Vec<Entry>> {
-        starred(&mut *self.db.acquire().await?, user_id).await
-    }
-
-    pub async fn shared_with(&self, user_id: i64) -> Result<Vec<Entry>> {
-        mounts::load(&mut *self.db.acquire().await?, user_id).await
-    }
-
-    pub async fn trashed(&self, user_id: i64) -> Result<Vec<Entry>> {
-        trashed(&mut *self.db.acquire().await?, user_id).await
-    }
-
-    pub async fn search(&self, user_id: i64, query: &str, limit: i64) -> Result<Vec<Entry>> {
-        self.search_in(user_id, query, limit, PlaceFilter::Any)
-            .await
-    }
-
-    pub async fn search_in(
-        &self,
-        user_id: i64,
-        query: &str,
-        limit: i64,
-        place: PlaceFilter,
-    ) -> Result<Vec<Entry>> {
-        search(&mut *self.db.acquire().await?, user_id, query, limit, place).await
-    }
-
-    pub async fn usage(&self, user_id: i64) -> Result<Usage> {
-        usage(&mut *self.db.acquire().await?, user_id).await
-    }
-
-    pub async fn name_quota(&self, node_id: i64, error: Error) -> Error {
-        if !matches!(error, Error::QuotaExceeded) {
-            return error;
-        }
-        let owner: std::result::Result<i64, sqlx::Error> =
-            sqlx::query_scalar("SELECT owner_id FROM nodes WHERE id = $1")
-                .bind(node_id)
-                .fetch_one(&self.db)
-                .await;
-        match owner {
-            Ok(owner) => match self.db.acquire().await {
-                Ok(mut conn) => super::write::quota_error(&mut conn, owner).await,
-                Err(_) => error,
-            },
-            Err(_) => error,
-        }
-    }
-
-    pub async fn upload_limit(&self, user_id: i64, parent_id: i64) -> Result<Option<i64>> {
-        limits(&mut *self.db.acquire().await?, user_id, parent_id).await
-    }
 }
 
 #[cfg(test)]

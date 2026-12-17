@@ -138,19 +138,11 @@ impl Iam {
             .filter(|rule| rule.enabled && applies_to(rule, definition, resource, held))
             .collect();
         let groups = self.groups_for(user, &candidates).await?;
-        let mut matching: Vec<&Rule> = candidates
+        let matching: Vec<&Rule> = candidates
             .into_iter()
             .filter(|rule| matches_subject(rule, user, &groups))
             .collect();
-        matching.sort_by_key(|rule| (rule.effect == Effect::Deny, rule.id));
-        let (mut allowed, first) = base_step(role, definition, held.bits);
-        let mut steps = vec![first];
-        for rule in matching {
-            if let Some(next) = apply(rule, definition, role, allowed) {
-                allowed = next.verdict == Verdict::Allow;
-                steps.push(next);
-            }
-        }
+        let (allowed, steps) = resolve(&matching, definition, role, held.bits);
         Ok(Decision {
             allowed,
             hidden: false,
@@ -159,7 +151,7 @@ impl Iam {
         })
     }
 
-    async fn groups_for(&self, user: i64, candidates: &[&Rule]) -> Result<Vec<i64>> {
+    pub(super) async fn groups_for(&self, user: i64, candidates: &[&Rule]) -> Result<Vec<i64>> {
         let needs_groups = candidates
             .iter()
             .any(|rule| matches!(rule.principal, Some(Principal::Group(_))));
@@ -176,12 +168,35 @@ impl Iam {
     }
 }
 
-fn matches_subject(rule: &Rule, user: i64, groups: &[i64]) -> bool {
+pub(super) fn matches_subject(rule: &Rule, user: i64, groups: &[i64]) -> bool {
     match rule.principal {
         None => true,
         Some(Principal::User(id)) => id == user,
         Some(Principal::Group(id)) => groups.contains(&id),
     }
+}
+
+pub(super) fn resolve(
+    matching: &[&Rule],
+    definition: &ActionDef,
+    role: &RoleDef,
+    bits: Option<i32>,
+) -> (bool, Vec<Step>) {
+    let mut ordered: Vec<&Rule> = matching
+        .iter()
+        .copied()
+        .filter(|rule| rule.actions.iter().any(|action| action == definition.id))
+        .collect();
+    ordered.sort_by_key(|rule| (rule.effect == Effect::Deny, rule.id));
+    let (mut allowed, first) = base_step(role, definition, bits);
+    let mut steps = vec![first];
+    for rule in ordered {
+        if let Some(next) = apply(rule, definition, role, allowed) {
+            allowed = next.verdict == Verdict::Allow;
+            steps.push(next);
+        }
+    }
+    (allowed, steps)
 }
 
 fn base_step(role: &RoleDef, definition: &ActionDef, bits: Option<i32>) -> (bool, Step) {
