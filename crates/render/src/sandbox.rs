@@ -20,7 +20,7 @@ pub fn available() -> bool {
     *FOUND.get_or_init(|| child_program().is_ok_and(|path| path.is_file()))
 }
 
-fn child_program() -> Result<PathBuf, RenderError> {
+pub fn child_program() -> Result<PathBuf, RenderError> {
     Ok(acloud_sandbox::child_program(CHILD_BINARY)?)
 }
 

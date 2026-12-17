@@ -1,10 +1,45 @@
-use acloud_api::{GroupView, Person};
+use acloud_api::{GroupRuleRef, GroupUsageView, GroupView, Person};
+use acloud_core::iam::Principal;
+use acloud_core::users::UserFilter;
 use acloud_core::{Cloud, Error};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::{Failure, Result};
-use crate::support::views;
+use crate::support::{Account, views};
+
+const CANDIDATES: i64 = 1000;
+
+async fn usage_of(cloud: &Cloud, actor: i64, group: i64) -> Result<GroupUsageView> {
+    let team_folders = cloud
+        .teams
+        .list()
+        .await?
+        .iter()
+        .filter(|folder| folder.deleted_at.is_none())
+        .map(views::team_folder)
+        .filter(|folder| folder.groups.iter().any(|entry| entry.group_id == group))
+        .map(|folder| folder.name)
+        .collect();
+    let rules = cloud
+        .iam
+        .list_rules(actor)
+        .await?
+        .into_iter()
+        .filter(|rule| rule.principal == Some(Principal::Group(group)))
+        .map(|rule| GroupRuleRef {
+            id: rule.id,
+            name: rule.name,
+            effect: rule.effect.as_str().to_owned(),
+            enabled: rule.enabled,
+        })
+        .collect();
+
+    Ok(GroupUsageView {
+        team_folders,
+        rules,
+    })
+}
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -25,7 +60,11 @@ pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
     Ok(inertia::render("admin/Groups", props! { groups }))
 }
 
-pub async fn show(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Page> {
+pub async fn show(
+    Authenticated(account): Authenticated<Account>,
+    Params(id): Params<i64>,
+    cloud: Inject<Cloud>,
+) -> Result<Page> {
     let found = cloud
         .groups
         .list()
@@ -42,7 +81,21 @@ pub async fn show(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Page>
         .map(views::person)
         .collect();
 
-    Ok(inertia::render("admin/Group", props! { group, members }))
+    let usage = usage_of(&cloud, account.user.id, id).await?;
+    let member_ids: Vec<i64> = members.iter().map(|person| person.id).collect();
+    let candidates: Vec<Person> = cloud
+        .users
+        .filtered(&UserFilter::default(), CANDIDATES, 0)
+        .await?
+        .iter()
+        .filter(|user| !user.is_disabled && !member_ids.contains(&user.id))
+        .map(views::person)
+        .collect();
+
+    Ok(inertia::render(
+        "admin/Group",
+        props! { group, members, candidates, usage },
+    ))
 }
 
 pub async fn store(cloud: Inject<Cloud>, Valid(input): Valid<NewGroup>) -> Result<Redirect> {

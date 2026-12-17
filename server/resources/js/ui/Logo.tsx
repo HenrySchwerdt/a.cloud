@@ -1,7 +1,7 @@
 import styles from './Logo.module.css'
 
-export function LogoMark({ size = 32 }: { size?: number }) {
-  return <img src="/favicon.svg?v=3" width={size} height={size} alt="" />
+export function LogoMark({ size = 32, src = '/favicon.svg?v=3' }: { size?: number; src?: string }) {
+  return <img src={src} width={size} height={size} alt="" className="object-contain" />
 }
 
 export function Logo({ product, suffix, size = 32 }: { product: string; suffix?: string; size?: number }) {

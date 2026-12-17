@@ -1,7 +1,23 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use crate::{Error, Result};
 
 const BCRYPT_COST: u32 = 12;
 pub const MIN_PASSWORD_LENGTH: usize = 10;
+pub const MIN_FLOOR_LENGTH: usize = 8;
+pub const MAX_MINIMUM_LENGTH: usize = 64;
+static MINIMUM: AtomicUsize = AtomicUsize::new(MIN_PASSWORD_LENGTH);
+
+pub fn minimum_length() -> usize {
+    MINIMUM.load(Ordering::Relaxed)
+}
+
+pub(crate) fn set_minimum_length(length: usize) {
+    MINIMUM.store(
+        length.clamp(MIN_FLOOR_LENGTH, MAX_MINIMUM_LENGTH),
+        Ordering::Relaxed,
+    );
+}
 const MAX_BCRYPT_BYTES: usize = 72;
 
 pub(crate) async fn verify_hash(password: String, hash: String) -> Result<bool> {
@@ -16,10 +32,11 @@ pub(crate) async fn verify_hash(password: String, hash: String) -> Result<bool> 
 }
 
 pub(crate) async fn hash_password(password: String) -> Result<String> {
-    if password.chars().count() < MIN_PASSWORD_LENGTH {
+    let minimum = minimum_length();
+    if password.chars().count() < minimum {
         return Err(Error::invalid(
             "password",
-            format!("use at least {MIN_PASSWORD_LENGTH} characters"),
+            format!("use at least {minimum} characters"),
         ));
     }
     if password.len() > MAX_BCRYPT_BYTES {

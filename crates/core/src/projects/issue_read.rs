@@ -34,18 +34,10 @@ impl Projects {
                 .await?;
         let transitions = self.transitions_from(project, issue.status_id).await?;
         let watchers = self.watchers(id).await?;
-        let subtasks = sqlx::query_as(&format!(
-            "{ROW_SELECT} WHERE i.parent_id = $1 ORDER BY i.rank, i.id"
-        ))
-        .bind(id)
-        .fetch_all(&self.db)
-        .await?;
-        let reporter_name = sqlx::query_scalar(
-            "SELECT u.display_name FROM issues i JOIN users u ON u.id = i.reporter_id WHERE i.id = $1",
-        )
-        .bind(id)
-        .fetch_optional(&self.db)
-        .await?;
+        let subtasks = self.subtasks_of(id).await?;
+        let reporter_name = self.reporter_name(id).await?;
+        let (worklogs, time_spent) = self.worklog_summary(id).await?;
+        let (component_ids, version_ids) = self.component_and_version_ids(id).await?;
         let mut detail = IssueDetail {
             watching: watchers.iter().any(|w| w.id == user),
             watchers,
@@ -54,20 +46,10 @@ impl Projects {
             resolution,
             original_estimate: original,
             remaining_estimate: remaining,
-            time_spent: 0,
-            worklogs: Vec::new(),
-            component_ids: self
-                .ids(
-                    "SELECT component_id FROM issue_components WHERE issue_id = $1",
-                    id,
-                )
-                .await?,
-            version_ids: self
-                .ids(
-                    "SELECT version_id FROM issue_versions WHERE issue_id = $1",
-                    id,
-                )
-                .await?,
+            time_spent,
+            worklogs,
+            component_ids,
+            version_ids,
             values: self.values(id).await?,
             links: self.link_views(user, id).await?,
             attachments: self.attachment_views(user, id).await?,
@@ -78,10 +60,42 @@ impl Projects {
             may_edit: role >= Role::Member,
             reporter_name,
         };
-        detail.worklogs = self.worklogs(id).await?;
-        detail.time_spent = detail.worklogs.iter().map(|w| i64::from(w.minutes)).sum();
         detail.comments.truncate(500);
         Ok(detail)
+    }
+
+    async fn component_and_version_ids(&self, id: i64) -> Result<(Vec<i64>, Vec<i64>)> {
+        let components = self
+            .ids(
+                "SELECT component_id FROM issue_components WHERE issue_id = $1",
+                id,
+            )
+            .await?;
+        let versions = self
+            .ids(
+                "SELECT version_id FROM issue_versions WHERE issue_id = $1",
+                id,
+            )
+            .await?;
+        Ok((components, versions))
+    }
+
+    async fn subtasks_of(&self, id: i64) -> Result<Vec<IssueRow>> {
+        Ok(sqlx::query_as(&format!(
+            "{ROW_SELECT} WHERE i.parent_id = $1 ORDER BY i.rank, i.id"
+        ))
+        .bind(id)
+        .fetch_all(&self.db)
+        .await?)
+    }
+
+    async fn reporter_name(&self, id: i64) -> Result<Option<String>> {
+        Ok(sqlx::query_scalar(
+            "SELECT u.display_name FROM issues i JOIN users u ON u.id = i.reporter_id WHERE i.id = $1",
+        )
+        .bind(id)
+        .fetch_optional(&self.db)
+        .await?)
     }
 
     async fn transitions_from(&self, project: i64, status: i64) -> Result<Vec<Transition>> {

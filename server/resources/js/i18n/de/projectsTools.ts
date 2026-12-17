@@ -69,4 +69,12 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.filter.unshare': 'Nicht mehr teilen',
   'prj.filter.renameAction': 'Umbenennen',
   'prj.filter.shareAction': 'Teilen',
+  'prj.worklog.title': 'Arbeitsprotokoll',
+  'prj.worklog.logged': 'Erfasst {time}',
+  'prj.worklog.add': 'Arbeit erfassen',
+  'prj.worklog.time': 'Aufgewendete Zeit, etwa 1h 30m',
+  'prj.worklog.date': 'Datum',
+  'prj.worklog.note': 'Notiz',
+  'prj.worklog.delete': 'Eintrag löschen',
+  'prj.worklog.none': 'Noch keine Arbeit erfasst.',
 }

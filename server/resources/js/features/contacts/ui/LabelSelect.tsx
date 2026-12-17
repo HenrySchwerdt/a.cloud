@@ -17,7 +17,7 @@ export function LabelSelect({ label, value, presets, onChange, inline }: Props) 
   const options = [...presets, ...extra].map((entry) => ({ value: entry, label: labelText(entry, t) }))
   return (
     <>
-      <span className={inline ? 'w-28 shrink-0' : undefined}>
+      <span className={inline ? 'w-24 shrink-0' : undefined}>
         <Select
           field={!inline}
           property={inline}

@@ -67,4 +67,12 @@ export const enProjectsTools = {
   'prj.filter.unshare': 'Stop sharing',
   'prj.filter.renameAction': 'Rename',
   'prj.filter.shareAction': 'Share',
+  'prj.worklog.title': 'Work log',
+  'prj.worklog.logged': 'Logged {time}',
+  'prj.worklog.add': 'Log work',
+  'prj.worklog.time': 'Time spent, such as 1h 30m',
+  'prj.worklog.date': 'Date',
+  'prj.worklog.note': 'Note',
+  'prj.worklog.delete': 'Delete entry',
+  'prj.worklog.none': 'No work logged yet.',
 } as const

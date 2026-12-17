@@ -30,6 +30,12 @@ impl Projects {
         .await?)
     }
 
+    pub(crate) async fn worklog_summary(&self, issue: i64) -> Result<(Vec<Worklog>, i64)> {
+        let logs = self.worklogs(issue).await?;
+        let total = logs.iter().map(|log| i64::from(log.minutes)).sum();
+        Ok((logs, total))
+    }
+
     pub async fn add_worklog(
         &self,
         user: i64,

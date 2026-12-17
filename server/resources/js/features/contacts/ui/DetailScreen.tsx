@@ -77,7 +77,7 @@ function Detail({ view }: { view: ContactView }) {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t('con.nav.all')} back={back} actions={actionBar} />
-      <div className="flex max-w-180 flex-col gap-4 px-4 py-6 md:px-6">
+      <div className="flex max-w-panel flex-col gap-4 px-4 py-6 pb-20 md:px-6 md:pb-6">
         <div className="flex items-center gap-4">
           {writable ? (
             <PhotoField name={name} existing={view.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} photo={undefined} onChange={(photo) => void save({}, photo)} />

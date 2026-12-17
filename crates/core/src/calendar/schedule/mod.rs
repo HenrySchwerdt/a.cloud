@@ -2,6 +2,7 @@ mod address;
 mod deliver;
 mod guard;
 mod inbox;
+mod notify;
 mod prepare;
 
 pub use address::{full, is_one_of, key_of, keys_of_user, plain};
@@ -13,17 +14,22 @@ pub enum Delivery {
         to: i64,
         uid: String,
         data: String,
+        is_new: bool,
+        who: String,
     },
     Cancel {
         to: i64,
         uid: String,
         data: String,
+        who: String,
     },
     Reply {
         organizer: i64,
         from_keys: Vec<String>,
         uid: String,
         status: String,
+        title: String,
+        who: String,
     },
 }
 

@@ -3,24 +3,22 @@ use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, address_books, admin, admin_audit, admin_mail, admin_mail_addresses,
-    admin_search, admin_second_factors, admin_sso, agent_tokens, app_tokens, calendar_events,
-    calendar_feeds, calendar_freebusy, calendar_page, calendar_search, calendar_settings,
-    calendar_shares, calendars, contact_birthdays, contact_shares, contact_transfers, contacts,
-    contacts_page, file_archive, file_comments, file_content, file_copies, file_relocations,
-    file_restores, file_selections, file_shares, file_stars, file_suggestions, file_thumbnails,
-    file_trash, file_versions, files, files_home, folder_children, folders, global_search,
-    group_members, groups, home, iam, login_flows, notifications, office_copies, office_creations,
-    office_editors, office_media, office_models, office_patches, office_saves, profile,
-    project_dashboard, project_issues, project_pages, project_rules, project_transfer,
+    account_passwords, account_profile, address_books, admin_invitations, admin_settings,
+    agent_tokens, app_tokens, calendar_events, calendar_feeds, calendar_freebusy, calendar_page,
+    calendar_search, calendar_settings, calendar_shares, calendars, contact_birthdays,
+    contact_shares, contact_transfers, contacts, contacts_page, file_archive, file_comments,
+    file_content, file_copies, file_relocations, file_restores, file_selections, file_shares,
+    file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files, files_home,
+    folder_children, folders, global_search, home, login_flows, notifications, office_copies,
+    office_creations, office_editors, office_media, office_models, office_patches, office_saves,
+    profile, project_dashboard, project_issues, project_pages, project_rules, project_transfer,
     project_work, project_worklogs, projects_pages, projects_write, public_files, public_shares,
     recent_files, search_full, search_results, security, sessions, setup, share_targets,
-    shared_files, shares, starred_files, team_folder_groups, team_folders, trashed_files,
-    user_deletions, user_passwords, users, version_content, version_restores,
+    shared_files, shares, starred_files, trashed_files, version_content, version_restores,
 };
-use crate::http::middleware::ensure_admin;
+use crate::http::middleware::ensure_app_enabled;
 use crate::identity::guard::bound_session;
-use crate::routes::{chat, identity, mail, meet, wiki};
+use crate::routes::{admin, chat, identity, mail, meet, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
@@ -30,7 +28,7 @@ pub fn routes(route: &mut Router) {
     meet::routes(route);
     chat::routes(route);
     route
-        .middleware((Authenticate, bound_session))
+        .middleware((Authenticate, bound_session, ensure_app_enabled))
         .group(|route| {
             identity::authenticated(route);
             route.post("/logout", sessions::destroy);
@@ -48,10 +46,7 @@ pub fn routes(route: &mut Router) {
             projects(route);
             project_extras(route);
         });
-    route
-        .prefix("/admin")
-        .middleware((Authenticate, bound_session, ensure_admin))
-        .group(administration);
+    admin::routes(route);
     route.fallback(async || laravel::abort(404));
 }
 
@@ -65,6 +60,9 @@ fn guests(route: &mut Router) {
 }
 
 fn public(route: &mut Router) {
+    route.get("/invite/{token}", admin_invitations::show);
+    route.post("/invite/{token}", admin_invitations::accept);
+    route.get("/instance/logo", admin_settings::logo_show);
     route.get("/s/{token}", public_shares::show);
     route.get("/s/{token}/folders/{id}", public_shares::folder);
     route.post("/s/{token}/unlock", public_shares::unlock);
@@ -171,6 +169,12 @@ fn account(route: &mut Router) {
     route.post("/account/apps", app_tokens::store);
     route.delete("/account/apps/{id}", app_tokens::destroy);
     route.put("/account/password", account_passwords::update);
+    route.put("/account/profile", account_profile::update);
+    route.post("/account/avatar", account_profile::avatar_store);
+    route.delete("/account/avatar", account_profile::avatar_destroy);
+    route.get("/avatars/{id}", account_profile::avatar_show);
+    route.get("/account/export.zip", account_profile::export);
+    route.delete("/account", account_profile::destroy);
 }
 
 fn calendar(route: &mut Router) {
@@ -325,61 +329,4 @@ fn projects(route: &mut Router) {
     route.get("/projects/{project}/reports", project_pages::reports);
     route.get("/projects/{project}/releases", project_pages::releases);
     route.get("/projects/{project}/settings", project_pages::settings);
-}
-
-fn administration(route: &mut Router) {
-    route.get("/", admin::home);
-    route.get("/users", users::index);
-    route.get("/permissions", iam::page);
-    route.post("/users", users::store);
-    route.put("/users/{id}", users::update);
-    route.delete("/users/{id}", users::destroy);
-    route.get("/users/{id}/deletion", user_deletions::plan);
-    route.post("/users/{id}/restore", user_deletions::restore);
-    route.delete("/users/{id}/purge", user_deletions::purge);
-    route.put("/users/{id}/password", user_passwords::update);
-    route.get("/mail", admin_mail::index);
-    route.post("/iam/rules", iam::store);
-    route.put("/iam/rules/{id}", iam::update);
-    route.delete("/iam/rules/{id}", iam::destroy);
-    route.post("/iam/check", iam::check);
-    route.post("/iam/who-can", iam::who_can);
-    route.get("/iam/users/{id}/access", iam::what_can);
-    route.get("/mail/addresses", admin_mail_addresses::index);
-    route.post("/mail/addresses", admin_mail_addresses::store);
-    route.delete("/mail/addresses/{id}", admin_mail_addresses::destroy);
-    route.post("/mail/domains", admin_mail::store);
-    route.put("/mail/domains/{id}", admin_mail::update);
-    route.delete("/mail/domains/{id}", admin_mail::destroy);
-    route.post("/mail/domains/{id}/dkim", admin_mail::generate_key);
-    route.delete("/mail/domains/{id}/dkim", admin_mail::remove_key);
-    route.get("/mail/domains/{id}/records", admin_mail::records);
-    route.get("/mail/domains/{id}/check", admin_mail::check);
-    route.get("/groups", groups::index);
-    route.post("/groups", groups::store);
-    route.get("/groups/{id}", groups::show);
-    route.delete("/groups/{id}", groups::destroy);
-    route.put("/groups/{id}/members", group_members::update);
-    route.get("/team-folders", team_folders::index);
-    route.post("/team-folders", team_folders::store);
-    route.put("/team-folders/{id}", team_folders::update);
-    route.delete("/team-folders/{id}", team_folders::destroy);
-    route.post("/team-folders/{id}/restore", team_folders::restore);
-    route.delete("/team-folders/{id}/purge", team_folders::purge);
-    route.put("/team-folders/{id}/groups", team_folder_groups::update);
-    route.delete(
-        "/team-folders/{id}/groups/{group}",
-        team_folder_groups::destroy,
-    );
-    route.get("/sso", admin_sso::index);
-    route.post("/sso/providers", admin_sso::store);
-    route.put("/sso/providers/{id}", admin_sso::update);
-    route.delete("/sso/providers/{id}", admin_sso::destroy);
-    route.put("/sso/settings", admin_sso::update_settings);
-    route.delete("/users/{id}/second-factor", admin_second_factors::destroy);
-    route.get("/audit", admin_audit::index);
-    route.put("/audit/settings", admin_audit::update_settings);
-    route.get("/search", admin_search::show);
-    route.put("/search/settings", admin_search::update);
-    route.post("/search/backfill", admin_search::backfill);
 }

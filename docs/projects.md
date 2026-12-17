@@ -45,7 +45,7 @@ Not used, with the reason:
 | --- | --- | --- |
 | Releases and versions | Versions have start and release dates, a description, released and archived states, and the releases page shows progress and links to the issues of a version (`fixVersion = "name"`) | Release notes generated from issues, "affects version" separate from "fix version" |
 | Custom fields | Per-project fields of type text, number, date and select, shown on the issue | Field contexts per issue type, required fields on transitions, multi-select and user fields, use in the query language and in list columns |
-| Time tracking | Original and remaining estimate | Work logs per issue with a worklog report and timesheet export |
+| Time tracking | Original and remaining estimate, and a work log per issue whose entries lower the remaining estimate | A worklog report and timesheet export, editing an entry |
 | Workflows | Statuses with categories and transitions between them | Transition screens, conditions and validators, post functions, resolution on transition |
 | Dashboards | One personal dashboard | Several named dashboards, sharing with people and groups, drag and drop layout, more gadgets (created vs resolved, sprint burndown, pie charts) |
 | Automation | Created and moved triggers, four actions | More triggers (field changed, comment added, due date), conditions, branching, scheduled rules, an audit log of rule runs |
