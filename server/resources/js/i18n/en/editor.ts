@@ -5,6 +5,7 @@ export const enEditor = {
   'editor.autocorrect': 'Autocorrect',
   'editor.trapped': 'The editor engine stopped after an internal error. Your document is safe.',
   'editor.recover': 'Recover',
+  'editor.lockWaiting': '{name} is editing, one moment',
   'editor.context': 'Document',
   'editor.find.aria': 'Find and replace',
   'editor.find.close': 'Close',

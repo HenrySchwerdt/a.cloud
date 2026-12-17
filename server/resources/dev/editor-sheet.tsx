@@ -37,7 +37,7 @@ function Harness({ locale }: { locale: Locale }) {
       <EditorHost
         session={session}
         adapter={deck(name) ? presentationAdapter : spreadsheetAdapter}
-        readOnly={false}
+        readOnly={false} collab={false}
         label={name}
         labels={labelsFor(locale)}
         paletteOpen={palette}

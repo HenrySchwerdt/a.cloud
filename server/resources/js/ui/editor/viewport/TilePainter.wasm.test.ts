@@ -1,4 +1,3 @@
-import { appendFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 import type { EngineSession } from '../engine/session'
 import type { Raster } from '../engine/types'
@@ -122,7 +121,7 @@ describe.skipIf(!wasmBuilt)('painting page strips of the real engine', () => {
     }
     const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0
     const median = middle(first)
-    appendFileSync('/tmp/claude-0/s/296055532408/scratchpad/latency.txt', `pages=${pages} key and view ${middle(typed).toFixed(1)}ms, first strip painted ${median.toFixed(1)}ms, all 5 strips at 2x ${middle(all).toFixed(1)}ms (medians of 20 keys)\n`)
     expect(median).toBeLessThan(1000)
+    expect(middle(all)).toBeLessThan(3000)
   })
 })

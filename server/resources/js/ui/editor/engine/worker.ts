@@ -77,6 +77,8 @@ export class WorkerBackend {
       setAuthor: async (author) => void (await this.call('setAuthor', { author })),
       anchoredParams: (params) => text('anchoredParams', { params: JSON.parse(params) }),
       applyCommitted: (op) => text('applyCommitted', { op: JSON.parse(op) }),
+      applyPending: (op) => text('applyPending', { op: JSON.parse(op) }),
+      rewindPending: () => text('rewindPending'),
       setAutocorrect: async (on) => void (await this.call('setAutocorrect', { on })),
       recover: async () => {
         const found = await this.call('recover')

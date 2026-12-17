@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { CopyIcon, EyeOffIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
@@ -9,15 +9,13 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { thumbScale } from './model'
-import { EMPTY_DECK } from './empty'
-import type { DeckView } from './types'
+import { useDeckView } from './useDeckView'
 
 const WIDTH = 168
 
 export function SlideRail({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const tick = useSyncExternalStore(session.subscribe, session.getTick, session.getTick)
-  const view = (session.window<DeckView>({}, tick) ?? EMPTY_DECK)
+  const view = useDeckView(session)
   const scale = thumbScale(WIDTH, view.slideSize)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const run = (id: string, params: Record<string, unknown> = {}) => runCommand(session, id, params)

@@ -10,7 +10,7 @@ describe.skipIf(!sheetWasmBuilt)('the status bar of a workbook', () => {
     const session = await openSheet()
     await session.run('selection.set', { range: 'B2:C3' })
     await windowOf(session, { rows: 1, cols: 1 })
-    const context: AdapterContext = { session, readOnly: false, format: {}, viewport: { zoom: 1, css: 1, box: { top: 0, left: 0, width: 0, height: 0 }, page: 1 } }
+    const context: AdapterContext = { session, readOnly: false, collab: false, format: {}, viewport: { zoom: 1, css: 1, box: { top: 0, left: 0, width: 0, height: 0 }, page: 1 } }
     const html = renderToStaticMarkup(<Status {...context} />)
     expect(html).toContain('>book<')
     expect(html).toContain('B2:C3')

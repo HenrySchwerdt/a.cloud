@@ -2,7 +2,7 @@ import { later } from '@/ui/timers'
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
 import { openBackend } from './loader'
 import { EngineFailure } from './worker'
-import type { CommandDescriptor, CommittedOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
+import type { CommandDescriptor, CommittedOp, PendingOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
 type Listener = () => void
 
@@ -12,6 +12,8 @@ function parse<T>(text: string): T {
 }
 
 export type Origin = 'local' | 'remote'
+
+export type CollabRoute = { handles: (command: CommandDescriptor) => boolean; run: (command: CommandDescriptor, params: unknown) => Promise<boolean> }
 
 export type RunHook = (command: string, params: unknown, outcome: Outcome) => void
 
@@ -27,12 +29,13 @@ export class EngineSession {
   private lastOutcome: Outcome | null = null
   private dirty: number | null = null
   private chain: Promise<unknown> = Promise.resolve()
-  private windows = new Map<string, { at: number; text: string | null; pending: boolean }>()
-  private tick = 0
-  private lastWindow: string | null = null
+  private lane: Promise<unknown> = Promise.resolve()
+  private windows = new Map<string, unknown>()
   private refreshCommands: (() => void) | null = null
   private stop: (() => void) | null = null
   onRun: RunHook | null = null
+  route: CollabRoute | null = null
+  prepare: ((command: string, params: unknown) => unknown) | null = null
   version = 0
   trapped = false
 
@@ -65,9 +68,8 @@ export class EngineSession {
 
   getVersion = (): number => this.version
 
-  getTick = (): number => this.tick
-
   settled = async (): Promise<void> => {
+    await this.lane
     await this.chain
   }
 
@@ -88,30 +90,6 @@ export class EngineSession {
   }
 
   view = (): ViewInfo => this.viewCache
-
-  window<T>(query: unknown, observed = 0, keepPrevious = false): T | null {
-    const key = JSON.stringify(query)
-    const entry = this.windows.get(key)
-    if (observed >= 0 && (!entry || (entry.at !== this.version && !entry.pending))) this.fetchWindow(key, query)
-    const text = entry?.text ?? (keepPrevious ? this.lastWindow : null)
-    return text ? parse<T>(text) : null
-  }
-
-  private fetchWindow(key: string, query: unknown): void {
-    const at = this.version
-    const known = this.windows.get(key)
-    this.windows.set(key, { at: known?.at ?? -1, text: known?.text ?? null, pending: true })
-    void this.enqueue(async () => {
-      const text = await this.backend.view(JSON.stringify(query))
-      this.windows.set(key, { at, text, pending: false })
-      this.lastWindow = text
-      if (this.windows.size > 16) {
-        const oldest = this.windows.keys().next()
-        if (!oldest.done) this.windows.delete(oldest.value)
-      }
-      this.emit()
-    })
-  }
 
   historyDepth = (): number => this.stateCache.undoDepth
 
@@ -137,6 +115,19 @@ export class EngineSession {
     return made
   }
 
+  window(query: unknown): Promise<unknown> {
+    const key = JSON.stringify(query)
+    return this.enqueue(async () => {
+      const found: unknown = JSON.parse(await this.backend.view(key))
+      this.windows.set(key, found)
+      return found
+    })
+  }
+
+  lastWindow(query: unknown): unknown {
+    return this.windows.get(JSON.stringify(query)) ?? null
+  }
+
   query(id: string, params: unknown = {}): Promise<unknown> {
     return this.enqueue(async () => {
       try {
@@ -147,7 +138,18 @@ export class EngineSession {
     })
   }
 
-  run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> =>
+  run = (command: string, params: unknown = {}, origin: Origin = 'local'): Promise<boolean> => {
+    if (origin !== 'local') return this.direct(command, params, origin)
+    const turn = this.lane.then(() => {
+      const prepared = this.prepare ? this.prepare(command, params) : params
+      const descriptor = this.commandList.find((candidate) => candidate.id === command)
+      return this.route && descriptor && this.route.handles(descriptor) ? this.route.run(descriptor, prepared) : this.direct(command, prepared, origin)
+    })
+    this.lane = turn.catch(() => false)
+    return turn
+  }
+
+  direct = (command: string, params: unknown, origin: Origin): Promise<boolean> =>
     this.step(() => this.backend.run(command, JSON.stringify(params)), (outcome) => {
       if (origin === 'local') this.onRun?.(command, params, outcome)
     })
@@ -156,6 +158,18 @@ export class EngineSession {
 
   applyCommitted(op: CommittedOp): Promise<boolean> {
     return this.step(() => this.backend.applyCommitted(JSON.stringify(op)))
+  }
+
+  applyPending(op: PendingOp): Promise<boolean> {
+    return this.step(() => this.backend.applyPending(JSON.stringify(op)))
+  }
+
+  restoreSelection(selection: unknown): Promise<boolean> {
+    return this.direct('select.range', selection, 'remote')
+  }
+
+  rewindPending(): Promise<boolean> {
+    return this.step(() => this.backend.rewindPending())
   }
 
   anchoredParams(params: unknown): Promise<unknown> {
@@ -187,13 +201,15 @@ export class EngineSession {
       if (!this.backend.recover) throw new Error('This session cannot be reopened')
       await this.backend.recover()
       this.trapped = false
-      this.windows.clear()
-      this.lastWindow = null
       this.tiles.clear()
       await this.pull(true)
     })
     this.version += 1
     this.emit()
+  }
+
+  routeThrough(route: CollabRoute | null): void {
+    this.route = route
   }
 
   private enqueue<T>(work: () => Promise<T>): Promise<T> {
@@ -234,7 +250,14 @@ export class EngineSession {
     const [state, view] = await Promise.all([this.backend.state(), all ? this.backend.view('{}') : null])
     this.stateCache = parse<EngineState>(state)
     if (view !== null) this.viewCache = parse<ViewInfo>(view)
-    if (all) this.scheduleCommands()
+    if (all) {
+      this.scheduleCommands()
+      await this.refreshWindows()
+    }
+  }
+
+  private async refreshWindows(): Promise<void> {
+    for (const key of [...this.windows.keys()]) this.windows.set(key, JSON.parse(await this.backend.view(key)))
   }
 
   private scheduleCommands(): void {
@@ -255,7 +278,6 @@ export class EngineSession {
   }
 
   private emit(): void {
-    this.tick += 1
     for (const listener of this.listeners) listener()
   }
 }

@@ -79,4 +79,24 @@ describe('document engine in wasm', () => {
     expect(session.takeDirty()).toBe(0)
     expect(session.takeDirty()).toBeNull()
   })
+
+  test('a window query is fetched once, cached for synchronous reads and refreshed after every change', async () => {
+    expect(session.lastWindow({})).toBeNull()
+    const first = await session.window({})
+    expect(first).toMatchObject({ pages: expect.any(Array) })
+    expect(session.lastWindow({})).toEqual(first)
+    const before = JSON.stringify(session.lastWindow({}))
+    await session.run('text.insert', { text: 'window' })
+    expect(JSON.stringify(session.lastWindow({}))).not.toBe(before)
+  })
+
+  test('prepare rewrites the parameters of local commands before they run', async () => {
+    session.prepare = (command, params) => (command === 'text.insert' ? { text: 'prepared' } : params)
+    const words = session.state().words
+    await session.run('text.insert', { text: 'x' })
+    session.prepare = null
+    expect(session.state().words).toBeGreaterThanOrEqual(words)
+    await session.run('select.all', {})
+    expect(session.state().selectedText).toContain('prepared')
+  })
 })

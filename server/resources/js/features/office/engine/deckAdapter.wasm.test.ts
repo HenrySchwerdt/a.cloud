@@ -9,7 +9,7 @@ import { labelsFor } from './labels'
 
 describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft engine', () => {
   let session: EngineSession
-  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en') })
+  const runner = (readOnly: boolean): Runner => ({ run: () => undefined, readOnly, format: {}, adapter: presentationAdapter, openPanel: () => undefined, labels: labelsFor('en'), collab: false })
   beforeAll(async () => {
     session = await openDeck()
   })
@@ -22,14 +22,14 @@ describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft 
     for (const id of presentationAdapter.context) expect(ids.has(id), id).toBe(true)
   })
 
-  test('a shape text set with the id from the view lands in the deck and undo takes it back', () => {
-    const view = () => session.window<{ shapes: { id: string; text: string }[] }>({})
-    const target = view().shapes.find((shape) => shape.text !== '')
+  test('a shape text set with the id from the view lands in the deck and undo takes it back', async () => {
+    type Shapes = { shapes: { id: string; text: string }[] }
+    const target = (await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.text !== '')
     if (!target) throw new Error('no text shape')
-    expect(session.run('text.set', { id: target.id, text: 'Neuer Titel' })).toBe(true)
-    expect(view().shapes.find((shape) => shape.id === target.id)?.text).toBe('Neuer Titel')
-    session.undo()
-    expect(view().shapes.find((shape) => shape.id === target.id)?.text).toBe(target.text)
+    await session.run('text.set', { id: target.id, text: 'Neuer Titel' })
+    expect((await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.id === target.id)?.text).toBe('Neuer Titel')
+    await session.undo()
+    expect((await windowOf<Shapes>(session, {})).shapes.find((shape) => shape.id === target.id)?.text).toBe(target.text)
   })
 
   test('read only blocks commands that change the deck and keeps the others', () => {

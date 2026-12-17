@@ -7,7 +7,7 @@ import { FormatStore } from '@/ui/editor/model/formatState'
 import { documentAdapter } from '.'
 
 const ENGLISH: EditorLabels = {
-  menus: '', formatting: '', paletteTitle: '', palettePlaceholder: '', paletteEmpty: '', paletteOpen: '', zoom: '', zoomIn: '', zoomOut: '', context: '', loading: '', more: '', trapped: '', recover: '',
+  menus: '', formatting: '', paletteTitle: '', palettePlaceholder: '', paletteEmpty: '', paletteOpen: '', sidePanel: '', zoom: '', zoomIn: '', zoomOut: '', context: '', loading: '', more: '', trapped: '', recover: '',
   pageOf: (page, total) => `${page}/${total}`,
   words: (count) => String(count),
   command: (_id, fallback) => fallback,
@@ -29,6 +29,7 @@ describe.skipIf(!wasmBuilt)('menus and palette generated from the commands of th
       ran.push(`panel:${panel}`)
     },
     labels: ENGLISH,
+    collab: false,
   })
   beforeAll(async () => {
     session = await openCorpus()
