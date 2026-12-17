@@ -1,7 +1,7 @@
 import { RowButton } from '@/ui/kit'
 import { cn } from '@/ui/shadcn/utils'
 import { useEnv } from '../state/env'
-import { dayOfYmd, startOfWeekDay, ymdOfDay, daysInMonthOf } from '../engine/time'
+import { dayOfYmd, isoWeekday, startOfWeekDay, ymdOfDay, daysInMonthOf } from '../engine/time'
 import type { Occurrence } from '../engine/occurrence'
 
 type Props = {
@@ -22,7 +22,7 @@ function busyDays(occurrences: readonly Occurrence[]): Map<number, number> {
 }
 
 function Month({ first, props, counts }: { first: number; props: Props; counts: Map<number, number> }) {
-  const { fmt, t, weekStart } = useEnv()
+  const { fmt, t, weekStart, prefs } = useEnv()
   const month = ymdOfDay(first).month
   const start = startOfWeekDay(first, weekStart)
   const rows = Math.ceil((first - start + daysInMonthOf(first)) / 7)
@@ -31,13 +31,13 @@ function Month({ first, props, counts }: { first: number; props: Props; counts: 
       <RowButton onClick={() => props.onGotoMonth(first)} className="h-dense min-h-0 w-full justify-start px-1 text-sm font-semibold" aria-label={t('cal.year.openMonth', { month: fmt.monthYear(first) })}>
         {fmt.monthLong(first)}
       </RowButton>
-      <div className="grid grid-cols-7 text-center">
-        {Array.from({ length: 7 }, (_, i) => start + i).map((day) => (
+      <div className={cn('grid text-center', prefs.showWeekends ? 'grid-cols-7' : 'grid-cols-5')}>
+        {Array.from({ length: 7 }, (_, i) => start + i).filter((day) => prefs.showWeekends || isoWeekday(day) < 6).map((day) => (
           <span key={day} className="h-6 text-xs leading-6 text-subtle uppercase">
             {fmt.weekdayShort(day).slice(0, 1)}
           </span>
         ))}
-        {Array.from({ length: rows * 7 }, (_, i) => start + i).map((day) => {
+        {Array.from({ length: rows * 7 }, (_, i) => start + i).filter((day) => prefs.showWeekends || isoWeekday(day) < 6).map((day) => {
           if (ymdOfDay(day).month !== month) return <span key={day} />
           const count = counts.get(day) ?? 0
           const isToday = day === props.today

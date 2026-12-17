@@ -42,19 +42,10 @@ pub struct NotificationPreference {
     pub enabled: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct NotificationPreferenceRequest {
-    pub app: String,
-    pub enabled: bool,
-}
-
 pub fn export_notification_types(config: &Config) -> Result<(), ExportError> {
     NotificationItem::export_all(config)?;
     NotificationFeed::export_all(config)?;
     ReadNotificationsRequest::export_all(config)?;
     NotificationPreference::export_all(config)?;
-    NotificationPreferenceRequest::export_all(config)?;
     Ok(())
 }

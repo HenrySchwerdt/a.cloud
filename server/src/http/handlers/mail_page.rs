@@ -5,6 +5,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
+use crate::http::handlers::mail_rules::{rule_view, vacation_view};
 use crate::support::Account;
 use crate::support::mail_views::{self, Loaded};
 
@@ -166,13 +167,15 @@ async fn render(
         None => None,
     };
     let senders = senders(cloud, account).await?;
+    let rules: Vec<_> = cloud.mail.rules(me).await?.iter().map(rule_view).collect();
+    let vacation = vacation_view(&cloud.mail.vacation(me).await?);
     let settings = MailSettingsView {
         signature: cloud.mail.signature(me).await?,
     };
 
     Ok(inertia::render(
         "mail/Mail",
-        props! { mailboxes, list, thread, senders, settings },
+        props! { mailboxes, list, thread, senders, settings, rules, vacation },
     ))
 }
 

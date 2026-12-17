@@ -1,10 +1,16 @@
 use acloud_api::{AuditEventView, AuditPage, AuditSettings};
 use acloud_core::Cloud;
-use acloud_core::identity::AuditFilter;
+use acloud_core::identity::{AuditFilter, Outcome};
+use axum::body::Body;
+use axum::http::{HeaderValue, header};
+use axum::response::Response;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
+use crate::identity::audit::{self, Actor, Object};
+use crate::identity::login::Arrival;
+use crate::support::Account;
 
 const PAGE: i64 = 100;
 
@@ -45,8 +51,8 @@ fn text(value: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_owned())
 }
 
-pub async fn index(Query(search): Query<Search>, cloud: Inject<Cloud>) -> Result<Page> {
-    let filter = AuditFilter {
+fn filter_of(search: &Search) -> AuditFilter {
+    AuditFilter {
         actor: text(&search.actor),
         action: text(&search.action),
         object: text(&search.object),
@@ -55,7 +61,49 @@ pub async fn index(Query(search): Query<Search>, cloud: Inject<Cloud>) -> Result
         from: optional(search.from),
         to: optional(search.to),
         before_id: optional(search.before),
+    }
+}
+
+pub async fn export(
+    Authenticated(account): Authenticated<Account>,
+    Query(search): Query<Search>,
+    cloud: Inject<Cloud>,
+    request: Request,
+) -> Result<Response> {
+    let filter = AuditFilter {
+        before_id: None,
+        ..filter_of(&search)
     };
+    let data = cloud.identity.audit.export_csv(&filter).await?;
+    audit::record(
+        &cloud,
+        &Arrival::of(&request),
+        Actor::known(account.user.id, &account.user.username),
+        "admin.audit.export",
+        Outcome::Ok,
+        Object::none(),
+        &[],
+    )
+    .await;
+    let response = Response::builder()
+        .header(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/csv; charset=utf-8"),
+        )
+        .header(
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"audit-log.csv\"",
+        )
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .body(Body::from(data))
+        .map_err(|error| laravel::Error::msg(error.to_string()))?;
+
+    Ok(response)
+}
+
+pub async fn index(Query(search): Query<Search>, cloud: Inject<Cloud>) -> Result<Page> {
+    let filter = filter_of(&search);
     let rows = cloud.identity.audit.search(&filter, PAGE + 1).await?;
     let has_more = rows.len() > usize::try_from(PAGE).unwrap_or(100);
     let events: Vec<AuditEventView> = rows
