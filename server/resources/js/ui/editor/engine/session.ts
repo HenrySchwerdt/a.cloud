@@ -77,6 +77,8 @@ export class EngineSession {
     return this.viewCache
   }
 
+  window = <T,>(query: unknown): T => parse<T>(this.backend.view(JSON.stringify(query)))
+
   tile(query: TileQuery): Raster {
     const key = `${this.stateCache.revision}:${query.page}:${query.x}:${query.y}:${query.w}:${query.h}:${query.scale}`
     const known = this.tiles.get(key)

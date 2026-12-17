@@ -13,6 +13,12 @@ mod rels;
 
 #[cfg(feature = "document")]
 mod document;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet_collab;
+#[cfg(feature = "spreadsheet")]
+mod spreadsheet_view;
 
 pub use error::EditorError;
 pub use host::{CommandDescriptor, CommittedOp, Editor, Outcome, Raster};
@@ -24,6 +30,8 @@ pub use policy::{Refusal, refusal};
 pub use anchor::Anchor;
 #[cfg(feature = "document")]
 pub use document::DocumentEditor;
+#[cfg(feature = "spreadsheet")]
+pub use spreadsheet::SpreadsheetEditor;
 
 #[cfg(feature = "document")]
 pub fn add_font(bytes: Vec<u8>) -> usize {

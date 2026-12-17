@@ -1,3 +1,4 @@
+import { enOfficeGrid } from './officeGrid'
 import { enOfficeCommands } from './officeCommands'
 import { enOfficeCollab } from './officeCollab'
 import { enOfficeShell } from './officeShell'
@@ -8,6 +9,7 @@ import { enOfficeSlidesMore } from './officeSlidesMore'
 export const enOffice = {
   ...enOfficeCommands,
   ...enOfficeCollab,
+  ...enOfficeGrid,
   ...enOfficeShell,
   ...enOfficeDocs,
   ...enOfficeSlides,

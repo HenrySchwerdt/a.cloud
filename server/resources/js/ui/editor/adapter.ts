@@ -24,6 +24,7 @@ export type EditorAdapter = {
   icons: Readonly<Record<string, LucideIcon>>
   zoom: Zoom
   checked: (format: FormatState, id: string) => boolean | undefined
+  Canvas?: ComponentType<AdapterContext>
   Header?: ComponentType<AdapterContext>
   Rail?: ComponentType<AdapterContext>
   Panel?: ComponentType<AdapterContext & { panel: string; onClose: () => void }>

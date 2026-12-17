@@ -1,0 +1,25 @@
+import type { enOfficeGrid } from '../en/officeGrid'
+
+export const deOfficeGrid: Record<keyof typeof enOfficeGrid, string> = {
+  'office.grid.sheet': 'Tabelle',
+  'office.grid.sheets': 'Tabellenblätter',
+  'office.grid.cell': 'Zelle',
+  'office.grid.reference': 'Zellbezug',
+  'office.grid.formula': 'Formel',
+  'office.grid.addSheet': 'Blatt hinzufügen',
+  'office.grid.renameSheet': 'Blattname',
+  'office.grid.numberFormat': 'Zahlenformat',
+  'office.grid.freeze': 'Fenster fixieren',
+  'office.grid.unfreeze': 'Fixierung aufheben',
+  'office.grid.format.General': 'Standard',
+  'office.grid.format.Number': 'Zahl',
+  'office.grid.format.Currency': 'Währung',
+  'office.grid.format.Accounting': 'Buchhaltung',
+  'office.grid.format.Short Date': 'Kurzes Datum',
+  'office.grid.format.Long Date': 'Langes Datum',
+  'office.grid.format.Time': 'Uhrzeit',
+  'office.grid.format.Percentage': 'Prozent',
+  'office.grid.format.Fraction': 'Bruch',
+  'office.grid.format.Scientific': 'Wissenschaftlich',
+  'office.grid.format.Text': 'Text',
+}

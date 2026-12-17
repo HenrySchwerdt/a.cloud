@@ -168,6 +168,7 @@ impl Editor for DocumentEditor {
                     disabled_reason: reason.map(str::to_string),
                     replayable: c.mutates,
                     local_only: !c.mutates,
+                    collab: if c.mutates { "anchored" } else { "local" },
                 }
             })
             .collect()

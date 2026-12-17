@@ -24,6 +24,8 @@ pub fn open(kind: Kind, name: &str, bytes: &[u8]) -> Result<Box<dyn Editor>, Edi
     match kind {
         #[cfg(feature = "document")]
         Kind::Document => Ok(Box::new(crate::DocumentEditor::open(name, bytes)?)),
+        #[cfg(feature = "spreadsheet")]
+        Kind::Spreadsheet => Ok(Box::new(crate::SpreadsheetEditor::open(name, bytes)?)),
         other => {
             let _ = (name, bytes);
             Err(EditorError::Unsupported(format!(

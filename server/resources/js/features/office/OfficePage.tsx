@@ -97,7 +97,7 @@ function sessionFor(editor: OfficeEditorProps, userId: number, userName: string,
 
 export function OfficePage({ editor }: { editor: OfficeEditorProps }) {
   const { url } = usePage()
-  const core = editor.kind === 'document' && new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
+  const core = (editor.kind === 'document' || editor.kind === 'spreadsheet') && new URLSearchParams(url.split('?')[1] ?? '').get('core') === '1'
   return core ? <Suspense fallback={null}><EnginePage editor={editor} /></Suspense> : <ClassicPage editor={editor} />
 }
 

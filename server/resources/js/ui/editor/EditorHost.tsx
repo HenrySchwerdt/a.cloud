@@ -70,11 +70,17 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
       {adapter.Header ? <adapter.Header {...context} /> : null}
       <div className="flex min-h-0 flex-1">
         {adapter.Rail ? <adapter.Rail {...context} /> : null}
-        <EditorContextMenu session={session} runner={runner} input={input} apple={apple}>
-          <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="min-w-0 flex-1 overflow-auto bg-muted/40">
-            <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} onPalette={() => setPalette(true)} />
+        {adapter.Canvas ? (
+          <div data-testid="engine-canvas" aria-label={labels.context} className="flex min-w-0 flex-1 flex-col">
+            <adapter.Canvas {...context} />
           </div>
-        </EditorContextMenu>
+        ) : (
+          <EditorContextMenu session={session} runner={runner} input={input} apple={apple}>
+            <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="min-w-0 flex-1 overflow-auto bg-muted/40">
+              <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} onPalette={() => setPalette(true)} />
+            </div>
+          </EditorContextMenu>
+        )}
         {panel && adapter.Panel ? <adapter.Panel {...context} panel={panel} onClose={() => { setPanel(null); inputRef.current?.focus() }} /> : null}
       </div>
       <StatusBar labels={labels} page={page} pages={view.pages.length} words={state.words} zoom={zoom} min={adapter.zoom.min} max={adapter.zoom.max} steps={adapter.zoom.steps} onZoom={setZoom} extra={statusExtra} />

@@ -11,17 +11,31 @@ import { CollabPresence, useCollab } from '@/features/collab/light'
 import { SaveController } from '../port/SaveController'
 import { SaveIndicator } from '../shell/SaveIndicator'
 import type { OfficeEditorProps } from '../pageProps'
+import type { EditorAdapter } from '@/ui/editor/adapter'
+import type { EngineKind } from '@/ui/editor/engine/types'
 import { documentAdapter } from './adapters/document'
+import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { createBytesPort, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
-import { EDITOR_LABELS } from './labels'
+import { EDITOR_LABELS, SHEET_LABELS } from './labels'
 import { focusOf, marksOf } from './presence'
 
 type Extra = SaveController<Uint8Array, BytesChange>
 
+type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string; labels: typeof EDITOR_LABELS }
+
+const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = {
+  document: { kind: 'document', adapter: documentAdapter, format: 'docx', labels: EDITOR_LABELS },
+  spreadsheet: { kind: 'spreadsheet', adapter: spreadsheetAdapter, format: 'xlsx', labels: SHEET_LABELS },
+}
+
+function profileOf(editor: OfficeEditorProps): Profile {
+  return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx', labels: EDITOR_LABELS }
+}
+
 async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
   const port = createBytesPort(editor.file.id)
-  const session = await EngineSession.open('document', editor.file.name, await port.loadModel(), await loadFonts())
+  const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'document' ? await loadFonts() : [])
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
     revision: editor.revision,
@@ -30,7 +44,7 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
     scheduler: { later, now: () => Date.now() },
   })
   session.onRun = (_command, _params, outcome) => {
-    if (outcome.changed) controller.change({ bytes: () => session.save('docx') })
+    if (outcome.changed) controller.change({ bytes: () => session.save(profileOf(editor).format) })
   }
   return { session, extra: controller }
 }
@@ -52,7 +66,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
       </header>
       {editor.readOnly ? <div className="px-3 py-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1">
-        <EditorHost session={session} adapter={documentAdapter} readOnly={readOnly} label={editor.file.name} labels={EDITOR_LABELS} remotes={marksOf(collab.roster, collab.you?.connection ?? null)} />
+        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={profileOf(editor).labels} remotes={marksOf(collab.roster, collab.you?.connection ?? null)} />
       </div>
     </div>
   )

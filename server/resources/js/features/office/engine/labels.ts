@@ -15,3 +15,10 @@ export const EDITOR_LABELS: EditorLabels = {
   context: 'Document',
   save: 'Save',
 }
+
+export const SHEET_LABELS: EditorLabels = {
+  ...EDITOR_LABELS,
+  pageOf: (sheet, total) => `Sheet ${sheet} of ${total}`,
+  words: () => '',
+  context: 'Spreadsheet',
+}

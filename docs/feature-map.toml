@@ -3368,3 +3368,25 @@ tests = ["server/tests/editing/replay.rs::two_clients_replay_to_one_checkpoint_t
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor checkpoint"
+
+[[feature]]
+id = "editor.spreadsheet"
+area = "editing"
+title = "Spreadsheets open on the gridcraft engine in the browser: cell grid with sheet tabs, formula bar and name box, selection and keyboard, typing into cells, fill handle, freeze panes, number formats and the engine's commands in menus and palette"
+status = "done"
+endpoints = ["GET /office/{id}"]
+tests = ["crates/editor/host/tests/spreadsheet.rs::opens_a_workbook_and_the_view_reports_cells_formulas_and_selection", "crates/editor/host/tests/spreadsheet.rs::editing_a_cell_recalculates_and_undo_restores_it", "crates/editor/host/tests/spreadsheet.rs::frozen_rows_and_columns_stay_in_the_window_while_the_scroll_position_moves", "crates/editor/host/tests/spreadsheet.rs::the_xlsx_corpus_opens_edits_saves_and_merges_without_losing_a_part", "server/resources/js/features/office/engine/adapters/spreadsheet/adapter.test.ts::the toolbar state follows the style of the active cell", "server/resources/js/features/office/engine/adapters/spreadsheet/GridBody.test.tsx::headers, values, bold, selection and freeze lines", "server/resources/js/features/office/engine/adapters/spreadsheet/model.test.ts::the active cell is brought into view from either side but frozen lines stay put", "server/resources/e2e/editor-sheet.spec.ts::a real workbook opens, edits through the grid and the formula bar, and saves bytes that open again", "server/resources/e2e/editor-sheet.spec.ts::the fill handle extends a series and the grid scrolls with the wheel"]
+[feature.ui]
+route = "/office/{id}"
+control = "Cell grid, formula bar and sheet tabs of the spreadsheet editor"
+
+[[feature]]
+id = "editor.spreadsheet-collab"
+area = "editing"
+title = "Spreadsheet edits are collaboration operations: every command is classed anchored, exclusive or local, anchors follow concurrent row, column and sheet changes, and replicas replaying the same log save identical bytes"
+status = "done"
+endpoints = ["POST /editing/{id}/checkpoint/replay"]
+tests = ["crates/editor/host/tests/spreadsheet_collab.rs::two_replicas_replaying_the_same_ops_save_identical_bytes", "crates/editor/host/tests/spreadsheet_collab.rs::an_edit_follows_its_row_when_another_author_inserts_a_row_above", "crates/editor/host/tests/spreadsheet_collab.rs::a_selection_anchored_format_follows_a_column_insert_before_it", "crates/editor/host/tests/spreadsheet_collab.rs::deleting_the_row_another_author_edits_makes_the_edit_land_where_the_row_was", "crates/editor/host/tests/spreadsheet_collab.rs::a_rename_by_another_author_redirects_later_ops_on_the_old_name", "crates/editor/host/tests/spreadsheet_collab.rs::an_op_on_a_sheet_another_author_deleted_is_dropped_on_every_replica", "crates/editor/host/tests/spreadsheet.rs::the_registry_classes_every_command"]
+[feature.ui]
+route = "/office/{id}"
+control = "No control, driven by the editor session"

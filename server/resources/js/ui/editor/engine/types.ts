@@ -10,6 +10,7 @@ export type CommandDescriptor = {
   disabledReason: string | null
   replayable: boolean
   localOnly: boolean
+  collab?: 'anchored' | 'exclusive' | 'local'
 }
 
 export type Outcome = {

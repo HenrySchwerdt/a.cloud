@@ -14,6 +14,7 @@ pub struct CommandDescriptor {
     pub disabled_reason: Option<String>,
     pub replayable: bool,
     pub local_only: bool,
+    pub collab: &'static str,
 }
 
 #[derive(Clone, Debug, Serialize)]
