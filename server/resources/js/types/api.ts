@@ -620,7 +620,7 @@ export type Occurrence = { eventId: string, recurrenceId: string | null, startMs
 
 export type OfficeEditor = { file: FileEntry, parentId: number | null, kind: OfficeKind, permission: OfficePermission, revision: string, blank: boolean, readOnly: ReadOnlyReason | null, kept: Array<KeptContent>, limits: OfficeLimits, summary: OfficeSummary, };
 
-export type OfficeKind = "document" | "spreadsheet" | "presentation";
+export type OfficeKind = "document" | "spreadsheet" | "presentation" | "pdf";
 
 export type OfficeLimits = { maxModelBytes: number, maxCells: number, maxParagraphs: number, maxSlides: number, maxImageBytes: number, checkpointSeconds: number, };
 
