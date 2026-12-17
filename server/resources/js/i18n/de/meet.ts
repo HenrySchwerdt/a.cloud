@@ -86,4 +86,12 @@ export const deMeet: Record<keyof typeof enMeet, string> = {
   'meet.calendar.add': 'a.cloud Meet hinzufügen',
   'meet.calendar.remove': 'a.cloud Meet entfernen',
   'meet.calendar.join': 'Mit a.cloud Meet teilnehmen',
+  'meet.layout.grid': 'Rasteransicht',
+  'meet.layout.speaker': 'Sprecheransicht',
+  'meet.status.failedTitle': 'Anruf nicht verbunden',
+  'meet.status.connectingTitle': 'Verbindung wird hergestellt…',
+  'meet.landing.join': 'Mit Code beitreten',
+  'meet.landing.start': 'Jetzt starten',
+  'meet.keys': 'Tasten: M Stummschalten, V Kamera, S Bildschirm teilen, H Hand heben, L Ansicht, C Chat, P Personen',
+  'meet.waiting.cancel': 'Abbrechen',
 }

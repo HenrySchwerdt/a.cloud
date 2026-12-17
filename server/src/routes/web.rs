@@ -15,7 +15,7 @@ use crate::http::handlers::{
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
-    users, version_restores,
+    users, version_content, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -109,6 +109,9 @@ fn streams(route: &mut Router) {
     route
         .get("/files/{id}/content", file_content::show)
         .middleware(Timeout::none());
+    route
+        .get("/versions/{id}/content", version_content::show)
+        .middleware(Timeout::none());
     route.get("/files/{id}/thumbnail", file_thumbnails::show);
 }
 
@@ -154,6 +157,8 @@ fn account(route: &mut Router) {
     route.put("/account/start-page", home::choose);
     route.put("/account/theme", home::choose_theme);
     route.post("/notifications/read", notifications::read);
+    route.get("/account/notifications", notifications::show);
+    route.put("/account/notifications", notifications::update);
     route.get("/account/security", security::show);
     route.get("/account/agents", agent_tokens::index);
     route.post("/account/agents", agent_tokens::store);
@@ -354,4 +359,5 @@ fn administration(route: &mut Router) {
     route.put("/audit/settings", admin_audit::update_settings);
     route.get("/search", admin_search::show);
     route.put("/search/settings", admin_search::update);
+    route.post("/search/backfill", admin_search::backfill);
 }

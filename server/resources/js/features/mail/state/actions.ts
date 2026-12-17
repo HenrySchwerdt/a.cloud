@@ -2,7 +2,7 @@ import type { MailDestination, MailListView, MailMessageView, MailRowView, Mailb
 import { HttpFailure } from '@/http/client'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { mailApi } from '../data/mailApi'
-import { go, mailUrl, neighbour, placeOf, reload } from '../model/nav'
+import { flush, go, mailUrl, neighbour, placeOf, reload } from '../model/nav'
 import { useMailT } from '../messages'
 
 export type Target = { mailboxId: number; uids: number[]; threadId: number | null }
@@ -38,12 +38,13 @@ export function useMailActions(mailboxes: MailboxView[], list: MailListView, ope
   }
 
   const leave = (row: MailRowView | null) => {
+    flush()
     const next = row ? (neighbour(list.rows, row.threadId, 1) ?? neighbour(list.rows, row.threadId, -1)) : null
     go(mailUrl(place, next && next.threadId !== row?.threadId ? next.threadId : null))
   }
 
   const move = async (targets: Target[], to: MailDestination, row: MailRowView | null = null) => {
-    const done = await run(Promise.all(targets.map((target) => mailApi.move({ ...target, to }))))
+    const done = await run(Promise.all(targets.map((target) => mailApi.move({ ...target, to, targetId: null }))))
     if (done) leave(row ?? list.rows.find((candidate) => candidate.threadId === openThread) ?? null)
   }
 

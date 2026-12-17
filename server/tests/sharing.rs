@@ -4,6 +4,7 @@ mod support;
 
 use acloud_core::Cloud;
 use laravel::testing::prelude::*;
+use serde_json::Value;
 
 #[laravel::test(app = support::app)]
 async fn password_protected_links_open_only_after_unlocking(app: Application) {
@@ -97,4 +98,77 @@ async fn shares_are_listed_updated_and_removed_by_their_owner_only(app: Applicat
         .acting_as(&alice)
         .await
         .assert_no_content();
+}
+
+async fn shared_folder(app: &Application, owner: &app::support::Account) -> i64 {
+    let cloud = app.resolve::<Cloud>().await;
+    let root = cloud.files.root(owner.user.id).await.expect("root");
+    cloud
+        .files
+        .create_dir(owner.user.id, root.node.id, "Pictures")
+        .await
+        .expect("folder")
+        .node
+        .id
+}
+
+async fn share_with(app: &Application, owner: &app::support::Account, folder: i64, grantee: Value) {
+    app.post(format!("/files/{folder}/shares"))
+        .acting_as(owner)
+        .json(json!({"grantee": grantee, "role": "viewer", "expiresAt": null}))
+        .await
+        .assert_created();
+}
+
+#[laravel::test(app = support::app)]
+async fn sharing_with_a_person_notifies_that_person(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let folder = shared_folder(&app, &alice).await;
+
+    share_with(
+        &app,
+        &alice,
+        folder,
+        json!({"kind": "user", "id": bob.user.id}),
+    )
+    .await;
+
+    let seen = cloud
+        .notifications
+        .list(bob.user.id, 10)
+        .await
+        .expect("bob");
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].app, "files");
+    assert_eq!(seen[0].href, Some(format!("/files/folders/{folder}")));
+    assert!(seen[0].title.contains("alice"));
+}
+
+#[laravel::test(app = support::app)]
+async fn links_and_bystanders_cause_no_notification(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let carol = support::member(&app, "carol", false).await;
+    let cloud = app.resolve::<Cloud>().await;
+    let folder = shared_folder(&app, &alice).await;
+
+    share_with(&app, &alice, folder, json!({"kind": "link"})).await;
+
+    assert_eq!(
+        cloud
+            .notifications
+            .unread(alice.user.id)
+            .await
+            .expect("alice"),
+        0
+    );
+    assert_eq!(
+        cloud
+            .notifications
+            .unread(carol.user.id)
+            .await
+            .expect("carol"),
+        0
+    );
 }

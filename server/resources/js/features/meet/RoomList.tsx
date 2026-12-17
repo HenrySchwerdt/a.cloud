@@ -30,11 +30,14 @@ export function RoomList({ rooms }: { rooms: RoomView[] }) {
           }}
         >
           {rooms.map((room) => (
-            <li key={room.code} className="group flex h-row items-center gap-1 pr-2 hover:bg-sidebar focus-within:bg-sidebar">
-              <Link href={room.link} data-room-link className="flex h-full min-w-0 flex-1 items-center gap-3 px-3 text-foreground no-underline outline-none focus-visible:bg-accent">
+            <li key={room.code} className="group flex min-h-row items-center gap-1 pr-2 hover:bg-sidebar focus-within:bg-sidebar">
+              <Link href={room.link} data-room-link className="flex min-h-row min-w-0 flex-1 items-center gap-3 px-3 text-foreground no-underline outline-none focus-visible:bg-accent">
                 <Icon icon={VideoIcon} size={16} className="text-muted-foreground" />
-                <span className="truncate text-sm">{room.title || t('meet.untitled')}</span>
-                <span className="ml-auto truncate text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 py-1">
+                  <span className="block truncate text-sm">{room.title || t('meet.untitled')}</span>
+                  <span className="block truncate text-xs text-muted-foreground sm:hidden">{room.code}</span>
+                </span>
+                <span className="ml-auto hidden truncate text-xs text-muted-foreground sm:block">
                   {room.code} · {t('meet.created', { when: format.dateTime(room.createdAt) })}
                 </span>
               </Link>

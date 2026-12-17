@@ -104,6 +104,7 @@ export const enFiles = {
   'viewer.next': 'Next file',
   'viewer.previous': 'Previous file',
   'viewer.position': '{index} of {total}',
+  'viewer.loadFailed': 'This file could not be loaded.',
   'viewer.noPreview': 'No preview available for this file type.',
   'files.filter.type': 'Type',
   'files.filter.people': 'People',

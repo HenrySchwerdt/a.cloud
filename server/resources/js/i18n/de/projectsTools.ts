@@ -53,4 +53,7 @@ export const deProjectsTools: Record<keyof typeof enProjectsTools, string> = {
   'prj.release.empty': 'Noch keine Versionen',
   'prj.release.emptyBody': 'Lege eine Version an und setze sie bei Vorgängen, um den Fortschritt zu verfolgen.',
   'prj.release.due': 'Fällig {date}',
+  'prj.roadmap.zoom.week': 'Wochen',
+  'prj.roadmap.zoom.month': 'Monate',
+  'prj.roadmap.zoom.quarter': 'Quartale',
 }

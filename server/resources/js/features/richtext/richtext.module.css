@@ -238,3 +238,5 @@
   text-decoration: line-through;
   color: var(--rt-muted);
 }
+
+.code { position: relative; }

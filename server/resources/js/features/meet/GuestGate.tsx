@@ -9,7 +9,7 @@ import { Icon } from '@/ui/Icon'
 import { openMeetStream } from '@/http/meetStream'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { useMeetT } from './messages'
-import { UserIcon, VideoIcon } from 'lucide-react'
+import { LoaderCircleIcon, UserIcon, VideoIcon } from 'lucide-react'
 
 export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess }) {
   const t = useMeetT()
@@ -21,7 +21,13 @@ export function GuestGate({ room, access }: { room: RoomView; access: MeetAccess
     return (
       <AuthLayout title={t('meet.waiting.title')} subtitle={t('meet.waiting.lead')}>
         <div className="flex w-full flex-col gap-3">
-          <p className="m-0 text-center text-sm text-muted-foreground">{title}</p>
+          <p className="m-0 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground" role="status">
+            <Icon icon={LoaderCircleIcon} size={16} className="animate-spin" />
+            {title}
+          </p>
+          <Button variant="text" onClick={() => router.visit('/')}>
+            {t('meet.waiting.cancel')}
+          </Button>
         </div>
       </AuthLayout>
     )

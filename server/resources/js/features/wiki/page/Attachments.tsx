@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { sendAttachment } from '@/http/attach'
 import { Button, IconButton } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
 import { FilePicker } from '@/ui/FilePicker'
 import { Icon } from '@/ui/Icon'
 import { notifyError } from '@/ui/hooks/snackbar'
@@ -21,6 +22,7 @@ export function Attachments({ pageId, editable }: { pageId: number; editable: bo
   const t = useT()
   const picker = useRef<HTMLInputElement>(null)
   const [round, setRound] = useState(0)
+  const [preview, setPreview] = useState<WikiAttachment | null>(null)
   const files = useAsyncResult(`${pageId}:${round}`, () => wikiApi.attachments(pageId), NONE, 0)
   const refresh = () => setRound(round + 1)
   const upload = (list: FileList) => {
@@ -45,7 +47,13 @@ export function Attachments({ pageId, editable }: { pageId: number; editable: bo
       <ul className="m-0 list-none p-0">
         {files.map((file) => (
           <li key={file.id} className="flex min-h-row items-center gap-3 border-b border-border">
-            <Icon icon={FileIcon} size={16} className="text-muted-foreground" />
+            {file.mime.startsWith('image/') ? (
+              <Button variant="quiet" compact aria-label={file.name} className="size-8 shrink-0 overflow-hidden p-0" onClick={() => setPreview(file)}>
+                <img src={file.url} alt="" className="size-8 object-cover" />
+              </Button>
+            ) : (
+              <Icon icon={FileIcon} size={16} className="text-muted-foreground" />
+            )}
             <a href={file.url} download={file.name} className="min-w-0 flex-1 truncate text-foreground no-underline hover:underline">
               {file.name}
             </a>
@@ -54,6 +62,11 @@ export function Attachments({ pageId, editable }: { pageId: number; editable: bo
           </li>
         ))}
       </ul>
+      {preview ? (
+        <Dialog open onOpenChange={(open) => (open ? undefined : setPreview(null))} title={preview.name} width={900} closeLabel={t('wiki.close')} actions={<Button variant="outlined" href={preview.url} download>{t('wiki.attach.download')}</Button>}>
+          <img src={preview.url} alt={preview.name} className="mx-auto max-h-96 max-w-full rounded-md object-contain" />
+        </Dialog>
+      ) : null}
     </section>
   )
 }

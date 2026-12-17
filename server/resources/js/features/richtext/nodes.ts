@@ -1,5 +1,7 @@
 import type { DOMOutputSpec, NodeSpec } from 'prosemirror-model'
 import type { RichContext } from './context'
+import { languagePicker } from './code/picker'
+import { extraNodes } from './nodesExtra'
 import styles from './richtext.module.css'
 
 type Item = { id: string; text: string; level: number }
@@ -50,7 +52,7 @@ export function richNodes(context: RichContext): Record<string, NodeSpec> {
       defining: true,
       attrs: { id: { default: null }, language: { default: '' } },
       parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
-      toDOM: () => ['pre', { class: styles.code, spellcheck: 'false' }, ['code', 0]],
+      toDOM: (node) => ['pre', { class: styles.code, spellcheck: 'false' }, languagePicker(String(node.attrs.language ?? ''), context), ['code', 0]],
     },
     toc: {
       group: 'block',
@@ -85,6 +87,7 @@ export function richNodes(context: RichContext): Record<string, NodeSpec> {
       attrs: { userId: { default: 0 }, label: { default: '' } },
       toDOM: (node) => ['span', { class: styles.mention, 'data-user': String(node.attrs.userId) }, String(node.attrs.label)],
     },
+    ...extraNodes(context),
   }
 }
 

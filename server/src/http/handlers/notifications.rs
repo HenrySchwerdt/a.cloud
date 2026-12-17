@@ -1,4 +1,5 @@
 use acloud_core::Cloud;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::Result;
@@ -26,6 +27,43 @@ pub async fn read(
         input.app.as_deref(),
     )
     .await?;
+
+    Ok(Redirect::back())
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct Preference {
+    #[validate(required.message("required"), max_length(24).message("max_length::max"))]
+    app: String,
+    enabled: bool,
+}
+
+pub async fn show(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+) -> Result<Page> {
+    let apps: Vec<acloud_api::NotificationPreference> = cloud
+        .notifications
+        .enabled_apps(account.user.id)
+        .await?
+        .into_iter()
+        .map(|(app, enabled)| acloud_api::NotificationPreference { app, enabled })
+        .collect();
+
+    Ok(inertia::render("account/Notifications", props! { apps }))
+}
+
+pub async fn update(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<Preference>,
+) -> Result<Redirect> {
+    cloud
+        .notifications
+        .set_enabled(account.user.id, &input.app, input.enabled)
+        .await?;
 
     Ok(Redirect::back())
 }

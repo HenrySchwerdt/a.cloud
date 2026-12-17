@@ -106,6 +106,7 @@ export const deFiles: Record<keyof typeof enFiles, string> = {
   'viewer.next': 'Nächste Datei',
   'viewer.previous': 'Vorherige Datei',
   'viewer.position': '{index} von {total}',
+  'viewer.loadFailed': 'Diese Datei konnte nicht geladen werden.',
   'viewer.noPreview': 'Für diesen Dateityp gibt es keine Vorschau.',
   'files.filter.type': 'Typ',
   'files.filter.people': 'Personen',

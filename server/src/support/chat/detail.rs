@@ -1,84 +1,18 @@
-use std::collections::HashMap;
-
-use acloud_api::{ChatCallState, ChatMember, ChatRoomDetail, ChatThread};
+use acloud_api::{ChatCallState, ChatRoomDetail};
 use acloud_core::Cloud;
-use acloud_core::chat::{Direction, Membership, RelationQuery, StoredEvent, View};
+use acloud_core::chat::{Direction, Membership, StoredEvent, View};
 use acloud_matrix::Matrix;
 use serde_json::Value;
 
+use super::access::{avatar_of, can_manage, members_of, permissions};
 use super::messages::{self, Context, Mode};
 use super::names::{Names, senders};
 use super::rooms::{joined_members, state_content, text_in};
+use super::thread::{extra_events, thread_of};
 
 const WINDOW: i64 = 80;
-const THREAD_WINDOW: i64 = 300;
+const MAX_WINDOW: i64 = 1000;
 pub const CALL_MEMBER: &str = "org.matrix.msc3401.call.member";
-
-fn level_of(levels: &Value, mxid: &str) -> i64 {
-    levels
-        .get("users")
-        .and_then(|users| users.get(mxid))
-        .and_then(Value::as_i64)
-        .or_else(|| levels.get("users_default").and_then(Value::as_i64))
-        .unwrap_or(0)
-}
-
-fn permissions(state: &[StoredEvent], viewer: &str) -> (bool, bool) {
-    let creator = state
-        .iter()
-        .any(|event| event.event_type == "m.room.create" && event.sender == viewer);
-    if creator {
-        return (true, true);
-    }
-    let levels = state_content(state, "m.room.power_levels")
-        .cloned()
-        .unwrap_or(Value::Null);
-    let mine = level_of(&levels, viewer);
-    let needed = levels
-        .get("events")
-        .and_then(|events| events.get("m.room.message"))
-        .and_then(Value::as_i64)
-        .or_else(|| levels.get("events_default").and_then(Value::as_i64))
-        .unwrap_or(0);
-    let invite = levels.get("invite").and_then(Value::as_i64).unwrap_or(0);
-    (mine >= needed, mine >= invite)
-}
-
-fn members_of(state: &[StoredEvent], names: &Names) -> Vec<ChatMember> {
-    let levels = state_content(state, "m.room.power_levels")
-        .cloned()
-        .unwrap_or(Value::Null);
-    let creators: Vec<&str> = state
-        .iter()
-        .filter(|event| event.event_type == "m.room.create")
-        .map(|event| event.sender.as_str())
-        .collect();
-    let mut found: Vec<ChatMember> = state
-        .iter()
-        .filter(|event| event.event_type == "m.room.member")
-        .filter_map(|event| {
-            let membership = event.content.get("membership")?.as_str()?;
-            let mxid = event.state_key.clone()?;
-            matches!(membership, "join" | "invite").then(|| ChatMember {
-                username: Names::username(&mxid),
-                name: names.name(&mxid),
-                membership: membership.to_owned(),
-                power: if creators.contains(&mxid.as_str()) {
-                    100
-                } else {
-                    level_of(&levels, &mxid)
-                },
-                user_id: mxid,
-            })
-        })
-        .collect();
-    found.sort_by(|a, b| {
-        a.membership
-            .cmp(&b.membership)
-            .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
-    found
-}
 
 async fn seen_by(
     cloud: &Cloud,
@@ -131,44 +65,43 @@ async fn first_unread(
         .map(|message| message.id.clone())
 }
 
-async fn extra_events(
-    cloud: &Cloud,
-    room: &str,
-    user_id: i64,
-    events: &[StoredEvent],
-) -> HashMap<String, StoredEvent> {
-    let mut found: HashMap<String, StoredEvent> = events
-        .iter()
-        .map(|event| (event.event_id.clone(), event.clone()))
-        .collect();
-    let wanted: Vec<String> = events
-        .iter()
-        .filter_map(|event| {
-            event
-                .content
-                .get("m.relates_to")?
-                .get("m.in_reply_to")?
-                .get("event_id")?
-                .as_str()
-                .map(str::to_owned)
-        })
-        .filter(|id| !found.contains_key(id))
-        .take(20)
-        .collect();
-    for id in wanted {
-        if let Ok(event) = cloud.chat.event(room, user_id, &id).await {
-            found.insert(id, event);
-        }
-    }
-    found
-}
-
 pub struct Open<'a> {
     pub matrix: &'a Matrix,
     pub user_id: i64,
     pub viewer: &'a str,
     pub calls: bool,
     pub thread: Option<&'a str>,
+    pub window: Option<i64>,
+    pub around: Option<&'a str>,
+    pub since: Option<i64>,
+    pub query: Option<&'a str>,
+}
+
+async fn history(
+    open: &Open<'_>,
+    room: &str,
+) -> acloud_core::Result<(acloud_core::chat::Timeline, i64)> {
+    let cloud = &open.matrix.cloud;
+    let from = match (open.around, open.since) {
+        (Some(id), _) => Some(cloud.chat.event(room, open.user_id, id).await?.stream_pos),
+        (None, Some(since)) => {
+            cloud
+                .chat
+                .first_pos_since(room, open.user_id, since)
+                .await?
+        }
+        (None, None) => None,
+    };
+    let limit = open
+        .window
+        .map_or(WINDOW, |wanted| wanted.clamp(WINDOW, MAX_WINDOW));
+    let bound = from.map(|pos| pos - 1);
+    let wide = if bound.is_some() { MAX_WINDOW } else { limit };
+    let found = cloud
+        .chat
+        .timeline(room, open.user_id, Direction::Backward, None, bound, wide)
+        .await?;
+    Ok((found, wide))
 }
 
 pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoomDetail> {
@@ -179,10 +112,8 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         _ => return Err(acloud_core::Error::NotFound),
     }
     let state = cloud.chat.state(room, open.user_id).await?;
-    let window = cloud
-        .chat
-        .timeline(room, open.user_id, Direction::Backward, None, None, WINDOW)
-        .await?;
+    let (window, limit) = history(open, room).await?;
+    let has_more = window.has_more;
     let mut events = window.events;
     events.reverse();
     let names = Names::load(cloud, senders(&state).into_iter().chain(senders(&events))).await?;
@@ -204,13 +135,7 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
     let (can_send, can_invite) = permissions(&state, open.viewer);
     let encrypted = state_content(&state, "m.room.encryption").is_some();
     let kind = cloud.chat.room(room).await?.kind.as_str().to_owned();
-    let typing = open
-        .matrix
-        .typing_in(room)
-        .iter()
-        .filter(|who| who.as_str() != open.viewer)
-        .map(|who| names.name(who))
-        .collect();
+    let typing = typing_names(open, room, &names);
     Ok(ChatRoomDetail {
         id: room.to_owned(),
         name: title_for_detail(&state, &names, open.viewer),
@@ -220,14 +145,28 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         can_send: can_send && !encrypted,
         can_invite,
         members: members_of(&state, &names),
-        has_more: window.has_more,
+        has_more,
+        window: limit,
+        avatar: avatar_of(&state),
+        notifications: open.matrix.notification_mode(open.user_id, room).await,
+        can_manage: can_manage(&state, open.viewer),
         seen_by: seen_by(cloud, room, open.user_id, open.viewer, last_own, &names).await?,
         first_unread: first_unread(cloud, room, open.user_id, &shown).await,
         messages: shown,
         thread,
+        hits: search_hits(open, room, &names).await?,
         typing,
         call: call_state(&state, open.calls),
     })
+}
+
+fn typing_names(open: &Open<'_>, room: &str, names: &Names) -> Vec<String> {
+    open.matrix
+        .typing_in(room)
+        .iter()
+        .filter(|who| who.as_str() != open.viewer)
+        .map(|who| names.name(who))
+        .collect()
 }
 
 fn title_for_detail(state: &[StoredEvent], names: &Names, viewer: &str) -> String {
@@ -267,69 +206,6 @@ fn call_state(state: &[StoredEvent], available: bool) -> ChatCallState {
     }
 }
 
-async fn thread_of(
-    open: &Open<'_>,
-    room: &str,
-    root: &str,
-    names: &Names,
-) -> acloud_core::Result<Option<ChatThread>> {
-    let cloud = &open.matrix.cloud;
-    let Ok(root_event) = cloud.chat.event(room, open.user_id, root).await else {
-        return Ok(None);
-    };
-    let replies = cloud
-        .chat
-        .relations(&RelationQuery {
-            room_id: room.to_owned(),
-            user_id: open.user_id,
-            target: root.to_owned(),
-            rel_type: Some("m.thread".to_owned()),
-            event_type: None,
-            backward: false,
-            from: None,
-            to: None,
-            limit: 100,
-            recurse: false,
-        })
-        .await?;
-    let first = replies
-        .events
-        .first()
-        .map_or(root_event.stream_pos, |event| event.stream_pos);
-    let span = cloud
-        .chat
-        .timeline(
-            room,
-            open.user_id,
-            Direction::Forward,
-            Some(first.min(root_event.stream_pos) - 1),
-            None,
-            THREAD_WINDOW,
-        )
-        .await?
-        .events;
-    let mut all = vec![root_event];
-    all.extend(replies.events);
-    all.extend(span);
-    all.sort_by_key(|event| event.stream_pos);
-    all.dedup_by_key(|event| event.event_id.clone());
-    let extra = extra_events(cloud, room, open.user_id, &all).await;
-    let ctx = Context {
-        viewer: open.viewer,
-        names,
-        extra: &extra,
-    };
-    let mut built = messages::build(&all, &ctx, &Mode::Thread(root));
-    let position = built.iter().position(|message| message.id == root);
-    Ok(position.map(|at| {
-        let head = built.remove(at);
-        ChatThread {
-            root: head,
-            replies: built,
-        }
-    }))
-}
-
 async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoomDetail> {
     let cloud = &open.matrix.cloud;
     let state = cloud.chat.stripped_state(room, open.user_id).await?;
@@ -347,6 +223,7 @@ async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         has_more: false,
         thread: None,
         typing: Vec::new(),
+        hits: Vec::new(),
         seen_by: Vec::new(),
         first_unread: None,
         call: ChatCallState {
@@ -354,5 +231,45 @@ async fn invitation(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
             active: false,
             code: None,
         },
+        avatar: avatar_of(&state),
+        notifications: String::from("all"),
+        can_manage: false,
+        window: 0,
     })
+}
+
+async fn search_hits(
+    open: &Open<'_>,
+    room: &str,
+    names: &Names,
+) -> acloud_core::Result<Vec<acloud_api::ChatSearchHit>> {
+    let Some(term) = open
+        .query
+        .map(str::trim)
+        .filter(|term| term.chars().count() >= 2)
+    else {
+        return Ok(Vec::new());
+    };
+    let found = open
+        .matrix
+        .cloud
+        .chat
+        .search_room(room, open.user_id, term, 30)
+        .await?;
+    Ok(found
+        .into_iter()
+        .map(|event| acloud_api::ChatSearchHit {
+            sender_name: names.name(&event.sender),
+            body: event
+                .content
+                .get("body")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .chars()
+                .take(200)
+                .collect(),
+            at: event.origin_server_ts,
+            id: event.event_id,
+        })
+        .collect())
 }

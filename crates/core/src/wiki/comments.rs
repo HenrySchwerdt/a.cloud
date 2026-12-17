@@ -91,9 +91,7 @@ impl Wiki {
         .await?;
         for target in targets {
             if self.page_role(page, target).await? > 0 {
-                self.notices
-                    .create(target, "wiki_comment", &format!("{name}: {title}"))
-                    .await?;
+                self.tell(target, "comment", &name, title, page).await?;
             }
         }
         Ok(())

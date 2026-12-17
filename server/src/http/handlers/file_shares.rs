@@ -1,5 +1,6 @@
 use acloud_api::ShareView;
 use acloud_core::Cloud;
+use acloud_core::notifications::NewNotification;
 use acloud_core::shares::{NewGrantee, PasswordChange, ShareTerms};
 use laravel::hash::Password;
 use laravel::prelude::*;
@@ -65,6 +66,44 @@ pub async fn index(
     ))
 }
 
+async fn announce(cloud: &Cloud, account: &Account, recipient: i64, node: i64) {
+    if recipient == account.user.id {
+        return;
+    }
+    let Ok(entry) = cloud.files.find(account.user.id, node).await else {
+        return;
+    };
+    let href = if entry.node.is_dir {
+        format!("/files/folders/{node}")
+    } else {
+        "/files/shared".to_owned()
+    };
+    let title = format!(
+        "{} shared {} with you",
+        account.user.display_name, entry.node.name
+    );
+    let details = std::collections::BTreeMap::from([
+        ("name".to_owned(), entry.node.name.clone()),
+        ("by".to_owned(), account.user.display_name.clone()),
+    ]);
+    let pushed = cloud
+        .notifications
+        .push(
+            recipient,
+            NewNotification {
+                app: "files",
+                kind: "shared",
+                title: &title,
+                details,
+                href: Some(&href),
+            },
+        )
+        .await;
+    if let Err(error) = pushed {
+        tracing::warn!(%error, "the share could not be announced");
+    }
+}
+
 pub async fn store(
     Authenticated(account): Authenticated<Account>,
     Params(id): Params<i64>,
@@ -90,6 +129,9 @@ pub async fn store(
         .shares
         .create(account.user.id, id, grantee, terms)
         .await?;
+    if let NewGrantee::User(recipient) = grantee {
+        announce(&cloud, &account, recipient, id).await;
+    }
     let view = views::share(&share, &laravel::config().app.url);
 
     Ok((StatusCode::CREATED, Json(view)).into_response())

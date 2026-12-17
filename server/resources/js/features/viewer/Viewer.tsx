@@ -18,12 +18,22 @@ export type ViewerProps = {
   onShare?: (id: number) => void
 }
 
+type Loaded = { text: string } | { failed: true } | null
+
+function attempt(url: string): Promise<Loaded> {
+  return loadText(url).then(
+    (text) => ({ text }),
+    () => ({ failed: true }),
+  )
+}
+
 function TextBody({ url }: { url: string }) {
   const t = useT()
-  const text = useAsyncResult<string | null>(url, loadText, null, 0)
+  const loaded = useAsyncResult<Loaded>(url, attempt, null, 0)
+  if (loaded && 'failed' in loaded) return <p role="alert">{t('viewer.loadFailed')}</p>
   return (
     <pre className="scroll-thin max-h-full w-full max-w-220 overflow-auto rounded-md bg-background p-6 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-foreground">
-      {text ?? t('common.loading')}
+      {loaded ? loaded.text : t('common.loading')}
     </pre>
   )
 }

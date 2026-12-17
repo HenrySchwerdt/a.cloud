@@ -10,6 +10,7 @@ export type MessageContext = {
   threadRoot: string | null
   onReply: (message: ChatMessage) => void
   onEdit: (message: ChatMessage) => void
+  onSave: (message: ChatMessage) => void
 }
 
 export const ChatContext = createContext<MessageContext | null>(null)
