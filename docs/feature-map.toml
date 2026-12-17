@@ -2267,3 +2267,25 @@ tests = ["crates/core/tests/it/notifications.rs::a_muted_app_pushes_nothing_to_t
 [feature.ui]
 route = "/account/notifications"
 control = "Notifications in the account menu"
+
+[[feature]]
+id = "mail.web.signature"
+area = "mail"
+title = "A signature kept per person is added to new messages, replies and forwards"
+status = "done"
+endpoints = ["PUT /mail/settings"]
+tests = ["server/tests/mail_web/settings.rs::the_signature_is_kept_per_person_and_comes_with_the_page", "server/resources/js/features/mail/model/compose.test.ts::the signature sits above the quote of a reply and alone in a new message", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Mail settings dialog in the sidebar"
+
+[[feature]]
+id = "mail.web.suggestions"
+area = "mail"
+title = "Recipients are suggested from the person's contacts and earlier mail while typing"
+status = "done"
+endpoints = ["GET /mail/suggestions"]
+tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_history_only", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Suggestion list under the To, Cc and Bcc fields"

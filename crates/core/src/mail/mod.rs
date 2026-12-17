@@ -15,6 +15,7 @@ mod queue_work;
 mod raw;
 mod search;
 mod sequence;
+mod settings;
 mod summary;
 mod threads;
 
