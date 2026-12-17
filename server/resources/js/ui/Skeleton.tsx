@@ -1,9 +1,9 @@
 import { cn } from './shadcn/utils'
 
-type Props = { width?: number | string; height?: number | string; radius?: number | string; className?: string; rows?: number }
+type Props = { width?: number | string; height?: number | string; className?: string; rows?: number }
 
-function Bar({ width, height, radius, className }: Omit<Props, 'rows'>) {
-  return <div aria-hidden className={cn('h-4 w-full animate-pulse rounded-md bg-muted', className)} style={{ width, height, borderRadius: radius }} />
+function Bar({ width, height, className }: Omit<Props, 'rows'>) {
+  return <div aria-hidden className={cn('h-4 w-full animate-pulse rounded-md bg-muted', className)} style={{ width, height }} />
 }
 
 export function Skeleton({ rows, className, ...size }: Props) {
