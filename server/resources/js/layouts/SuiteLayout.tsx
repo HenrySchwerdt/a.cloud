@@ -31,7 +31,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
       </Head>
       <Shell
         app={describe(app)}
-        apps={visibleApps(isAdmin, props.calls).map(describe)}
+        apps={visibleApps(isAdmin, props.calls, props.instance?.disabledApps).map(describe)}
         nav={
           <Suspense fallback={null}>
             <Nav />

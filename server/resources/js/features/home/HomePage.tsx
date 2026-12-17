@@ -22,7 +22,7 @@ const POLL_MS = 30_000
 export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail | null; chat?: HomeChat | null }) {
   const t = useT()
   const locale = useLocale()
-  const { me, calls } = usePage().props
+  const { me, calls, instance } = usePage().props
   const now = useMinuteClock()
   usePoll(POLL_MS, { only: ['mail', 'chat'] })
   const waiting = home.waiting ?? []
@@ -65,7 +65,7 @@ export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail
         </>
       )}
       <div className={empty ? 'mt-12' : undefined}>
-        <AppsRow isAdmin={me?.isAdmin === true} calls={calls} />
+        <AppsRow isAdmin={me?.isAdmin === true} calls={calls} disabled={instance?.disabledApps} />
       </div>
     </Page>
   )

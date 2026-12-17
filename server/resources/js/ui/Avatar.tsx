@@ -26,12 +26,16 @@ export function Avatar({ name, size = 32, label, src }: Props) {
   )
 }
 
-type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'id'> & { name: string; id?: number; size?: number; label: string }
+export function avatarUrl(id: number, version: number | null | undefined): string | null {
+  return version ? `/avatars/${id}?v=${version}` : null
+}
 
-export const AvatarButton = forwardRef<HTMLButtonElement, ButtonProps>(function AvatarButton({ name, id, size = 24, label, className, type = 'button', ...rest }, ref) {
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'id'> & { name: string; id?: number; size?: number; label: string; src?: string | null }
+
+export const AvatarButton = forwardRef<HTMLButtonElement, ButtonProps>(function AvatarButton({ name, id, size = 24, label, className, type = 'button', src, ...rest }, ref) {
   return (
     <button ref={ref} type={type} aria-label={label} data-slot="avatar-button" className={cn('inline-flex cursor-pointer rounded-full p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40', className)} {...rest}>
-      <Avatar name={name} id={id} size={size} />
+      <Avatar name={name} id={id} size={size} src={src} />
     </button>
   )
 })

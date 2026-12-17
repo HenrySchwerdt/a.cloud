@@ -249,18 +249,24 @@ impl Calendars {
         let mut failures = 0;
         for delivery in &prepared.deliveries {
             let result = match delivery {
-                Delivery::Request { to, uid, data } => self.deliver_request(*to, uid, data).await,
-                Delivery::Cancel { to, uid, data } => self.deliver_cancel(*to, uid, data).await,
+                Delivery::Request { to, uid, data, .. } => {
+                    self.deliver_request(*to, uid, data).await
+                }
+                Delivery::Cancel { to, uid, data, .. } => self.deliver_cancel(*to, uid, data).await,
                 Delivery::Reply {
                     organizer,
                     from_keys,
                     uid,
                     status,
+                    ..
                 } => self.deliver_reply(*organizer, from_keys, uid, status).await,
             };
-            if let Err(error) = result {
-                failures += 1;
-                tracing::warn!(%error, "a scheduling message was not delivered");
+            match result {
+                Ok(()) => self.announce(delivery).await,
+                Err(error) => {
+                    failures += 1;
+                    tracing::warn!(%error, "a scheduling message was not delivered");
+                }
             }
         }
         failures

@@ -4,6 +4,7 @@ use acloud_core::identity::{Provider, ProviderForm, SecretChange, TwoFactorPolic
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::http::handlers::admin_security;
 use crate::http::{Failure, Result};
 use crate::identity::oidc::Oidc;
 use crate::identity::vault;
@@ -93,9 +94,11 @@ pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
         .map(|(id, username)| EnrolledUser { id, username })
         .collect();
 
+    let security = admin_security::overview(&cloud).await?;
+
     Ok(inertia::render(
         "admin/Sso",
-        props! { providers, settings, enrolled },
+        props! { providers, settings, enrolled, security },
     ))
 }
 

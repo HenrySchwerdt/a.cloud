@@ -84,6 +84,7 @@ pub fn rule(rule: &Rule) -> api::IamRuleView {
         condition_role,
         enabled: rule.enabled,
         built_in: rule.builtin.is_some(),
+        builtin_key: rule.builtin.clone(),
         created_at: rule.created_at,
         updated_at: rule.updated_at,
     }

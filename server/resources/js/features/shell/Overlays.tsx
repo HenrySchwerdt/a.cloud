@@ -24,7 +24,7 @@ export function Overlays() {
   const hotkeys: Hotkey[] = (() => {
     const general = t('shell.hotkeys.general')
     const navigation = t('shell.hotkeys.navigation')
-    const jumps = visibleApps(isAdmin, calls).flatMap((app) => {
+    const jumps = visibleApps(isAdmin, calls, props.instance?.disabledApps).flatMap((app) => {
       const keys = GO_KEYS[app.id]
       return keys ? [{ id: `go.${app.id}`, keys, label: t('shell.hotkeys.go', { app: t(app.label) }), group: navigation, run: () => router.visit(app.home) }] : []
     })

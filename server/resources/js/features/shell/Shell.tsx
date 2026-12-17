@@ -7,6 +7,7 @@ import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Sheet, SheetContent, SheetTitle } from '@/ui/shadcn/sheet'
 import { Brand } from './Brand'
+import { InstanceMark } from './InstanceMark'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
 import { BottomNav, type BottomItem } from './BottomNav'
 import { BarEnd, SkipLink, TopBar } from './Header'
@@ -45,6 +46,7 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, childre
       <SkipLink />
       <TopBar busy={navigating}>
         <IconButton icon={MenuIcon} label={t('app.menu')} onClick={() => (wide ? setCollapsed(!collapsed) : setOpenAt(drawerOpen ? null : url))} aria-expanded={wide ? !collapsed : drawerOpen} tipAlign="start" />
+        <InstanceMark />
         {phone ? null : <Brand icon={app.icon} name={app.label} href={app.href} />}
         <div className="flex max-w-140 min-w-0 flex-1 empty:hidden">{search}</div>
         <div ref={slotTarget(BAR_SLOT)} className="flex min-w-0 flex-1 items-center gap-1 empty:hidden" />

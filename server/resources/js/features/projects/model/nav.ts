@@ -19,8 +19,10 @@ export function openPanel(url: string, key: string | null): void {
   router.visit(withParam(url, 'issue', key), { preserveState: true, preserveScroll: true, replace: true })
 }
 
+export const PAGE_DATA: readonly string[] = ['issue', 'projects', 'filters', 'project', 'config', 'board', 'backlog', 'result', 'error', 'work', 'epics', 'progress', 'report', 'releases', 'gadgets', 'notices']
+
 export function reload(...only: string[]): void {
-  router.reload({ only: ['issue', 'projects', 'filters', ...only] })
+  router.reload({ only: [...PAGE_DATA, ...only] })
 }
 
 export function goTo(url: string): void {

@@ -45,6 +45,8 @@ export const dePermissions = {
   'admin.permissions.col.effect': 'Wirkung',
   'admin.permissions.col.applies': 'Gilt für',
   'admin.permissions.col.enabled': 'An',
+  'admin.permissions.builtin.wikiRestrict.name': 'Nur Space-Admins dürfen Seiten beschränken',
+  'admin.permissions.builtin.wikiRestrict.note': 'Wer eine Wiki-Seite ansehen oder bearbeiten darf, legen nur Admins des Spaces fest. Schalte die Regel aus, damit alle mit Bearbeitungsrecht Seiten beschränken dürfen.',
   'admin.permissions.allow': 'Erlauben',
   'admin.permissions.deny': 'Verbieten',
   'admin.permissions.builtIn': 'Eingebaut',
