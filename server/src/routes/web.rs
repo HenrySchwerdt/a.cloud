@@ -15,7 +15,7 @@ use crate::http::handlers::{
     project_work, projects_pages, projects_write, public_files, public_shares, recent_files,
     search_full, search_results, security, sessions, setup, share_targets, shared_files, shares,
     starred_files, team_folder_groups, team_folders, trashed_files, user_deletions, user_passwords,
-    users, version_restores,
+    users, version_content, version_restores,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -108,6 +108,9 @@ fn streams(route: &mut Router) {
         .middleware(Timeout::none());
     route
         .get("/files/{id}/content", file_content::show)
+        .middleware(Timeout::none());
+    route
+        .get("/versions/{id}/content", version_content::show)
         .middleware(Timeout::none());
     route.get("/files/{id}/thumbnail", file_thumbnails::show);
 }

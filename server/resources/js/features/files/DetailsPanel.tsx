@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
-import { ClockIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
+import { ClockIcon, DownloadIcon, LinkIcon, UserPlusIcon, UsersRoundIcon, XIcon } from 'lucide-react'
 import type { FileEntry, FileVersion, ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { urls } from '@/http/url'
 import { tNow, useFormat, useT } from '@/i18n'
 import { AccessSentence } from '@/features/share'
 import { Avatar } from '@/ui/Avatar'
-import { Button, IconButton } from '@/ui/Button'
+import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
 import { Placeholder } from '@/ui/Placeholder'
@@ -82,6 +82,7 @@ function VersionsTab({ entry }: { entry: FileEntry }) {
             <p className="truncate text-sm">{format.dateTime(version.modifiedAt)}</p>
             <p className="truncate text-xs text-muted-foreground">{index === 0 ? t('details.versions.current') : format.bytes(version.size)}</p>
           </div>
+          {index > 0 ? <IconLink icon={DownloadIcon} label={t('files.action.download')} href={`/versions/${version.id}/content`} download /> : null}
           {index > 0 && entry.canEdit ? <Button compact onClick={() => restore(version.id)}>{t('details.versions.restore')}</Button> : null}
         </li>
       ))}

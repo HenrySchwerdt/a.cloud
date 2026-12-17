@@ -104,6 +104,7 @@ pub mod trashed_files;
 pub mod user_deletions;
 pub mod user_passwords;
 pub mod users;
+pub mod version_content;
 pub mod version_restores;
 pub mod wiki_browse;
 pub mod wiki_comments;

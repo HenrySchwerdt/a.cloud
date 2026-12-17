@@ -1,0 +1,35 @@
+use acloud_core::Cloud;
+use acloud_dav::ClientAddress;
+use axum::Extension;
+use axum::http::{HeaderMap, Method};
+use axum::response::Response;
+use laravel::prelude::*;
+
+use crate::http::Result;
+use crate::http::handlers::file_content::client_of;
+use crate::support::Account;
+use crate::support::content::{Stored, respond};
+
+pub async fn show(
+    Authenticated(account): Authenticated<Account>,
+    Params(id): Params<i64>,
+    cloud: Inject<Cloud>,
+    method: Method,
+    headers: HeaderMap,
+    address: Option<Extension<ClientAddress>>,
+) -> Result<Response> {
+    let transfer = cloud
+        .transfers
+        .acquire(Some(account.user.id), &client_of(address))?;
+    let (entry, version) = cloud.files.version(account.user.id, id).await?;
+    let stored = Stored {
+        name: &entry.name,
+        mime: &entry.node.mime,
+        etag: &version.blob,
+        size: version.size,
+        blob: &version.blob,
+        wants_download: true,
+    };
+
+    Ok(respond(&cloud, stored, &method, &headers, transfer).await?)
+}
