@@ -25,6 +25,26 @@ async fn the_account_password_never_logs_in_where_only_app_tokens_count(db: PgPo
 }
 
 #[sqlx::test]
+async fn using_a_token_records_only_the_address_and_only_its_owner_lists_it(db: PgPool) {
+    let w = world(db);
+    let ann = user(&w, "ann").await;
+    let bob = user(&w, "bob").await;
+    let (token, secret) = w.cloud.tokens.issue(ann, "mail").await.unwrap();
+    assert_eq!(w.cloud.tokens.list(ann).await.unwrap()[0].last_ip, None);
+
+    w.cloud
+        .tokens
+        .authenticate_app_token("ann", &secret, "203.0.113.7")
+        .await
+        .unwrap();
+    let listed = w.cloud.tokens.list(ann).await.unwrap();
+    assert_eq!(listed[0].last_ip.as_deref(), Some("203.0.113.7"));
+    assert!(w.cloud.tokens.list(bob).await.unwrap().is_empty());
+    assert!(w.cloud.tokens.revoke(bob, token.id).await.is_err());
+    assert_eq!(w.cloud.tokens.list(ann).await.unwrap().len(), 1);
+}
+
+#[sqlx::test]
 async fn a_revoked_token_or_a_disabled_user_is_no_longer_active(db: PgPool) {
     let w = world(db);
     let id = user(&w, "ann").await;

@@ -155,6 +155,7 @@ export const enAccount = {
   'account.apps.empty.body': 'Apps you connect will be listed here so you can revoke them.',
   'account.apps.created': 'Created {date}',
   'account.apps.lastUsed': 'Last used {date}',
+  'account.apps.lastUsedFrom': 'Last used {date} from {ip}',
   'account.apps.neverUsed': 'Never used',
   'account.apps.revoke': 'Revoke {name}',
   'account.apps.revoked': 'App password revoked',

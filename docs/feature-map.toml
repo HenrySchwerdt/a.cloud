@@ -56,10 +56,10 @@ control = "Change password form"
 [[feature]]
 id = "connected-apps"
 area = "account"
-title = "List, create and revoke app passwords"
+title = "List, create and revoke app passwords, each showing when and from which address it was last used"
 status = "done"
 endpoints = ["GET /account/apps", "POST /account/apps", "DELETE /account/apps/{id}"]
-tests = ["server/tests/nextcloud.rs::app_passwords_are_revoked_by_the_client", "crates/dav/tests/dav/auth.rs::app_tokens_and_passwords_both_authenticate"]
+tests = ["server/tests/nextcloud.rs::app_passwords_are_revoked_by_the_client", "crates/dav/tests/dav/auth.rs::app_tokens_and_passwords_both_authenticate", "crates/core/tests/it/app_token_login.rs::using_a_token_records_only_the_address_and_only_its_owner_lists_it"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list, Create app password, Revoke"

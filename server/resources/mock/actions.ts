@@ -189,7 +189,7 @@ export function httpApi(store: Store, session: Session, method: string, path: st
   const search = searchApi(method, path, body)
   if (search) return json(search.body, search.status)
   if (path === '/account/apps' && method === 'POST') {
-    const created = { id: Math.max(0, ...store.tokens.map((token) => token.id)) + 1, userId: user.id, name: text(body.name), createdAt: now(), lastUsedAt: null }
+    const created = { id: Math.max(0, ...store.tokens.map((token) => token.id)) + 1, userId: user.id, name: text(body.name), createdAt: now(), lastUsedAt: null, lastIp: null }
     store.tokens.push(created)
     return json({ token: created, secret: `acl-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}-${Math.random().toString(36).slice(2, 8)}` })
   }

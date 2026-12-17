@@ -155,6 +155,7 @@ export const deAccount = {
   'account.apps.empty.body': 'Verbundene Apps erscheinen hier, damit du sie widerrufen kannst.',
   'account.apps.created': 'Erstellt am {date}',
   'account.apps.lastUsed': 'Zuletzt verwendet am {date}',
+  'account.apps.lastUsedFrom': 'Zuletzt verwendet am {date} von {ip}',
   'account.apps.neverUsed': 'Nie verwendet',
   'account.apps.revoke': '{name} widerrufen',
   'account.apps.revoked': 'App-Passwort widerrufen',

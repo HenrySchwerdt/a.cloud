@@ -58,7 +58,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
                 key={token.id}
                 icon={KeyRoundIcon}
                 title={token.name}
-                description={`${t('account.apps.created', { date: format.date(token.createdAt) })} · ${token.lastUsedAt ? t('account.apps.lastUsed', { date: format.dateTime(token.lastUsedAt) }) : t('account.apps.neverUsed')}`}
+                description={`${t('account.apps.created', { date: format.date(token.createdAt) })} · ${token.lastUsedAt ? (token.lastIp ? t('account.apps.lastUsedFrom', { date: format.dateTime(token.lastUsedAt), ip: token.lastIp }) : t('account.apps.lastUsed', { date: format.dateTime(token.lastUsedAt) })) : t('account.apps.neverUsed')}`}
                 actions={
                   <IconButton
                     icon={Trash2Icon}

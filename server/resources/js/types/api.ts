@@ -28,7 +28,7 @@ export type AlertOffset = { minutesBefore: number, };
 
 export type ApiError = { code: string, message: string, field: string | null, };
 
-export type AppTokenView = { id: number, name: string, createdAt: number, lastUsedAt: number | null, };
+export type AppTokenView = { id: number, name: string, createdAt: number, lastUsedAt: number | null, lastIp: string | null, };
 
 export type AttachRequest = { nodeId: number, };
 
