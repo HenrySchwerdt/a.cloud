@@ -187,6 +187,7 @@ fn a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_c
     mine.apply_pending(&PendingOp {
         base_seq: 0,
         author: "a".into(),
+        name: String::new(),
         command: "slide.new".into(),
         params: local.params.clone(),
     })?;
@@ -198,6 +199,7 @@ fn a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_c
         seq: 2,
         base_seq: 0,
         author: "a".into(),
+        name: String::new(),
         command: "slide.new".into(),
         params: local.params,
     })?;
@@ -207,6 +209,7 @@ fn a_pending_edit_is_rewound_for_a_concurrent_commit_and_ends_identical_to_the_c
         seq: 2,
         base_seq: 0,
         author: "a".into(),
+        name: String::new(),
         command: "slide.new".into(),
         params: json!({}),
     })?;
