@@ -1,6 +1,7 @@
 mod account_data;
 mod append;
 mod backup_keys;
+mod bell;
 mod cross_signing;
 mod device_lists;
 mod devices;

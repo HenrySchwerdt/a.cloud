@@ -9,7 +9,6 @@ import { Select, StatusChip, Properties, Property } from '@/ui/kit'
 import { AccountPage } from './AccountPage'
 import { DataCard } from './DataCard'
 import { IdentityCard } from './IdentityCard'
-import { NotificationsCard } from './NotificationsCard'
 import { ThemeChoice } from './ThemeChoice'
 
 const NO_PROFILE: Profile = { timeZone: '', avatarVersion: null, preferences: [], hasPassword: true, canEditIdentity: true }
@@ -75,7 +74,6 @@ export function ProfileView({ profile = NO_PROFILE, addresses = [] }: { profile?
           </Property>
         </Properties>
       </Card>
-      <NotificationsCard preferences={profile.preferences} />
       <DataCard username={me.username} hasPassword={profile.hasPassword} />
     </AccountPage>
   )

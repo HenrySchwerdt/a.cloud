@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react'
+import { router, usePage, usePoll } from '@inertiajs/react'
 import { visibleApps } from '@/apps/registry'
 import { useT } from '@/i18n'
 import { HotkeyHelp } from '@/ui/HotkeyHelp'
@@ -8,6 +8,7 @@ import { Palette } from './Palette'
 import { openOverlay, useOverlay } from './overlays'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
 
+const POLL_MS = 60_000
 const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', calendar: 'g c', meet: 'g m', contacts: 'g o', wiki: 'g w', projects: 'g p' }
 
 export function Overlays() {
@@ -17,6 +18,7 @@ export function Overlays() {
   const isAdmin = props.me?.isAdmin === true
   const calls = props.calls
   useRecordRecent()
+  usePoll(POLL_MS, { only: ['notifications', 'badges'] })
   useAccountTheme(props.preferences?.theme)
   useHotkeyDispatcher()
   const hotkeys: Hotkey[] = (() => {
