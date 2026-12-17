@@ -119,7 +119,14 @@ impl Search {
             .person_hits(request, &parsed, &wanted, &filter, &mut pool)
             .await?;
         hits.extend(people);
-        Ok(page(request, parsed, hits, pool, semantic, late, started))
+        let reranked =
+            request.mode == Mode::Full && self.rerank_hits(&parsed.words(), &mut hits).await;
+        let outcome = Outcome {
+            semantic,
+            reranked,
+            late,
+        };
+        Ok(page(request, parsed, hits, pool, outcome, started))
     }
 
     async fn run_lanes(
@@ -231,10 +238,17 @@ fn empty(parsed: Parsed, started: Instant) -> Answer {
         facets: Facets::default(),
         parsed: parsed.chips,
         semantic: false,
+        reranked: false,
         late: Vec::new(),
         took_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         next_offset: None,
     }
+}
+
+struct Outcome {
+    semantic: bool,
+    reranked: bool,
+    late: Vec<Kind>,
 }
 
 fn page(
@@ -242,8 +256,7 @@ fn page(
     parsed: Parsed,
     hits: Vec<Hit>,
     pool: HashMap<Kind, usize>,
-    semantic: bool,
-    late: Vec<Kind>,
+    outcome: Outcome,
     started: Instant,
 ) -> Answer {
     let facets = facets_of(&hits, &pool, request.now);
@@ -264,8 +277,9 @@ fn page(
         groups,
         facets,
         parsed: parsed.chips,
-        semantic,
-        late,
+        semantic: outcome.semantic,
+        reranked: outcome.reranked,
+        late: outcome.late,
         took_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         next_offset,
     }

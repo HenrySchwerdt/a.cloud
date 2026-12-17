@@ -83,9 +83,7 @@ pub async fn guard_project(
     project: i64,
     ability: Ability,
 ) -> Result<()> {
-    let access = ProjectAccess {
-        role: cloud.projects.role(account.user.id, project).await?,
-    };
+    let access = ProjectAccess::load(cloud, account.user.id, project).await?;
     match ability {
         Ability::Edit => account.authorize(ProjectPolicy::edit, &access).await?,
         Ability::Administer => {

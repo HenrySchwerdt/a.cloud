@@ -199,18 +199,18 @@ async fn only_administrators_read_and_change_the_embedding_settings_and_remote_n
     support::member(&app, "alice", false).await;
     let admin = sign_in(&app, "root").await;
     let member = sign_in(&app, "alice").await;
-    app.get("/admin/search/settings")
+    app.get("/admin/search")
         .with_cookies_from(&member)
         .header("accept", "application/json")
         .await
         .assert_status(403);
-    let shown = app
-        .get("/admin/search/settings")
+    app.get("/admin/search")
         .with_cookies_from(&admin)
         .await
-        .json();
-    assert_eq!(shown["embeddings"]["enabled"], false);
-    assert_eq!(shown["backlog"]["dead"], 0);
+        .assert_inertia()
+        .component("admin/Search")
+        .equals("settings.embeddings.enabled", false)
+        .equals("settings.backlog.dead", 0);
     let remote = |confirmed: bool| {
         json!({"enabled": true, "remote": true, "endpoint": "https://api.example.org/v1",
                "model": "text-embedding-3-small", "confirmRemote": confirmed})

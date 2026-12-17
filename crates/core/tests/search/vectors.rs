@@ -167,7 +167,10 @@ async fn a_stale_vector_row_of_a_moved_or_deleted_document_never_leaks(db: PgPoo
         .execute(&w.db)
         .await
         .unwrap();
-    assert_eq!(hits(&find(&w, eve, "cat food").await).len(), 1);
+    assert_eq!(
+        titles(&find(&w, eve, "cat food").await),
+        vec!["Katzenfutter".to_owned()]
+    );
     sqlx::query("DELETE FROM wiki_space_grants WHERE user_id = $1")
         .bind(eve)
         .execute(&w.db)

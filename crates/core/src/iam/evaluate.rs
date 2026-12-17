@@ -142,7 +142,7 @@ impl Iam {
             .filter(|rule| matches_subject(rule, user, &groups))
             .collect();
         matching.sort_by_key(|rule| (rule.effect == Effect::Deny, rule.id));
-        let (mut allowed, first) = base_step(role, definition);
+        let (mut allowed, first) = base_step(role, definition, held.bits);
         let mut steps = vec![first];
         for rule in matching {
             if let Some(next) = apply(rule, definition, role, allowed) {
@@ -182,8 +182,11 @@ fn matches_subject(rule: &Rule, user: i64, groups: &[i64]) -> bool {
     }
 }
 
-fn base_step(role: &RoleDef, definition: &ActionDef) -> (bool, Step) {
-    let allowed = role.actions.contains(&definition.id);
+fn base_step(role: &RoleDef, definition: &ActionDef, bits: Option<i32>) -> (bool, Step) {
+    let allowed = bits.map_or_else(
+        || role.actions.contains(&definition.id),
+        |bits| bits & definition.bit != 0,
+    );
     let verdict = if allowed {
         Verdict::Allow
     } else {

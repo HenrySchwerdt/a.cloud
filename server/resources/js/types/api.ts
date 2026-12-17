@@ -608,7 +608,7 @@ export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptC
 
 export type Scope = "this" | "following" | "all";
 
-export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, issues: Array<IssueHitView>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, tookMs: number, nextCursor: string | null, };
+export type SearchAnswer = { files: Array<FileEntry>, people: Array<Person>, events: Array<CalendarSearchHit>, pages: Array<WikiPageHit>, late: Array<string>, groups: Array<SearchGroup>, facets: SearchFacets, parsed: Array<SearchChip>, semantic: boolean, reranked: boolean, tookMs: number, nextCursor: string | null, };
 
 export type SearchBacklog = { pending: number, claimed: number, dead: number, };
 
@@ -616,7 +616,7 @@ export type SearchChip = { operator: string, value: string, };
 
 export type SearchDateCount = { label: string, count: number, };
 
-export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmedBy: number | null, kinds: Array<SearchKind>, };
+export type SearchEmbeddingSettings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmedBy: number | null, kinds: Array<SearchKind>, };
 
 export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<SearchPersonCount>, dates: Array<SearchDateCount>, };
 
@@ -734,7 +734,7 @@ export type UpdateMailDomainRequest = { isEnabled: boolean, };
 
 export type UpdateProjectRequest = { name?: string, description?: string, color?: string, leadId?: number, archived?: boolean, };
 
-export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
+export type UpdateSearchEmbeddings = { enabled: boolean, remote: boolean, endpoint: string, model: string, rerank: boolean, confirmRemote: boolean, kinds: Array<SearchKind> | null, };
 
 export type UpdateShareRequest = { role: Role, expiresAt: number | null, password: PasswordUpdate, };
 

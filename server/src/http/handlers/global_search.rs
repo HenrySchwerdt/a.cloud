@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use acloud_api::{IssueHitView, Person, SearchAnswer, WikiPageHit};
+use acloud_api::{Person, SearchAnswer, WikiPageHit};
 use acloud_core::Cloud;
 use acloud_core::files::PlaceFilter;
 use acloud_core::search::{Kind, Mode, Request};
@@ -10,7 +10,6 @@ use laravel::prelude::*;
 
 use crate::http::Result;
 use crate::http::handlers::calendar_search::hits;
-use crate::support::calendar_views::convert;
 use crate::support::{Account, places, search_views, views, wiki_views};
 
 const PART_TIMEOUT: Duration = Duration::from_millis(400);
@@ -129,11 +128,6 @@ async fn pages(cloud: &Cloud, me: i64, query: &str, limit: usize) -> Result<Vec<
     Ok(found.into_iter().map(wiki_views::hit).collect())
 }
 
-async fn issues(cloud: &Cloud, me: i64, query: &str, limit: usize) -> Result<Vec<IssueHitView>> {
-    let found = cloud.projects.quick_search(me, query, limit).await?;
-    convert(&found)
-}
-
 fn or_empty<T>(result: std::result::Result<Vec<T>, String>, late: &mut Vec<String>) -> Vec<T> {
     result.unwrap_or_else(|name| {
         late.push(name);
@@ -162,19 +156,17 @@ pub async fn index(
     if query.is_empty() || term.mode.is_some() {
         return Ok(Json(answer));
     }
-    let (files, people, events, pages, issues) = tokio::join!(
+    let (files, people, events, pages) = tokio::join!(
         within("files", files(&cloud, me, &query, limit)),
         within("people", people(&cloud, me, &query, limit)),
         within("events", events(&cloud, me, &query, limit)),
         within("pages", pages(&cloud, me, &query, limit)),
-        within("issues", issues(&cloud, me, &query, limit)),
     );
     let mut late = std::mem::take(&mut answer.late);
     answer.files = or_empty(files, &mut late);
     answer.people = or_empty(people, &mut late);
     answer.events = or_empty(events, &mut late);
     answer.pages = or_empty(pages, &mut late);
-    answer.issues = or_empty(issues, &mut late);
     answer.late = late;
 
     Ok(Json(answer))

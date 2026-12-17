@@ -16,6 +16,7 @@ pub mod model;
 pub mod operators;
 pub mod outbox;
 mod query;
+pub mod rerank;
 mod store;
 pub mod text;
 mod verify;
@@ -34,6 +35,7 @@ pub use extract::Extractor;
 pub use kind::{Kind, MAILBOX_JOB, PROJECT_JOB, ROOM_JOB, WIKI_SPACE_JOB};
 pub use model::{Answer, Facets, Group, Hit, Mode, Request, Snippet};
 pub use outbox::{Backlog, Lane, Op, touch};
+pub use rerank::Reranker;
 pub use worker::WorkReport;
 
 #[derive(Clone)]
@@ -44,6 +46,7 @@ pub struct Search {
     audit: Audit,
     extractor: Arc<OnceLock<Arc<dyn Extractor>>>,
     embedder: Arc<OnceLock<Arc<dyn Embedder>>>,
+    reranker: Arc<OnceLock<Arc<dyn Reranker>>>,
 }
 
 impl Search {
@@ -55,6 +58,7 @@ impl Search {
             audit,
             extractor: Arc::new(OnceLock::new()),
             embedder: Arc::new(OnceLock::new()),
+            reranker: Arc::new(OnceLock::new()),
         }
     }
 }
