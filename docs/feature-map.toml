@@ -2127,3 +2127,13 @@ tests = ["crates/core/tests/search/language.rs::german_stemming_folds_plurals_um
 [feature.ui]
 route = "/home"
 control = "Search results, to be built"
+[[feature]]
+id = "projects.releases"
+area = "projects"
+title = "Versions with start and release dates, a description, released and archived states, and a releases page with the progress of their issues"
+status = "done"
+endpoints = ["GET /projects/{project}/releases", "POST /projects/{project}/config"]
+tests = ["server/tests/projects_releases.rs::releases_track_progress_dates_and_archiving_and_stay_inside_the_project"]
+[feature.ui]
+route = "/projects/{project}/releases"
+control = "Releases"

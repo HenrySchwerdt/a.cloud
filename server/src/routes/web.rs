@@ -294,6 +294,7 @@ fn projects(route: &mut Router) {
     route.get("/projects/{project}/issues/{key}", project_pages::issue);
     route.get("/projects/{project}/roadmap", project_pages::roadmap);
     route.get("/projects/{project}/reports", project_pages::reports);
+    route.get("/projects/{project}/releases", project_pages::releases);
     route.get("/projects/{project}/settings", project_pages::settings);
 }
 
