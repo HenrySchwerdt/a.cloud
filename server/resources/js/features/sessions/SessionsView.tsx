@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import type { ConnectedAppView, SessionView } from '@/types/api'
 import { AccountPage } from '@/features/account'
@@ -5,13 +6,17 @@ import { useFormat, useT } from '@/i18n'
 import { deviceLabel, isMobileDevice } from '@/i18n/device'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
+import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import { ListRow, RowList } from '@/ui/ListRow'
 import { StatusChip } from '@/ui/kit'
 import { MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react'
 
+type Ask = 'others' | 'apps' | null
+
 export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps: ConnectedAppView[] }) {
   const t = useT()
   const format = useFormat()
+  const [ask, setAsk] = useState<Ask>(null)
   const others = sessions.filter((session) => !session.isCurrent).length
   return (
     <AccountPage title={t('sessions.title')} lead={t('sessions.lead')}>
@@ -19,7 +24,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
         title={t('sessions.browsers')}
         description={t('sessions.browsersBody')}
         actions={
-          <Button variant="outlined" compact disabled={others === 0} onClick={() => router.delete('/account/sessions', { preserveScroll: true })}>
+          <Button variant="outlined" compact disabled={others === 0} onClick={() => setAsk('others')}>
             {t('sessions.endOthers')}
           </Button>
         }
@@ -47,7 +52,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
         title={t('sessions.apps')}
         description={t('sessions.appsBody')}
         actions={
-          <Button variant="outlined" compact disabled={apps.length === 0} onClick={() => router.delete('/account/apps', { preserveScroll: true })}>
+          <Button variant="outlined" compact disabled={apps.length === 0} onClick={() => setAsk('apps')}>
             {t('sessions.endAllApps')}
           </Button>
         }
@@ -72,6 +77,18 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
           </RowList>
         )}
       </Card>
+      {ask ? (
+        <ConfirmDialog
+          title={t(ask === 'others' ? 'sessions.confirmOthers.title' : 'sessions.confirmApps.title')}
+          description={t(ask === 'others' ? 'sessions.confirmOthers.body' : 'sessions.confirmApps.body')}
+          confirmLabel={t(ask === 'others' ? 'sessions.endOthers' : 'sessions.endAllApps')}
+          cancelLabel={t('common.cancel')}
+          onCancel={() => setAsk(null)}
+          onConfirm={() => {
+            router.delete(ask === 'others' ? '/account/sessions' : '/account/apps', { preserveScroll: true, onFinish: () => setAsk(null) })
+          }}
+        />
+      ) : null}
     </AccountPage>
   )
 }

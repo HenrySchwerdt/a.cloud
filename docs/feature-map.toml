@@ -56,10 +56,10 @@ control = "Change password form"
 [[feature]]
 id = "connected-apps"
 area = "account"
-title = "List, create and revoke app passwords"
+title = "List, create and revoke app passwords, each showing when and from which address it was last used"
 status = "done"
 endpoints = ["GET /account/apps", "POST /account/apps", "DELETE /account/apps/{id}"]
-tests = ["server/tests/nextcloud.rs::app_passwords_are_revoked_by_the_client", "crates/dav/tests/dav/auth.rs::app_tokens_and_passwords_both_authenticate"]
+tests = ["server/tests/nextcloud.rs::app_passwords_are_revoked_by_the_client", "crates/dav/tests/dav/auth.rs::app_tokens_and_passwords_both_authenticate", "crates/core/tests/it/app_token_login.rs::using_a_token_records_only_the_address_and_only_its_owner_lists_it"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list, Create app password, Revoke"
@@ -2906,6 +2906,17 @@ tests = ["server/tests/account_profile.rs::avatars_are_cropped_square_written_on
 [feature.ui]
 route = "/account"
 control = "Change picture"
+
+[[feature]]
+id = "account.time-zone-today"
+area = "account"
+title = "The start page decides what today means from the time zone stored in your account, before the browser's"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/home.rs::today_follows_the_stored_time_zone_before_the_browsers"]
+[feature.ui]
+route = "/home"
+control = "Today's events"
 
 [[feature]]
 id = "account.identity"

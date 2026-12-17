@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { appsReducer, initialApps } from './appsState'
 
-const token = { token: { id: 1, name: 'Laptop', createdAt: 1, lastUsedAt: null }, secret: 'abc' }
+const token = { token: { id: 1, name: 'Laptop', createdAt: 1, lastUsedAt: null, lastIp: null }, secret: 'abc' }
 
 describe('appsReducer', () => {
   test('submitting needs a name and blocks double submits', () => {
