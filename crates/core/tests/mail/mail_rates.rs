@@ -169,3 +169,58 @@ async fn an_mta_sts_policy_is_stored_replaced_and_expires(db: PgPool) {
     };
     assert!(w.cloud.mail.store_sts_policy(&bad).await.is_err());
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_destination_backs_off_after_repeated_failures_and_recovers_on_success(db: PgPool) {
+    use acloud_core::mail::{BACKOFF_AFTER_FAILURES, destination_delay};
+    let w = world(db);
+    assert_eq!(
+        w.cloud.mail.destination_wait("far.example").await.unwrap(),
+        0
+    );
+    for expected in 1..BACKOFF_AFTER_FAILURES {
+        let state = w
+            .cloud
+            .mail
+            .destination_failed("far.example")
+            .await
+            .unwrap();
+        assert_eq!(state.failures, expected);
+        assert_eq!(
+            w.cloud.mail.destination_wait("far.example").await.unwrap(),
+            0
+        );
+    }
+    let state = w
+        .cloud
+        .mail
+        .destination_failed("far.example")
+        .await
+        .unwrap();
+    assert_eq!(state.failures, BACKOFF_AFTER_FAILURES);
+    let wait = w.cloud.mail.destination_wait("far.example").await.unwrap();
+    assert!((290..=300).contains(&wait), "{wait}");
+    assert_eq!(
+        w.cloud
+            .mail
+            .destination_wait("other.example")
+            .await
+            .unwrap(),
+        0
+    );
+    assert_eq!(destination_delay(4), 600);
+    assert_eq!(destination_delay(40), 6 * 3600);
+    w.cloud.mail.destination_ok("far.example").await.unwrap();
+    assert_eq!(
+        w.cloud.mail.destination_wait("far.example").await.unwrap(),
+        0
+    );
+    assert!(
+        w.cloud
+            .mail
+            .destination_state("far.example")
+            .await
+            .unwrap()
+            .is_none()
+    );
+}

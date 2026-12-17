@@ -3,6 +3,7 @@ mod append;
 mod changes;
 mod copy;
 mod deliver;
+mod destinations;
 mod dkim_retired;
 mod domains;
 mod expunge;
@@ -38,6 +39,7 @@ pub use copy::Transferred;
 pub use deliver::{
     DeliveryOptions, DeliveryReport, MAX_MESSAGE_BYTES, MAX_RECIPIENTS, RecipientOutcome,
 };
+pub use destinations::{BACKOFF_AFTER_FAILURES, DestinationState, destination_delay};
 pub use dkim_retired::{DKIM_OVERLAP_SECONDS, RetiredDkim};
 pub use domains::{AddressKind, Domain, MailAddress};
 pub use expunge::Expunged;
