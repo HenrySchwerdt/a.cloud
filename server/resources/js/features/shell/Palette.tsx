@@ -48,7 +48,7 @@ export function Palette() {
     ...found.groups.map((group) => ({
       id: group.kind,
       heading: t(KIND_LABEL[group.kind]),
-      items: group.hits.map((hit) => ({ id: String(hit.id), label: hit.title, icon: KIND_ICON[hit.kind], hint: hit.path, onSelect: go(hit.open) })),
+      items: group.hits.map((hit) => ({ id: String(hit.id), label: hit.title, icon: KIND_ICON[hit.kind], hint: [hit.container, hit.path].filter((part) => part !== null && part !== '').join(' · '), onSelect: go(hit.open) })),
     })),
     { id: 'create', heading: t('shell.palette.create'), items: create },
     { id: 'go', heading: t('shell.palette.go'), items: apps },

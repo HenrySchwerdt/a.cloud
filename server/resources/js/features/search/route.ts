@@ -43,3 +43,21 @@ export function withPerson(query: string, name: string): string {
 export function withoutPerson(query: string, name: string): string {
   return query.replace(personOperator(name), '').replace(/\s+/g, ' ').trim()
 }
+
+const OPERATOR = /\b(von|from|by|typ|type|in|vor|before|nach|after|am|on):("[^"]*"|\S+)/gi
+const DATE_WORDS = /\b(heute|gestern|today|yesterday|(diese|letzte|diesen|letzten|this|last)\s+(woche|monat|week|month))\b/gi
+
+export function withoutOperators(query: string): string {
+  return query.replace(OPERATOR, ' ').replace(DATE_WORDS, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export type Suggestion = { id: 'allTypes' | 'withoutOperators' | 'spelling' | 'fewer' | 'operators'; href: string | null }
+
+export function suggestions(query: string, kinds: readonly SearchKind[], from: number | null): Suggestion[] {
+  const plain = withoutOperators(query)
+  const out: Suggestion[] = []
+  if (kinds.length > 0) out.push({ id: 'allTypes', href: resultsHref(query, { from }) })
+  if (plain !== query.trim() && plain !== '') out.push({ id: 'withoutOperators', href: resultsHref(plain, { kinds }) })
+  out.push({ id: 'spelling', href: null }, { id: 'fewer', href: null }, { id: 'operators', href: null })
+  return out
+}

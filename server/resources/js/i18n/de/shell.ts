@@ -74,4 +74,11 @@ export const deShell: Record<keyof typeof enShell, string> = {
   'shell.notifications.project.changed': '{actor} hat {key} geändert: {summary}',
   'shell.language': 'Sprache',
   'shell.shortcuts': 'Tastenkürzel',
+  'search.page.empty': "Gib ein Wort ein, um Dateien, Seiten, Tickets, Mails, Chat, Termine und Personen zu durchsuchen.",
+  'search.page.suggestions': "Vorschläge",
+  'search.page.suggest.allTypes': "In allen Typen suchen",
+  'search.page.suggest.withoutOperators': "Ohne die Filter suchen",
+  'search.page.suggest.spelling': "Prüfe die Schreibweise; kleine Tippfehler in Titeln werden verziehen.",
+  'search.page.suggest.fewer': "Nimm weniger oder allgemeinere Wörter.",
+  'search.page.suggest.operators': "Grenze ein mit von:name, typ:ticket, vor:2026-01-31 oder „letzte Woche“.",
 }

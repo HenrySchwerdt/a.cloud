@@ -692,7 +692,7 @@ export type SearchFacets = { kinds: Array<SearchKindCount>, people: Array<Search
 
 export type SearchGroup = { kind: SearchKind, hits: Array<SearchHit>, total: number, approximate: boolean, };
 
-export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, };
+export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, container: string | null, };
 
 export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person";
 

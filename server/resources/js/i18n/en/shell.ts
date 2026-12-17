@@ -72,4 +72,11 @@ export const enShell = {
   'shell.notifications.project.changed': '{actor} changed {key}: {summary}',
   'shell.language': 'Language',
   'shell.shortcuts': 'Keyboard shortcuts',
+  'search.page.empty': "Type a word to search files, pages, tickets, mail, chat, events and people.",
+  'search.page.suggestions': "Suggestions",
+  'search.page.suggest.allTypes': "Search in every type",
+  'search.page.suggest.withoutOperators': "Search without the filters",
+  'search.page.suggest.spelling': "Check the spelling; small typos in titles are tolerated.",
+  'search.page.suggest.fewer': "Use fewer or more general words.",
+  'search.page.suggest.operators': "Narrow with von:name, typ:ticket, vor:2026-01-31 or “last week”.",
 } as const
