@@ -2,6 +2,7 @@ import type { enWiki } from '../en/wiki'
 
 export const deWiki: Record<keyof typeof enWiki, string> = {
   'app.wiki': 'Wiki',
+  'wiki.load.failed': 'Das konnte nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.',
   'wiki.close': 'Schließen',
   'wiki.cancel': 'Abbrechen',
   'wiki.create': 'Anlegen',

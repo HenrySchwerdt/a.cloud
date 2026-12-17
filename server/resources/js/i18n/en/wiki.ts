@@ -1,5 +1,6 @@
 export const enWiki = {
   'app.wiki': 'Wiki',
+  'wiki.load.failed': 'This could not be loaded. Reload the page to try again.',
   'wiki.close': 'Close',
   'wiki.cancel': 'Cancel',
   'wiki.create': 'Create',

@@ -73,7 +73,13 @@ export function SettingsScreen({ space, grants, templates }: Props) {
         <ul className="m-0 list-none p-0">
           {templates.map((entry) => (
             <li key={entry.id} className="flex min-h-row items-center gap-3 border-b border-border">
-              <span className="flex-1 truncate">{entry.title}</span>
+              <span aria-hidden className="w-5 text-center text-md">
+                {entry.emoji || '📄'}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{entry.title}</span>
+                {entry.description ? <span className="block truncate text-xs text-muted-foreground">{entry.description}</span> : null}
+              </span>
               <IconButton icon={Trash2Icon} label={t('wiki.settings.templates.delete')} onClick={() => send('delete', `/wiki/spaces/${space.id}/templates/${entry.id}`)} />
             </li>
           ))}
