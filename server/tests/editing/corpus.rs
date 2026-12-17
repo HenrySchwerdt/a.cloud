@@ -46,21 +46,16 @@ async fn replay_one(w: &mut World, path: &std::path::Path) -> Vec<String> {
     if !before.iter().all(|n| after.contains(n)) {
         problems.push(format!("parts lost: {before:?} vs {after:?}"));
     }
-    let (model_status, model_body) = w
-        .server
-        .send(Request::get(&format!("/office/{file}/model")))
-        .await;
-    if model_status != 200 || !model_body.contains("QQEDITEDQQ") {
-        problems.push(format!(
-            "the converter reads {model_status}, marker present {}",
-            model_body.contains("QQEDITEDQQ")
-        ));
+    let package = acloud_office::Package::open(saved, acloud_office::Limits::STANDARD);
+    let body = package.and_then(|mut p| p.read_text("word/document.xml"));
+    if !body.is_ok_and(|xml| xml.contains("QQEDITEDQQ")) {
+        problems.push("the edit is not in word/document.xml".into());
     }
     problems
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn every_corpus_document_replays_through_the_child_and_the_converter_still_reads_it() {
+async fn every_corpus_document_replays_through_the_child_and_keeps_its_parts_and_the_edit() {
     let mut w = docx_world().await;
     let root =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/office/tests/corpus/docx");

@@ -95,3 +95,10 @@ pub fn raster_mime(part: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+
+pub fn refuse_document_model(kind: OfficeKind) -> crate::http::Result<()> {
+    if kind == OfficeKind::Document {
+        return Err(laravel::abort_with(410, "documents_save_through_editing").into());
+    }
+    Ok(())
+}

@@ -55,6 +55,7 @@ pub async fn store(
                 .entry
         }
         Some(model) => {
+            shared::refuse_document_model(kind)?;
             let client = client_of(address);
             let _transfer = cloud.transfers.acquire(Some(user_id), &client)?;
             let saving = Saving {

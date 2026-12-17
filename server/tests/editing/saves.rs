@@ -202,7 +202,7 @@ async fn a_macro_document_keeps_its_macro_through_a_checkpoint() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_macro_in_a_file_that_is_not_macro_enabled_is_never_dropped_by_a_checkpoint() {
+async fn a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed() {
     let mut w = docx_world().await;
     let original = std::fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -210,6 +210,12 @@ async fn a_macro_in_a_file_that_is_not_macro_enabled_is_never_dropped_by_a_check
     )
     .expect("corpus");
     let id = upload_named(&mut w, "renamed.docx", with_macro(&original)).await;
+    let (status, html) = w.server.send(Request::get(&format!("/office/{id}"))).await;
+    assert_eq!(status, 200);
+    assert_eq!(
+        page_props(&html)["editor"]["readOnly"]["code"],
+        "cannot_keep"
+    );
     let (_, hello) = open_at(&mut w.server, id).await;
     let epoch = hello["epoch"].as_i64().expect("epoch");
     let conn = hello["you"]["connection"]
@@ -217,18 +223,89 @@ async fn a_macro_in_a_file_that_is_not_macro_enabled_is_never_dropped_by_a_check
         .expect("conn")
         .to_owned();
     let posted = post_ops(&mut w.server, id, &conn, epoch, &[typed("m1", "QQ")]).await;
+    assert_eq!(posted.0, 200);
     let rev = revision(&mut w.server, id).await;
     let url = replay_url(id, epoch, 1, &rev);
-    let (status, body) = w.server.send(Request::post(&url)).await;
+    assert_eq!(w.server.send(Request::post(&url)).await.0, 403);
+    assert_eq!(revision(&mut w.server, id).await, rev, "nothing was stored");
     let saved = w
         .server
         .send_reply(Request::get(&format!("/files/{id}/content")))
         .await
         .bytes;
-    let kept = super::replay::part_names(&saved).contains(&"word/vbaProject.bin".to_owned());
-    assert!(
-        kept,
-        "ops {} checkpoint {status} {body}: the macro part must survive",
-        posted.0
+    assert!(super::replay::part_names(&saved).contains(&"word/vbaProject.bin".to_owned()));
+}
+
+fn comment_op(id: &str, text: &str, from: u32, to: u32) -> Value {
+    let at = |off: u32| json!({"story": "body", "path": [1], "off": off});
+    json!({"clientOpId": id, "baseSeq": 0, "command": "review.newComment",
+        "params": {"text": text, "@at": {"anchor": at(from), "focus": at(to)}}})
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn comments_of_two_users_are_saved_under_their_display_names() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    share(&mut w.server, w.folder, "bob", "editor").await;
+    let (_, hello) = open_at(&mut w.server, file).await;
+    let epoch = hello["epoch"].as_i64().expect("epoch");
+    let root_conn = hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let ops = [comment_op("r1", "From Root", 0, 3)];
+    assert_eq!(
+        post_ops(&mut w.server, file, &root_conn, epoch, &ops)
+            .await
+            .0,
+        200
     );
+    sign_in(&mut w.server, "bob").await;
+    let (_, bob_hello) = open_at(&mut w.server, file).await;
+    let bob_conn = bob_hello["you"]["connection"]
+        .as_str()
+        .expect("conn")
+        .to_owned();
+    let ops = [comment_op("b1", "From Bob", 4, 7)];
+    assert_eq!(
+        post_ops(&mut w.server, file, &bob_conn, epoch, &ops)
+            .await
+            .0,
+        200
+    );
+    let rev = revision(&mut w.server, file).await;
+    let url = replay_url(file, epoch, 2, &rev);
+    let (status, body) = w.server.send(Request::post(&url)).await;
+    assert_eq!(status, 200, "{body}");
+    let saved = w
+        .server
+        .send_reply(Request::get(&format!("/files/{file}/content")))
+        .await
+        .bytes;
+    let package = acloud_office::Package::open(saved, acloud_office::Limits::STANDARD);
+    let comments = package
+        .expect("package")
+        .read_text("word/comments.xml")
+        .expect("comments part");
+    let by = |name: &str, text: &str| {
+        comments
+            .split("<w:comment ")
+            .any(|c| c.contains(&format!(r#"w:author="{name}""#)) && c.contains(text))
+    };
+    assert!(by("Root", "From Root"), "{comments}");
+    assert!(by("bob", "From Bob"), "{comments}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_old_model_save_of_a_document_is_gone_and_names_the_editing_route() {
+    let mut w = docx_world().await;
+    let file = w.file;
+    let rev = revision(&mut w.server, file).await;
+    let body = json!({"revision": rev, "isCheckpoint": false, "model": {"kind": "document"}});
+    let (status, _) = w
+        .server
+        .send(Request::new("PUT", &format!("/office/{file}")).json(&body))
+        .await;
+    assert_eq!(status, 410);
+    assert_eq!(revision(&mut w.server, file).await, rev);
 }

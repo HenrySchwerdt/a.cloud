@@ -58,11 +58,6 @@ pub fn save(
     package.write()
 }
 
-pub fn document_report(bytes: Vec<u8>, limits: &Limits) -> Result<crate::docx::BlockReport> {
-    let mut package = Package::open(bytes, *limits)?;
-    crate::docx::report(&mut package, limits)
-}
-
 pub fn blank(kind: OfficeKind) -> Result<Vec<u8>> {
     match kind {
         OfficeKind::Document => docx::blank(),
