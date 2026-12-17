@@ -3,7 +3,7 @@ import type { Me } from '@/types/api'
 import { useT } from '@/i18n'
 import { LOCALES, setLocale, useLocale, type Locale } from '@/i18n'
 import { chooseTheme, useThemePreference, type ThemePreference } from '@/ui/hooks/theme'
-import { Avatar, AvatarButton } from '@/ui/Avatar'
+import { Avatar, AvatarButton, avatarUrl } from '@/ui/Avatar'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { openOverlay } from './overlays'
 import { ContrastIcon, GlobeIcon, KeyboardIcon, LogOutIcon, MoonIcon, SunIcon, UserCogIcon } from 'lucide-react'
@@ -26,7 +26,7 @@ export function UserMenu({ me }: { me: Me }) {
       id: 'who',
       node: (
         <div className="flex items-center gap-3 py-1">
-          <Avatar name={me.displayName} id={me.id} size={32} />
+          <Avatar name={me.displayName} id={me.id} size={32} src={avatarUrl(me.id, me.avatarVersion)} />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{me.displayName}</p>
             <p className="truncate text-xs text-muted-foreground">{me.email ?? me.username}</p>
@@ -42,5 +42,5 @@ export function UserMenu({ me }: { me: Me }) {
     { kind: 'separator', id: 'sep-out' },
     { id: 'signout', label: t('user.signOut'), icon: LogOutIcon, onSelect: () => router.post('/logout') },
   ]
-  return <Menu align="end" entries={entries} trigger={<AvatarButton name={me.displayName} id={me.id} label={label} className="ml-1" />} />
+  return <Menu align="end" entries={entries} trigger={<AvatarButton name={me.displayName} id={me.id} src={avatarUrl(me.id, me.avatarVersion)} label={label} className="ml-1" />} />
 }

@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 import { usePage } from '@inertiajs/react'
-import type { MailSettingsView, MailboxView } from '@/types/api'
+import type { MailRuleView, MailSettingsView, MailVacationView, MailboxView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import type { LucideIcon } from '@/ui/Icon'
@@ -12,14 +12,15 @@ import { go, mailUrl, mailboxLabel, reload } from '../model/nav'
 import { useMailT } from '../messages'
 import { FolderDialog } from './FolderDialog'
 import { FolderItem } from './FolderItem'
+import { RulesDialog } from './RulesDialog'
 import { SettingsDialog } from './SettingsDialog'
-import { ArchiveIcon, FileIcon, FlameIcon, FolderIcon, InboxIcon, PenSquareIcon, PlusIcon, SendIcon, SettingsIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, FileIcon, FilterIcon, FlameIcon, FolderIcon, InboxIcon, PenSquareIcon, PlusIcon, SendIcon, SettingsIcon, Trash2Icon } from 'lucide-react'
 
 const ICONS: Record<string, LucideIcon> = { inbox: InboxIcon, drafts: FileIcon, sent: SendIcon, archive: ArchiveIcon, junk: FlameIcon, trash: Trash2Icon }
 
-type Dialog = { kind: 'new'; parent: string } | { kind: 'rename'; mailbox: MailboxView } | { kind: 'delete'; mailbox: MailboxView } | { kind: 'settings' } | null
+type Dialog = { kind: 'new'; parent: string } | { kind: 'rename'; mailbox: MailboxView } | { kind: 'delete'; mailbox: MailboxView } | { kind: 'settings' } | { kind: 'rules' } | null
 
-type Props = { mailboxes: MailboxView[]; folder: number | null; onCompose: () => void; canCompose: boolean; settings: MailSettingsView }
+type Props = { mailboxes: MailboxView[]; folder: number | null; onCompose: () => void; canCompose: boolean; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView }
 
 type Payload = { mailboxId: number; uids: number[]; threadId: number | null }
 
@@ -27,7 +28,7 @@ function isPayload(value: unknown): value is Payload {
   return typeof value === 'object' && value !== null && 'mailboxId' in value && 'uids' in value
 }
 
-export function MailNav({ mailboxes, folder, onCompose, canCompose, settings }: Props) {
+export function MailNav({ mailboxes, folder, onCompose, canCompose, settings, rules, vacation }: Props) {
   const t = useMailT()
   const { url } = usePage()
   const [dialog, setDialog] = useReducer((_: Dialog, next: Dialog) => next, null)
@@ -81,6 +82,10 @@ export function MailNav({ mailboxes, folder, onCompose, canCompose, settings }: 
       <Button variant="text" align="start" icon={SettingsIcon} block onClick={() => setDialog({ kind: 'settings' })}>
         {t('mail.settings.title')}
       </Button>
+      <Button variant="text" align="start" icon={FilterIcon} block onClick={() => setDialog({ kind: 'rules' })}>
+        {t('mail.rules.button')}
+      </Button>
+      {dialog?.kind === 'rules' ? <RulesDialog rules={rules} vacation={vacation} mailboxes={mailboxes} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'settings' ? <SettingsDialog settings={settings} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'new' ? <FolderDialog parent={dialog.parent} renaming={null} onClose={() => setDialog(null)} /> : null}
       {dialog?.kind === 'rename' ? <FolderDialog parent={dialog.mailbox.name.split('/').slice(0, -1).join('/')} renaming={{ id: dialog.mailbox.id, leaf: leafOf(dialog.mailbox) }} onClose={() => setDialog(null)} /> : null}

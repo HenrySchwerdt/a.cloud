@@ -75,6 +75,11 @@ impl Shares {
         grantee: NewGrantee,
         terms: ShareTerms,
     ) -> Result<Share> {
+        let terms = if grantee == NewGrantee::Link {
+            self.with_link_policy(terms).await?
+        } else {
+            terms
+        };
         validate_terms(&terms)?;
         let (_, password) = hashed(grantee == NewGrantee::Link, &terms.password).await?;
         if grantee == NewGrantee::Link {
@@ -105,6 +110,34 @@ impl Shares {
         let share = fetch(&mut locked.tx, id).await?;
         locked.tx.commit().await?;
         Ok(share)
+    }
+
+    async fn with_link_policy(&self, mut terms: ShareTerms) -> Result<ShareTerms> {
+        let stored: Vec<(String, String)> = sqlx::query_as(
+            "SELECT key, value FROM settings WHERE key IN ('links.expiry_days', 'links.password_required')",
+        )
+        .fetch_all(&self.db)
+        .await?;
+        let value = |key: &str| {
+            stored
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, v)| v.as_str())
+        };
+        let days = value("links.expiry_days")
+            .and_then(|text| text.parse::<i64>().ok())
+            .unwrap_or(0);
+        if days > 0 && terms.expires_at.is_none() {
+            terms.expires_at = Some(unix_now() + days * 86_400);
+        }
+        let has_password = matches!(&terms.password, PasswordChange::Set(text) if !text.is_empty());
+        if value("links.password_required") == Some("true") && !has_password {
+            return Err(Error::invalid(
+                "password",
+                "links need a password on this server",
+            ));
+        }
+        Ok(terms)
     }
 
     pub async fn update(&self, user_id: i64, share_id: i64, terms: ShareTerms) -> Result<Share> {

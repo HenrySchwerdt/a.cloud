@@ -14,7 +14,7 @@ mod sweep;
 
 use laravel::console::Commands;
 
-pub use calendar_feeds::refresh_feeds;
+pub use calendar_feeds::{refresh_feeds, remind_events};
 pub use chat_upkeep::chat_upkeep;
 pub use meetings::expire_requests;
 pub use reminders::remind_due;

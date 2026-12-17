@@ -1,8 +1,10 @@
-use acloud_api::{GroupView, TeamFolderView};
+use acloud_api::{GroupView, StorageSummaryView, StorageUserView, TeamFolderView};
 use acloud_core::Cloud;
+use laravel::config::Section;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
+use crate::config::CloudConfig;
 use crate::http::{Failure, Result};
 use crate::support::views;
 
@@ -26,7 +28,31 @@ pub struct TeamFolderChanges {
     quota_bytes: Option<i64>,
 }
 
-pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
+fn usage_view(found: &acloud_core::storage_summary::UserUsage) -> StorageUserView {
+    StorageUserView {
+        id: found.id,
+        username: found.username.clone(),
+        display_name: found.display_name.clone(),
+        used: found.used,
+        trashed: found.trashed,
+        quota: found.quota,
+    }
+}
+
+async fn storage_summary(cloud: &Cloud, data_dir: &std::path::Path) -> Result<StorageSummaryView> {
+    let found = acloud_core::storage_summary::summary(&cloud.db).await?;
+    let disk = acloud_core::health::disk_space(data_dir).ok();
+    Ok(StorageSummaryView {
+        used: found.used,
+        trashed: found.trashed,
+        disk_free: disk.and_then(|(free, _)| i64::try_from(free).ok()),
+        disk_total: disk.and_then(|(_, total)| i64::try_from(total).ok()),
+        top: found.top.iter().map(usage_view).collect(),
+        near_quota: found.near_quota.iter().map(usage_view).collect(),
+    })
+}
+
+pub async fn index(cloud: Inject<Cloud>, cloud_config: Section<CloudConfig>) -> Result<Page> {
     let folders: Vec<TeamFolderView> = cloud
         .teams
         .list()
@@ -42,9 +68,11 @@ pub async fn index(cloud: Inject<Cloud>) -> Result<Page> {
         .map(views::group)
         .collect();
 
+    let summary = storage_summary(&cloud, &cloud_config.data_dir).await?;
+
     Ok(inertia::render(
         "admin/TeamFolders",
-        props! { folders, groups },
+        props! { folders, groups, summary },
     ))
 }
 

@@ -5,6 +5,7 @@ use super::append::{Appended, Placement, Prepared, check_quota, insert_and_place
 use super::flags::Flags;
 use super::lock::{lock_one, user_turn};
 use super::mailboxes::Role;
+use super::rules::evaluate;
 use crate::notifications::{NewNotification, Notifications};
 use crate::{Error, Result};
 
@@ -44,6 +45,18 @@ async fn is_active(conn: &mut sqlx::PgConnection, user_id: i64) -> Result<bool> 
     .await?)
 }
 
+fn outcome_of(result: Result<RecipientOutcome>, user_id: i64) -> RecipientOutcome {
+    match result {
+        Ok(outcome) => outcome,
+        Err(Error::QuotaExceeded) => RecipientOutcome::QuotaExceeded,
+        Err(Error::NotFound) => RecipientOutcome::Rejected,
+        Err(error) => {
+            tracing::warn!(%error, user_id, "a delivery failed and can be retried");
+            RecipientOutcome::Temporary
+        }
+    }
+}
+
 impl Mail {
     async fn is_active(&self, user_id: i64) -> Result<bool> {
         is_active(&mut *self.db.acquire().await?, user_id).await
@@ -78,22 +91,15 @@ impl Mail {
                 continue;
             }
             seen.push(*user_id);
-            let outcome = match self
+            let result = self
                 .deliver_one(*user_id, role, &flags, options.key.as_deref(), &prepared)
-                .await
-            {
-                Ok(outcome) => outcome,
-                Err(Error::QuotaExceeded) => RecipientOutcome::QuotaExceeded,
-                Err(Error::NotFound) => RecipientOutcome::Rejected,
-                Err(error) => {
-                    tracing::warn!(%error, user_id, "a delivery failed and can be retried");
-                    RecipientOutcome::Temporary
-                }
-            };
+                .await;
+            let outcome = outcome_of(result, *user_id);
             if role == Role::Inbox
                 && let RecipientOutcome::Delivered(appended) = &outcome
             {
-                self.announce(*user_id, appended, &prepared).await;
+                self.after_delivery(*user_id, appended, &prepared, &raw)
+                    .await;
             }
             outcomes.push((*user_id, outcome));
         }
@@ -102,6 +108,42 @@ impl Mail {
             size: prepared.blob.size,
             recipients: outcomes,
         })
+    }
+
+    async fn after_delivery(
+        &self,
+        user_id: i64,
+        appended: &Appended,
+        prepared: &Prepared,
+        raw: &[u8],
+    ) {
+        self.announce(user_id, appended, prepared).await;
+        if let Err(error) = Box::pin(self.vacation_reply(user_id, &prepared.summary, raw)).await {
+            tracing::warn!(%error, user_id, "the vacation reply failed");
+        }
+    }
+
+    async fn target_of(
+        &self,
+        user_id: i64,
+        role: Role,
+        flags: &Flags,
+        prepared: &Prepared,
+    ) -> Result<(i64, Flags)> {
+        let rules = if role == Role::Inbox {
+            self.rules(user_id).await?
+        } else {
+            Vec::new()
+        };
+        let verdict = evaluate(&rules, &prepared.summary);
+        let mailbox_id = match verdict.mailbox_id {
+            Some(target) => target,
+            None => self.mailbox_by_role(user_id, role).await?.id,
+        };
+        let mut flags = flags.clone();
+        flags.seen |= verdict.seen;
+        flags.flagged |= verdict.flagged;
+        Ok((mailbox_id, flags))
     }
 
     async fn announce(&self, user_id: i64, appended: &Appended, prepared: &Prepared) {
@@ -142,7 +184,8 @@ impl Mail {
         if !self.is_active(user_id).await? {
             return Ok(RecipientOutcome::Rejected);
         }
-        let mailbox_id = self.mailbox_by_role(user_id, role).await?.id;
+        let (mailbox_id, flags) = self.target_of(user_id, role, flags, prepared).await?;
+        let flags = &flags;
         let usage = self.files_usage(user_id).await?;
         let mut tx = self.db.begin().await?;
         user_turn(&mut tx, user_id).await?;

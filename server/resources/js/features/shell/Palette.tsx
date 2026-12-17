@@ -35,7 +35,7 @@ export function Palette() {
 
   const go = (href: string) => () => router.visit(href)
   const apps: PaletteItem[] = matching(
-    visibleApps(props.me?.isAdmin === true, props.calls).map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
+    visibleApps(props.me?.isAdmin === true, props.calls, props.instance?.disabledApps).map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
     query,
   )
   const create = matching(
