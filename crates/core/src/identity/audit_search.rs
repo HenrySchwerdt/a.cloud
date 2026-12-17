@@ -20,7 +20,7 @@ impl Audit {
         Ok(sqlx::query_as(
             "SELECT * FROM audit_events
              WHERE ($1::text IS NULL OR strpos(lower(actor_name), lower($1)) > 0)
-               AND ($2::text IS NULL OR starts_with(action, $2))
+               AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM unnest(string_to_array($2, ',')) prefix WHERE starts_with(action, prefix)))
                AND ($3::text IS NULL OR strpos(lower(concat_ws(' ', object_type, object_id, object_label)), lower($3)) > 0)
                AND ($4::text IS NULL OR outcome = $4)
                AND ($5::text IS NULL OR strpos(lower(concat_ws(' ', actor_name, action, object_label, ip, details::text)), lower($5)) > 0)

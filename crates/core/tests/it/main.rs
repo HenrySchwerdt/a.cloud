@@ -2,6 +2,7 @@
 
 mod accounts;
 mod accounts_review;
+mod admin_users;
 mod agents;
 mod app_token_login;
 mod audit;
