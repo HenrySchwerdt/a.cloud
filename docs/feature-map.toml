@@ -1924,7 +1924,7 @@ area = "search"
 title = "Full search page with type facets, snippets with marks and paging, reached from the palette"
 status = "done"
 endpoints = ["GET /search/results", "GET /search/full"]
-tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between"]
+tests = ["server/tests/shell.rs::the_full_search_page_carries_the_answer_as_props", "server/resources/js/features/search/snippet.test.ts::marks count characters, not bytes, and unmarked text stays in between", "server/resources/js/features/search/route.test.ts::a person is added to the query once and can be taken out again", "server/src/support/search_views.rs::people_mail_and_chat_open_in_their_own_app"]
 [feature.ui]
 route = "/search/results"
 control = "Show all results in the command palette"
