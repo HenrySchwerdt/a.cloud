@@ -3545,6 +3545,7 @@ tests = ["crates/editor/host/tests/ported_features.rs::a_new_list_keeps_its_star
 route = "/office/{id}"
 control = "Format menu: Numbering"
 
+[[feature]]
 id = "editor.pdf"
 area = "editing"
 title = "PDFs open on the pdfcraft engine in the browser: page thumbnail rail with reorder, rotate, delete and insert from another PDF, continuous page view with tiles, text select, copy and search, highlight, underline, strike through, sticky note, free text, ink and shapes, AcroForm fill, extract pages, redaction that removes the covered content, and a status bar with Seite n von m"
@@ -3561,7 +3562,7 @@ area = "editing"
 title = "PDF edits are collaboration operations: comments and form values are anchored, page operations, redaction and comment edits are exclusive under the document lock, and replicas replaying the same log save the same bytes"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/pdf.rs::a_comment_created_edited_and_deleted_by_other_authors_ends_byte_identical_on_every_replica_and_after_a_reopen", "server/tests/editing/replay_pdf.rs::a_pdf_checkpoint_replays_both_authors_notes_as_an_incremental_update", "crates/editor/host/tests/pdf.rs::two_replicas_replaying_the_same_annotation_ops_save_identical_bytes", "crates/editor/host/tests/pdf.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry"]
+tests = ["crates/editor/host/tests/pdf_ids.rs::a_comment_created_edited_and_deleted_by_other_authors_ends_byte_identical_on_every_replica_and_after_a_reopen", "server/tests/editing/replay_pdf.rs::a_pdf_checkpoint_replays_both_authors_notes_as_an_incremental_update", "crates/editor/host/tests/pdf.rs::two_replicas_replaying_the_same_annotation_ops_save_identical_bytes", "crates/editor/host/tests/pdf.rs::the_table_of_collaboration_classes_in_the_docs_matches_the_registry"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
