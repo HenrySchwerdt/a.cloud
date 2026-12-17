@@ -1,6 +1,6 @@
 import { buildMenu, shortcutIndex, type MenuTab } from './commands'
 import { discardModule, openBackend } from './loader'
-import type { CommandDescriptor, EngineBackend, EngineKind, EngineState, Outcome, Raster, TileQuery, ViewInfo } from './types'
+import type { CommandDescriptor, CommittedOp, EngineBackend, EngineKind, EngineState, HistoryMode, Outcome, Raster, TileQuery, ViewInfo } from './types'
 
 type Listener = () => void
 
@@ -22,6 +22,7 @@ export class EngineSession {
   private tiles = new Map<string, Raster>()
   private commandsAt = -1
   private lastOutcome: Outcome | null = null
+  private dirty: number | null = null
   onRun: RunHook | null = null
   version = 0
 
@@ -102,6 +103,56 @@ export class EngineSession {
     }
   }
 
+  query(id: string, params: unknown = {}): unknown {
+    try {
+      return parse<Outcome>(this.backend.run(id, JSON.stringify(params))).result
+    } catch {
+      return null
+    }
+  }
+
+  takeDirty(): number | null {
+    const taken = this.dirty
+    this.dirty = null
+    return taken
+  }
+
+  runRemote = (command: string, params: unknown = {}): boolean => {
+    try {
+      this.apply(parse<Outcome>(this.backend.runRemote(command, JSON.stringify(params))))
+      return true
+    } catch (cause) {
+      this.crashed ||= cause instanceof WebAssembly.RuntimeError
+      return false
+    }
+  }
+
+  applyCommitted(op: CommittedOp): boolean {
+    try {
+      this.apply(parse<Outcome>(this.backend.applyCommitted(JSON.stringify(op))))
+      return true
+    } catch (cause) {
+      this.crashed ||= cause instanceof WebAssembly.RuntimeError
+      return false
+    }
+  }
+
+  anchoredParams(params: unknown): unknown {
+    return JSON.parse(this.backend.anchoredParams(JSON.stringify(params)))
+  }
+
+  setHistoryMode(mode: HistoryMode): void {
+    this.backend.setHistoryMode(mode)
+  }
+
+  setAuthor(author: string): void {
+    this.backend.setAuthor(author)
+  }
+
+  setAutocorrect(on: boolean): void {
+    this.backend.setAutocorrect(on)
+  }
+
   undo = (): void => {
     this.apply(parse<Outcome>(this.backend.undo()))
   }
@@ -136,7 +187,10 @@ export class EngineSession {
   private apply(outcome: Outcome): void {
     this.lastOutcome = outcome
     this.viewCache = null
-    if (outcome.changed) this.tiles.clear()
+    if (outcome.changed) {
+      this.tiles.clear()
+      this.dirty = Math.min(this.dirty ?? Number.MAX_SAFE_INTEGER, outcome.dirtyFromPage ?? 0)
+    }
     this.refreshState()
     this.version += 1
     for (const listener of this.listeners) listener()

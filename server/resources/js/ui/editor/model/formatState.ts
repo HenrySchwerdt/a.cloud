@@ -20,7 +20,6 @@ function fingerprint(revision: number, view: ViewInfo): string {
 export class FormatStore {
   private snapshot: FormatState = NONE
   private listeners = new Set<() => void>()
-  private querying = false
   private seen = ''
   private scheduled: (() => void) | null = null
 
@@ -41,7 +40,7 @@ export class FormatStore {
   get = (): FormatState => this.snapshot
 
   private onSession = (): void => {
-    if (this.querying || this.scheduled) return
+    if (this.scheduled) return
     let fired = false
     const cancel = this.schedule(() => {
       fired = true
@@ -55,12 +54,10 @@ export class FormatStore {
     const next = fingerprint(this.session.state().revision, this.session.view())
     if (next === this.seen) return
     this.seen = next
-    this.querying = true
     const snapshot: Record<string, unknown> = {}
     for (const [key, id] of Object.entries(this.queries)) {
-      if (this.session.run(id, {}, 'remote')) snapshot[key] = this.session.outcome()?.result
+      snapshot[key] = this.session.query(id)
     }
-    this.querying = false
     this.snapshot = snapshot
     for (const listener of this.listeners) listener()
   }

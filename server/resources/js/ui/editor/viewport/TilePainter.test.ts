@@ -63,6 +63,33 @@ describe.skipIf(!wasmBuilt)('painting page strips of the real engine', () => {
     expect(order).toEqual(['near', 'far'])
   })
 
+  test('a change on a late page repaints only that page and the ones after it, the earlier pages keep their pixels', async () => {
+    const long = await openCorpus()
+    const paragraph = 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor. '.repeat(12)
+    for (let step = 0; step < 14; step += 1) long.run('text.insert', { text: `${paragraph}\n${paragraph}\n${paragraph}\n${paragraph}\n${paragraph}\n${paragraph}\n${paragraph}\n${paragraph}`, paragraphs: true })
+    const last = long.view().caret?.page ?? 0
+    expect(last).toBeGreaterThan(3)
+    const painter = new TilePainter(long, never, () => 0)
+    const first = new Recorder()
+    const late = new Recorder()
+    painter.attach('first', { page: 0, y: 0, w: 595, h: STRIP_POINTS, scale: 1 }, first)
+    painter.attach('late', { page: last, y: 0, w: 595, h: STRIP_POINTS, scale: 1 }, late)
+    painter.invalidate(null)
+    painter.flush()
+    expect([first.paints.length, late.paints.length]).toEqual([1, 1])
+    long.run('text.insert', { text: 'q' })
+    expect(long.view().caret?.page).toBe(last)
+    painter.invalidate(long.view().caret)
+    painter.flush()
+    expect(first.paints.length).toBe(1)
+    expect(late.paints.length).toBe(2)
+    long.run('caret.docStart', {})
+    long.run('text.insert', { text: 'q' })
+    painter.invalidate(long.view().caret)
+    painter.flush()
+    expect([first.paints.length, late.paints.length]).toEqual([2, 3])
+  })
+
   test('typing latency on a long document: command, relayout and the repaint of the strips in view', async () => {
     const long = await openCorpus()
     const paragraph = 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. '.repeat(8)

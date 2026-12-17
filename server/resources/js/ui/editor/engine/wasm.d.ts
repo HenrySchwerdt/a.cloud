@@ -9,6 +9,12 @@ declare module '@/generated/editor/document/acloud_editor_wasm.js' {
     save(format: string): Uint8Array<ArrayBuffer>
     undo(): string
     redo(): string
+    runRemote(id: string, params: string): string
+    setHistoryMode(mode: 'coalesce' | 'perRun'): void
+    setAuthor(author: string): void
+    anchoredParams(params: string): string
+    applyCommitted(op: string): string
+    setAutocorrect(on: boolean): void
     free(): void
   }
   export function addFont(bytes: Uint8Array): number

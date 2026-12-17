@@ -56,4 +56,28 @@ describe.skipIf(!built)('document engine in wasm', () => {
     expect(bytes.length).toBeGreaterThan(1000)
     expect(String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0)).toBe('PK')
   })
+
+  test('query reads engine state without notifying, changing the view or the history', () => {
+    let notified = 0
+    const off = session.subscribe(() => {
+      notified += 1
+    })
+    const view = session.view()
+    const depth = session.state().undoDepth
+    const result = session.query('format.state')
+    off()
+    expect(result).toMatchObject({ bold: expect.any(Boolean) })
+    expect(notified).toBe(0)
+    expect(session.view()).toBe(view)
+    expect(session.state().undoDepth).toBe(depth)
+  })
+
+  test('a change reports the first dirty page once, selection moves report none', () => {
+    session.takeDirty()
+    session.run('caret.docStart', {})
+    expect(session.takeDirty()).toBeNull()
+    session.run('text.insert', { text: 'z' })
+    expect(session.takeDirty()).toBe(0)
+    expect(session.takeDirty()).toBeNull()
+  })
 })
