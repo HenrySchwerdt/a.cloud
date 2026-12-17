@@ -1,6 +1,6 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
-import type { FolderView } from '@/types/api'
+import type { FileEntry } from '@/types/api'
 import { useT } from '@/i18n'
 import { FilePicker } from '@/ui/FilePicker'
 import { useContributeNewEntries } from '@/ui/hooks/newEntries'
@@ -9,14 +9,18 @@ import { fromFileList, uploads } from '@/features/upload'
 import { FileTextIcon, FileUpIcon, FolderPlusIcon, FolderUpIcon, SheetIcon } from 'lucide-react'
 const NewFolderDialog = lazy(() => import('./NewFolderDialog').then((module) => ({ default: module.NewFolderDialog })))
 
+export function newTarget(folder: FileEntry | undefined): { parentId: number | null; canWrite: boolean } {
+  const parentId = folder?.id ?? null
+  return { parentId, canWrite: parentId !== null && folder?.canEdit !== false }
+}
+
 export function NewMenu() {
   const t = useT()
-  const { props } = usePage<{ view?: FolderView }>()
-  const parentId = props.view?.folder.id ?? null
+  const { props } = usePage<{ folder?: FileEntry }>()
+  const { parentId, canWrite } = newTarget(props.folder)
   const [folderDialog, setFolderDialog] = useState(false)
   const filesRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
-  const canWrite = parentId !== null && props.view?.folder.canEdit !== false
   const createOffice = (kind: 'document' | 'spreadsheet') => {
     if (parentId === null) return
     router.post('/office', { parentId, kind, name: t(kind === 'document' ? 'office.untitled.docs' : 'office.untitled.sheets') })
