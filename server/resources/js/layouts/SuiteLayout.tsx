@@ -39,7 +39,6 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
         }
         contribute={Contribute ? <Contribute /> : undefined}
         search={Search && path !== '/files/home' ? <Search /> : undefined}
-        fab={app.fab === true}
         bottomItems={suiteBottom(path, t, { mail: props.badges?.mail, chat: props.badges?.chat })}
       >
         {children}
