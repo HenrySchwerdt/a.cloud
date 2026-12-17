@@ -55,6 +55,7 @@ export const enShell = {
   'shell.notifications.unread': 'Notifications, {count} unread',
   'shell.notifications.none': 'You are all caught up',
   'shell.notifications.readAll': 'Mark all as read',
+  'shell.notifications.files.shared': '{by} shared {name} with you',
   'shell.notifications.markRead': 'Mark read',
   'shell.notifications.settings': 'Notification settings',
   'shell.notifications.project.assigned': '{actor} assigned {key} to you: {summary}',

@@ -2089,7 +2089,7 @@ area = "shell"
 title = "The bell groups notices by app, marks one, a group or everything read, opens the target and takes pushes from any app through one core call"
 status = "done"
 endpoints = ["POST /notifications/read"]
-tests = ["crates/core/tests/it/home.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read"]
+tests = ["crates/core/tests/it/home.rs::pushed_notifications_belong_to_one_person_and_are_read_by_id_or_app", "server/tests/home.rs::a_person_can_only_mark_their_own_notifications_read", "server/tests/sharing.rs::sharing_with_a_person_notifies_that_person", "server/tests/sharing.rs::links_and_bystanders_cause_no_notification"]
 [feature.ui]
 route = "/home"
 control = "Bell in the header"

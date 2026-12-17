@@ -18,6 +18,7 @@ function textOf(item: NotificationItem, t: Translator): string {
   if (item.app === 'account' && item.kind === 'new_device') {
     return t('notices.newDevice', { device: deviceLabel(t, details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: details.address ?? '' })
   }
+  if (item.app === 'files' && item.kind === 'shared') return t('shell.notifications.files.shared', { by: details.by ?? '', name: details.name ?? '' })
   if (item.app === 'projects') {
     const known = PROJECT_KINDS.find((kind) => kind === item.kind)
     if (known) return t(`shell.notifications.project.${known}`, { actor: details.actor || '—', key: details.key ?? '', summary: details.summary ?? '' })

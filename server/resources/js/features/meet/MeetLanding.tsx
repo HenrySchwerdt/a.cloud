@@ -20,7 +20,7 @@ export function MeetLanding({ meet }: { meet: MeetHome }) {
         <Button variant="filled" icon={VideoIcon} onClick={() => router.post('/meet', { title: '', lobby: true })}>
           {t('meet.new')}
         </Button>
-        <Form action="/meet/join" method="post" transform={(data) => ({ code: String(data.code ?? '').trim() })} className="flex min-w-0 flex-1 items-start gap-2 sm:max-w-96">
+        <Form action="/meet/join" method="post" transform={(data) => ({ code: String(data.code ?? '').trim() })} className="flex w-full min-w-0 items-start gap-2 sm:w-auto sm:max-w-96 sm:flex-1">
           {({ errors, processing }) => (
             <>
               <TextField filled name="code" label={t('meet.codeLabel')} aria-label={t('meet.codeLabel')} autoComplete="off" error={codeProblem(t, errors.code)} />

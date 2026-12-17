@@ -57,6 +57,7 @@ export const deShell: Record<keyof typeof enShell, string> = {
   'shell.notifications.unread': 'Benachrichtigungen, {count} ungelesen',
   'shell.notifications.none': 'Alles erledigt',
   'shell.notifications.readAll': 'Alle als gelesen markieren',
+  'shell.notifications.files.shared': '{by} hat {name} mit dir geteilt',
   'shell.notifications.markRead': 'Als gelesen markieren',
   'shell.notifications.settings': 'Benachrichtigungseinstellungen',
   'shell.notifications.project.assigned': '{actor} hat dir {key} zugewiesen: {summary}',
