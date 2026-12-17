@@ -6,7 +6,7 @@ import { Empty } from '@/ui/Empty'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { cn } from '@/ui/shadcn/utils'
-import { notifyError } from '@/ui/hooks/snackbar'
+import { notify } from '@/ui/hooks/snackbar'
 import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
 import { chatActions } from './actions'
@@ -24,9 +24,9 @@ import { targetIn } from './model/target'
 import { ThreadPanel } from './ThreadPanel'
 import { Timeline } from './Timeline'
 
-type Props = { room: ChatRoomDetail; narrow: boolean; unread: number; invited: boolean; people: ChatPerson[]; t: ChatTranslator }
+type Props = { room: ChatRoomDetail; narrow: boolean; calls: boolean; unread: number; invited: boolean; people: ChatPerson[]; t: ChatTranslator }
 
-export function ChatRoom({ room, narrow, unread, invited, people, t }: Props) {
+export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Props) {
   const [{ target, call, panel, search, saving }, dispatch] = useReducer(roomReducer, narrow ? NARROW_START : ROOM_START)
   const last = room.messages[room.messages.length - 1]
   useWhenVisible(unread > 0 && last !== undefined, last?.id ?? '', () => (last ? chatActions.read(room.id, { eventId: last.id }) : undefined))
@@ -44,7 +44,7 @@ export function ChatRoom({ room, narrow, unread, invited, people, t }: Props) {
     chatApi
       .join(room.id)
       .then((join) => dispatch({ type: 'call', call: { join, video } }))
-      .catch(() => notifyError(t('chat.call.failed')))
+      .catch(() => notify(t('chat.call.joinFailed'), { tone: 'error', action: { label: t('chat.retry'), run: () => start(video) } }))
   }
   const switchTab = (value: string) => {
     if (value === 'search') return
@@ -125,7 +125,7 @@ export function ChatRoom({ room, narrow, unread, invited, people, t }: Props) {
   return (
     <ChatContext value={contextFor(null)}>
       <section className={cn('min-w-0 flex-1 flex-col', narrow && side !== null && !call ? 'hidden' : 'flex')}>
-        <ChatHeader room={room} t={t} narrow={narrow} bare={invited} inCall={call !== null} detailsOpen={panel !== 'closed'} onToggleDetails={() => (room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel' }))} onOpenPanel={(next) => dispatch({ type: 'panel', panel: next })} onSearch={() => dispatch({ type: 'search', term: search ?? '' })} onCall={start} />
+        <ChatHeader room={room} t={t} narrow={narrow} calls={calls} bare={invited} inCall={call !== null} detailsOpen={panel !== 'closed'} onToggleDetails={() => (room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel' }))} onOpenPanel={(next) => dispatch({ type: 'panel', panel: next })} onSearch={() => dispatch({ type: 'search', term: search ?? '' })} onCall={start} />
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
         {showComposer ? <Composer key={main?.message.id ?? 'main'} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} onClearReply={clear} onClearEdit={clear} /> : null}
       </section>

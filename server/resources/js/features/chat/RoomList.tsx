@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { PlusIcon } from 'lucide-react'
+import { LoaderCircleIcon, MessagesSquareIcon, PlusIcon } from 'lucide-react'
+import { Empty } from '@/ui/Empty'
+import { Icon } from '@/ui/Icon'
 import type { ChatNotificationView, ChatPerson, ChatRoomView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { moveFocus } from '@/ui/hooks/useHotkeys'
@@ -10,9 +12,9 @@ import { Notifications } from './Notifications'
 import { RoomRow } from './RoomRow'
 import { splitRooms } from './model/rooms'
 
-type Props = { rooms: ChatRoomView[]; activeId: string | null; people: ChatPerson[]; notifications: ChatNotificationView[]; pushEnabled: boolean; t: ChatTranslator }
+type Props = { rooms: ChatRoomView[]; activeId: string | null; people: ChatPerson[]; notifications: ChatNotificationView[]; pushEnabled: boolean; online: boolean; t: ChatTranslator }
 
-export function RoomList({ rooms, activeId, people, notifications, pushEnabled, t }: Props) {
+export function RoomList({ rooms, activeId, people, notifications, pushEnabled, online, t }: Props) {
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const { invites, direct, groups } = splitRooms(rooms, query)
@@ -26,6 +28,12 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
     ) : null
   return (
     <nav aria-label={t('chat.title')} className="flex flex-col gap-2" onKeyDown={(event) => (event.key === 'ArrowDown' || event.key === 'ArrowUp') && moveFocus('[data-room]', event.key === 'ArrowDown' ? 1 : -1, '[data-room][aria-current]') ? event.preventDefault() : undefined}>
+      {online ? null : (
+        <p role="status" title={t('chat.offline')} className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+          <Icon icon={LoaderCircleIcon} size={12} className="animate-spin" />
+          {t('chat.reconnecting')}
+        </p>
+      )}
       <Button variant="outlined" block align="start" icon={PlusIcon} onClick={() => setCreating(true)}>
         {t('chat.new')}
       </Button>
@@ -37,7 +45,7 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
         {section(t('chat.invites'), invites)}
         {section(t('chat.direct'), direct)}
         {section(t('chat.rooms'), groups)}
-        {rooms.length === 0 ? <p className="px-2 py-3 text-sm text-muted-foreground">{t('chat.noRooms')}</p> : null}
+        {rooms.length === 0 ? <Empty layout="note" icon={MessagesSquareIcon} title={t('chat.noRooms')} body={t('chat.noRooms.body')} action={<Button variant="filled" compact icon={PlusIcon} onClick={() => setCreating(true)}>{t('chat.new')}</Button>} /> : null}
       </div>
       <NewChatDialog open={creating} onOpenChange={setCreating} people={people} t={t} />
     </nav>

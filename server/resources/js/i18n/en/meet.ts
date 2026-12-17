@@ -92,4 +92,8 @@ export const enMeet = {
   'meet.landing.start': 'Start now',
   'meet.keys': 'Keys: M mute, V camera, S share screen, H raise hand, L layout, C chat, P people',
   'meet.waiting.cancel': 'Cancel',
+  'meet.unavailable.title': 'This meeting is not available',
+  'meet.unavailable.body': 'The code is wrong, the meeting is over, or calls are turned off on this server.',
+  'meet.createFailed': 'The meeting could not be created.',
+  'meet.unavailable.back': 'Back to Meet',
 } as const
