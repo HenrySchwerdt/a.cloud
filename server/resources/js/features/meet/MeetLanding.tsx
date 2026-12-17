@@ -15,7 +15,7 @@ function codeProblem(t: ReturnType<typeof useMeetT>, problem: string | undefined
 export function MeetLanding({ meet }: { meet: MeetHome }) {
   const t = useMeetT()
   return (
-    <Page title={t('meet.heading')} lead={t('meet.lead')} width="narrow">
+    <Page title={t('meet.heading')} lead={t('meet.lead')}>
       <div className="mb-8 grid gap-6 sm:grid-cols-2">
         <section className="flex flex-col items-start gap-3 rounded-md border border-border p-4">
           <h2 className="text-base font-semibold">{t('meet.landing.start')}</h2>

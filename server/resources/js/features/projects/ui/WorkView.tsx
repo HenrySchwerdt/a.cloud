@@ -35,7 +35,7 @@ export function WorkView({ work }: { work: ProjectWorkView }) {
   const t = useProjectsT()
   const idle = work.assigned.length === 0 && work.recent.length === 0
   return (
-    <Page title={t('prj.nav.work')} width="narrow" actions={<Button variant="filled" icon={PlusIcon} onClick={() => openCreate()}>{t('prj.issue.create')}</Button>}>
+    <Page title={t('prj.nav.work')} actions={<Button variant="filled" icon={PlusIcon} onClick={() => openCreate()}>{t('prj.issue.create')}</Button>}>
       {idle ? <Empty icon={ClockIcon} title={t('prj.work.empty')} body={t('prj.work.emptyBody')} /> : (
         <div className="grid gap-6">
           <List title={t('prj.work.assigned')} issues={work.assigned} empty={t('prj.work.noneAssigned')} />

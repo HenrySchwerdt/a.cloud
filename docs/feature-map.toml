@@ -757,7 +757,7 @@ area = "office"
 title = "Open a document or spreadsheet from Files in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
 status = "done"
 endpoints = ["GET /office/{id}", "GET /office/{id}/model", "GET /office/{id}/media"]
-tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office.rs::shares_decide_who_may_save_and_unknown_references_save_nothing", "server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten"]
+tests = ["server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten", "server/tests/editing/saves.rs::a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed", "server/tests/editing/saves.rs::a_macro_document_keeps_its_macro_through_a_checkpoint"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor page"
@@ -768,7 +768,7 @@ area = "office"
 title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
 status = "done"
 endpoints = ["PUT /office/{id}", "PATCH /office/{id}"]
-tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell"]
+tests = ["server/resources/e2e/office.spec.ts::typing, tab, enter, F2, escape and delete follow Google Sheets", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell", "server/tests/editing/saves.rs::a_checkpoint_of_a_stranger_a_full_quota_a_lock_or_a_revoked_share_stores_nothing", "server/tests/editing/saves.rs::bytes_written_through_the_engine_route_follow_the_same_rights", "server/tests/editing/saves.rs::the_old_model_save_of_a_document_is_gone_and_names_the_editing_route"]
 [feature.ui]
 route = "/office/{id}"
 control = "Saved state in the editor title bar"
@@ -779,7 +779,7 @@ area = "office"
 title = "Create a blank document or spreadsheet in a folder and save any open file as a copy"
 status = "done"
 endpoints = ["POST /office", "POST /office/{id}/copy"]
-tests = ["server/tests/office.rs::a_document_opens_saves_versions_and_refuses_stale_saves", "server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+tests = ["server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
 [feature.ui]
 route = "/files"
 control = "New document and New spreadsheet in the New menu"
@@ -1241,7 +1241,7 @@ area = "mail"
 title = "STARTTLS and implicit TLS: no plaintext injection, no state across the handshake, no credentials before TLS, a missing certificate never opens a plaintext listener, shutdown ends sessions with 421"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners"]
+tests = ["crates/mail/tests/smtp/smtp_tls.rs::sm_20_bytes_sent_together_with_starttls_are_never_interpreted", "crates/mail/tests/smtp/smtp_tls.rs::sm_20_plaintext_after_the_220_breaks_the_handshake_instead_of_running", "crates/mail/tests/smtp/smtp_tls.rs::sm_21_submission_refuses_everything_before_starttls_and_checks_no_credentials", "crates/mail/tests/smtp/smtp_tls.rs::sm_22_and_sm_23_starttls_twice_is_refused_and_ehlo_after_the_handshake_offers_auth", "crates/mail/tests/smtp/smtp_tls.rs::sm_04_session_state_does_not_survive_the_handshake", "crates/mail/tests/smtp/smtp_tls.rs::sm_24_a_client_that_never_finishes_the_handshake_is_dropped", "crates/mail/tests/smtp/smtp_tls.rs::sm_26_a_missing_certificate_never_produces_a_plaintext_listener", "crates/mail/tests/smtp/smtp_tls.rs::shutdown_tells_idle_sessions_goodbye_and_closes_the_listeners", "crates/mail/tests/smtp/smtp_tls.rs::sm_25_a_tls_1_0_or_1_1_hello_is_refused_with_an_alert_and_no_server_hello"]
 [feature.ui]
 route = "/account/apps"
 control = "Connected apps list shows the mail client"
@@ -1390,9 +1390,31 @@ route = "/admin"
 control = "Mail domains and DNS records"
 
 [[feature]]
-id = "mail.outbound.mta-sts-dane"
+id = "mail.outbound.mta-sts"
 area = "mail"
-title = "Outbound delivery enforces MTA-STS and DANE where a domain publishes them"
+title = "Outbound delivery follows the MTA-STS policy of a domain: an enforcing policy limits delivery to its listed exchangers over validated TLS and defers instead of downgrading, the policy is cached and survives a vanished DNS record, testing mode only observes"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_sts.rs::a_policy_text_is_parsed_strictly_and_mx_patterns_match_one_label", "crates/mail/tests/smtp/smtp_sts.rs::an_enforcing_policy_delivers_over_validated_tls", "crates/mail/tests/smtp/smtp_sts.rs::an_exchanger_the_policy_does_not_list_is_never_connected_to", "crates/mail/tests/smtp/smtp_sts.rs::an_untrusted_certificate_under_an_enforcing_policy_defers_instead_of_downgrading", "crates/mail/tests/smtp/smtp_sts.rs::testing_mode_delivers_even_when_the_certificate_cannot_be_validated", "crates/mail/tests/smtp/smtp_sts.rs::a_cached_policy_keeps_enforcing_when_the_dns_record_and_the_policy_host_vanish", "crates/mail/tests/smtp/smtp_sts.rs::a_redirect_or_an_oversized_policy_is_ignored", "crates/core/tests/mail/mail_rates.rs::an_mta_sts_policy_is_stored_replaced_and_expires"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.destination-backoff"
+area = "mail"
+title = "A destination that fails to answer three times in a row is left alone for five minutes, doubling up to six hours, until a delivery to it succeeds"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/mail/mail_rates.rs::a_destination_backs_off_after_repeated_failures_and_recovers_on_success", "crates/mail/tests/smtp/smtp_outbound.rs::a_destination_that_keeps_refusing_connections_is_left_alone_until_it_answers", "crates/mail/tests/smtp/smtp_outbound.rs::a_delivery_clears_the_failures_counted_against_a_destination"]
+[feature.ui]
+route = "/admin"
+control = "Mail domains and DNS records"
+
+[[feature]]
+id = "mail.outbound.dane"
+area = "mail"
+title = "Outbound delivery enforces DANE where a domain publishes TLSA records (needs a DNSSEC-validating resolver)"
 status = "planned"
 endpoints = []
 tests = []
@@ -1524,10 +1546,10 @@ control = "Project directory"
 [[feature]]
 id = "projects.workflow"
 area = "projects"
-title = "Workflows with status categories and transitions, resolution on done, and board columns with work in progress limits"
+title = "Workflow editor: rename statuses and change their category, a matrix of allowed moves, resolution on done, and board columns with work in progress limits"
 status = "done"
-endpoints = []
-tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution"]
+endpoints = ["POST /projects/{project}/config"]
+tests = ["crates/core/tests/projects/workflow.rs::the_workflow_allows_only_configured_transitions_and_sets_the_resolution", "server/tests/projects_workflow.rs::only_administrators_rename_statuses_and_change_their_category", "server/tests/projects_workflow.rs::the_matrix_of_allowed_moves_decides_which_transitions_work"]
 [feature.ui]
 route = "/projects/{project}/settings"
 control = "Workflow transitions"
@@ -2163,10 +2185,10 @@ control = "Archive, trash and junk buttons"
 [[feature]]
 id = "mail.web.html"
 area = "mail"
-title = "Show HTML mail in a sandboxed frame with a content security policy and remote images blocked until the reader allows them"
+title = "Show HTML mail as display blocks drawn by the app, with no script or style engine, remote pictures only after the reader allows them and only through the server"
 status = "done"
-endpoints = ["GET /mail/messages/{mailbox}/{uid}/body"]
-tests = ["crates/mail/tests/web/main.rs::remote_content_is_found_in_images_and_styles", "server/tests/mail_web/reading.rs::html_runs_in_a_sandbox_and_remote_images_wait_for_the_reader"]
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/remote"]
+tests = ["crates/mail/tests/web/main.rs::hostile_html_reads_as_blocks_without_script_style_or_unsafe_links", "crates/mail/tests/web/main.rs::tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote", "crates/mail/tests/web/main.rs::huge_and_deeply_nested_html_stays_bounded", "server/tests/mail_web/html.rs::hostile_html_reaches_the_page_only_as_inert_blocks", "server/tests/mail_web/html.rs::deeply_nested_and_very_large_html_still_loads", "server/tests/mail_web/html.rs::the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader", "server/tests/mail_web/html.rs::a_private_address_that_the_message_names_is_never_fetched", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a white cell loses its background on the dark page so its text stays readable", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::a picture on the web shows its description until the reader allows it", "server/resources/js/features/mail/ui/blocks/blocks.test.tsx::links open in a new tab without giving the sender the opener or the referrer"]
 [feature.ui]
 route = "/mail"
 control = "Show images bar above an HTML message"
@@ -2209,7 +2231,7 @@ id = "mail.web.isolation"
 area = "mail"
 title = "A person never reads, changes, searches or answers the mail of another person"
 status = "done"
-endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/body", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/remote", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
 tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
 [feature.ui]
 route = "/mail"
@@ -2594,7 +2616,7 @@ area = "office"
 title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/features.rs::headers_and_footers_can_be_created_with_page_numbers_edited_and_removed", "server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged"]
+tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::a different first page adds first-page header and footer and picks them for page one only", "server/resources/js/features/office/docs/engine/extras.test.ts::a header with a page number field loads and saves unchanged", "crates/editor/host/tests/ported_features.rs::headers_and_footers_are_created_with_page_numbers_edited_and_removed"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Header, Footer, Page number"
@@ -2605,7 +2627,7 @@ area = "office"
 title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/comments.rs::comments_replies_and_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/office/tests/comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/office/tests/comments.rs::comment_anchors_of_a_file_report_their_comment_id", "server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one"]
+tests = ["server/resources/js/features/office/docs/engine/extras.test.ts::wrap the selected word, report their range and vanish with the thread", "server/resources/js/features/office/docs/engine/extras.test.ts::threads number upward, replies and resolution follow the thread, delete removes replies", "server/resources/js/features/office/docs/engine/extras.test.ts::undo brings back the earlier comment list and redo the later one", "crates/editor/host/tests/ported_comments.rs::a_comment_a_reply_and_its_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/editor/host/tests/ported_comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/editor/host/tests/ported_comments.rs::comment_anchors_of_a_file_are_listed_with_their_ids", "crates/editor/host/tests/ported_comments.rs::comments_carry_the_display_name_of_the_user_who_made_them", "server/tests/editing/saves.rs::comments_of_two_users_are_saved_under_their_display_names"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Comment; View menu: Comments"
@@ -2627,7 +2649,7 @@ area = "office"
 title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
 status = "done"
 endpoints = ["PUT /office/{id}"]
-tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "crates/office/tests/features.rs::images_report_their_wrapping_and_can_be_floated_and_put_back_inline", "crates/office/tests/features.rs::a_page_break_block_is_saved_as_a_page_break_paragraph_and_read_back_as_one", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line"]
+tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "server/resources/js/features/office/docs/stats.test.ts::counts words, characters and characters without spaces", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line", "crates/editor/host/tests/ported_features.rs::a_picture_can_be_floated_given_a_side_and_put_back_inline", "crates/editor/host/tests/ported_features.rs::a_page_break_is_saved_as_a_page_break_run_and_reopens_as_one"]
 [feature.ui]
 route = "/office/{id}"
 control = "Insert menu: Table, Image; Tools menu: Word count; View menu: Outline"
@@ -3348,6 +3370,17 @@ route = "/admin/permissions"
 control = "Can X do Y on Z, Who can access Z"
 
 [[feature]]
+id = "iam.listing-flags"
+area = "admin"
+title = "File listings show only the permissions the rules leave, without a check per entry"
+status = "done"
+endpoints = []
+tests = ["crates/core/tests/iam/lens.rs::listings_and_lookups_show_what_the_rules_leave_without_a_check_per_entry", "crates/core/tests/iam/coverage.rs::system_and_call_scoped_rules_show_up_in_what_can_and_who_can"]
+[feature.ui]
+route = "/files"
+control = "Row menu and toolbar: buttons the rules forbid are hidden"
+
+[[feature]]
 id = "editing.anchored-ops"
 area = "editing"
 title = "Document operations carry the author's selection and replicas map it through concurrent edits, so replays converge to the same bytes"
@@ -3496,7 +3529,29 @@ area = "editing"
 title = "Every corpus document opens, takes an edit and is saved through the engine and the merge save with its package, media, tables, headers, comments and page setup intact, and hostile files are refused"
 status = "done"
 endpoints = ["POST /editing/{id}/checkpoint/replay"]
-tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable", "server/tests/editing/corpus.rs::every_corpus_document_replays_through_the_child_and_the_converter_still_reads_it"]
+tests = ["crates/editor/host/tests/corpus.rs::every_corpus_document_keeps_its_package_through_open_edit_and_merge_save", "crates/editor/host/tests/hostile.rs::part_names_that_escape_the_package_are_not_written_out", "crates/editor/host/tests/hostile.rs::a_document_with_enforced_editing_restrictions_is_not_editable"]
 [feature.ui]
 route = "/office/{id}"
 control = "No control, the guarantee behind every save of a document"
+
+[[feature]]
+id = "office.docs-table-borders"
+area = "office"
+title = "Set the borders of a table on the engine: all, outside, inside or one side, with width and colour, and remove them"
+status = "done"
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["crates/editor/host/tests/ported_features.rs::table_borders_change_only_the_requested_side_and_none_removes_them"]
+[feature.ui]
+route = "/office/{id}"
+control = "Table design menu: Borders"
+
+[[feature]]
+id = "office.docs-lists"
+area = "office"
+title = "Numbered lists keep their start value, consecutive items form one list and a restart makes a separate list, saved into the numbering part"
+status = "done"
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["crates/editor/host/tests/ported_features.rs::a_new_list_keeps_its_start_value_and_a_restart_makes_a_separate_list"]
+[feature.ui]
+route = "/office/{id}"
+control = "Format menu: Numbering"

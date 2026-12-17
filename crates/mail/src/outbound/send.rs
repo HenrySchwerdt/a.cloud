@@ -97,6 +97,7 @@ pub async fn attempt(
     host: &str,
     address: IpAddr,
     delivery: &Delivery<'_>,
+    enforce: bool,
 ) -> Result<Vec<Outcome>, Outcome> {
     let target = SocketAddr::new(address, config.smtp_port);
     let mut client = SmtpClient::connect(target, config.connect_timeout)
@@ -114,12 +115,21 @@ pub async fn attempt(
         .await
         .map_err(|error| classify(&error))?;
     if !capabilities.has_capability(EXT_START_TLS) {
+        if enforce {
+            return Err(Outcome::Temporary(
+                "the policy of the domain requires TLS, which the server does not offer".to_owned(),
+            ));
+        }
         let outcomes = transaction(&mut client, delivery).await;
         let _ = client.quit().await;
         return Ok(outcomes);
     }
-    let connector = crate::tls::opportunistic_connector()
-        .map_err(|error| Outcome::Temporary(error.to_string()))?;
+    let connector = if enforce {
+        super::sts::connector(config).map_err(Outcome::Temporary)?
+    } else {
+        crate::tls::opportunistic_connector()
+            .map_err(|error| Outcome::Temporary(error.to_string()))?
+    };
     let mut secure = client
         .start_tls(&connector, host)
         .await

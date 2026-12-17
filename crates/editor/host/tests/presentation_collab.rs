@@ -24,6 +24,7 @@ fn authored(
         seq,
         base_seq: base,
         author: author.into(),
+        name: String::new(),
         command: command.into(),
         params: e.anchored_params(params),
     }

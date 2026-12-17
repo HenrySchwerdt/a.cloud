@@ -26,7 +26,7 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
   const typeId = draft.type ?? null
   const ready = projectId === current?.id && config ? config : draft.loaded
   useLoadOnChange(String(projectId), () => {
-    if (projectId === current?.id && config) return
+    if (projectId === 0 || (projectId === current?.id && config)) return
     void attempt(() => projectsApi.config(projectId)).then((next) => setDraft((state) => ({ ...state, loaded: next })))
   })
   const types = (ready?.types ?? []).filter((type) => type.level > 0 || request.parent === null)

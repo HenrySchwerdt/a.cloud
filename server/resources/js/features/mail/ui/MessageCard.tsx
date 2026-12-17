@@ -1,16 +1,15 @@
-import { useState } from 'react'
 import type { MailMessageView, MailPerson } from '@/types/api'
 import { useFormat } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
-import { Button, IconButton } from '@/ui/Button'
+import { IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
 import { openInTab } from '@/ui/hooks/openTab'
 import { RowButton } from '@/ui/kit'
 import { displayName, personText } from '../model/compose'
 import { useMailT } from '../messages'
 import { Attachments } from './Attachments'
-import { HtmlFrame } from './HtmlFrame'
-import { DownloadIcon, FileCodeIcon, PrinterIcon, ForwardIcon, ImageIcon, MailOpenIcon, MoreHorizontalIcon, PencilIcon, ReplyAllIcon, ReplyIcon, StarIcon } from 'lucide-react'
+import { MailBody } from './MailBody'
+import { DownloadIcon, FileCodeIcon, PrinterIcon, ForwardIcon, MailOpenIcon, MoreHorizontalIcon, PencilIcon, ReplyAllIcon, ReplyIcon, StarIcon } from 'lucide-react'
 
 export type CardActions = {
   reply: (message: MailMessageView, all: boolean) => void
@@ -26,23 +25,8 @@ function recipients(people: MailPerson[], limit: number): string {
 }
 
 function Body({ message }: { message: MailMessageView }) {
-  const t = useMailT()
-  const [images, setImages] = useState(false)
-  if (!message.hasHtml) return <p className="text-base whitespace-pre-wrap break-words">{message.text}</p>
-  return (
-    <div className="flex flex-col gap-2">
-      {message.hasRemoteContent && !images ? (
-        <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground">
-          <ImageIcon className="size-4 shrink-0" />
-          <span className="flex-1">{t('mail.images.blocked')}</span>
-          <Button compact variant="outlined" onClick={() => setImages(true)}>
-            {t('mail.images.show')}
-          </Button>
-        </div>
-      ) : null}
-      <HtmlFrame message={message.message} images={images} title={message.subject} />
-    </div>
-  )
+  if (!message.body) return <p className="text-base whitespace-pre-wrap break-words">{message.text}</p>
+  return <MailBody body={message.body} message={message.message} />
 }
 
 export function MessageCard({ message, open, onToggle, actions }: { message: MailMessageView; open: boolean; onToggle: () => void; actions: CardActions }) {

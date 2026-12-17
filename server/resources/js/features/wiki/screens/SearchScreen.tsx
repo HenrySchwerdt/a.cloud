@@ -21,7 +21,7 @@ export function SearchScreen({ query, hits, spaces, label, space, days }: Props)
   }
   const current = spaces.find((entry) => entry.id === space)
   return (
-    <Page title={query ? t('wiki.search.results', { query }) : t('wiki.nav.search')} width="narrow">
+    <Page title={query ? t('wiki.search.results', { query }) : t('wiki.nav.search')}>
       <Head title={t('wiki.nav.search')} />
       <div className="mb-4 flex flex-wrap gap-2">
         <FilterChip label={t('wiki.search.space')} icon={FolderIcon} value={current?.name ?? null} onClear={() => go({ space: null })} entries={spaces.map((entry) => ({ id: String(entry.id), label: `${entry.emoji} ${entry.name}`, onSelect: () => go({ space: entry.id }) }))} />

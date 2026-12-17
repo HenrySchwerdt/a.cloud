@@ -40,6 +40,7 @@ fn authored(
         seq,
         base_seq: base,
         author: author.into(),
+        name: String::new(),
         command: command.into(),
         params: editor.anchored_params(params),
     }
@@ -264,6 +265,7 @@ fn pending_of(op: &CommittedOp) -> PendingOp {
     PendingOp {
         base_seq: op.base_seq,
         author: op.author.clone(),
+        name: op.name.clone(),
         command: op.command.clone(),
         params: op.params.clone(),
     }
