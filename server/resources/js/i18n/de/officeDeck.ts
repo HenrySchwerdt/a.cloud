@@ -12,5 +12,6 @@ export const deOfficeDeck: Record<keyof typeof enOfficeDeck, string> = {
   'office.deck.slideOf': 'Folie {n} von {total}',
   'office.deck.selected': '{n} ausgewählt',
   'office.deck.shapeText': 'Formtext',
+  'office.deck.present': 'Präsentieren',
   'office.deck.notes': 'Sprechernotizen',
 }

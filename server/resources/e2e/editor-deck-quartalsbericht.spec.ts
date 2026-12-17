@@ -85,6 +85,22 @@ test('below 768 px the slide rail moves into a sheet opened from the ribbon', as
   await expect(page.getByTestId('engine-status-slide')).toContainText('Folie 3 von 4')
 })
 
+test('the slide show runs from the View tab, arrow keys move through the slides and escape leaves', async ({ page }) => {
+  const id = await upload(page)
+  await open(page, id)
+  await page.getByRole('tab', { name: /Ansicht|View/ }).click()
+  await page.getByRole('button', { name: /Präsentieren|Present/ }).click()
+  await expect(page.getByTestId('slide-show')).toBeVisible()
+  await expect(page.getByTestId('slide-show-position')).toContainText('Folie 1 von 4')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByTestId('slide-show-position')).toContainText('Folie 3 von 4')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByTestId('slide-show-position')).toContainText('Folie 2 von 4')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('slide-show')).toHaveCount(0)
+})
+
 for (const [scheme, width, height, name] of [['light', 1440, 900, 'presentation-1440-light'], ['dark', 1440, 900, 'presentation-1440-dark'], ['light', 390, 844, 'presentation-390']] as const) {
   test(`screenshot ${name} in german`, async ({ page }) => {
     await page.setViewportSize({ width, height })
