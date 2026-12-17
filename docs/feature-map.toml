@@ -3034,7 +3034,7 @@ area = "mail"
 title = "Unsigned mail that leaves the queue, such as vacation replies, is DKIM signed when its domain has a key"
 status = "done"
 endpoints = []
-tests = ["crates/mail/tests/smtp/smtp_outbound.rs::an_unsigned_message_from_a_domain_with_a_key_is_signed_when_it_leaves_the_queue"]
+tests = ["crates/mail/tests/smtp/smtp_outbound.rs::queued_mail_from_inside_core_is_signed_with_the_domain_key_when_it_leaves"]
 [feature.ui]
 route = "/admin/mail"
 control = "DKIM key of the domain in the mail domains table"
