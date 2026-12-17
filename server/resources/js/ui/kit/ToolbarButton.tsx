@@ -29,7 +29,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, Props>(function Toolb
       aria-pressed={pressed}
       aria-haspopup={menu ? 'menu' : undefined}
       className={cn(toolbarButtonClass, (text || menu) && 'px-2', className)}
-      style={width ? { minWidth: width, ...style } : style}
+      style={width ? { minWidth: `min(${width}px, calc(100vw - 5rem))`, ...style } : style}
       {...rest}
     >
       {glyph(icon, 16)}
