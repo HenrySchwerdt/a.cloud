@@ -29,6 +29,7 @@ pub fn router(app: &Application, cloud: &Cloud) -> Router {
     let app_url = app.config().app.url.clone();
     let matrix = acloud_matrix::MatrixConfig {
         public_url: app_url.clone(),
+        push_allow_local: app.config().section::<CloudConfig>().chat_push_allow_local,
         rtc_focus_url: app
             .config()
             .section::<CallsConfig>()

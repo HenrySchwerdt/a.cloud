@@ -2072,6 +2072,7 @@ tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_top
 route = "/chat/{room}"
 control = "Settings tab of the right panel"
 
+[[feature]]
 id = "search.open-file-hit"
 area = "search"
 title = "A file hit opens its parent folder with the file selected and scrolled into view; the folder page starts at the entry when it is not on the first page"
@@ -2092,3 +2093,14 @@ tests = ["crates/core/tests/search/rerank.rs::the_reranker_reorders_the_top_hits
 [feature.ui]
 route = "/home"
 control = "Administration, Search, to be built"
+
+[[feature]]
+id = "chat.push-gateway"
+area = "chat"
+title = "Push notifications are delivered to registered http pushers by the server: ids and counts only, retried with backoff, rejected push keys removed, private and plain-http targets never called"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_push.rs::a_notification_is_posted_to_the_pusher_with_ids_and_counts_only", "server/tests/chat_push.rs::a_pushkey_the_gateway_rejects_is_removed", "server/tests/chat_push.rs::a_failing_gateway_is_retried_later_and_the_pusher_stays", "server/tests/chat_push.rs::local_addresses_are_never_called_and_plain_http_is_refused", "server/tests/chat_push.rs::people_without_a_pusher_cost_no_requests"]
+[feature.ui]
+route = "/chat"
+control = "Phones and Element receive notifications; the bell lists them in the app"

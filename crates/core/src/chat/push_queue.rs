@@ -67,7 +67,12 @@ impl Chat {
         Ok(())
     }
 
-    pub async fn retry_push_job(&self, id: i64, delay_seconds: i64, max_attempts: i32) -> Result<()> {
+    pub async fn retry_push_job(
+        &self,
+        id: i64,
+        delay_seconds: i64,
+        max_attempts: i32,
+    ) -> Result<()> {
         sqlx::query(
             "WITH bumped AS (UPDATE chat_push_queue SET attempts = attempts + 1, next_at = $2 \
                WHERE id = $1 RETURNING id, attempts) \
@@ -82,16 +87,20 @@ impl Chat {
     }
 
     pub async fn reject_pusher(&self, user_id: i64, app_id: &str, pushkey: &str) -> Result<()> {
-        self.remove_pusher(user_id, app_id, pushkey).await.or_else(|error| match error {
-            crate::Error::NotFound => Ok(()),
-            other => Err(other),
-        })?;
-        sqlx::query("DELETE FROM chat_push_queue WHERE user_id = $1 AND app_id = $2 AND pushkey = $3")
-            .bind(user_id)
-            .bind(app_id)
-            .bind(pushkey)
-            .execute(&self.db)
-            .await?;
+        self.remove_pusher(user_id, app_id, pushkey)
+            .await
+            .or_else(|error| match error {
+                crate::Error::NotFound => Ok(()),
+                other => Err(other),
+            })?;
+        sqlx::query(
+            "DELETE FROM chat_push_queue WHERE user_id = $1 AND app_id = $2 AND pushkey = $3",
+        )
+        .bind(user_id)
+        .bind(app_id)
+        .bind(pushkey)
+        .execute(&self.db)
+        .await?;
         Ok(())
     }
 

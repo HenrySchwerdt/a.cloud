@@ -10,6 +10,7 @@ mod engine;
 mod ephemeral;
 mod error;
 mod extract;
+mod gateway;
 mod ids;
 mod keys;
 mod lifecycle;

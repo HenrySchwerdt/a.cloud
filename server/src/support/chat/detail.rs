@@ -150,7 +150,7 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         can_send: can_send && !encrypted,
         can_invite,
         members: members_of(&state, &names),
-        has_more: has_more,
+        has_more,
         window: limit,
         avatar: avatar_of(&state),
         notifications: open.matrix.notification_mode(open.user_id, room).await,
