@@ -84,6 +84,7 @@ pub struct IamRuleView {
     pub condition_role: Option<String>,
     pub enabled: bool,
     pub built_in: bool,
+    pub builtin_key: Option<String>,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]

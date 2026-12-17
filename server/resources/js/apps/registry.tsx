@@ -62,8 +62,8 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]
 
-export function visibleApps(isAdmin: boolean, calls = false): readonly SuiteApp[] {
-  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls))
+export function visibleApps(isAdmin: boolean, calls = false, disabled: readonly string[] = []): readonly SuiteApp[] {
+  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls) && (isAdmin || !disabled.includes(app.id)))
 }
 
 export function appForPath(path: string): SuiteApp {

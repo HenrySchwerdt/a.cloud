@@ -79,6 +79,10 @@ fn register_ticks(ticks: &mut laravel::task::Ticks, config: &laravel::config::Co
         .name("calendar-feeds")
         .when(|host| matches!(host, Host::Command(_)));
     ticks
+        .every(seconds(60), crate::console::remind_events)
+        .name("calendar-reminders")
+        .when(|host| matches!(host, Host::Command(_)));
+    ticks
         .every(interval, crate::console::remind_due)
         .name("project-reminders")
         .when(|host| matches!(host, Host::Command(_)));

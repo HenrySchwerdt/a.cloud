@@ -56,7 +56,7 @@ function titleOf(t: ContactsTranslator, list: ContactList, view: ListView): stri
   return t('con.title.all', { n: list.total })
 }
 
-function Empty({ view }: { view: ListView }) {
+function ListEmpty({ view }: { view: ListView }) {
   const { t, go, defaultBook } = useContacts()
   if (!view.q && !view.label && !view.book) {
     return (
@@ -100,7 +100,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
   const pager = <Pager offset={view.offset} shown={list.contacts.length} total={list.total} size={PAGE_SIZE} onPage={(offset) => go(listView({ ...view, offset }))} />
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col max-md:pb-20">
       {selecting ? (
         <SelectionBar
           count={selection.size}
@@ -119,7 +119,7 @@ export function ListScreen({ list, view }: { list: ContactList; view: ListView }
       )}
       {list.isTruncated ? <p role="note" className="border-b border-border px-6 py-2 text-sm text-muted-foreground">{t('con.truncated', { n: list.total })}</p> : null}
       {list.total === 0 ? (
-        <Empty view={view} />
+        <ListEmpty view={view} />
       ) : (
         <>
           <Columns selecting={selecting} all={selection.size >= list.total ? true : 'indeterminate'} onToggleAll={() => (selecting ? clear() : void selectAll())} />

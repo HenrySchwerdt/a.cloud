@@ -1,14 +1,14 @@
 import { Head } from '@inertiajs/react'
 import type { ReactNode } from 'react'
-import type { GroupView, Person } from '@/types/api'
+import type { GroupUsageView, GroupView, Person } from '@/types/api'
 import SuiteLayout from '@/layouts/SuiteLayout'
 import { GroupDetail } from '@/features/admin'
 
-export default function Group({ group, members }: { group: GroupView; members: Person[] }) {
+export default function Group(props: { group: GroupView; members: Person[]; candidates: Person[]; usage: GroupUsageView }) {
   return (
     <>
-      <Head title={group.name} />
-      <GroupDetail key={group.id} group={group} members={members} />
+      <Head title={props.group.name} />
+      <GroupDetail key={props.group.id} {...props} />
     </>
   )
 }

@@ -14,7 +14,7 @@ pub async fn extract_in_child(kind: Kind, input: &Path) -> Result<String, Extrac
     extract_with(&child_program()?, kind, input).await
 }
 
-fn child_program() -> Result<PathBuf, ExtractError> {
+pub fn child_program() -> Result<PathBuf, ExtractError> {
     Ok(acloud_sandbox::child_program(CHILD_BINARY)?)
 }
 

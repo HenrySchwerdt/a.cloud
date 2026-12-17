@@ -17,6 +17,7 @@ mod mask;
 pub mod model;
 mod range;
 mod read;
+mod reminders;
 mod rrule;
 mod schedule;
 mod scope;
