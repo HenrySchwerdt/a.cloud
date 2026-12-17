@@ -300,6 +300,22 @@ impl RoomTx {
             .iter()
             .map(|found| found.thread_id.clone())
             .collect();
+        self.insert_notifications(event, stream_pos, &users, &highlights, &threads)
+            .await?;
+        self.insert_bell(event, stream_pos, &users, &highlights)
+            .await?;
+        self.insert_push_queue(event, stream_pos, &users, &highlights)
+            .await
+    }
+
+    async fn insert_notifications(
+        &mut self,
+        event: &NewEvent,
+        stream_pos: i64,
+        users: &[i64],
+        highlights: &[bool],
+        threads: &[String],
+    ) -> Result<()> {
         sqlx::query(
             "INSERT INTO chat_notifications (user_id, room_id, stream_pos, event_id, thread_id, highlight, created_at) \
              SELECT n.user_id, $1, $2, $3, n.thread_id, n.highlight, $4 \
@@ -311,11 +327,21 @@ impl RoomTx {
         .bind(stream_pos)
         .bind(&event.event_id)
         .bind(unix_now())
-        .bind(&users)
-        .bind(&highlights)
-        .bind(&threads)
+        .bind(users)
+        .bind(highlights)
+        .bind(threads)
         .execute(&mut *self.tx)
         .await?;
+        Ok(())
+    }
+
+    async fn insert_bell(
+        &mut self,
+        event: &NewEvent,
+        stream_pos: i64,
+        users: &[i64],
+        highlights: &[bool],
+    ) -> Result<()> {
         let body = event
             .content
             .get("body")
@@ -337,12 +363,22 @@ impl RoomTx {
         .bind(stream_pos)
         .bind(&event.event_id)
         .bind(unix_now())
-        .bind(&users)
-        .bind(&highlights)
+        .bind(users)
+        .bind(highlights)
         .bind(&event.sender)
         .bind(body)
         .execute(&mut *self.tx)
         .await?;
+        Ok(())
+    }
+
+    async fn insert_push_queue(
+        &mut self,
+        event: &NewEvent,
+        stream_pos: i64,
+        users: &[i64],
+        highlights: &[bool],
+    ) -> Result<()> {
         sqlx::query(
             "INSERT INTO chat_push_queue (user_id, app_id, pushkey, url, pushkey_ts, pusher_data, \
                room_id, event_id, highlight, next_at, created_at) \
@@ -355,8 +391,8 @@ impl RoomTx {
         .bind(stream_pos)
         .bind(&event.event_id)
         .bind(unix_now())
-        .bind(&users)
-        .bind(&highlights)
+        .bind(users)
+        .bind(highlights)
         .execute(&mut *self.tx)
         .await?;
         Ok(())
