@@ -224,6 +224,7 @@ fn a_pending_edit_is_applied_rewound_and_replayed_after_a_remote_edit() -> Check
     let mine = acloud_editor::PendingOp {
         base_seq: 0,
         author: "me".into(),
+        name: String::new(),
         command: "cell.set".into(),
         params: me.anchored_params(json!({"input": "pending"})),
     };

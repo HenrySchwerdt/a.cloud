@@ -3,12 +3,13 @@ import type { EditorAdapter } from '@/ui/editor/adapter'
 import { ICONS } from './icons'
 import { SlideCanvas } from './SlideCanvas'
 import { SlideRail } from './SlideRail'
+import { PresentControls } from './PresentControls'
 import { Status } from './Status'
 
 export const presentationAdapter: EditorAdapter = {
   kind: 'presentation',
   queries: {},
-  tabs: ['Home', 'Insert', 'Edit', 'Shape Format', 'View'],
+  tabs: ['Home', 'Insert', 'Design', 'Shape Format', 'View'],
   quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },
@@ -16,8 +17,8 @@ export const presentationAdapter: EditorAdapter = {
   icons: ICONS,
   zoom: { min: 0.5, max: 2, steps: [0.5, 0.75, 1, 1.25, 1.5, 2], initial: 1, phone: 1 },
   checked: () => undefined,
-  tabExtras: {},
-  extraWidth: 0,
+  tabExtras: { View: PresentControls },
+  extraWidth: 120,
   panelCommands: {},
   context: ['edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.delete'],
   Canvas: SlideCanvas,

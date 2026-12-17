@@ -314,6 +314,7 @@ impl SpreadsheetEditor {
             seq: seq.unwrap_or(i64::MAX),
             base_seq,
             author: author.to_string(),
+            name: String::new(),
             command: command.to_string(),
             params: params.clone(),
         };

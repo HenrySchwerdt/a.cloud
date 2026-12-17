@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react'
 import { useT } from '@/i18n'
-import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
+import { useGridView } from './useGridView'
 import { ToolbarButton } from '@/ui/kit'
 import { Input, Textarea } from '@/ui/shadcn/input'
 import { Separator } from '@/ui/shadcn/separator'
@@ -11,11 +11,10 @@ import { EMPTY_GRID } from './empty'
 import { accept, editOf, withFunction } from './edit'
 import { FunctionPicker } from './FunctionPicker'
 import { NameBox } from './NameBox'
-import { isGridView } from './types'
 
 export function FormulaBar({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const view = useEngineWindow(session, { rows: 1, cols: 1 }, isGridView) ?? EMPTY_GRID
+  const view = useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)
   const store = editOf(session)
   const edit = useSyncExternalStore(store.subscribe, store.get, store.get)
   const [expanded, setExpanded] = useState(false)

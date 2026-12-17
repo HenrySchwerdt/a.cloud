@@ -1,7 +1,7 @@
 import { useReducer, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '@/i18n'
 import { Input } from '@/ui/shadcn/input'
-import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
+import { useGridView } from './useGridView'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { runCommand } from '@/ui/editor/model/run'
 import type { AdapterContext } from '@/ui/editor/adapter'
@@ -10,7 +10,7 @@ import { GridBody, HEADER_HEIGHT, HEADER_WIDTH } from './GridBody'
 import { SheetTabs } from './SheetTabs'
 import { cellName, clampScroll, scaled, dragTarget, isTyping, navigation, offsets, parseCell, positionAt, rangeName, revealed, visibleCount } from './model'
 import { EMPTY_GRID } from './empty'
-import { isGridView, type GridView, type Scroll } from './types'
+import type { GridView, Scroll } from './types'
 
 type Drag = { kind: 'select'; anchor: { row: number; col: number } } | { kind: 'fill'; source: { top: number; left: number; bottom: number; right: number } } | null
 
@@ -37,7 +37,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
   const zoom = viewport.zoom
   const rows = visibleCount(box.height - HEADER_HEIGHT, 20 * zoom)
   const cols = visibleCount(box.width - HEADER_WIDTH, 64 * zoom)
-  const raw = useEngineWindow(session, { row: scroll.row, col: scroll.col, rows, cols }, isGridView)
+  const raw = useGridView(session, { row: scroll.row, col: scroll.col, rows, cols }, null, true)
   const view = scaled(raw ?? EMPTY_GRID, zoom)
   const active = activeCell(view)
   if (raw && box.height > 0 && position.seen !== view.active) setPosition({ scroll: revealed(scroll, active, { rows, cols }, view.freeze), seen: view.active })

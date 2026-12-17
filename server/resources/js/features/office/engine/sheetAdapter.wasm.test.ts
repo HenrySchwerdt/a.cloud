@@ -15,11 +15,11 @@ describe.skipIf(!sheetWasmBuilt)('the grid adapter on the real gridcraft engine'
       ran.push(id)
     },
     readOnly,
+    collab: false,
     format: {},
     adapter: spreadsheetAdapter,
     openPanel: () => undefined,
     labels: labelsFor('en'),
-    collab: false,
   })
   beforeAll(async () => {
     session = await openSheet()

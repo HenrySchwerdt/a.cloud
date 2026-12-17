@@ -1,4 +1,4 @@
-import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
+import { useGridView } from './useGridView'
 import { SnowflakeIcon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { Select, ToolbarButton, type SelectOption } from '@/ui/kit'
@@ -7,7 +7,6 @@ import { runCommand } from '@/ui/editor/model/run'
 import { recordOf } from '@/ui/editor/model/formatState'
 import { EMPTY_GRID } from './empty'
 import { cellName, parseCell } from './model'
-import { isGridView } from './types'
 
 const FORMATS = ['General', 'Number', 'Currency', 'Accounting', 'Short Date', 'Long Date', 'Time', 'Percentage', 'Fraction', 'Scientific', 'Text'] as const
 
@@ -23,7 +22,7 @@ export function NumberFormat({ session, readOnly, format }: AdapterContext) {
   const style = recordOf(recordOf(format.cell).style)
   const code = recordOf(style.num_fmt).code ?? style.code
   const options: SelectOption<Format>[] = FORMATS.map((value) => ({ value, label: t(`office.grid.format.${value}`) }))
-  const frozen = useEngineWindow(session, { rows: 1, cols: 1 }, isGridView) ?? EMPTY_GRID
+  const frozen = useGridView(session, { rows: 1, cols: 1 }, EMPTY_GRID)
   const cell = parseCell(frozen.active)
   return (
     <>

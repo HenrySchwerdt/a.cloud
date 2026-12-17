@@ -7,9 +7,8 @@ import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { dragDelta, fitScale, moved, nudge, selectionParams, shapeAt, toSlide } from './model'
-import { useEngineWindow } from '@/ui/hooks/useEngineWindow'
-import { EMPTY_DECK } from './empty'
-import { isDeckView, type DeckShape, type Point } from './types'
+import { useDeckView } from './useDeckView'
+import type { DeckShape, Point } from './types'
 
 type Drag = { shape: DeckShape; from: Point; now: Point } | null
 
@@ -19,7 +18,7 @@ function reduceDrag(_: Drag, next: Drag): Drag {
 
 export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
   const t = useT()
-  const view = useEngineWindow(session, {}, isDeckView) ?? EMPTY_DECK
+  const view = useDeckView(session)
   const frame = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const box = useScrollBox(frame)
@@ -84,7 +83,7 @@ export function SlideCanvas({ session, readOnly, viewport }: AdapterContext) {
         <div
           ref={stage}
           data-testid="slide-stage"
-          className="relative shrink-0 select-none bg-background shadow-sm"
+          className="relative shrink-0 select-none border border-border bg-background shadow-sm"
           style={{ width: view.slideSize.w * scale, height: view.slideSize.h * scale }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

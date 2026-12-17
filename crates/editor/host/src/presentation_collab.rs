@@ -67,28 +67,34 @@ impl PresentationEditor {
     }
 
     pub(crate) fn apply_committed_op(&mut self, op: &CommittedOp) -> Result<Outcome, EditorError> {
-        self.apply_op(&op.command, &op.params)
+        self.apply_anchored(&op.command, &op.params)
     }
 
     pub(crate) fn apply_pending_op(&mut self, op: &PendingOp) -> Result<Outcome, EditorError> {
         if self.pending.is_none() {
-            self.pending = self.session.active().cloned();
+            self.pending = self
+                .session
+                .active()
+                .map(|state| (state.doc.clone(), state.selection.clone()));
         }
-        self.apply_op(&op.command, &op.params)
+        self.apply_anchored(&op.command, &op.params)
     }
 
     pub(crate) fn rewind_pending_op(&mut self) -> Result<Outcome, EditorError> {
-        if let (Some(saved), Some(doc)) = (self.pending.take(), self.session.active_mut()) {
-            *doc = saved;
-            doc.history.undo.clear();
-            doc.history.redo.clear();
+        if let (Some((doc, selection)), Some(state)) =
+            (self.pending.take(), self.session.active_mut())
+        {
+            state.doc = doc;
+            state.selection = selection;
+            state.history.undo.clear();
+            state.history.redo.clear();
             self.revision += 1;
+            return Ok(self.rewound());
         }
-        let kept = self.selection().slide;
-        self.run_checked("slide.go", json!({"index": kept}))
+        self.run_checked("slide.go", json!({"index": self.selection().slide}))
     }
 
-    fn apply_op(&mut self, command: &str, params: &Value) -> Result<Outcome, EditorError> {
+    fn apply_anchored(&mut self, command: &str, params: &Value) -> Result<Outcome, EditorError> {
         let mut fields = match params {
             Value::Object(f) => f.clone(),
             _ => Map::new(),
