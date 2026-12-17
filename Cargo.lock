@@ -130,6 +130,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-editor-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "acloud-embed"
 version = "0.1.0"
 dependencies = [
@@ -226,6 +234,7 @@ name = "acloud-office"
 version = "0.1.0"
 dependencies = [
  "acloud-api",
+ "acloud-editor-protocol",
  "acloud-sandbox",
  "base64 0.23.1",
  "flate2",
