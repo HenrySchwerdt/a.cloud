@@ -9,12 +9,6 @@ services:
   acloud:
     <<: *hardening
     image: ${ACLOUD_IMAGE:-ghcr.io/henryschwerdt/a.cloud:${ACLOUD_VERSION:-latest}}
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-      args:
-        PROFILE: ${ACLOUD_PROFILE:-release}
-        JOBS: ${ACLOUD_BUILD_JOBS:-2}
     depends_on:
       db:
         condition: service_healthy
@@ -106,9 +100,6 @@ services:
   db:
     <<: *hardening
     image: ${ACLOUD_DB_IMAGE:-ghcr.io/henryschwerdt/a.cloud-db:${ACLOUD_VERSION:-latest}}
-    build:
-      context: .
-      dockerfile: Dockerfile.db
     environment:
       POSTGRES_USER: acloud
       POSTGRES_DB: acloud
