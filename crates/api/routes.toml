@@ -49,7 +49,7 @@
 "GET /admin/users/{id}" = { page = "admin/User", props = "detail: UserDetailView, groups: GroupView[], users: AdminUser[], teams: TeamFolderView[]", access = "admin" }
 "GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[], security: AdminSecurityOverview", access = "admin" }
 "GET /admin/settings" = { page = "admin/Settings", props = "settings: InstanceSettingsView", access = "admin" }
-"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[], addresses: MailAddressView[], people: Person[], focus: number | null; ?user=", access = "admin" }
+"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[], addresses: MailAddressView[], people: Person[], focus: number | null, relay: MailRelayView | null; ?user=", access = "admin" }
 "GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
 "GET /admin/search" = { page = "admin/Search", props = "settings: SearchSettings", access = "admin" }
 "GET /admin/health" = { page = "admin/Health", props = "checks: HealthCheckView[]", access = "admin" }
@@ -230,6 +230,9 @@ instance = "InstanceInfo"
 "POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin" }
 "PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin" }
 "DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin" }
+"PUT /admin/mail/relay" = { input = "SaveMailRelayRequest", output = "MailRelayView; password null keeps the stored one, an empty username drops the login; 422 for a missing host or a username without password", access = "admin" }
+"DELETE /admin/mail/relay" = { output = "204; mail goes directly to the recipients' servers again", access = "admin" }
+"POST /admin/mail/relay/test" = { input = "TestMailRelayRequest", output = "MailRelayTestView; connects with TLS and signs in, then queues a test message to `to` when given; 422 without a stored relay", access = "admin" }
 "POST /admin/mail/domains/{id}/dkim" = { output = "MailDomainSetup", access = "admin" }
 "DELETE /admin/mail/domains/{id}/dkim" = { output = "204", access = "admin" }
 "GET /admin/mail/domains/{id}/records" = { output = "MailDomainSetup", access = "admin" }

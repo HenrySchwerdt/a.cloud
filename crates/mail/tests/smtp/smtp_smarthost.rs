@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use acloud_core::mail::NewQueued;
+use acloud_core::mail::{NewQueued, RelaySettings};
 use acloud_mail::Dns;
+use acloud_mail::outbound::relay::probe;
 use acloud_mail::outbound::{DeliveryConfig, Relay, RelayTls, Worker};
 use acloud_mail::smtp::shutdown_channel;
 use base64::Engine;
@@ -284,4 +285,85 @@ async fn a_relay_with_an_untrusted_certificate_gets_neither_login_nor_mail() {
             .any(|line| line.contains("AUTH") || line.starts_with("MAIL")),
         "{log:?}"
     );
+}
+
+fn plain_config(world: &World, relay: &FakeRelay) -> DeliveryConfig {
+    let mut config = DeliveryConfig::new(
+        "mx.here.example",
+        Dns::fixture(world.records.clone()).unwrap(),
+    );
+    config.allow_local_addresses = true;
+    config.connect_timeout = Duration::from_secs(5);
+    config.command_timeout = Duration::from_secs(5);
+    config.tls_roots = vec![relay.certificate.clone()];
+    config.keys = Some(Arc::new(|sealed: &str| {
+        sealed.strip_prefix("sealed:").map(str::to_owned)
+    }));
+    config
+}
+
+fn relay_at(relay: &FakeRelay, tls: RelayTls) -> Relay {
+    Relay {
+        host: "localhost".to_owned(),
+        port: relay.port,
+        tls,
+        login: Some((USERNAME.to_owned(), SECRET.to_owned())),
+    }
+}
+
+#[tokio::test]
+async fn the_probe_signs_in_over_tls_and_sends_nothing() {
+    let world = world().await;
+    let relay = fake_relay(RelayTls::StartTls, true).await;
+    probe(
+        &plain_config(&world, &relay),
+        &relay_at(&relay, RelayTls::StartTls),
+    )
+    .await
+    .unwrap();
+    let log = relay.log.lock().unwrap().clone();
+    assert!(log.contains(&login_line()), "{log:?}");
+    assert!(!log.iter().any(|line| line.starts_with("MAIL")), "{log:?}");
+}
+
+#[tokio::test]
+async fn the_probe_says_why_a_relay_without_starttls_is_refused() {
+    let world = world().await;
+    let relay = fake_relay(RelayTls::StartTls, false).await;
+    let error = probe(
+        &plain_config(&world, &relay),
+        &relay_at(&relay, RelayTls::StartTls),
+    )
+    .await
+    .unwrap_err();
+    assert!(error.contains("STARTTLS"), "{error}");
+}
+
+#[tokio::test]
+async fn a_relay_stored_by_the_administrator_is_used_with_its_sealed_password() {
+    let world = world().await;
+    let relay = fake_relay(RelayTls::StartTls, true).await;
+    world
+        .cloud
+        .mail
+        .set_relay_settings(&RelaySettings {
+            host: "localhost".to_owned(),
+            port: relay.port,
+            username: USERNAME.to_owned(),
+            password_sealed: Some(format!("sealed:{SECRET}")),
+        })
+        .await
+        .unwrap();
+    let id = queue(&world).await;
+    Worker::new(
+        world.cloud.clone(),
+        Arc::new(plain_config(&world, &relay)),
+        shutdown_channel().1,
+    )
+    .run_once()
+    .await;
+    assert!(status_of(&world, id).await.starts_with("delivered"));
+    assert!(relay.log.lock().unwrap().contains(&login_line()));
+    world.cloud.mail.clear_relay_settings().await.unwrap();
+    assert!(world.cloud.mail.relay_settings().await.unwrap().is_none());
 }

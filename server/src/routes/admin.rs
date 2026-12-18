@@ -3,9 +3,10 @@ use laravel::prelude::*;
 
 use crate::http::handlers::admin as dashboard;
 use crate::http::handlers::{
-    admin_audit, admin_health, admin_invitations, admin_mail, admin_mail_addresses, admin_search,
-    admin_second_factors, admin_security, admin_settings, admin_sso, admin_users, group_members,
-    groups, iam, team_folder_groups, team_folders, user_deletions, user_passwords, users,
+    admin_audit, admin_health, admin_invitations, admin_mail, admin_mail_addresses,
+    admin_mail_relay, admin_search, admin_second_factors, admin_security, admin_settings,
+    admin_sso, admin_users, group_members, groups, iam, team_folder_groups, team_folders,
+    user_deletions, user_passwords, users,
 };
 use crate::http::middleware::ensure_admin;
 use crate::identity::guard::bound_session;
@@ -71,6 +72,9 @@ fn administration_mail(route: &mut Router) {
     route.delete("/mail/domains/{id}/dkim", admin_mail::remove_key);
     route.get("/mail/domains/{id}/records", admin_mail::records);
     route.get("/mail/domains/{id}/check", admin_mail::check);
+    route.put("/mail/relay", admin_mail_relay::update);
+    route.delete("/mail/relay", admin_mail_relay::destroy);
+    route.post("/mail/relay/test", admin_mail_relay::test);
 }
 
 fn administration_tenants(route: &mut Router) {

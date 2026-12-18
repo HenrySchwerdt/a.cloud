@@ -548,6 +548,10 @@ export type MailRecordState = "found" | "missing" | "unknown";
 
 export type MailRef = { mailboxId: number, uid: number, };
 
+export type MailRelayTestView = { ok: boolean, message: string, queued: boolean, };
+
+export type MailRelayView = { host: string, port: number, username: string, hasPassword: boolean, };
+
 export type MailRowView = { message: MailRef, threadId: number, subject: string, from: string, preview: string, sentAt: number, count: number, unseen: number, flagged: boolean, hasAttachment: boolean, draft: boolean, labels: Array<string>, };
 
 export type MailRuleRequest = { field: string, contains: string, action: string, targetId: number | null, enabled: boolean, };
@@ -750,6 +754,8 @@ export type SaveChatFile = { folderId: number, };
 
 export type SaveFilterRequest = { name: string, query: string, };
 
+export type SaveMailRelayRequest = { host: string, port: number, username: string, password: string | null, };
+
 export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptContent>, idMap: { [clientId: string]: string }, reload: boolean, adopted?: AdoptedBase | null, };
 
 export type Scope = "this" | "following" | "all";
@@ -877,6 +883,8 @@ export type TeamFolderView = { id: number, name: string, nodeId: number, quotaBy
 export type TeamGroupView = { groupId: number, name: string, role: TeamRole, permissions: number, };
 
 export type TeamRole = "viewer" | "editor" | "manager" | "custom";
+
+export type TestMailRelayRequest = { to: string | null, };
 
 export type TextBody = { paragraphs: Array<SlideParagraph>, anchor?: string, wrap?: boolean, autofit?: string, };
 

@@ -17,6 +17,7 @@ mod queue_stats;
 mod queue_work;
 mod rates;
 mod raw;
+mod relay;
 mod rules;
 mod search;
 mod sequence;
@@ -52,6 +53,7 @@ pub use queue::{
     QueueRecipient, RecipientState,
 };
 pub use queue_stats::QueueStats;
+pub use relay::RelaySettings;
 pub use rules::{NewRule, Rule};
 pub use search::{Order, Query, ThreadSummary};
 pub use sequence::{SeqRange, UidRange};

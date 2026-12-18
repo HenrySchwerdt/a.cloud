@@ -3405,13 +3405,13 @@ control = "Shift+Enter in an app search box"
 [[feature]]
 id = "mail.relay"
 area = "mail"
-title = "Outgoing mail goes through a configured relay (Amazon SES, Brevo, a university relay) over verified TLS with its login, for servers on home or dynamic addresses"
+title = "Administrators send outgoing mail through a relay (Amazon SES, Brevo, a university relay) set on the mail admin page, with the password stored sealed, a test that checks connection, TLS and sign-in and can send a test message, and removal back to direct delivery; MAIL_RELAY_* is the fallback when nothing is set there"
 status = "done"
-endpoints = []
-tests = ["crates/mail/tests/smtp/smtp_smarthost.rs::mail_to_any_domain_goes_through_the_relay_over_starttls_with_the_login", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_on_port_465_is_spoken_to_over_tls_from_the_start", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_without_starttls_never_gets_the_login_and_the_mail_waits", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_with_an_untrusted_certificate_gets_neither_login_nor_mail", "server/src/config/mail.rs::empty_relay_variables_mean_direct_delivery", "server/src/config/mail.rs::port_465_speaks_tls_at_once_and_other_ports_use_starttls", "server/src/config/mail.rs::a_half_given_login_is_refused"]
+endpoints = ["PUT /admin/mail/relay", "DELETE /admin/mail/relay", "POST /admin/mail/relay/test"]
+tests = ["crates/mail/tests/smtp/smtp_smarthost.rs::mail_to_any_domain_goes_through_the_relay_over_starttls_with_the_login", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_on_port_465_is_spoken_to_over_tls_from_the_start", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_without_starttls_never_gets_the_login_and_the_mail_waits", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_with_an_untrusted_certificate_gets_neither_login_nor_mail", "crates/mail/tests/smtp/smtp_smarthost.rs::the_probe_signs_in_over_tls_and_sends_nothing", "crates/mail/tests/smtp/smtp_smarthost.rs::the_probe_says_why_a_relay_without_starttls_is_refused", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_stored_by_the_administrator_is_used_with_its_sealed_password", "server/tests/mail_relay_admin.rs::only_administrators_change_the_relay", "server/tests/mail_relay_admin.rs::the_password_is_stored_sealed_and_never_shown", "server/tests/mail_relay_admin.rs::a_new_username_needs_its_password_and_an_empty_one_drops_the_login", "server/tests/mail_relay_admin.rs::the_test_reports_an_unreachable_relay_and_removing_it_returns_to_direct_delivery", "server/src/config/mail.rs::empty_relay_variables_mean_direct_delivery", "server/src/config/mail.rs::port_465_speaks_tls_at_once_and_other_ports_use_starttls", "server/src/config/mail.rs::a_half_given_login_is_refused", "server/resources/js/features/admin/mail/RelayCard.test.tsx::a stored relay shows its server, keeps the password hidden and offers test and removal"]
 [feature.ui]
 route = "/admin/mail"
-control = "Mail domains (relay is set in the environment)"
+control = "Sending through a relay card: server, port, user name, password, test, remove"
 
 [[feature]]
 id = "mail.client-discovery"

@@ -110,9 +110,16 @@ pub async fn index(Query(focus): Query<Focus>, cloud: Inject<Cloud>) -> Result<P
         })
         .collect();
 
+    let relay = cloud
+        .mail
+        .relay_settings()
+        .await?
+        .as_ref()
+        .map(crate::http::handlers::admin_mail_relay::view);
+
     Ok(inertia::render(
         "admin/Mail",
-        props! { domains, addresses, people, focus => focus.user },
+        props! { domains, addresses, people, relay, focus => focus.user },
     ))
 }
 

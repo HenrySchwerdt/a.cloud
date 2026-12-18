@@ -18,6 +18,20 @@ pub struct Relay {
 }
 
 impl Relay {
+    pub fn from_settings(
+        stored: &acloud_core::mail::RelaySettings,
+        keys: Option<&KeyOpener>,
+    ) -> Self {
+        let password = stored
+            .password_sealed
+            .as_deref()
+            .and_then(|sealed| keys.and_then(|open| open(sealed)));
+        let login = (!stored.username.is_empty())
+            .then(|| password.map(|password| (stored.username.clone(), password)))
+            .flatten();
+        Self::new(&stored.host, stored.port, login)
+    }
+
     pub fn new(host: &str, port: u16, login: Option<(String, String)>) -> Self {
         Self {
             host: host.trim_end_matches('.').to_ascii_lowercase(),

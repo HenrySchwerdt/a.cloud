@@ -2,7 +2,9 @@
 
 A mail server on a home connection or a dynamic address can receive mail, but large providers refuse or file what it sends: such addresses are on lists like the Spamhaus PBL, and their reverse DNS names belong to the provider. A relay (smarthost) with a clean address sends for it. Receiving stays direct.
 
-Set these for the `mail` service (in `deploy/.env` with the Compose file):
+The relay is set on the admin page, under *Mail → Sending through a relay*: server, port, user name and password. The password is stored encrypted with `APP_KEY`, the page never shows it again. *Test* connects, checks the encryption and signs in; with an address it also sends a test message from your own mail address. The mail server picks a change up with the next message, no restart needed.
+
+To keep it in the deployment instead, the same can be given as environment variables for the `mail` service; a relay set on the admin page wins over them:
 
 | Variable | Meaning |
 | --- | --- |

@@ -3,7 +3,7 @@ pub mod dkim;
 pub mod dsn;
 mod notice;
 pub mod policy;
-mod relay;
+pub mod relay;
 mod route;
 mod send;
 pub mod sts;
