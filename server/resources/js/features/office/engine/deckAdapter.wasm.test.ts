@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { de, en, type MessageKey } from '@/i18n/messages'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { entryFor, menuTabs, paletteGroups, type Runner } from '@/ui/editor/model/commandModel'
 import { presentationAdapter } from './adapters/presentation'
-import { windowOf } from './adapters/realKind'
+import { openKind, windowOf } from './adapters/realKind'
 import { deckWasmBuilt, openDeck } from './adapters/presentation/realDeck'
 import { labelsFor } from './labels'
 
@@ -94,4 +95,20 @@ describe.skipIf(!deckWasmBuilt)('the presentation adapter on the real deckcraft 
     expect(await count()).toBe(before)
     expect((await session.save('pptx')).byteLength).toBeGreaterThan(1000)
   })
+})
+
+test.skipIf(!deckWasmBuilt)('editing a gallery presentation preserves its master and layouts', async () => {
+  const name = 'pitch-de.pptx'
+  const source = readFileSync(`resources/templates/${name}`)
+  const deck = await openKind('presentation', name, source)
+  type Shapes = { shapes: { id: string; text: string }[] }
+  const title = (await windowOf<Shapes>(deck, {})).shapes.find((shape) => shape.text.includes('Ideen'))
+  if (!title) throw new Error('missing title')
+  await deck.run('text.set', { id: title.id, text: 'Projektstart' })
+  const saved = await deck.save('pptx')
+  const reopened = await openKind('presentation', name, saved)
+  expect((await windowOf<Shapes>(reopened, {})).shapes.some((shape) => shape.text === 'Projektstart')).toBe(true)
+  const archive = Buffer.from(saved)
+  expect(archive.includes('ppt/slideMasters/slideMaster1.xml')).toBe(true)
+  for (let index = 1; index <= 5; index++) expect(archive.includes(`ppt/slideLayouts/slideLayout${index}.xml`)).toBe(true)
 })

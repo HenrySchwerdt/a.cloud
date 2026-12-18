@@ -60,3 +60,22 @@ pub async fn create_file(
 
     Err(last.into())
 }
+
+pub fn template_bytes(kind: OfficeKind, id: &str) -> Option<&'static [u8]> {
+    macro_rules! catalog {
+        ($($format:ident, $extension:literal => [$($name:literal),+]),+ $(,)?) => {
+            match (kind, id) {
+                $($(
+                    (OfficeKind::$format, concat!($name, "-en")) => Some(include_bytes!(concat!("../../resources/templates/", $name, "-en.", $extension))),
+                    (OfficeKind::$format, concat!($name, "-de")) => Some(include_bytes!(concat!("../../resources/templates/", $name, "-de.", $extension))),
+                )+)+
+                _ => None,
+            }
+        };
+    }
+    catalog! {
+        Document, "docx" => ["resume", "letter", "proposal", "report", "notes", "brochure", "newsletter", "recipe", "essay", "plan"],
+        Spreadsheet, "xlsx" => ["budget", "invoice", "tracker", "schedule", "expenses", "inventory", "calendar", "grades"],
+        Presentation, "pptx" => ["pitch", "lesson", "portfolio", "project", "training", "review"],
+    }
+}

@@ -55,6 +55,7 @@ export const deOffice: Record<keyof typeof enOffice, string> = {
   'office.header.loadFailed': 'Der Editor konnte diese Datei nicht öffnen.',
   'office.header.retry': 'Erneut versuchen',
   'office.header.leaveFailed': 'Änderungen konnten nicht gespeichert werden. Bleibe hier, um es erneut zu versuchen oder eine Kopie zu speichern.',
+  'office.header.searchCommands': 'Befehle suchen',
   'office.header.back': 'Zurück zu Dateien',
   'office.menubar': 'Menüs',
   'office.search': 'Menüs',

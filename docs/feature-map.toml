@@ -754,10 +754,10 @@ control = "Saved state in the editor title bar"
 [[feature]]
 id = "office.create"
 area = "office"
-title = "Create a blank document, spreadsheet or presentation in a folder"
+title = "Create documents, spreadsheets and presentations from scratch or from 24 bilingual templates in the current folder"
 status = "done"
 endpoints = ["POST /office"]
-tests = ["server/resources/e2e/drive-journeys.spec.ts::create a presentation, return to its folder and reopen by name", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+tests = ["server/resources/js/features/office/engine/deckAdapter.wasm.test.ts::editing a gallery presentation preserves its master and layouts", "server/tests/office_templates.rs::presentation_templates_have_five_reusable_layouts", "server/tests/office_templates.rs::gallery_files_open_for_editing_and_match_their_format", "server/resources/e2e/drive-journeys.spec.ts::create a file from the template gallery in its folder", "server/resources/e2e/drive-journeys.spec.ts::create a presentation, return to its folder and reopen by name", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
 [feature.ui]
 route = "/files"
 control = "Document, Spreadsheet and Presentation in the New menu"

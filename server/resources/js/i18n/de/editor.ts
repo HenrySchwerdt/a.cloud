@@ -72,6 +72,7 @@ export const deEditor = {
   'editor.loading': 'Dokument-Engine wird geladen …',
   'editor.menus': 'Menüs',
   'editor.more': 'Mehr',
+  'editor.quickAccess': 'Schnellzugriff',
   'editor.palette.empty': 'Kein Befehl gefunden',
   'editor.palette.open': 'Befehle',
   'editor.sidePanel': 'Seitenleiste',

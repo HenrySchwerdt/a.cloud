@@ -29,7 +29,10 @@ function widthOf(group: MenuGroup, runner: Runner): number {
   const icons = plain.filter((command) => runner.adapter.icons[command.id] !== undefined).length
   const rest = plain.length - icons
   const menu = rest > 0 ? (icons > 0 ? 52 : runner.labels.group(group.name).length * 8 + 48) : 0
-  return icons * BUTTON_PX + menu + DIVIDER_PX
+  const caption = runner.labels.group(group.name).length * 7 + 12
+  const single = plain.length === 1 && icons === 1 ? plain[0] : undefined
+  const labelWidth = single ? runner.labels.command(single.id, single.label).length * 7 + 8 : 0
+  return Math.max(icons * BUTTON_PX + menu + labelWidth, caption) + DIVIDER_PX
 }
 
 function fitting(groups: readonly MenuGroup[], runner: Runner, available: number): { shown: MenuGroup[]; hidden: MenuGroup[] } {
@@ -47,12 +50,13 @@ function fitting(groups: readonly MenuGroup[], runner: Runner, available: number
   return { shown, hidden: groups.slice(at) }
 }
 
-type ButtonProps = { command: CommandDescriptor; runner: Runner; apple: boolean; pressed: boolean | undefined; disabled: boolean }
+type ButtonProps = { command: CommandDescriptor; runner: Runner; apple: boolean; pressed: boolean | undefined; disabled: boolean; showLabel: boolean }
 
-function CommandButton({ command, runner, apple, pressed, disabled }: ButtonProps) {
+function CommandButton({ command, runner, apple, pressed, disabled, showLabel }: ButtonProps) {
   const Glyph = runner.adapter.icons[command.id]
   if (!Glyph) return null
-  return <ToolbarButton label={runner.labels.command(command.id, command.label)} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} pressed={pressed} disabled={disabled} onClick={execute(runner, command)} />
+  const label = runner.labels.command(command.id, command.label)
+  return <ToolbarButton label={label} text={showLabel ? label : undefined} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} pressed={pressed} disabled={disabled} onClick={execute(runner, command)} />
 }
 
 function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Runner; apple: boolean; history: { undo: boolean; redo: boolean } }) {
@@ -63,9 +67,10 @@ function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Ru
   const name = runner.labels.group(group.name)
   if (plain.length === 0) return null
   return (
-    <div role="group" aria-label={name} className="flex shrink-0 items-center gap-1">
+    <div role="group" aria-label={name} className="flex shrink-0 flex-col items-center">
+      <div className="flex min-h-control items-center gap-1">
       {shown.map((command) => (
-        <CommandButton key={command.id} command={command} runner={runner} apple={apple} pressed={runner.adapter.checked(runner.format, command.id)} disabled={isBlocked(command, runner.readOnly, runner.collab) || (command.id === 'edit.undo' && !history.undo) || (command.id === 'edit.redo' && !history.redo)} />
+        <CommandButton key={command.id} command={command} runner={runner} apple={apple} showLabel={plain.length === 1} pressed={runner.adapter.checked(runner.format, command.id)} disabled={isBlocked(command, runner.readOnly, runner.collab) || (command.id === 'edit.undo' && !history.undo) || (command.id === 'edit.redo' && !history.redo)} />
       ))}
       {rest.length > 0 ? (
         <Menu
@@ -73,6 +78,8 @@ function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Ru
           entries={rest.map((command) => entryFor(command, runner, apple))}
         />
       ) : null}
+      </div>
+      <span aria-hidden className="px-1 text-xs text-muted-foreground">{name}</span>
     </div>
   )
 }
@@ -103,11 +110,14 @@ export function EditorRibbon({ session, runner, apple, extras, extraWidth, trail
         <span className="flex-1" />
         {trailing}
       </div>
-      <div ref={row} role="toolbar" aria-label={runner.labels.formatting} className="flex min-h-control items-center gap-1 overflow-hidden px-3 py-1">
-        <span className="flex shrink-0 items-center gap-1">
+      <div ref={row} role="toolbar" aria-label={runner.labels.formatting} className="flex min-h-14 items-center gap-1 overflow-hidden px-3 py-1">
+        <span className="flex shrink-0 flex-col items-center">
+        <span className="flex min-h-control items-center gap-1">
         {quick.map(({ command, Glyph }) => (
           <ToolbarButton key={command.id} label={runner.collab && (command.id === 'edit.undo' || command.id === 'edit.redo') ? runner.labels.undoShared : runner.labels.command(command.id, command.label)} shortcut={shortcutLabel(command, apple)} icon={<Glyph className="size-4" />} disabled={isBlocked(command, runner.readOnly, runner.collab) || (runner.collab && (command.id === 'edit.undo' || command.id === 'edit.redo')) || (command.id === 'edit.undo' && !state.canUndo) || (command.id === 'edit.redo' && !state.canRedo)} onClick={execute(runner, command)} />
         ))}
+        </span>
+        <span aria-hidden className="px-1 text-xs text-muted-foreground">{runner.labels.quickAccess}</span>
         </span>
         <Divider />
         {extra && size.width >= 720 ? <span className="flex shrink-0 items-center gap-1">{extra}<Divider /></span> : null}

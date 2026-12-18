@@ -37,3 +37,22 @@ test('create a presentation, return to its folder and reopen by name', async ({ 
   await expect(page).toHaveURL(editor)
   await expect(page.getByTestId('engine-editor')).toBeVisible()
 })
+
+for (const [kind, title, extension] of [['Document', 'Résumé', 'docx'], ['Spreadsheet', 'Budget', 'xlsx'], ['Presentation', 'Pitch deck', 'pptx']] as const) {
+  test(`create a file from the template gallery in its folder: ${kind}`, async ({ page }) => {
+    test.skip(process.env.E2E_REAL !== '1', 'Requires the Office converter and browser engine')
+    await signIn(page)
+    const { folderId } = await seedWorkspace(page, 'Gallery')
+    await page.goto(`/files/folders/${folderId}`)
+    await page.getByRole('button', { name: 'New', exact: true }).first().click()
+    await page.getByRole('menuitem', { name: 'Template gallery' }).click()
+    const gallery = page.getByRole('dialog', { name: 'Template gallery' })
+    await gallery.getByRole('tab', { name: kind }).click()
+    const card = gallery.getByRole('button', { name: title, exact: true })
+    await expect.poll(() => card.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+    await card.click()
+    await expect(page.getByTestId('engine-editor')).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Back to Files' }).click()
+    await expect(row(page, new RegExp(`${title}\\.${extension}`))).toHaveAttribute('aria-selected', 'true')
+  })
+}

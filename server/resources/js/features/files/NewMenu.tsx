@@ -1,4 +1,5 @@
 import { Suspense, lazy, useRef, useState } from 'react'
+import { requestTemplateGallery } from '@/ui/hooks/useTemplateGallery'
 import { createOffice, officeTemplates } from '@/features/office/light'
 import { usePage } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
@@ -7,7 +8,7 @@ import { FilePicker } from '@/ui/FilePicker'
 import { useContributeNewEntries } from '@/ui/hooks/newEntries'
 import type { MenuEntry } from '@/ui/Menu'
 import { fromFileList, uploads } from '@/features/upload'
-import { FileUpIcon, FolderPlusIcon, FolderUpIcon } from 'lucide-react'
+import { FileUpIcon, FolderPlusIcon, FolderUpIcon, LayoutTemplateIcon } from 'lucide-react'
 const NewFolderDialog = lazy(() => import('./NewFolderDialog').then((module) => ({ default: module.NewFolderDialog })))
 
 export function newTarget(folder: FileEntry | undefined): { parentId: number | null; canWrite: boolean } {
@@ -26,6 +27,7 @@ export function NewMenu() {
     ? [
         { id: 'folder', label: t('files.new.folder'), icon: FolderPlusIcon, onSelect: () => setFolderDialog(true) },
         ...officeTemplates.map((template) => ({ id: template.id, label: t(template.label), icon: template.icon, onSelect: () => createOffice(template, t, parentId) })),
+        { id: 'templates', label: t('shell.template.title'), icon: LayoutTemplateIcon, onSelect: () => requestTemplateGallery(parentId) },
         { id: 'files', label: t('files.new.upload'), icon: FileUpIcon, onSelect: () => filesRef.current?.click() },
         { id: 'dir', label: t('files.new.uploadFolder'), icon: FolderUpIcon, onSelect: () => folderRef.current?.click() },
       ]

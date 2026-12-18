@@ -222,7 +222,7 @@ export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
-export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, };
+export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, template?: string, };
 
 export type CreateProjectRequest = { key: string, name: string, kind: string, color?: string, leadId?: number, description?: string, };
 

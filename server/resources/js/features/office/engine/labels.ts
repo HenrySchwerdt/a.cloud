@@ -22,6 +22,7 @@ function editorLabels(t: Translator): EditorLabels {
   const lookup = (key: string, fallback: string) => (isKey(key) ? t(key) : fallback)
   return {
     menus: t('editor.menus'),
+    quickAccess: t('editor.quickAccess'),
     formatting: t('editor.formatting'),
     paletteTitle: t('editor.palette.title'),
     palettePlaceholder: t('editor.palette.placeholder'),

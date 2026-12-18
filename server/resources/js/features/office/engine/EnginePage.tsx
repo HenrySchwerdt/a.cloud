@@ -21,6 +21,7 @@ import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
 import type { EngineKind } from '@/ui/editor/engine/types'
+import { SlideShow } from './adapters/presentation/SlideShow'
 import { documentAdapter } from './adapters/document'
 import { pdfAdapter } from './adapters/pdf'
 import { prepareFor } from './adapters/pdf/prepare'
@@ -79,7 +80,7 @@ function collabStatus(pending: number, head: number, saved: number): SaveStatus 
 
 type Dialog = 'share' | 'versions' | null
 
-type Ui = { palette: boolean; dialog: Dialog; waiting: string | null; leaving: boolean; leaveFailed: boolean }
+type Ui = { palette: boolean; dialog: Dialog; waiting: string | null; leaving: boolean; leaveFailed: boolean; presenting: boolean }
 
 function merge(state: Ui, change: Partial<Ui>): Ui {
   return { ...state, ...change }
@@ -91,7 +92,7 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
   const labels = useEditorLabels()
   const me = usePage().props.me
   const userId = me?.id ?? 0
-  const [ui, patch] = useReducer(merge, { palette: false, dialog: null, waiting: null, leaving: false, leaveFailed: false })
+  const [ui, patch] = useReducer(merge, { palette: false, dialog: null, waiting: null, leaving: false, leaveFailed: false, presenting: false })
   const { palette, dialog, waiting } = ui
   const setPalette = (open: boolean) => patch({ palette: open })
   const setDialog = (next: Dialog) => patch({ dialog: next })
@@ -134,13 +135,14 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
   }
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-mode={phase} data-generation={generation} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
-      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} onBack={() => void back()} leaving={ui.leaving} />
+      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} onPresent={() => patch({ presenting: true })} onBack={() => void back()} leaving={ui.leaving} />
       {ui.leaveFailed ? <div className="px-3 pb-2"><Callout tone="warning">{t('office.header.leaveFailed')}</Callout></div> : null}
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
       <div className="min-h-0 flex-1" inert={ui.leaving}>
         <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
       </div>
+      {ui.presenting ? <SlideShow session={session} onExit={() => patch({ presenting: false })} /> : null}
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
       {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}
     </div>

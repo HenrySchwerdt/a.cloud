@@ -54,6 +54,7 @@ export const enOffice = {
   'office.header.loadFailed': 'The editor could not open this file.',
   'office.header.retry': 'Try again',
   'office.header.leaveFailed': 'Changes could not be saved. Stay here to retry or save a copy.',
+  'office.header.searchCommands': 'Search commands',
   'office.header.back': 'Back to Files',
   'office.menubar': 'Menus',
   'office.search': 'Menus',

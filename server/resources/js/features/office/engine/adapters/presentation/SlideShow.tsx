@@ -23,6 +23,7 @@ export function SlideShow({ session, onExit }: Props) {
   const fit = Math.min(size.width / view.slideSize.w, size.height / view.slideSize.h)
   const scale = Number.isFinite(fit) && fit > 0 ? fit : 1
   const onKeyDown = (event: KeyboardEvent) => {
+    event.stopPropagation()
     if (event.target !== frame.current && (event.key === 'Enter' || event.key === ' ')) return
     const action = showKey(event.key)
     if (!action) return

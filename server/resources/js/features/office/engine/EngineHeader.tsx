@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react'
-import { ArrowLeftIcon, SearchIcon } from 'lucide-react'
+import { ArrowLeftIcon, PresentationIcon, SearchIcon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { CollabPresence } from '@/features/collab/light'
 import { Button } from '@/ui/Button'
+import { isApplePlatform } from '@/ui/hooks/platform'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { triggerDownload } from '@/http/download'
 import type { CollabParticipant } from '@/types/api'
@@ -18,10 +19,10 @@ type Props = {
   readOnly: boolean
   roster: readonly CollabParticipant[]
   youConnection: string | null
-  paletteLabel: string
   onPalette: () => void
   onShare: () => void
   onHistory: () => void
+  onPresent: () => void
   onBack: () => void
   leaving: boolean
 }
@@ -33,7 +34,7 @@ function extensionOf(name: string): string {
 
 const KEEP = { only: ['editor'], preserveScroll: true, preserveState: true }
 
-export function EngineHeader({ editor, user, status, readOnly, roster, youConnection, paletteLabel, onPalette, onShare, onHistory, onBack, leaving }: Props) {
+export function EngineHeader({ editor, user, status, readOnly, roster, youConnection, onPalette, onShare, onHistory, onPresent, onBack, leaving }: Props) {
   const t = useT()
   const phone = useIsPhone()
   const entry = editor.file
@@ -41,7 +42,7 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
   const parentId = editor.parentId
   const canRename = parentId !== undefined && editor.permission === 'edit'
   return (
-    <header className="flex flex-none items-start gap-2 px-3 py-2 sm:px-6">
+    <header className="flex flex-none items-center gap-2 border-b border-border px-3 py-2 sm:gap-3 sm:px-6">
       <Button variant="text" compact icon={ArrowLeftIcon} aria-label={t('office.header.back')} onClick={onBack} disabled={leaving}>
         {phone ? null : t('office.header.back')}
       </Button>
@@ -55,7 +56,8 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
           onToggleStar={() => router.put(`/files/${entry.id}/star`, { isStarred: !entry.isStarred }, KEEP)}
         />
       </div>
-      {phone ? <Button variant="outlined" compact icon={SearchIcon} aria-label={paletteLabel} onClick={onPalette} /> : null}
+      {editor.kind === 'presentation' ? <Button variant="outlined" compact icon={PresentationIcon} aria-label={t('office.deck.present')} onClick={onPresent}>{phone ? null : t('office.deck.present')}</Button> : null}
+      {phone ? <Button variant="outlined" compact icon={SearchIcon} aria-label={t('office.header.searchCommands')} onClick={onPalette} /> : null}
       <HeaderActions
         compact={phone}
         user={user}
@@ -66,7 +68,8 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
           <>
             <CollabPresence participants={roster} youConnection={youConnection} />
             <Button variant="outlined" compact icon={SearchIcon} onClick={onPalette}>
-              {paletteLabel}
+              {t('office.header.searchCommands')}
+              <kbd className="ml-1 rounded-sm border border-border px-1 text-xs text-muted-foreground">{isApplePlatform() ? '⌘ K' : 'Ctrl K'}</kbd>
             </Button>
             <Button variant="text" compact onClick={() => triggerDownload(`/files/${entry.id}/content?download=1`)}>
               {t('office.cmd.download')}
