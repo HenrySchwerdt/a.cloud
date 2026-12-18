@@ -11,6 +11,7 @@ import { notify } from '@/ui/hooks/snackbar'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/PanelTabs'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { chatActions } from './actions'
 import { ChatCall } from './ChatCall'
 import { ChatHeader } from './ChatHeader'
@@ -112,13 +113,13 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draf
   )
   const showComposer = !invited && !room.encrypted && !call
   const side = invited ? null : call && narrow ? null : call ? (
-    <aside aria-label={t('chat.call.chat')} className="flex w-column shrink-0 flex-col border-l border-border">
+    <ResizablePane storageKey="chat-call-side" side="right" defaultWidth={280} minWidth={240} maxWidth={480} aria-label={t('chat.call.chat')} className="border-l border-border">
       <h3 className="flex h-toolbar shrink-0 items-center border-b border-border px-4 text-sm font-semibold">{t('chat.call.chat')}</h3>
       <Timeline room={room} />
       <Composer key={main?.message.id ?? 'call'} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} onClearReply={clear} onClearEdit={clear} />
-    </aside>
+    </ResizablePane>
   ) : room.thread || search !== null || panel !== 'closed' ? (
-    <aside className={cn('flex shrink-0 flex-col border-border', narrow ? 'min-w-0 flex-1' : 'w-column border-l')}>
+    <ResizablePane storageKey="chat-side" side="right" defaultWidth={280} minWidth={240} maxWidth={520} disabled={narrow} className={cn('border-border', narrow ? 'min-w-0 flex-1' : 'border-l')}>
       <Tabs value={room.thread ? 'thread' : search !== null ? 'search' : panel} onValueChange={(value) => switchTab(value)} className="min-h-0 flex-1 gap-0">
         <TabsList className="h-toolbar shrink-0 items-center border-b border-border px-2">
           {narrow ? <IconButton icon={ArrowLeftIcon} label={t('chat.backPanel')} onClick={closeSide} /> : null}
@@ -144,7 +145,7 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draf
           <SettingsPanel room={room} people={people} t={t} />
         </TabsContent>
       </Tabs>
-    </aside>
+    </ResizablePane>
   ) : null
   return (
     <ChatContext value={contextFor(null)}>

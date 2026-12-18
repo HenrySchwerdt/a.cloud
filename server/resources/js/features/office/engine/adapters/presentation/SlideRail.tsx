@@ -5,18 +5,25 @@ import { Button } from '@/ui/Button'
 import { ToolbarButton } from '@/ui/kit'
 import { ContextMenu, type MenuEntry } from '@/ui/Menu'
 import { cn } from '@/ui/cn'
+import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { ResizablePane, usePaneWidth } from '@/ui/ResizablePane'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { SlideImage } from './SlideImage'
 import { thumbScale } from './model'
 import { useDeckView } from './useDeckView'
 
-const WIDTH = 168
+const MIN_RAIL = 168
+const DEFAULT_RAIL = 208
+const MAX_RAIL = 340
+const CHROME_PX = 40
 
 export function SlideRail({ session, readOnly }: AdapterContext) {
   const t = useT()
+  const narrow = useMediaQuery('(max-width: 767px)')
+  const railWidth = usePaneWidth('slides-rail', DEFAULT_RAIL, MIN_RAIL, MAX_RAIL)
   const view = useDeckView(session)
-  const scale = thumbScale(WIDTH, view.slideSize)
+  const scale = thumbScale(Math.max(120, (narrow ? DEFAULT_RAIL : railWidth) - CHROME_PX), view.slideSize)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const run = (id: string, params: Record<string, unknown> = {}) => runCommand(session, id, params)
   const entries = (index: number): MenuEntry[] => [
@@ -31,7 +38,18 @@ export function SlideRail({ session, readOnly }: AdapterContext) {
     setDragFrom(null)
   }
   return (
-    <nav aria-label={t('office.deck.slides')} data-testid="slide-rail" className="flex w-full shrink-0 flex-col md:w-52 border-r border-border bg-sidebar">
+    <ResizablePane
+      as="nav"
+      storageKey="slides-rail"
+      side="left"
+      defaultWidth={DEFAULT_RAIL}
+      minWidth={MIN_RAIL}
+      maxWidth={MAX_RAIL}
+      disabled={narrow}
+      aria-label={t('office.deck.slides')}
+      data-testid="slide-rail"
+      className="w-full border-r border-border bg-sidebar md:w-52"
+    >
       <div className="flex h-dense items-center gap-1 border-b border-border px-3">
         <ToolbarButton label={t('office.deck.newSlide')} icon={<PlusIcon className="size-4" />} disabled={readOnly} onClick={() => run('slide.new')} />
         <ToolbarButton label={t('office.deck.duplicateSlide')} icon={<CopyIcon className="size-4" />} disabled={readOnly} onClick={() => run('slide.duplicate')} />
@@ -58,6 +76,6 @@ export function SlideRail({ session, readOnly }: AdapterContext) {
           </li>
         ))}
       </ol>
-    </nav>
+    </ResizablePane>
   )
 }

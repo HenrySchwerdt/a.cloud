@@ -7,6 +7,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { InlineInput } from '@/ui/kit'
 import { cn } from '@/ui/cn'
+import { ResizablePane } from '@/ui/ResizablePane'
 import type { WikiComment } from '@/types/api'
 import { send } from '../data/api'
 import { readAnchor, type Anchor } from '../model/anchors'
@@ -22,7 +23,7 @@ export function CommentsPanel({ pageId, comments, canComment, admin, draft, acti
   const [showDone, setShowDone] = useState(false)
   const thread = (root: WikiComment, selected: boolean) => <Thread key={root.id} root={root} replies={comments.filter((comment) => comment.parentId === root.id)} canComment={canComment} admin={admin} selected={selected} onSelect={() => onActive(root.id)} />
   return (
-    <aside aria-label={t('wiki.comments')} className="hidden w-90 shrink-0 flex-col border-l border-border md:flex print:hidden">
+    <ResizablePane storageKey="wiki-comments" side="right" defaultWidth={360} minWidth={260} maxWidth={560} aria-label={t('wiki.comments')} className="hidden border-l border-border md:flex print:hidden">
       <div className="flex min-h-toolbar items-center gap-2 border-b border-border px-4">
         <h2 className="flex-1 text-base font-semibold">{t('wiki.comments')}</h2>
         <IconButton small icon={XIcon} label={t('wiki.close')} onClick={onClose} />
@@ -38,7 +39,7 @@ export function CommentsPanel({ pageId, comments, canComment, admin, draft, acti
         ) : null}
         {showDone ? done.map((root) => thread(root, false)) : null}
       </div>
-    </aside>
+    </ResizablePane>
   )
 }
 

@@ -9,6 +9,7 @@ import { useLocale, useT } from '@/i18n'
 import { AutoTextarea } from '@/ui/AutoTextarea'
 import { Button, IconButton } from '@/ui/Button'
 import { Drawer } from '@/ui/Drawer'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { PanelTabs } from '@/ui/PanelTabs'
 import { Skeleton } from '@/ui/Skeleton'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
@@ -204,8 +205,17 @@ export function CompanionRail() {
     )
   }
   return (
-    <aside aria-label={t('shell.companion.title')} data-testid="companion-rail" className="flex w-84 shrink-0 flex-col border-l border-border bg-sidebar">
+    <ResizablePane
+      storageKey="companion"
+      side="right"
+      defaultWidth={336}
+      minWidth={280}
+      maxWidth={560}
+      aria-label={t('shell.companion.title')}
+      data-testid="companion-rail"
+      className="border-l border-border bg-sidebar"
+    >
       <CompanionBody tab={tab} userId={me.id} aiEnabled={enabled} />
-    </aside>
+    </ResizablePane>
   )
 }

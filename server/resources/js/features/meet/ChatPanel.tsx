@@ -7,6 +7,8 @@ import { InlineInput } from '@/ui/kit'
 import { linkParts } from './chatText'
 import { useMeetT } from './messages'
 import { Switch } from '@/ui/Fields'
+import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { PANEL } from './panel'
 import { SendIcon, XIcon } from 'lucide-react'
 
@@ -30,6 +32,7 @@ function Body({ text }: { text: string }) {
 
 export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, onClose }: Props) {
   const t = useMeetT()
+  const narrow = useMediaQuery('(max-width: 767px)')
   const format = useFormat()
   const [draft, setDraft] = useState('')
   const send = () => {
@@ -44,7 +47,7 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
     send()
   }
   return (
-    <aside className={PANEL} aria-label={t('meet.chat')}>
+    <ResizablePane storageKey="meet-panel" side="right" defaultWidth={360} minWidth={280} maxWidth={540} disabled={narrow} className={PANEL} aria-label={t('meet.chat')}>
       <div className="flex items-center justify-between px-4 py-3 text-base">
         <span>{t('meet.chat.title')}</span>
         <IconButton icon={XIcon} label={t('meet.participants.close')} onClick={onClose} />
@@ -78,6 +81,6 @@ export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, o
           <p className="text-sm text-muted-foreground">{t('meet.chat.off')}</p>
         )}
       </div>
-    </aside>
+    </ResizablePane>
   )
 }

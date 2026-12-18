@@ -5,6 +5,8 @@ import { Checkbox, Switch } from '@/ui/Fields'
 import { Properties, Property, RowButton, Select, StatusChip } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { cn } from '@/ui/cn'
+import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { ResizablePane } from '@/ui/ResizablePane'
 import type { Signal } from '@/ui/theme/signal'
 import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
@@ -38,6 +40,7 @@ export function laneSignal(person: Person): Signal {
 
 export function FindTimePanel(props: Props) {
   const { t, fmt, displayZone, now, myAddresses } = useEnv()
+  const narrow = useMediaQuery('(max-width: 767px)')
   const [query, setQuery] = useState('')
   const shown = props.directory.filter((person) => !isMe(myAddresses, person.email) && (props.selected.includes(person.id) || `${person.name} ${person.email}`.toLowerCase().includes(query.trim().toLowerCase())))
   const byId = new Map(props.directory.map((person) => [person.id, person]))
@@ -45,7 +48,7 @@ export function FindTimePanel(props: Props) {
   const chosen = ['me', ...props.selected].map((id) => byId.get(id)).filter((person): person is Person => person !== undefined)
   const toggle = (id: string, on: boolean) => props.onPeople(on ? [...props.selected, id] : props.selected.filter((other) => other !== id))
   return (
-    <aside aria-label={t('cal.ft.title')} className="flex h-full w-full shrink-0 flex-col overflow-hidden border-l border-border bg-background md:w-96">
+    <ResizablePane storageKey="calendar-findtime" side="right" defaultWidth={384} minWidth={280} maxWidth={560} disabled={narrow} aria-label={t('cal.ft.title')} className="h-full w-full border-l border-border bg-background md:w-96">
       <div className="flex h-toolbar shrink-0 items-center border-b border-border pr-2 pl-4">
         <h2 className="flex-1 text-base font-semibold">{t('cal.ft.title')}</h2>
         <IconButton small icon={XIcon} label={t('cal.close')} onClick={props.onClose} />
@@ -122,7 +125,7 @@ export function FindTimePanel(props: Props) {
           {t('cal.ft.create')}
         </Button>
       </div>
-    </aside>
+    </ResizablePane>
   )
 }
 

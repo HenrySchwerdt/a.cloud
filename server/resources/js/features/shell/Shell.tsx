@@ -8,6 +8,7 @@ import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useNavigating } from '@/ui/hooks/useNavigating'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Drawer } from '@/ui/Drawer'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { Brand } from './Brand'
 import { InstanceMark } from './InstanceMark'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
@@ -66,9 +67,17 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, childre
       </TopBar>
       <div className="group/body flex min-h-0 flex-1">
         {wide && !collapsed ? (
-          <aside data-tw className="flex w-sidebar shrink-0 flex-col gap-2 overflow-y-auto border-r border-border bg-sidebar p-2 pb-4 group-has-data-full-page-editor/body:hidden">
-            {sidebar}
-          </aside>
+          <ResizablePane
+            storageKey="sidenav"
+            side="left"
+            defaultWidth={224}
+            minWidth={180}
+            maxWidth={380}
+            data-tw
+            className="border-r border-border bg-sidebar group-has-data-full-page-editor/body:hidden"
+          >
+            <div className="scroll-thin flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 pb-4">{sidebar}</div>
+          </ResizablePane>
         ) : null}
         {wide ? null : (
           <Drawer open={drawerOpen} onOpenChange={(open) => setOpenAt(open ? url : null)} title={app.label}>
