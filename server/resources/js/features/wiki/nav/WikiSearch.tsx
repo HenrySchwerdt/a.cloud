@@ -1,3 +1,4 @@
+import { appSearchHref, wantsEverywhere } from '@/features/search/light'
 import { useRef, useState } from 'react'
 import { usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
@@ -25,6 +26,11 @@ export function WikiSearch() {
       inputRef={inputRef}
       maxWidth={560}
       onChange={setTyped}
+      onKeyDown={(event) => {
+        if (!wantsEverywhere(event) || value.trim() === '') return
+        event.preventDefault()
+        visit(appSearchHref(value, 'wiki'))
+      }}
       onClear={() => setTyped('')}
       onSubmit={() => {
         visit(`/wiki/search?q=${encodeURIComponent(value.trim())}`)

@@ -1,3 +1,4 @@
+import { appSearchHref, wantsEverywhere } from '@/features/search/light'
 import { useRef, useState } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { debounced } from '@/ui/hooks/debounce'
@@ -53,7 +54,10 @@ export function ContactsSearch() {
       onChange={change}
       onClear={() => change('')}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') change('')
+        if (wantsEverywhere(event) && text.trim() !== '') {
+          event.preventDefault()
+          router.visit(appSearchHref(text, 'contact'))
+        } else if (event.key === 'Escape') change('')
       }}
     />
   )

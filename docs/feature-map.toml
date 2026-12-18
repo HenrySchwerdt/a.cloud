@@ -3500,3 +3500,14 @@ tests = ["crates/core/tests/it/editing_more.rs::adopting_a_save_starts_a_new_epo
 [feature.ui]
 route = "/office/{id}"
 control = "Editor: autosave while alone, joining of a second person"
+
+[[feature]]
+id = "search.from-apps"
+area = "search"
+title = "Shift+Enter in the search box of Files, Wiki, Mail and Contacts opens the platform search with that type preset; projects keep their own issue query language"
+status = "done"
+endpoints = ["GET /search/results"]
+tests = ["server/resources/js/features/search/route.test.ts::an app search box deep-links into the platform search with its type preset"]
+[feature.ui]
+route = "/search/results"
+control = "Shift+Enter in an app search box"

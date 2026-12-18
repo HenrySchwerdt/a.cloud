@@ -1,3 +1,4 @@
+import { appSearchHref, wantsEverywhere } from '@/features/search/light'
 import { useReducer, type RefObject } from 'react'
 import type { MailListView, MailRowView, MailboxView } from '@/types/api'
 import { IconButton } from '@/ui/Button'
@@ -40,6 +41,11 @@ function SearchBox({ query, home, inputRef }: SearchProps) {
       value={text}
       inputRef={inputRef}
       onChange={setText}
+      onKeyDown={(event) => {
+        if (!wantsEverywhere(event) || text.trim() === '') return
+        event.preventDefault()
+        go(appSearchHref(text, 'mail'))
+      }}
       onClear={() => {
         setText('')
         if (query) go(mailUrl({ folder: home, query: '', offset: 0 }))

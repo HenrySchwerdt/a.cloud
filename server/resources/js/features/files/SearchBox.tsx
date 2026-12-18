@@ -1,3 +1,4 @@
+import { appSearchHref, wantsEverywhere } from '@/features/search/light'
 import { useReducer, useRef } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
@@ -99,6 +100,9 @@ export function SearchBox() {
           if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             event.preventDefault()
             dispatch({ type: 'step', delta: event.key === 'ArrowDown' ? 1 : -1, count: known.length })
+          } else if (wantsEverywhere(event) && value.trim()) {
+            event.preventDefault()
+            router.visit(appSearchHref(value, 'file'))
           } else if (event.key === 'Escape') dispatch({ type: 'close' })
         }}
         inputProps={{

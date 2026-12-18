@@ -26,6 +26,14 @@ export function resultsHref(query: string, narrowing: Narrowing = {}): string {
   return withQuery('/search/results', { q: query, kinds: (narrowing.kinds ?? []).join(','), cursor: narrowing.cursor, from: narrowing.from })
 }
 
+export function appSearchHref(query: string, kind: SearchKind): string {
+  return resultsHref(query.trim(), { kinds: [kind] })
+}
+
+export function wantsEverywhere(event: { key: string; shiftKey: boolean }): boolean {
+  return event.key === 'Enter' && event.shiftKey
+}
+
 export function sinceSeconds(label: string, nowMs: number): number | null {
   const days = DATE_DAYS[label]
   return days === undefined ? null : Math.floor(nowMs / 1000) - days * DAY_SECONDS

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resultsHref, sinceSeconds, suggestions, withPerson, withoutOperators, withoutPerson } from './route'
+import { appSearchHref, resultsHref, sinceSeconds, suggestions, withPerson, wantsEverywhere, withoutOperators, withoutPerson } from './route'
 
 test('a person is added to the query once and can be taken out again', () => {
   const added = withPerson('budget', 'Anna Weber')
@@ -31,4 +31,11 @@ test('an empty result suggests widening the search first and plain hints always'
   expect(narrowed[0]?.href).not.toContain('kinds=')
   expect(narrowed[1]?.href).toContain('kinds=mail')
   expect(suggestions('budget', [], null).map((entry) => entry.id)).toEqual(['spelling', 'fewer', 'operators'])
+})
+
+test('an app search box deep-links into the platform search with its type preset', () => {
+  expect(appSearchHref(' budget ', 'wiki')).toBe('/search/results?q=budget&kinds=wiki')
+  expect(wantsEverywhere({ key: 'Enter', shiftKey: true })).toBe(true)
+  expect(wantsEverywhere({ key: 'Enter', shiftKey: false })).toBe(false)
+  expect(wantsEverywhere({ key: 'a', shiftKey: true })).toBe(false)
 })
