@@ -1,9 +1,11 @@
-import { useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { ScrollBox } from '@/ui/hooks/useScrollBox'
 import { useScrollTo } from '@/ui/hooks/useScrollBox'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { devicePixelRatio } from '@/ui/hooks/usePageRaster'
+import { SelectionBar } from '../chrome/SelectionBar'
 import type { EngineSession } from '../engine/session'
+import type { Runner } from '../model/commandModel'
 import { InputSurface } from '../input/InputSurface'
 import type { InputController } from '../input/inputController'
 import type { PointerController } from '../input/pointerController'
@@ -24,6 +26,8 @@ type Props = {
   input: InputController
   pointer: PointerController
   remotes: readonly RemoteMark[]
+  runner: Runner
+  apple: boolean
   onPalette: () => void
 }
 
@@ -34,7 +38,8 @@ function contentPoint(event: MouseEvent<HTMLElement>) {
   return { x: event.clientX - rect.left, y: event.clientY - rect.top }
 }
 
-export function PageViewport({ session, scroller, inputRef, box, zoom, readOnly, label, painter, input, pointer, remotes, onPalette }: Props) {
+export function PageViewport({ session, scroller, inputRef, box, zoom, readOnly, label, painter, input, pointer, remotes, runner, apple, onPalette }: Props) {
+  const [dragging, setDragging] = useState(false)
   const view = useSyncExternalStore(session.subscribe, session.view)
   const version = useSyncExternalStore(session.subscribe, session.getVersion)
   useSubscription(session.subscribe, () => painter.invalidate(session.view().caret))
@@ -53,7 +58,10 @@ export function PageViewport({ session, scroller, inputRef, box, zoom, readOnly,
     inputRef.current?.focus({ preventScroll: true })
     if (event.button > 2 || (event.button === 2 && view.selection.length > 0)) return
     const target = at(event)
-    if (target) pointer.down(target, { shift: event.shiftKey, detail: Math.max(1, event.detail) })
+    if (target) {
+      setDragging(true)
+      pointer.down(target, { shift: event.shiftKey, detail: Math.max(1, event.detail) })
+    }
   }
   const capture = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId)
@@ -71,8 +79,14 @@ export function PageViewport({ session, scroller, inputRef, box, zoom, readOnly,
       onMouseDown={press}
       onPointerDown={capture}
       onPointerMove={move}
-      onPointerUp={() => pointer.up()}
-      onPointerCancel={() => pointer.up()}
+      onPointerUp={() => {
+        setDragging(false)
+        pointer.up()
+      }}
+      onPointerCancel={() => {
+        setDragging(false)
+        pointer.up()
+      }}
     >
       {slots.map((slot) => (
         <PageFrame
@@ -88,6 +102,9 @@ export function PageViewport({ session, scroller, inputRef, box, zoom, readOnly,
           readOnly={readOnly}
         />
       ))}
+      {!dragging && view.selection.length > 0 ? (
+        <SelectionBar session={session} runner={runner} apple={apple} selection={view.selection} layout={layout} css={css} />
+      ) : null}
       <InputSurface controller={input} label={label} readOnly={readOnly} caret={view.caret} selected={view.selection.length > 0} version={version} left={caretSlot?.left ?? 0} top={caretSlot?.top ?? 0} css={css} onPalette={onPalette} inputRef={inputRef} />
     </div>
   )

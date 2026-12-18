@@ -37,7 +37,7 @@ export function HomeControls(context: AdapterContext) {
   const fill = recordOf(style.fill)
   return (
     <>
-      <Select label={t('office.grid.fontName')} value={name} options={fonts} width={140} onChange={(value) => !readOnly && run('home.fontName', { name: value })} />
+      <Select label={t('office.grid.fontName')} value={name} options={fonts} width={120} onChange={(value) => !readOnly && run('home.fontName', { name: value })} />
       <Select label={t('office.grid.fontSize')} value={String(size)} options={sizes} width={64} onChange={(value) => !readOnly && run('home.fontSize', { size: Number(value) })} />
       <ColorButton label={t('office.grid.fontColor')} icon={<BaselineIcon className="size-4" />} value={hex(font.color)} disabled={readOnly} onPick={(color) => run('home.fontColor', { color: color ?? 'auto' })} />
       <ColorButton label={t('office.grid.fillColor')} icon={<PaintBucketIcon className="size-4" />} value={hex(fill.fg)} disabled={readOnly} onPick={(color) => run('home.fillColor', { color: color ?? 'none' })} />

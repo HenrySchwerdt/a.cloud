@@ -95,7 +95,7 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
         ) : (
           <EditorContextMenu session={session} runner={runner} input={input} apple={apple}>
             <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="scroll-thin min-w-0 flex-1 overflow-auto bg-muted dark:bg-sidebar">
-              <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} onPalette={() => setPalette(true)} />
+              <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} runner={runner} apple={apple} onPalette={() => setPalette(true)} />
             </div>
           </EditorContextMenu>
         )}

@@ -11,6 +11,7 @@ export const spreadsheetAdapter: EditorAdapter = {
   kind: 'spreadsheet',
   queries: { cell: 'cell.get' },
   tabs: ['Home', 'Insert', 'Formulas', 'Data', 'Review', 'View'],
+  groupOrder: { Home: ['Font', 'Alignment', 'Number', 'Cells', 'Clipboard', 'Editing'] },
   quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },
@@ -24,5 +25,5 @@ export const spreadsheetAdapter: EditorAdapter = {
   Status,
   Header: FormulaBar,
   tabExtras: { Home: HomeControls },
-  extraWidth: 520,
+  extraWidth: 556,
 }

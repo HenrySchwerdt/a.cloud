@@ -8,7 +8,7 @@ import { AdminNotes } from './AdminNotes'
 import { AppsRow } from './AppsRow'
 import { Continue } from './Continue'
 import { longDate } from './format'
-import { HomeSearch, greetingOf } from './Greeting'
+import { greetingOf } from './Greeting'
 import { Onboarding } from './Onboarding'
 import { Schedule } from './Schedule'
 import { Waiting } from './Waiting'
@@ -31,7 +31,7 @@ export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail
   const wiki = home.wiki ?? []
   const empty = (events?.items.length ?? 0) === 0 && waiting.length === 0 && recent.length === 0 && wiki.length === 0 && home.issues.length === 0 && mail === null && chat === null
   return (
-    <Page title={greetingOf(t, me?.displayName ?? '', now)} lead={longDate(now, locale)} actions={<div className="hidden flex-none sm:block"><HomeSearch /></div>}>
+    <Page title={greetingOf(t, me?.displayName ?? '', now)} lead={longDate(now, locale)}>
       {home.notes && home.notes.length > 0 ? <AdminNotes notes={home.notes} /> : null}
       {empty ? (
         <Onboarding />

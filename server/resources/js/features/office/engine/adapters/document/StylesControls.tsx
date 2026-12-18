@@ -31,8 +31,8 @@ export function StylesControls({ session, readOnly, format }: AdapterContext) {
   const highlightHex = HIGHLIGHTS.find((entry) => entry.id === currentHighlight)?.hex ?? null
   return (
     <>
-      <Select label={t('editor.style')} value={current} options={options.length > 0 ? options : [{ value: current, label: current, text: current }]} width={120} field onChange={(style) => !readOnly && runCommand(session, 'para.style', { style })} />
-      <Select label={t('editor.cmd.format.font')} value={font} options={fonts} width={120} field onChange={(name) => !readOnly && runCommand(session, 'format.font', { name })} />
+      <Select label={t('editor.style')} value={current} options={options.length > 0 ? options : [{ value: current, label: current, text: current }]} width={104} field onChange={(style) => !readOnly && runCommand(session, 'para.style', { style })} />
+      <Select label={t('editor.cmd.format.font')} value={font} options={fonts} width={108} field onChange={(name) => !readOnly && runCommand(session, 'format.font', { name })} />
       <Stepper label={t('editor.fontSize')} decreaseLabel={t('editor.fontSize.decrease')} increaseLabel={t('editor.fontSize.increase')} value={fontSize(format)} min={1} max={400} onChange={(size) => !readOnly && runCommand(session, 'format.size', { size })} />
       <ColorButton
         label={t('editor.cmd.format.color')}
