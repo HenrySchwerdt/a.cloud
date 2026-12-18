@@ -16,7 +16,10 @@ const APPS: [(&str, &str); 7] = [
 
 fn app_of(path: &str) -> Option<&'static str> {
     APPS.iter()
-        .find(|(_, prefix)| path == *prefix || path.starts_with(&format!("{prefix}/")))
+        .find(|(_, prefix)| {
+            path.strip_prefix(*prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
         .map(|(app, _)| *app)
 }
 

@@ -19,7 +19,7 @@ export function ShareFilterDialog({ filter, onClose }: { filter: IssueFilterView
   const [shares, setShares] = useState<IssueFilterShareView[]>([])
   const [text, setText] = useState('')
   useLoadOnChange(String(filter.id), () => void attempt(() => projectsApi.filterShares(filter.id)).then((found) => setShares(found ?? [])))
-  const found = useAsyncResult(text.trim() === '' ? null : text.trim(), (q) => httpApi.shareTargets(q), NONE)
+  const found = useAsyncResult(text.trim() === '' ? null : text.trim(), (q, signal) => httpApi.shareTargets(q, signal), NONE)
   const add = (body: { userId: number } | { groupId: number }) => void attempt(() => projectsApi.shareFilter(filter.id, body)).then((next) => { if (next) { setShares(next); setText('') } })
   const remove = (id: number) => void attempt(() => projectsApi.unshareFilter(filter.id, id)).then((next) => { if (next) setShares(next) })
   const candidates = [...found.people.map((person) => ({ key: `u${person.id}`, label: person.displayName, body: { userId: person.id } })), ...found.groups.map((group) => ({ key: `g${group.id}`, label: `${group.name} · ${t('prj.member.group')}`, body: { groupId: group.id } }))]

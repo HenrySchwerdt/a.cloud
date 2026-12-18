@@ -17,7 +17,7 @@ import { HomeChatCard } from './HomeChat'
 import { HomeMailCard } from './HomeMail'
 import type { HomeChat, HomeMail, HomeView } from './types'
 
-const POLL_MS = 30_000
+const POLL_MS = 60_000
 
 export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail | null; chat?: HomeChat | null }) {
   const t = useT()

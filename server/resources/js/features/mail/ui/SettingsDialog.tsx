@@ -17,7 +17,7 @@ export function SettingsDialog({ settings, onClose }: { settings: MailSettingsVi
     setBusy(true)
     try {
       await mailApi.saveSettings({ signature })
-      reload()
+      reload(['settings'])
       notify(t('mail.settings.saved'))
       onClose()
     } catch {

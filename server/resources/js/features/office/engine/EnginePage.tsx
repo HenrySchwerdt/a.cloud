@@ -3,7 +3,8 @@ import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { ArrowLeftIcon } from 'lucide-react'
 import { call } from '@/http/client'
-import { Button } from '@/ui/Button'
+import { Button, IconLink } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
 import { triggerDownload } from '@/http/download'
 import { Callout } from '@/ui/Callout'
 import { Card } from '@/ui/Card'
@@ -16,10 +17,11 @@ import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
 import { useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
+import { BarEnd, InstanceMark, SuiteBarControls, TopBar } from '@/features/shell/light'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
 import { returnPath } from './returnPath'
-import { EngineHeader } from './EngineHeader'
+import { EngineHeader, kindMark } from './EngineHeader'
 import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
 import type { EditorAdapter } from '@/ui/editor/adapter'
@@ -138,7 +140,7 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
   }
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-mode={phase} data-generation={generation} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
-      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} onPresent={() => patch({ presenting: true })} onBack={() => void back()} leaving={ui.leaving} />
+      <EngineHeader editor={editor} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} onPresent={() => patch({ presenting: true })} onBack={() => void back()} leaving={ui.leaving} />
       {ui.leaveFailed ? <div className="px-3 pb-2"><Callout tone="warning">{t('office.header.leaveFailed')}</Callout></div> : null}
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
@@ -147,7 +149,7 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
       </div>
       {ui.presenting ? <SlideShow session={session} onExit={() => patch({ presenting: false })} /> : null}
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
-      {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload()} /> : null}
+      {dialog === 'versions' ? <VersionsDialog fileId={editor.file.id} canRestore={editor.permission === 'edit'} onClose={() => setDialog(null)} onRestored={() => router.reload({ only: ['editor'] })} /> : null}
     </div>
   )
 }
@@ -159,14 +161,18 @@ export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
   const load = useEngineSession(editor.file.id * 1000 + generation, () => start(editor, generation))
   if (load.kind === 'loading' || load.kind === 'failed' || (load.kind === 'ready' && load.extra.generation !== generation)) {
     const failed = load.kind === 'failed'
+    const mark = kindMark(editor.kind)
     return (
       <div className="flex h-dvh flex-col bg-background text-foreground">
-        <header className="flex h-toolbar flex-none items-center gap-2 border-b border-border bg-sidebar px-3">
-          <Button variant="text" compact icon={ArrowLeftIcon} href={returnPath(editor.parentId, editor.file.id)}>
-            {t('office.header.back')}
-          </Button>
-          <span className="min-w-0 truncate text-base font-semibold">{editor.file.name}</span>
-        </header>
+        <TopBar busy={!failed}>
+          <IconLink href={returnPath(editor.parentId, editor.file.id)} icon={ArrowLeftIcon} label={t('office.header.back')} />
+          <InstanceMark />
+          <Icon icon={mark.icon} size={18} className={`shrink-0 ${mark.tone}`} />
+          <span className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold">{editor.file.name}</span>
+          <BarEnd>
+            <SuiteBarControls current="files" />
+          </BarEnd>
+        </TopBar>
         {failed ? (
           <div className="flex flex-col items-start gap-3 p-6">
             <Callout tone="warning">{t('office.header.loadFailed')}</Callout>

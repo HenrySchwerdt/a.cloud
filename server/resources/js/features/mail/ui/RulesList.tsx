@@ -30,7 +30,7 @@ export function RulesList({ rules, mailboxes }: { rules: MailRuleView[]; mailbox
     try {
       await mailApi.createRule({ field: draft.field, contains: draft.contains.trim(), action: draft.action, targetId: draft.action === 'move' ? chosen : null, enabled: true })
       patch(EMPTY)
-      reload()
+      reload(['rules'])
     } catch {
       notifyError(t('mail.rules.failed'))
     }
@@ -38,7 +38,7 @@ export function RulesList({ rules, mailboxes }: { rules: MailRuleView[]; mailbox
   async function remove(rule: MailRuleView): Promise<void> {
     try {
       await mailApi.deleteRule(rule.id)
-      reload()
+      reload(['rules'])
     } catch {
       notifyError(t('mail.rules.failed'))
     }

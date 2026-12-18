@@ -37,24 +37,23 @@ async fn chat_unread(cloud: &Cloud, user_id: i64) -> i64 {
 }
 
 pub async fn badges(cloud: &Cloud, user_id: i64) -> SuiteBadges {
-    SuiteBadges {
-        mail: mail_unseen(cloud, user_id).await,
-        chat: chat_unread(cloud, user_id).await,
-    }
+    let (mail, chat) = tokio::join!(mail_unseen(cloud, user_id), chat_unread(cloud, user_id));
+    SuiteBadges { mail, chat }
 }
 
 pub async fn home_mail(cloud: &Cloud, user_id: i64) -> Option<HomeMail> {
     let inbox = inbox(cloud, user_id).await?;
-    let status = cloud.mail.mailbox_status(user_id, inbox.id).await.ok()?;
     let query = Query {
         order: Order::DateDescending,
         limit: Some(LATEST_MAIL),
         ..Query::default()
     };
-    let latest = cloud
-        .mail
-        .thread_summaries(user_id, inbox.id, &query)
-        .await
+    let (status, summaries) = tokio::join!(
+        cloud.mail.mailbox_status(user_id, inbox.id),
+        cloud.mail.thread_summaries(user_id, inbox.id, &query),
+    );
+    let status = status.ok()?;
+    let latest = summaries
         .ok()?
         .iter()
         .map(|summary| {

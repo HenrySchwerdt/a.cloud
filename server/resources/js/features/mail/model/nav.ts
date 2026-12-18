@@ -16,17 +16,19 @@ export function mailUrl(place: Place, thread: number | null = null): string {
   return withQuery(base, { label: place.label, q: place.query || undefined, offset: place.offset || undefined, thread: thread ?? undefined })
 }
 
+const BASE_PROPS = ['mailboxes', 'list', 'thread', 'badges'] as const
+
 export function go(url: string): void {
-  router.get(url, {}, { preserveState: true, preserveScroll: true })
+  router.get(url, {}, { preserveState: true, preserveScroll: true, only: [...BASE_PROPS] })
 }
 
 export function flush(): void {
   router.flushAll()
 }
 
-export function reload(): void {
+export function reload(extra: readonly string[] = []): void {
   flush()
-  router.reload({ only: ['mailboxes', 'list', 'thread', 'settings', 'rules', 'vacation', 'labels', 'badges'] })
+  router.reload({ only: [...BASE_PROPS, ...extra] })
 }
 
 export function neighbour(rows: MailRowView[], thread: number | null, step: number): MailRowView | null {

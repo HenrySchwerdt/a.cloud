@@ -31,7 +31,7 @@ export function Palette() {
   const [query, setQuery] = useState('')
   const recent = useRecent()
   const text = query.trim()
-  const answer = useAsyncResult<SearchAnswer>(text.length >= MIN_QUERY ? text : null, (q) => call<SearchAnswer>('get', withQuery('/search', { q, mode: 'instant' })), EMPTY, 180)
+  const answer = useAsyncResult<SearchAnswer>(text.length >= MIN_QUERY ? text : null, (q, signal) => call<SearchAnswer>('get', withQuery('/search', { q, mode: 'instant' }), undefined, signal), EMPTY, 180)
   const found = text.length >= MIN_QUERY ? answer : EMPTY
 
   const go = (href: string) => () => router.visit(href)

@@ -6,6 +6,7 @@ use crate::config::CallsConfig;
 
 const NONCE_LENGTH: usize = 32;
 pub(super) const ASSET_PREFIX: &str = "/build/assets/";
+const FONTS_PREFIX: &str = "/engine-fonts/";
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
 const OFFICE_PAGE_PREFIX: &str = "/office/";
@@ -142,12 +143,13 @@ pub async fn csp_headers(request: Request, next: Next) -> Response {
 
 #[middleware]
 pub async fn cache_build_assets(request: Request, next: Next) -> Response {
-    let is_asset = request.path().starts_with(ASSET_PREFIX);
+    let path = request.path();
+    let is_immutable = path.starts_with(ASSET_PREFIX) || path.starts_with(FONTS_PREFIX);
     if let Some(response) = super::precompressed::answer(&request).await {
         return response;
     }
     let mut response = next.run(request).await;
-    if is_asset && response.status().is_success() {
+    if is_immutable && response.status().is_success() {
         set_default(&mut response, "cache-control", IMMUTABLE);
     }
     response

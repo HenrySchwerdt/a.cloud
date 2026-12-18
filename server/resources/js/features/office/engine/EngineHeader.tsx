@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react'
-import { ArrowLeftIcon, DownloadIcon, EllipsisVerticalIcon, FileIcon, FileTextIcon, PresentationIcon, PrinterIcon, SearchIcon, SheetIcon } from 'lucide-react'
+import { ArrowLeftIcon, DownloadIcon, EllipsisVerticalIcon, FileIcon, FileTextIcon, HistoryIcon, LockIcon, PresentationIcon, PrinterIcon, SearchIcon, SheetIcon } from 'lucide-react'
 import { useT } from '@/i18n'
 import { CollabPresence } from '@/features/collab/light'
 import { useConnect } from '@/features/connect/light'
+import { BarEnd, InstanceMark, SuiteBarControls, TopBar } from '@/features/shell/light'
 import { Button, IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Menu, type MenuEntry } from '@/ui/Menu'
@@ -12,14 +13,12 @@ import { printPage } from '@/ui/hooks/saveText'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { triggerDownload } from '@/http/download'
 import type { CollabParticipant } from '@/types/api'
-import { HeaderActions } from '../shell/HeaderActions'
 import { TitleBlock } from '../shell/TitleBlock'
 import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
 
 type Props = {
   editor: OfficeEditorProps
-  user: { id: number; name: string }
   status: SaveStatus
   readOnly: boolean
   roster: readonly CollabParticipant[]
@@ -37,7 +36,7 @@ function extensionOf(name: string): string {
   return dot > 0 ? name.slice(dot) : ''
 }
 
-function kindMark(kind: OfficeEditorProps['kind']) {
+export function kindMark(kind: OfficeEditorProps['kind']) {
   if (kind === 'spreadsheet') return { icon: SheetIcon, tone: 'text-signal-green' }
   if (kind === 'presentation') return { icon: PresentationIcon, tone: 'text-signal-amber' }
   if (kind === 'pdf') return { icon: FileIcon, tone: 'text-signal-red' }
@@ -46,7 +45,7 @@ function kindMark(kind: OfficeEditorProps['kind']) {
 
 const KEEP = { only: ['editor'], preserveScroll: true, preserveState: true }
 
-export function EngineHeader({ editor, user, status, readOnly, roster, youConnection, onPalette, onShare, onHistory, onPresent, onBack, leaving }: Props) {
+export function EngineHeader({ editor, status, readOnly, roster, youConnection, onPalette, onShare, onHistory, onPresent, onBack, leaving }: Props) {
   const t = useT()
   const phone = useIsPhone()
   const connect = useConnect()
@@ -59,44 +58,43 @@ export function EngineHeader({ editor, user, status, readOnly, roster, youConnec
   const moreEntries: MenuEntry[] = [
     { id: 'download', label: t('office.cmd.download'), icon: DownloadIcon, onSelect: () => triggerDownload(`/files/${entry.id}/content?download=1`) },
     { id: 'print', label: t('office.cmd.print'), icon: PrinterIcon, onSelect: printPage },
+    ...(phone ? [{ id: 'history', label: t('office.header.history'), icon: HistoryIcon, onSelect: onHistory }] : []),
     ...(suite.length > 0 ? [{ kind: 'separator' as const, id: 'sep-connect' }, ...suite] : []),
   ]
   return (
-    <header className="flex h-toolbar flex-none items-center gap-1.5 border-b border-border bg-sidebar px-2 sm:gap-2 sm:px-3 print:hidden">
-      <Button variant="text" compact icon={ArrowLeftIcon} aria-label={t('office.header.back')} onClick={onBack} disabled={leaving}>
-        {phone ? null : t('office.header.back')}
-      </Button>
-      <Icon icon={mark.icon} size={18} className={`shrink-0 ${mark.tone}`} />
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <TitleBlock
-          compact={phone}
-          file={{ id: String(entry.id), name: entry.name.slice(0, entry.name.length - extension.length), kind: editor.kind === 'spreadsheet' ? 'sheets' : editor.kind === 'presentation' ? 'slides' : 'docs', starred: entry.isStarred, folder: '' }}
-          status={status}
-          readOnly={readOnly}
-          onRename={canRename ? (name) => router.post(`/files/${entry.id}/relocate`, { parentId, name: `${name}${extension}` }, KEEP) : undefined}
-          onToggleStar={() => router.put(`/files/${entry.id}/star`, { isStarred: !entry.isStarred }, KEEP)}
-        />
-        {readOnly && !phone ? <StatusChip label={t('office.mode.view')} signal="gray" /> : null}
-      </div>
-      {editor.kind === 'presentation' ? <Button variant="outlined" compact icon={PresentationIcon} aria-label={t('office.deck.present')} onClick={onPresent}>{phone ? null : t('office.deck.present')}</Button> : null}
-      {phone ? <Button variant="outlined" compact icon={SearchIcon} aria-label={t('office.header.searchCommands')} onClick={onPalette} /> : null}
-      <HeaderActions
-        compact={phone}
-        user={user}
-        showHistory
-        onHistory={onHistory}
-        onShare={onShare}
-        extra={
-          <>
-            <CollabPresence participants={roster} youConnection={youConnection} />
-            <Button variant="outlined" compact icon={SearchIcon} className="bg-background font-normal text-muted-foreground" onClick={onPalette}>
-              {t('office.header.searchCommands')}
-              <kbd className="ml-1 rounded-sm border border-border bg-sidebar px-1 font-sans text-xs text-subtle">{isApplePlatform() ? '⌘K' : 'Ctrl K'}</kbd>
+    <div className="print:hidden">
+      <TopBar busy={leaving}>
+        <IconButton icon={ArrowLeftIcon} label={t('office.header.back')} onClick={onBack} disabled={leaving} tipAlign="start" />
+        <InstanceMark />
+        <Icon icon={mark.icon} size={18} className={`shrink-0 ${mark.tone}`} />
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <TitleBlock
+            compact={phone}
+            file={{ id: String(entry.id), name: entry.name.slice(0, entry.name.length - extension.length), kind: editor.kind === 'spreadsheet' ? 'sheets' : editor.kind === 'presentation' ? 'slides' : 'docs', starred: entry.isStarred, folder: '' }}
+            status={status}
+            readOnly={readOnly}
+            onRename={canRename ? (name) => router.post(`/files/${entry.id}/relocate`, { parentId, name: `${name}${extension}` }, KEEP) : undefined}
+            onToggleStar={() => router.put(`/files/${entry.id}/star`, { isStarred: !entry.isStarred }, KEEP)}
+          />
+          {readOnly && !phone ? <StatusChip label={t('office.mode.view')} signal="gray" /> : null}
+        </div>
+        <BarEnd>
+          <CollabPresence participants={roster} youConnection={youConnection} />
+          {editor.kind === 'presentation' ? (
+            <Button variant="outlined" compact icon={PresentationIcon} aria-label={t('office.deck.present')} onClick={onPresent}>
+              {phone ? null : t('office.deck.present')}
             </Button>
-            <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('office.toolbar.more')} />} entries={moreEntries} />
-          </>
-        }
-      />
-    </header>
+          ) : null}
+          <IconButton icon={SearchIcon} label={`${t('office.header.searchCommands')} (${isApplePlatform() ? '⌘K' : 'Ctrl K'})`} onClick={onPalette} />
+          {phone ? null : <IconButton icon={HistoryIcon} label={t('office.header.history')} onClick={onHistory} />}
+          <Button variant="filled" compact icon={LockIcon} aria-label={phone ? t('office.header.share') : undefined} onClick={onShare}>
+            {phone ? null : t('office.header.share')}
+          </Button>
+          <Menu align="end" trigger={<IconButton icon={EllipsisVerticalIcon} label={t('office.toolbar.more')} />} entries={moreEntries} />
+          <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
+          <SuiteBarControls current="files" />
+        </BarEnd>
+      </TopBar>
+    </div>
   )
 }

@@ -26,6 +26,7 @@ type Props = {
   height?: number
   fitContent?: boolean
   textareaRef?: Ref<HTMLTextAreaElement>
+  className?: string
   inputProps?: InputHTMLAttributes<HTMLInputElement> & Record<`data-${string}`, string | undefined>
 }
 
@@ -38,7 +39,7 @@ const VARIANTS = {
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }
 
-export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', align = 'left', width, height = tokens.density.control, fitContent, inputProps, textareaRef }: Props) {
+export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, onFocus, onClick, placeholder, label, multiline, startIcon, endAdornment, readOnly, disabled, autoFocus, selectOnFocus, variant = 'outlined', align = 'left', width, height = tokens.density.control, fitContent, className, inputProps, textareaRef }: Props) {
   const size = fitContent && value !== undefined ? `${Math.max(value.length, placeholder?.length ?? 1) + 1}ch` : undefined
   const focus = (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (selectOnFocus) event.target.select()
@@ -49,7 +50,7 @@ export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, 
   return (
     <div
       data-slot="inline-input"
-      className={cn('flex items-center gap-1.5 border px-2 text-base text-foreground transition-[background-color,box-shadow] duration-100 has-disabled:opacity-40', 'rounded-md', VARIANTS[variant], (readOnly || disabled) && 'hover:bg-transparent', multiline && 'items-start py-1.5')}
+      className={cn('flex items-center gap-1.5 border px-2 text-base text-foreground transition-[background-color,box-shadow] duration-100 has-disabled:opacity-40', 'rounded-md', VARIANTS[variant], (readOnly || disabled) && 'hover:bg-transparent', multiline && 'items-start py-1.5', className)}
       style={{ width: size ?? width, height: multiline ? undefined : height, minHeight: height }}
     >
       {startIcon}

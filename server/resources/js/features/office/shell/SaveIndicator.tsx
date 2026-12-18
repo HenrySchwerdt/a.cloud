@@ -1,26 +1,27 @@
+import { CloudCheckIcon, CloudOffIcon, RefreshCwIcon } from 'lucide-react'
 import { useT, type MessageKey } from '@/i18n'
+import { Icon, type LucideIcon } from '@/ui/Icon'
 import { Tooltip } from '@/ui/kit'
 import { cn } from '@/ui/cn'
-import { OfficeIcon, type OfficeIconName } from '../icons/OfficeIcon'
 import type { BlockedReason, SaveStatus } from '../port/types'
 
 const BLOCKED_LABELS: Record<BlockedReason, MessageKey> = { locked: 'office.save.locked', viewer: 'office.save.viewer', too_large: 'office.save.tooLarge', rejected: 'office.save.rejected' }
 
-type Look = { icon: OfficeIconName; label: MessageKey; warn: boolean }
+type Look = { icon: LucideIcon; label: MessageKey; warn: boolean; spin?: boolean }
 
 function lookOf(status: SaveStatus): Look {
   switch (status.kind) {
     case 'saved':
-      return { icon: 'cloud_done', label: 'office.save.saved', warn: false }
+      return { icon: CloudCheckIcon, label: 'office.save.saved', warn: false }
     case 'dirty':
     case 'saving':
-      return { icon: 'sync', label: 'office.save.saving', warn: false }
+      return { icon: RefreshCwIcon, label: 'office.save.saving', warn: false, spin: true }
     case 'retrying':
-      return { icon: 'cloud_off', label: 'office.save.retrying', warn: true }
+      return { icon: CloudOffIcon, label: 'office.save.retrying', warn: true }
     case 'conflict':
-      return { icon: 'cloud_off', label: 'office.save.conflict', warn: true }
+      return { icon: CloudOffIcon, label: 'office.save.conflict', warn: true }
     case 'blocked':
-      return { icon: 'cloud_off', label: BLOCKED_LABELS[status.reason], warn: true }
+      return { icon: CloudOffIcon, label: BLOCKED_LABELS[status.reason], warn: true }
   }
 }
 
@@ -30,9 +31,9 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
   const text = t(look.label)
   return (
     <Tooltip label={text}>
-      <div role="status" aria-label={text} className={cn('flex h-dense min-w-dense items-center justify-center gap-1.5', look.warn ? 'px-2 text-destructive' : 'text-subtle')}>
-        <OfficeIcon name={look.icon} size={16} />
-        <span className={cn("text-xs whitespace-nowrap", !look.warn && "hidden sm:inline")}>{text}</span>
+      <div role="status" aria-label={text} className={cn('flex h-dense shrink-0 items-center gap-1 rounded-sm px-1.5', look.warn ? 'text-destructive' : 'text-subtle')}>
+        <Icon icon={look.icon} size={14} className={look.spin ? 'animate-spin' : undefined} />
+        <span className={cn('text-xs whitespace-nowrap', !look.warn && 'hidden lg:inline')}>{text}</span>
       </div>
     </Tooltip>
   )

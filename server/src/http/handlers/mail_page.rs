@@ -3,6 +3,7 @@ use acloud_core::mail::{Mailbox, Order, Query as MailQuery, Role};
 use acloud_core::{Cloud, Error};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::task;
 
 use crate::http::Result;
 use crate::http::handlers::mail_rules::{rule_view, vacation_view};
@@ -41,12 +42,12 @@ async fn sidebar(cloud: &Cloud, user_id: i64) -> Result<(Vec<Mailbox>, Vec<Mailb
             .cmp(&order_of(b.role.as_deref()))
             .then_with(|| a.name.cmp(&b.name))
     });
-    let mut views = Vec::with_capacity(boxes.len());
-    for mailbox in &boxes {
+    let statuses = task::map(boxes.clone(), 6, async |mailbox| {
         let status = cloud.mail.mailbox_status(user_id, mailbox.id).await?;
-        views.push(mail_views::mailbox(mailbox, &status));
-    }
-    Ok((boxes, views))
+        Ok::<_, Error>(mail_views::mailbox(&mailbox, &status))
+    })
+    .await?;
+    Ok((boxes, statuses))
 }
 
 async fn senders(cloud: &Cloud, account: &Account) -> Result<Vec<MailSenderView>> {
@@ -132,13 +133,13 @@ async fn thread(
         !message.is_deleted && (in_bin || !matches!(role, Some(Role::Trash | Role::Junk)))
     });
     found.sort_by_key(|message| (message.sent_at, message.uid));
-    let mut messages = Vec::with_capacity(found.len());
-    for stored in found {
+    let messages = task::map(found, 6, async |stored| -> Result<_> {
         let raw = cloud.mail.raw(&stored.blob).await?;
         let loaded = Loaded { stored, raw };
         let parsed = mail_views::parsed(&loaded)?;
-        messages.push(mail_views::message(&loaded.stored, &parsed));
-    }
+        Ok(mail_views::message(&loaded.stored, &parsed))
+    })
+    .await?;
     let subject = messages.last().map(|last| last.subject.clone());
     Ok(subject.map(|subject| MailThreadView {
         thread_id: id,
@@ -164,22 +165,49 @@ async fn render(
         ),
         None => None,
     };
-    let list = list(cloud, me, current, listing).await?;
-    let thread = match listing.thread {
-        Some(id) => thread(cloud, me, &boxes, current, id).await?,
-        None => None,
-    };
-    let senders = senders(cloud, account).await?;
-    let labels = cloud.mail.labels(me).await?;
-    let rules: Vec<_> = cloud.mail.rules(me).await?.iter().map(rule_view).collect();
-    let vacation = vacation_view(&cloud.mail.vacation(me).await?);
-    let settings = MailSettingsView {
-        signature: cloud.mail.signature(me).await?,
-    };
+    let (list, thread) = tokio::try_join!(list(cloud, me, current, listing), async {
+        match listing.thread {
+            Some(id) => thread(cloud, me, &boxes, current, id).await,
+            None => Ok(None),
+        }
+    })?;
+    let senders_cloud = cloud.clone();
+    let senders_account = account.clone();
+    let senders = inertia::lazy(async move || -> laravel::Result<Vec<MailSenderView>> {
+        Ok(senders(&senders_cloud, &senders_account).await?)
+    });
+    let labels_cloud = cloud.clone();
+    let labels = inertia::lazy(async move || -> laravel::Result<Vec<String>> {
+        Ok(labels_cloud.mail.labels(me).await?)
+    });
+    let rules_cloud = cloud.clone();
+    let rules = inertia::lazy(
+        async move || -> laravel::Result<Vec<acloud_api::MailRuleView>> {
+            Ok(rules_cloud
+                .mail
+                .rules(me)
+                .await?
+                .iter()
+                .map(rule_view)
+                .collect())
+        },
+    );
+    let vacation_cloud = cloud.clone();
+    let vacation = inertia::lazy(
+        async move || -> laravel::Result<acloud_api::MailVacationView> {
+            Ok(vacation_view(&vacation_cloud.mail.vacation(me).await?))
+        },
+    );
+    let settings_cloud = cloud.clone();
+    let settings = inertia::lazy(async move || -> laravel::Result<MailSettingsView> {
+        Ok(MailSettingsView {
+            signature: settings_cloud.mail.signature(me).await?,
+        })
+    });
 
     Ok(inertia::render(
         "mail/Mail",
-        props! { mailboxes, list, thread, senders, settings, rules, vacation, labels },
+        props! { mailboxes, list, thread, senders => senders, settings => settings, rules => rules, vacation => vacation, labels => labels },
     ))
 }
 

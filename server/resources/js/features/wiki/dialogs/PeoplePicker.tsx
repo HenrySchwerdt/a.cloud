@@ -16,7 +16,7 @@ const NONE: ShareTargets = { people: [], groups: [] }
 export function PeoplePicker({ onPick, exclude }: { onPick: (grantee: Grantee) => void; exclude: (grantee: Grantee) => boolean }) {
   const t = useT()
   const [query, setQuery] = useState('')
-  const found = useAsyncResult(query.trim() ? query.trim() : null, (text) => httpApi.shareTargets(text), NONE)
+  const found = useAsyncResult(query.trim() ? query.trim() : null, (text, signal) => httpApi.shareTargets(text, signal), NONE)
   const rows: Grantee[] = [
     ...found.people.map((person) => ({ userId: person.id, groupId: null, name: person.displayName })),
     ...found.groups.map((group) => ({ userId: null, groupId: group.id, name: group.name })),
