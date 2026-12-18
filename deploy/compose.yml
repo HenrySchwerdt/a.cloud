@@ -8,7 +8,7 @@ x-hardening: &hardening
 services:
   acloud:
     <<: *hardening
-    image: ${ACLOUD_IMAGE:-acloud:local}
+    image: ${ACLOUD_IMAGE:-ghcr.io/henryschwerdt/a.cloud:${ACLOUD_VERSION:-latest}}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -50,7 +50,7 @@ services:
 
   mail:
     <<: *hardening
-    image: ${ACLOUD_IMAGE:-acloud:local}
+    image: ${ACLOUD_IMAGE:-ghcr.io/henryschwerdt/a.cloud:${ACLOUD_VERSION:-latest}}
     profiles: ["mail", "all"]
     command: ["mail:serve"]
     depends_on:
@@ -105,43 +105,21 @@ services:
 
   db:
     <<: *hardening
-    image: ${ACLOUD_DB_IMAGE:-acloud-db:17-pgvector0.8}
+    image: ${ACLOUD_DB_IMAGE:-ghcr.io/henryschwerdt/a.cloud-db:${ACLOUD_VERSION:-latest}}
     build:
       context: .
       dockerfile: Dockerfile.db
-      args:
-        PGVECTOR_SHA256: ${PGVECTOR_SHA256:-}
     environment:
       POSTGRES_USER: acloud
       POSTGRES_DB: acloud
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/setup.sh first}
       POSTGRES_INITDB_ARGS: --data-checksums
-    command:
-      - postgres
-      - -c
-      - max_connections=100
-      - -c
-      - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
-      - -c
-      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-768MB}
-      - -c
-      - work_mem=8MB
-      - -c
-      - maintenance_work_mem=128MB
-      - -c
-      - wal_compression=on
-      - -c
-      - max_wal_size=2GB
-      - -c
-      - checkpoint_completion_target=0.9
-      - -c
-      - random_page_cost=1.1
-      - -c
-      - effective_io_concurrency=200
-      - -c
-      - jit=off
-      - -c
-      - log_min_duration_statement=1000
+      PG_MAX_CONNECTIONS: ${PG_MAX_CONNECTIONS:-100}
+      PG_SHARED_BUFFERS: ${PG_SHARED_BUFFERS:-}
+      PG_EFFECTIVE_CACHE_SIZE: ${PG_EFFECTIVE_CACHE_SIZE:-}
+      PG_WORK_MEM: ${PG_WORK_MEM:-}
+      PG_MAINTENANCE_WORK_MEM: ${PG_MAINTENANCE_WORK_MEM:-}
+      PG_RANDOM_PAGE_COST: ${PG_RANDOM_PAGE_COST:-}
     cap_add:
       - CHOWN
       - DAC_OVERRIDE
