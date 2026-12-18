@@ -151,6 +151,20 @@ pub struct SavedOffice {
     #[ts(type = "{ [clientId: string]: string }")]
     pub id_map: BTreeMap<String, String>,
     pub reload: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted: Option<AdoptedBase>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct AdoptedBase {
+    #[ts(type = "number")]
+    pub epoch: i64,
+    #[ts(type = "number")]
+    pub head: i64,
+    #[ts(type = "number")]
+    pub base_seq: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -231,6 +245,7 @@ pub fn export_office_types(config: &ts_rs::Config) -> Result<(), ts_rs::ExportEr
     SaveOfficeRequest::export_all(config)?;
     PatchOfficeRequest::export_all(config)?;
     SavedOffice::export_all(config)?;
+    AdoptedBase::export_all(config)?;
     SaveOfficeCopyRequest::export_all(config)?;
     Ok(())
 }

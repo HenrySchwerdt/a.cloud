@@ -1,4 +1,4 @@
-use acloud_api::SavedOffice;
+use acloud_api::{AdoptedBase, SavedOffice};
 use acloud_core::{Cloud, Error};
 use acloud_dav::ClientAddress;
 use axum::Extension;
@@ -20,6 +20,7 @@ use crate::support::views;
 pub struct Stored {
     pub revision: String,
     pub checkpoint: Option<u8>,
+    pub connection: Option<String>,
 }
 
 pub async fn update(
@@ -59,12 +60,25 @@ pub async fn update(
         stored.checkpoint == Some(1),
     )
     .await?;
+    let adopted = match stored.connection {
+        Some(_) => cloud
+            .editing
+            .adopt(id, &written.node.etag)
+            .await?
+            .map(|state| AdoptedBase {
+                epoch: state.epoch,
+                head: state.head,
+                base_seq: state.base_seq,
+            }),
+        None => None,
+    };
     Ok(Json(SavedOffice {
         file: views::file_entry(&written),
         revision: written.node.etag.clone(),
         kept: Vec::new(),
         id_map: std::collections::BTreeMap::new(),
         reload: false,
+        adopted,
     }))
 }
 

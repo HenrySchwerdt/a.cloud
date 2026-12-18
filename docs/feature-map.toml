@@ -3458,6 +3458,17 @@ route = "/office/{id}"
 control = "Format menu: Numbering"
 
 [[feature]]
+id = "editor.alone-shared"
+area = "office"
+title = "Alone a user edits directly with working undo and saves bytes; when somebody else joins the editor flushes and edits through the shared log with undo off and a hint, and when the last other person leaves it checkpoints and returns to direct edits"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again", "server/resources/js/features/collab/client.wasm.test.ts::rebasing after a save of one own reconnects on the saved revision and an edit made meanwhile is sent exactly once"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: edit alone, then share the document with a second person"
+
+[[feature]]
 id = "editor.pdf"
 area = "editing"
 title = "PDFs open on the pdfcraft engine in the browser: page thumbnail rail with reorder, rotate, delete and insert from another PDF, continuous page view with tiles, text select, copy and search, highlight, underline, strike through, sticky note, free text, ink and shapes, AcroForm fill, extract pages, redaction that removes the covered content, and a status bar with Seite n von m"
@@ -3478,3 +3489,14 @@ tests = ["crates/editor/host/tests/pdf_ids.rs::a_comment_created_edited_and_dele
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
+
+[[feature]]
+id = "editor.save-adoption"
+area = "office"
+title = "A bytes save made by an editing connection becomes the base of a new epoch on the server and the saver continues on it, while everybody else is told to reload on the new base"
+status = "done"
+endpoints = ["PUT /office/{id}/bytes"]
+tests = ["crates/core/tests/it/editing_more.rs::adopting_a_save_starts_a_new_epoch_on_it_once_and_is_idempotent", "server/tests/editing/saves.rs::a_bytes_save_with_a_connection_adopts_the_new_version_as_the_base_of_a_new_epoch", "server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: autosave while alone, joining of a second person"

@@ -180,12 +180,16 @@ export class EngineSession {
     return this.enqueue(async () => JSON.parse(await this.backend.anchoredParams(JSON.stringify(params))))
   }
 
-  undo = (): Promise<boolean> => this.step(() => this.backend.undo())
+  undo = (): Promise<boolean> => this.step(() => this.backend.undo(), (outcome) => this.onRun?.('edit.undo', {}, outcome))
 
-  redo = (): Promise<boolean> => this.step(() => this.backend.redo())
+  redo = (): Promise<boolean> => this.step(() => this.backend.redo(), (outcome) => this.onRun?.('edit.redo', {}, outcome))
 
   setHistoryMode(mode: HistoryMode): Promise<void> {
     return this.enqueue(async () => void (await this.backend.setHistoryMode(mode)))
+  }
+
+  setAuthorName(name: string): Promise<void> {
+    return this.enqueue(async () => void (await this.backend.setAuthorName(name)))
   }
 
   setAuthor(author: string): Promise<void> {

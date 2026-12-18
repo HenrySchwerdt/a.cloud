@@ -155,6 +155,7 @@ impl Session {
     fn relevant(&self, signal: Signal) -> Option<bool> {
         match signal {
             Signal::Permissions | Signal::Resync => Some(true),
+            Signal::Reset { file_id, .. } if file_id == self.file_id => Some(true),
             other if other.file() == Some(self.file_id) => Some(false),
             _ => None,
         }

@@ -1,6 +1,7 @@
 import { useReducer, useSyncExternalStore } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
+import { call } from '@/http/client'
 import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
@@ -8,7 +9,7 @@ import { useEngineSession } from '@/ui/hooks/useEngineSession'
 import { useRunWhen } from '@/ui/hooks/useRunWhen'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
-import { collabRoute, useCollab } from '@/features/collab/light'
+import { useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
@@ -23,12 +24,13 @@ import { prepareFor } from './adapters/pdf/prepare'
 import { presentationAdapter } from './adapters/presentation'
 import { spreadsheetAdapter } from './adapters/spreadsheet'
 import { autocorrectPreferred } from './adapters/document/ViewControls'
-import { createBytesPort, type BytesChange } from './bytesPort'
+import { createBytesPort, LinkSlot, type BytesChange } from './bytesPort'
 import { loadFonts } from './fonts'
 import { useEditorLabels } from './labels'
 import { focusOf, marksOf } from './presence'
+import { useSharedMode } from './useSharedMode'
 
-type Extra = SaveController<Uint8Array, BytesChange>
+type Extra = { controller: SaveController<Uint8Array, BytesChange>; slot: LinkSlot; generation: number }
 
 type Profile = { kind: EngineKind; adapter: EditorAdapter; format: string }
 
@@ -39,17 +41,24 @@ const PROFILES: Readonly<Partial<Record<OfficeEditorProps['kind'], Profile>>> = 
   pdf: { kind: 'pdf', adapter: pdfAdapter, format: 'pdf' },
 }
 
+async function latestRevision(id: number): Promise<string> {
+  const entry = await call<{ etag: string }>('get', `/files/${id}`)
+  return entry.etag
+}
+
 function profileOf(editor: OfficeEditorProps): Profile {
   return PROFILES[editor.kind] ?? { kind: 'document', adapter: documentAdapter, format: 'docx' }
 }
 
-async function start(editor: OfficeEditorProps): Promise<{ session: EngineSession; extra: Extra }> {
-  const port = createBytesPort(editor.file.id)
+async function start(editor: OfficeEditorProps, generation: number): Promise<{ session: EngineSession; extra: Extra }> {
+  const revision = generation > 0 ? await latestRevision(editor.file.id) : editor.revision
+  const slot = new LinkSlot()
+  const port = createBytesPort(editor.file.id, slot.link)
   const session = await EngineSession.open(profileOf(editor).kind, editor.file.name, await port.loadModel(), editor.kind === 'spreadsheet' || editor.kind === 'pdf' ? [] : await loadFonts())
   if (editor.kind === 'document') session.setAutocorrect(autocorrectPreferred())
   const controller = new SaveController<Uint8Array, BytesChange>({
     port,
-    revision: editor.revision,
+    revision,
     checkpointSeconds: editor.limits.checkpointSeconds,
     merge: (_, later) => later,
     scheduler: { later, now: () => Date.now() },
@@ -58,7 +67,7 @@ async function start(editor: OfficeEditorProps): Promise<{ session: EngineSessio
   session.onRun = (_command, _params, outcome) => {
     if (outcome.changed) controller.change({ bytes: () => session.save(profileOf(editor).format) })
   }
-  return { session, extra: controller }
+  return { session, extra: { controller, slot, generation } }
 }
 
 function collabStatus(pending: number, head: number, saved: number): SaveStatus {
@@ -73,7 +82,8 @@ function merge(state: Ui, change: Partial<Ui>): Ui {
   return { ...state, ...change }
 }
 
-function Ready({ editor, session, controller }: { editor: OfficeEditorProps; session: EngineSession; controller: Extra }) {
+function Ready({ editor, session, extra, generation, onReopen }: { editor: OfficeEditorProps; session: EngineSession; extra: Extra; generation: number; onReopen: () => void }) {
+  const { controller, slot } = extra
   const status = useSyncExternalStore(controller.subscribe, controller.getStatus, controller.getStatus)
   const labels = useEditorLabels()
   const me = usePage().props.me
@@ -82,13 +92,12 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const { palette, dialog, waiting } = ui
   const setPalette = (open: boolean) => patch({ palette: open })
   const setDialog = (next: Dialog) => patch({ dialog: next })
-  const collab = useCollab({ fileId: editor.file.id, revision: editor.revision, userId, host: session })
-  const live = collab.status === 'live'
-  const closed = collab.status === 'revoked' || collab.status === 'reset' || collab.status === 'view'
-  useRunWhen(live, () => {
-    void session.setAutocorrect(false)
-    session.routeThrough(collabRoute(collab, (by) => patch({ waiting: by })))
-  })
+  const collab = useCollab({ fileId: editor.file.id, revision: controller.currentRevision(), userId, host: session })
+  useRunWhen(true, () => slot.attach({ connection: collab.connectionNow, begin: collab.beginSave, done: collab.finishSave }))
+  const phase = useSharedMode({ session, controller, collab, autocorrect: editor.kind === 'document' ? autocorrectPreferred() : null, onWaiting: (by) => patch({ waiting: by }) })
+  const live = phase === 'shared'
+  useRunWhen(live && collab.status === 'reset', onReopen)
+  const closed = collab.status === 'revoked' || collab.status === 'view' || (live && collab.status === 'reset')
   useRunWhen(closed, () => {
     session.routeThrough(null)
   })
@@ -97,7 +106,7 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   const you = collab.you?.connection ?? null
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
+    <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-mode={phase} data-generation={generation} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
       <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
@@ -112,8 +121,9 @@ function Ready({ editor, session, controller }: { editor: OfficeEditorProps; ses
 
 export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
   const labels = useEditorLabels()
-  const load = useEngineSession(editor.file.id, () => start(editor))
-  if (load.kind === 'loading') return <p role="status" className="p-6 text-sm text-muted-foreground">{labels.loading}</p>
+  const [generation, reopen] = useReducer((count: number) => count + 1, 0)
+  const load = useEngineSession(editor.file.id * 1000 + generation, () => start(editor, generation))
+  if (load.kind === 'loading' || (load.kind === 'ready' && load.extra.generation !== generation)) return <p role="status" className="p-6 text-sm text-muted-foreground">{labels.loading}</p>
   if (load.kind === 'failed') return <p role="alert" className="p-6 text-sm text-destructive">{load.message}</p>
-  return <Ready editor={editor} session={load.session} controller={load.extra} />
+  return <Ready key={generation} editor={editor} session={load.session} extra={load.extra} generation={generation} onReopen={reopen} />
 }

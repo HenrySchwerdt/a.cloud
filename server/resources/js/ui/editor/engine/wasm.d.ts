@@ -5,6 +5,7 @@ declare module '@/generated/editor/document/acloud_editor_wasm.js' {
     runRemote(id: string, params: string): string
     setHistoryMode(mode: string): void
     setAuthor(author: string): void
+    setAuthorName(name: string): void
     setAutocorrect(on: boolean): void
     anchoredParams(params: string): string
     applyCommitted(op: string): string
@@ -20,6 +21,7 @@ declare module '@/generated/editor/document/acloud_editor_wasm.js' {
     runRemote(id: string, params: string): string
     setHistoryMode(mode: 'coalesce' | 'perRun'): void
     setAuthor(author: string): void
+    setAuthorName(name: string): void
     anchoredParams(params: string): string
     applyCommitted(op: string): string
     setAutocorrect(on: boolean): void
@@ -56,6 +58,7 @@ declare module '@/generated/editor/spreadsheet/acloud_editor_wasm.js' {
     runRemote(id: string, params: string): string
     setHistoryMode(mode: 'coalesce' | 'perRun'): void
     setAuthor(author: string): void
+    setAuthorName(name: string): void
     anchoredParams(params: string): string
     applyCommitted(op: string): string
     setAutocorrect(on: boolean): void
@@ -83,6 +86,7 @@ declare module '@/generated/editor/presentation/acloud_editor_wasm.js' {
     runRemote(id: string, params: string): string
     setHistoryMode(mode: 'coalesce' | 'perRun'): void
     setAuthor(author: string): void
+    setAuthorName(name: string): void
     anchoredParams(params: string): string
     applyCommitted(op: string): string
     setAutocorrect(on: boolean): void

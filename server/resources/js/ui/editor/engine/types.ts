@@ -28,7 +28,7 @@ export type Outcome = {
 
 export type PendingOp = { baseSeq: number; author: string; command: string; params: unknown }
 
-export type CommittedOp = { seq: number; baseSeq: number; author: string; command: string; params: unknown }
+export type CommittedOp = { seq: number; baseSeq: number; author: string; name?: string; command: string; params: unknown }
 
 export type HistoryMode = 'coalesce' | 'perRun'
 
@@ -78,6 +78,7 @@ export type EngineBackend = {
   runRemote: (id: string, params: string) => Maybe<string>
   setHistoryMode: (mode: HistoryMode) => Maybe<void>
   setAuthor: (author: string) => Maybe<void>
+  setAuthorName: (name: string) => Maybe<void>
   anchoredParams: (params: string) => Maybe<string>
   applyCommitted: (op: string) => Maybe<string>
   applyPending: (op: string) => Maybe<string>
