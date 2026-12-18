@@ -1,5 +1,3 @@
-#![expect(clippy::expect_used)]
-
 use acloud_office::{Limits, OfficeKind, open};
 use app::support::office_new::template_bytes;
 
