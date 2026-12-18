@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react'
-import { PanelRightIcon } from 'lucide-react'
+import { PanelRightIcon, SparklesIcon } from 'lucide-react'
 import { APPS, visibleApps } from '@/apps/registry'
 import { AppIcon } from '@/apps/icons'
 import { useT } from '@/i18n'
@@ -9,7 +9,7 @@ import { useAccountTheme } from '@/ui/hooks/theme'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
 import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
-import { toggleCompanion, useCompanionLast, useCompanionTab } from './companionState'
+import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
 import { Notifications } from './Notifications'
 import { UserMenu } from './UserMenu'
 
@@ -35,6 +35,15 @@ export function SuiteBarControls({ current }: { current: string }) {
   }))
   return (
     <>
+      {props.aiEnabled === true ? (
+        <IconButton
+          icon={SparklesIcon}
+          label={t('shell.ai.open')}
+          aria-pressed={companionTab === 'ai'}
+          className={companionTab === 'ai' ? 'bg-accent text-primary' : 'text-primary'}
+          onClick={() => toggleCompanionAi(companionTab)}
+        />
+      ) : null}
       <IconButton
         icon={PanelRightIcon}
         label={t('shell.companion.toggle')}

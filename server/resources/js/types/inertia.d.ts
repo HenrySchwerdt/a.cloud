@@ -6,6 +6,7 @@ declare module '@inertiajs/core' {
     sharedPageProps: {
       product: string
       calls: boolean
+      aiEnabled?: boolean
       instance?: InstanceInfo
       me: Me | null
       notifications?: NotificationFeed | null

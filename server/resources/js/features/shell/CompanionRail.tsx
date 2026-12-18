@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import { Link, usePage } from '@inertiajs/react'
 import { BookOpenIcon, CalendarPlusIcon, CheckCircle2Icon, MailIcon, PlusIcon, Trash2Icon, VideoIcon, XIcon } from 'lucide-react'
 import type { CompanionView, HomeEvent, HomeIssue } from '@/types/api'
+import { AiPanel } from '@/features/ai/light'
 import { startIn } from '@/features/connect/light'
 import { call } from '@/http/client'
 import { useLocale, useT } from '@/i18n'
@@ -145,57 +147,65 @@ function NotesPanel({ userId }: { userId: number }) {
   )
 }
 
-function CompanionBody({ tab, userId }: { tab: CompanionTab; userId: number }) {
+function CompanionBody({ tab, userId, aiEnabled }: { tab: CompanionTab; userId: number; aiEnabled: boolean }) {
   const t = useT()
+  const activeTab: CompanionTab = tab === 'ai' && !aiEnabled ? 'today' : tab
   const data = useAsyncResult<CompanionView | null>(
-    tab === 'notes' ? null : 'companion',
+    activeTab === 'notes' || activeTab === 'ai' ? null : 'companion',
     (_, signal) => call<CompanionView>('get', '/companion', undefined, signal),
     null,
     0,
   )
   const tabs = [
+    ...(aiEnabled ? [{ id: 'ai', label: t('shell.ai.tab') }] : []),
     { id: 'today', label: t('shell.companion.today') },
     { id: 'tasks', label: t('shell.companion.tasks') },
     { id: 'notes', label: t('shell.companion.notes') },
   ]
-  const loading = tab !== 'notes' && data === null
+  const loading = activeTab !== 'notes' && activeTab !== 'ai' && data === null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-        <span className="text-sm font-semibold">{t('shell.companion.title')}</span>
+        <span className="text-sm font-semibold">{activeTab === 'ai' ? t('shell.ai.title') : t('shell.companion.title')}</span>
         <IconButton icon={XIcon} label={t('common.close')} small onClick={() => setCompanionTab(null)} />
       </div>
       <PanelTabs
-        value={tab}
+        value={activeTab}
         tabs={tabs}
         label={t('shell.companion.title')}
         onChange={(next) => {
-          if (next === 'today' || next === 'tasks' || next === 'notes') setCompanionTab(next)
+          if (next === 'ai' || next === 'today' || next === 'tasks' || next === 'notes') setCompanionTab(next)
         }}
       />
-      {tab === 'today' ? <TodayPanel events={data?.events} loading={loading} /> : null}
-      {tab === 'tasks' ? <TasksPanel issues={data?.issues ?? []} loading={loading} /> : null}
-      {tab === 'notes' ? <NotesPanel userId={userId} /> : null}
+      {activeTab === 'ai' ? (
+        <Suspense fallback={<div className="p-3"><Skeleton rows={4} /></div>}>
+          <AiPanel />
+        </Suspense>
+      ) : null}
+      {activeTab === 'today' ? <TodayPanel events={data?.events} loading={loading} /> : null}
+      {activeTab === 'tasks' ? <TasksPanel issues={data?.issues ?? []} loading={loading} /> : null}
+      {activeTab === 'notes' ? <NotesPanel userId={userId} /> : null}
     </div>
   )
 }
 
 export function CompanionRail() {
   const t = useT()
-  const me = usePage().props.me
+  const { me, aiEnabled } = usePage().props
   const tab = useCompanionTab()
   const tablet = useIsTablet()
   if (!me || tab === null) return null
+  const enabled = aiEnabled === true
   if (tablet) {
     return (
       <Drawer open side="right" title={t('shell.companion.title')} className="p-0 pb-0" onOpenChange={(open) => !open && setCompanionTab(null)}>
-        <CompanionBody tab={tab} userId={me.id} />
+        <CompanionBody tab={tab} userId={me.id} aiEnabled={enabled} />
       </Drawer>
     )
   }
   return (
-    <aside aria-label={t('shell.companion.title')} data-testid="companion-rail" className="flex w-80 shrink-0 flex-col border-l border-border bg-sidebar">
-      <CompanionBody tab={tab} userId={me.id} />
+    <aside aria-label={t('shell.companion.title')} data-testid="companion-rail" className="flex w-84 shrink-0 flex-col border-l border-border bg-sidebar">
+      <CompanionBody tab={tab} userId={me.id} aiEnabled={enabled} />
     </aside>
   )
 }

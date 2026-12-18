@@ -4,7 +4,7 @@ import { useT } from '@/i18n'
 import { HotkeyHelp } from '@/ui/HotkeyHelp'
 import { useAccountTheme } from '@/ui/hooks/theme'
 import { useHotkeyDispatcher, useRegisterHotkeys, type Hotkey } from '@/ui/hooks/hotkeys'
-import { toggleCompanion, useCompanionLast, useCompanionTab } from './companionState'
+import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
 import { Palette } from './Palette'
 import { openOverlay, useOverlay } from './overlayState'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
@@ -33,6 +33,7 @@ export function Overlays() {
     })
     return [
       { id: 'palette', keys: 'mod+k', label: t('shell.hotkeys.palette'), group: general, global: true, run: () => openOverlay('palette') },
+      ...(props.aiEnabled === true ? [{ id: 'ai', keys: 'g a', label: t('shell.hotkeys.ai'), group: general, run: () => toggleCompanionAi(companionTab) }] : []),
       { id: 'companion', keys: 'g s', label: t('shell.hotkeys.companion'), group: general, run: () => toggleCompanion(companionTab, companionLast) },
       { id: 'help', keys: '?', label: t('shell.hotkeys.help'), group: general, run: () => openOverlay('help') },
       ...jumps,

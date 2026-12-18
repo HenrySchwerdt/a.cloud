@@ -4,6 +4,7 @@ mod ctx;
 mod outcome;
 mod reading;
 mod server;
+mod suite;
 mod tools;
 mod untrusted;
 mod writing;
