@@ -149,5 +149,6 @@ fn delivery(settings: &MailConfig) -> laravel::Result<DeliveryConfig> {
     let mut config = DeliveryConfig::new(&settings.hostname, dns);
     config.smtp_port = settings.delivery_port;
     config.keys = Some(keys());
+    config.relay = settings.relay();
     Ok(config)
 }

@@ -3401,3 +3401,14 @@ tests = ["server/resources/js/features/search/route.test.ts::an app search box d
 [feature.ui]
 route = "/search/results"
 control = "Shift+Enter in an app search box"
+
+[[feature]]
+id = "mail.relay"
+area = "mail"
+title = "Outgoing mail goes through a configured relay (Amazon SES, Brevo, a university relay) over verified TLS with its login, for servers on home or dynamic addresses"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/smtp/smtp_smarthost.rs::mail_to_any_domain_goes_through_the_relay_over_starttls_with_the_login", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_on_port_465_is_spoken_to_over_tls_from_the_start", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_without_starttls_never_gets_the_login_and_the_mail_waits", "crates/mail/tests/smtp/smtp_smarthost.rs::a_relay_with_an_untrusted_certificate_gets_neither_login_nor_mail", "server/src/config/mail.rs::empty_relay_variables_mean_direct_delivery", "server/src/config/mail.rs::port_465_speaks_tls_at_once_and_other_ports_use_starttls", "server/src/config/mail.rs::a_half_given_login_is_refused"]
+[feature.ui]
+route = "/admin/mail"
+control = "Mail domains (relay is set in the environment)"

@@ -130,6 +130,9 @@ impl Worker {
     }
 
     async fn routes(&self, domain: &str) -> Result<(Vec<Target>, bool), Outcome> {
+        if let Some(relay) = &self.config.relay {
+            return Ok((vec![super::relay::target(relay).await?], true));
+        }
         let targets = route::targets(&self.config, domain).await?;
         let policy = if self.config.mta_sts {
             super::sts::policy_for(&self.cloud, &self.config, domain).await
@@ -207,7 +210,13 @@ impl Worker {
         let mut last = Outcome::Temporary("no mail exchanger could be reached".to_owned());
         for Target { host, addresses } in targets {
             for address in addresses {
-                match send::attempt(&self.config, &host, address, delivery, enforce).await {
+                let attempt = match &self.config.relay {
+                    Some(relay) => {
+                        super::relay::attempt(&self.config, relay, address, delivery).await
+                    }
+                    None => send::attempt(&self.config, &host, address, delivery, enforce).await,
+                };
+                match attempt {
                     Ok(outcomes) => return Ok(outcomes),
                     Err(outcome) => last = outcome,
                 }

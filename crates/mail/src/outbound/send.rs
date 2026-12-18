@@ -14,7 +14,7 @@ pub struct Delivery<'a> {
     pub message: &'a [u8],
 }
 
-fn classify(error: &mail_send::Error) -> Outcome {
+pub fn classify(error: &mail_send::Error) -> Outcome {
     match error {
         mail_send::Error::UnexpectedReply(Response { code, message, .. }) => {
             let text = format!("{code} {message}");
@@ -53,7 +53,7 @@ pub fn normalize(raw: &[u8]) -> Vec<u8> {
     out
 }
 
-async fn transaction<T: AsyncRead + AsyncWrite + Unpin>(
+pub async fn transaction<T: AsyncRead + AsyncWrite + Unpin>(
     client: &mut SmtpClient<T>,
     delivery: &Delivery<'_>,
 ) -> Vec<Outcome> {
