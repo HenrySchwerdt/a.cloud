@@ -92,6 +92,7 @@ ARG PROFILE
 ARG JOBS
 ENV CARGO_BUILD_JOBS=${JOBS}
 COPY --from=planner /src/recipe.json recipe.json
+COPY crates/editor crates/editor
 RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
     cargo chef cook --profile ${PROFILE} --locked --package acloud --package acloud-render --package acloud-office --package acloud-extract --recipe-path recipe.json
 COPY Cargo.toml Cargo.lock clippy.toml ./
