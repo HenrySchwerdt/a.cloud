@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarSearchIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { TextField } from '@/ui/Fields'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
+import { Popover } from '@/ui/Popover'
 import type { ChatTranslator } from './messages'
 import { sinceOf } from './model/history'
 
@@ -17,24 +17,19 @@ export function JumpDate({ t, onJump }: Props) {
     onJump(since)
   }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <IconButton icon={CalendarSearchIcon} label={t('chat.jumpDate')} />
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            go(String(new FormData(event.currentTarget).get('date') ?? ''))
-          }}
-        >
-          <TextField label={t('chat.jumpDateLabel')} name="date" type="date" required />
-          <Button type="submit" variant="filled" compact>
-            {t('chat.jumpGo')}
-          </Button>
-        </form>
-      </PopoverContent>
+    <Popover open={open} onOpenChange={setOpen} align="end" label={t('chat.jumpDate')} className="w-64 p-3" trigger={<IconButton icon={CalendarSearchIcon} label={t('chat.jumpDate')} />}>
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          go(String(new FormData(event.currentTarget).get('date') ?? ''))
+        }}
+      >
+        <TextField label={t('chat.jumpDateLabel')} name="date" type="date" required />
+        <Button type="submit" variant="filled" compact>
+          {t('chat.jumpGo')}
+        </Button>
+      </form>
     </Popover>
   )
 }

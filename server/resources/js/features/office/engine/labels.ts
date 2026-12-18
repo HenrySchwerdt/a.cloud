@@ -43,5 +43,8 @@ function editorLabels(t: Translator): EditorLabels {
     trapped: t('editor.trapped'),
     recover: t('editor.recover'),
     undoShared: t('editor.undoShared'),
+    collapseToolbar: t('office.toolbar.collapse'),
+    expandToolbar: t('office.toolbar.expand'),
+    readOnly: t('office.mode.view'),
   }
 }

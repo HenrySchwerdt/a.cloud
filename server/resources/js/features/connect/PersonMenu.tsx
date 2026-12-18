@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react'
-import { usePage } from '@inertiajs/react'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import type { PersonRef } from './intents'
-import { useConnect } from './useConnect'
+import { useConnect, usePageProps } from './useConnect'
 
 type Props = { person: PersonRef; known?: boolean; children?: ReactNode; extra?: readonly MenuEntry[] }
 
 export function PersonMenu({ person, known, children, extra = [] }: Props) {
   const connect = useConnect()
-  const { props } = usePage()
+  const props = usePageProps()
   const label = children ?? <span className="truncate">{person.name}</span>
-  if (person.username && person.username === props.me?.username) return <>{label}</>
+  if (person.username && person.username === props?.me?.username) return <>{label}</>
   const entries = [{ kind: 'heading' as const, id: 'who', label: person.email ? `${person.name} · ${person.email}` : person.name }, ...connect.person(person, known), ...extra]
   return (
     <Menu

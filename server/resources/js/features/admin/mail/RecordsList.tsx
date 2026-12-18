@@ -1,5 +1,6 @@
 import type { MailDnsRecordView, MailRecordState } from '@/types/api'
 import { useFormat, useT, type MessageKey } from '@/i18n'
+import { Card } from '@/ui/Card'
 import { CopyField } from '@/ui/CopyField'
 import { StatusChip, Tag } from '@/ui/kit'
 import type { Signal } from '@/ui/theme/signal'
@@ -25,7 +26,7 @@ export function RecordsList({ records, states }: Props) {
             {group.records.map((record) => {
               const state = states?.get(recordKey(record))
               return (
-                <div key={recordKey(record)} className="grid gap-2 rounded-md border border-border p-3">
+                <Card key={recordKey(record)}>
                   <div className="flex items-center gap-2">
                     <Tag strong>{record.kind}</Tag>
                     {record.priority === null ? null : <Tag>{t('admin.mail.priority', { n: record.priority })}</Tag>}
@@ -35,7 +36,7 @@ export function RecordsList({ records, states }: Props) {
                   {record.keepUntil === null ? null : <p className="text-sm text-muted-foreground">{t('admin.mail.retiredHint', { date: format.date(record.keepUntil) })}</p>}
                   <CopyField label={t('admin.mail.recordName')} value={record.name} {...copy} />
                   <CopyField label={t('admin.mail.recordValue')} value={record.value} {...copy} />
-                </div>
+                </Card>
               )
             })}
           </section>

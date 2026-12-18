@@ -23,6 +23,6 @@ export const documentAdapter: EditorAdapter = {
   context: ['format.bold', 'format.italic', 'format.underline', 'edit.findReplace'],
   Header: Ruler,
   tabExtras: { Home: StylesControls, View: ViewControls },
-  extraWidth: 300,
+  extraWidth: 460,
   Panel: FindReplacePanel,
 }

@@ -1,4 +1,5 @@
 import { useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { SIGNAL_TEXT } from '@/ui/theme/signal'
@@ -25,12 +26,12 @@ export function AdminNotes({ notes }: { notes: AdminNote[] }) {
     return line ? [line] : []
   })
   return (
-    <div role="status" className="mb-6 flex min-h-row items-center gap-3 rounded-md border border-border px-3 py-1 text-sm">
+    <Frame role="status" className="mb-6 flex min-h-row items-center gap-3 px-3 py-1 text-sm">
       <Icon icon={TriangleAlertIcon} size={16} className={SIGNAL_TEXT.amber} />
       <p className="min-w-0 flex-1">{text.join(' · ')}</p>
       <Button variant="neutral" compact href="/admin">
         {t('home.admin.open')}
       </Button>
-    </div>
+    </Frame>
   )
 }

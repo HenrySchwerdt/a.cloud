@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { PlainInput } from '@/ui/Fields'
+import { RowCheck } from '@/ui/RowCheck'
 import { Select } from '@/ui/kit'
-import { Checkbox } from '@/ui/shadcn/checkbox'
-import { Input } from '@/ui/shadcn/input'
 import { cn } from '@/ui/cn'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { runCommand } from '@/ui/editor/model/run'
@@ -21,7 +21,7 @@ function TextWidget({ field, session, locked }: { field: PdfField; session: Engi
   const [draft, setDraft] = useState<string | null>(null)
   const shown = draft ?? field.value[0] ?? ''
   return (
-    <Input
+    <PlainInput
       aria-label={field.tooltip || field.name}
       data-field={field.name}
       value={shown}
@@ -48,11 +48,11 @@ function WidgetControl({ field, widget, session, locked }: { field: PdfField; wi
   if (field.kind === 'combo' || field.kind === 'list') return <ChoiceWidget field={field} session={session} locked={locked} />
   if (field.kind === 'checkbox') {
     const checked = field.value.length > 0 && field.value[0] !== 'Off'
-    return <Checkbox aria-label={field.tooltip || field.name} data-field={field.name} checked={checked} disabled={locked} className="size-full border-signal-blue bg-signal-blue/10" onCheckedChange={(next) => fill(session, field.name, next === true)} />
+    return <RowCheck label={field.tooltip || field.name} checked={checked} disabled={locked} className="size-full border-signal-blue bg-signal-blue/10" onChange={(next) => fill(session, field.name, next)} />
   }
   if (field.kind === 'radio') {
     const selected = field.value[0] === widget.on
-    return <Checkbox aria-label={`${field.tooltip || field.name}: ${widget.on ?? ''}`} data-field={field.name} checked={selected} disabled={locked} className="size-full rounded-full border-signal-blue bg-signal-blue/10" onCheckedChange={() => fill(session, field.name, widget.on ?? '')} />
+    return <RowCheck label={`${field.tooltip || field.name}: ${widget.on ?? ''}`} checked={selected} disabled={locked} className="size-full rounded-full border-signal-blue bg-signal-blue/10" onChange={() => fill(session, field.name, widget.on ?? '')} />
   }
   return null
 }
@@ -64,7 +64,7 @@ export function FieldLayer({ fields, page, css, session, readOnly }: Props) {
         field.widgets
           .filter((widget) => widget.page === page)
           .map((widget, index) => (
-            <div key={`${field.name}:${index}`} data-pdf-control data-testid="pdf-field" className={cn('absolute')} style={place(widget, css)}>
+            <div key={`${field.name}:${index}`} data-pdf-control data-field={field.name} data-testid="pdf-field" className={cn('absolute')} style={place(widget, css)}>
               <WidgetControl field={field} widget={widget} session={session} locked={readOnly || field.readOnly} />
             </div>
           )),

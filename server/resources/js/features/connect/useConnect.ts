@@ -10,10 +10,18 @@ type Connect = {
   topic: (topic: Topic, from?: TopicApp) => MenuEntry[]
 }
 
+export function usePageProps() {
+  try {
+    return usePage().props
+  } catch {
+    return null
+  }
+}
+
 export function useConnect(): Connect {
   const t = useT()
-  const { props } = usePage()
-  const suite: Suite = { calls: props.calls, disabled: props.instance?.disabledApps ?? [] }
+  const props = usePageProps()
+  const suite: Suite = { calls: props?.calls ?? false, disabled: props?.instance?.disabledApps ?? [] }
   return {
     person: (person, known) => personEntries(person, t, suite, known),
     file: (file) => fileEntries(file, t, suite),

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { urls } from '@/http/url'
 import { useT } from '@/i18n'
 import type { FileEntry } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Button, IconButton } from '@/ui/Button'
 import { RowCheck } from '@/ui/RowCheck'
@@ -21,7 +22,7 @@ export function EntryTile({ entry, index, selected, active, binding }: Props) {
   const drop = useDropTarget({ enabled: entry.isDir && binding.canDrop, onEntries: binding.onDropEntries, onFiles: binding.onDropFiles })
   const showThumb = !entry.isDir && entry.hasThumbnail && !broken
   return (
-    <div
+    <Frame
       id={`entry-${entry.id}`}
       role="gridcell"
       aria-colindex={index + 1}
@@ -36,7 +37,8 @@ export function EntryTile({ entry, index, selected, active, binding }: Props) {
       onDragEnd={binding.onDragEnd}
       onPointerEnter={() => prefetchFolder(entry)}
       {...drop.bind}
-      className={cn('flex min-w-0 cursor-default flex-col overflow-hidden rounded-md border bg-background', selected ? 'border-primary bg-selected' : 'border-border hover:bg-accent', active && 'ring-2 ring-ring/40', drop.isOver && 'border-primary ring-2 ring-primary')}
+      tone={selected ? 'selected' : 'surface'}
+      className={cn('flex min-w-0 cursor-default flex-col overflow-hidden', !selected && 'hover:bg-accent', active && 'ring-2 ring-ring/40', drop.isOver && 'border-primary ring-2 ring-primary')}
     >
       <div className="flex h-row flex-none items-center gap-2 pr-0.5 pl-3">
         <div onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
@@ -56,6 +58,6 @@ export function EntryTile({ entry, index, selected, active, binding }: Props) {
           {showThumb ? <Thumbnail src={urls.thumbnail(entry)} loading="lazy" draggable={false} onError={() => setBroken(true)} /> : <FileTypeIcon mime={entry.mime} name={entry.name} isDir={false} size={48} />}
         </div>
       )}
-    </div>
+    </Frame>
   )
 }

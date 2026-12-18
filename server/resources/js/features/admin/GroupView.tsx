@@ -7,6 +7,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
+import { List } from '@/ui/List'
 import { Page } from '@/ui/Page'
 import { RowButton } from '@/ui/kit'
 import { GroupUsageCard } from './groups/GroupUsageCard'
@@ -45,7 +46,7 @@ export function GroupDetail({ group, members, candidates = [], usage = { teamFol
             found.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('admin.group.noCandidates')}</p>
             ) : (
-              <ul aria-label={t('admin.groups.addMember')} className="rounded-md border border-border p-1">
+              <List label={t('admin.groups.addMember')} className="divide-y-0 p-1">
                 {found.map((person) => (
                   <li key={person.id}>
                     <RowButton className="min-h-row gap-3 px-2" onClick={() => save(group, [...members.map((member) => member.id), person.id])}>
@@ -55,7 +56,7 @@ export function GroupDetail({ group, members, candidates = [], usage = { teamFol
                     </RowButton>
                   </li>
                 ))}
-              </ul>
+              </List>
             )
           ) : null}
           {members.length === 0 ? (

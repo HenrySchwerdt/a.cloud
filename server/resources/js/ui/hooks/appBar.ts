@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { LucideIcon } from '../Icon'
 
 export type AppPrimary = { label: string; icon: LucideIcon; disabled?: boolean; run: () => void }
@@ -20,17 +20,37 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useAppPrimary(primary: AppPrimary | null): void {
+  const runRef = useRef(primary?.run)
   useEffect(() => {
-    publish({ primary })
+    runRef.current = primary?.run
+  })
+  const label = primary?.label ?? null
+  const icon = primary?.icon ?? null
+  const disabled = primary?.disabled ?? false
+  useEffect(() => {
+    if (label === null || icon === null) {
+      publish({ primary: null })
+      return
+    }
+    publish({ primary: { label, icon, disabled, run: () => runRef.current?.() } })
     return () => publish({ primary: null })
-  }, [primary])
+  }, [label, icon, disabled])
 }
 
 export function useAppSettings(settings: (() => void) | null): void {
+  const ref = useRef(settings)
   useEffect(() => {
-    publish({ settings })
+    ref.current = settings
+  })
+  const active = settings !== null
+  useEffect(() => {
+    if (!active) {
+      publish({ settings: null })
+      return
+    }
+    publish({ settings: () => ref.current?.() })
     return () => publish({ settings: null })
-  }, [settings])
+  }, [active])
 }
 
 export function useAppBar(): Bar {

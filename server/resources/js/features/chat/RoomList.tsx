@@ -2,21 +2,19 @@ import { useState } from 'react'
 import { LoaderCircleIcon, MessagesSquareIcon, PlusIcon } from 'lucide-react'
 import { Empty } from '@/ui/Empty'
 import { Icon } from '@/ui/Icon'
-import type { ChatNotificationView, ChatPerson, ChatRoomView } from '@/types/api'
+import type { ChatNotificationView, ChatRoomView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { moveFocus } from '@/ui/hooks/useHotkeys'
 import { NavSection, SearchField } from '@/ui/kit'
 import type { ChatTranslator } from './messages'
-import { NewChatDialog } from './NewChatDialog'
 import { Notifications } from './Notifications'
 import { RoomRow } from './RoomRow'
 import { splitRooms } from './model/rooms'
 
-type Props = { rooms: ChatRoomView[]; activeId: string | null; people: ChatPerson[]; notifications: ChatNotificationView[]; pushEnabled: boolean; online: boolean; t: ChatTranslator }
+type Props = { rooms: ChatRoomView[]; activeId: string | null; notifications: ChatNotificationView[]; pushEnabled: boolean; online: boolean; t: ChatTranslator; onCreate: () => void }
 
-export function RoomList({ rooms, activeId, people, notifications, pushEnabled, online, t }: Props) {
+export function RoomList({ rooms, activeId, notifications, pushEnabled, online, t, onCreate }: Props) {
   const [query, setQuery] = useState('')
-  const [creating, setCreating] = useState(false)
   const { invites, direct, groups } = splitRooms(rooms, query)
   const section = (title: string, list: ChatRoomView[]) =>
     list.length > 0 ? (
@@ -34,9 +32,6 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
           {t('chat.reconnecting')}
         </p>
       )}
-      <Button variant="outlined" block align="start" icon={PlusIcon} onClick={() => setCreating(true)}>
-        {t('chat.new')}
-      </Button>
       <Notifications items={notifications} pushEnabled={pushEnabled} t={t} />
       <div>
         <SearchField label={t('chat.search')} placeholder={t('chat.search')} value={query} onChange={setQuery} onClear={() => setQuery('')} clearLabel={t('chat.close')} />
@@ -45,9 +40,8 @@ export function RoomList({ rooms, activeId, people, notifications, pushEnabled, 
         {section(t('chat.invites'), invites)}
         {section(t('chat.direct'), direct)}
         {section(t('chat.rooms'), groups)}
-        {rooms.length === 0 ? <Empty layout="note" icon={MessagesSquareIcon} title={t('chat.noRooms')} body={t('chat.noRooms.body')} action={<Button variant="filled" compact icon={PlusIcon} onClick={() => setCreating(true)}>{t('chat.new')}</Button>} /> : null}
+        {rooms.length === 0 ? <Empty layout="note" icon={MessagesSquareIcon} title={t('chat.noRooms')} body={t('chat.noRooms.body')} action={<Button variant="filled" compact icon={PlusIcon} onClick={onCreate}>{t('chat.new')}</Button>} /> : null}
       </div>
-      <NewChatDialog open={creating} onOpenChange={setCreating} people={people} t={t} />
     </nav>
   )
 }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type CreateRequest = { project: number | null; parent: number | null; sprint: number | null; status: number | null } | null
+export type CreateRequest = { project: number | null; parent: number | null; sprint: number | null; status: number | null; summary?: string } | null
 
 let current: CreateRequest = null
 const listeners = new Set<() => void>()

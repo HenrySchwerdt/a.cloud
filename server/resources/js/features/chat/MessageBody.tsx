@@ -1,5 +1,6 @@
 import { FileIcon, FolderOpenIcon, LockIcon, PhoneIcon } from 'lucide-react'
 import type { ChatMedia, ChatMessage } from '@/types/api'
+import { Frame, MediaFrame } from '@/ui/Box'
 import { Icon } from '@/ui/Icon'
 import { Tag } from '@/ui/kit'
 import { fileHref, fileRoleOf } from './model/files'
@@ -35,27 +36,31 @@ export function Attachment({ media }: { media: ChatMedia }) {
   if (media.image) {
     return (
       <a href={mediaPath(media.id)} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full">
-        <img src={thumbnailPath(media.id, 1024)} alt={media.name} loading="lazy" className="max-h-72 max-w-full rounded-md border border-border object-contain" />
+        <MediaFrame src={thumbnailPath(media.id, 1024)} alt={media.name} loading="lazy" className="max-h-72 max-w-full object-contain" />
       </a>
     )
   }
   return (
-    <a href={mediaPath(media.id)} download={media.name} aria-label={`${t('chat.download')}: ${media.name}`} className="flex h-row w-fit no-underline max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm hover:bg-sidebar">
-      <Icon icon={FileIcon} size={16} />
-      <span className="min-w-0 truncate font-medium">{media.name}</span>
-      <span className="shrink-0 text-xs text-muted-foreground">{sizeText(media.size)}</span>
-    </a>
+    <Frame className="w-fit max-w-full overflow-hidden hover:bg-sidebar">
+      <a href={mediaPath(media.id)} download={media.name} aria-label={`${t('chat.download')}: ${media.name}`} className="flex h-row items-center gap-2 px-3 text-sm no-underline">
+        <Icon icon={FileIcon} size={16} />
+        <span className="min-w-0 truncate font-medium">{media.name}</span>
+        <span className="shrink-0 text-xs text-muted-foreground">{sizeText(media.size)}</span>
+      </a>
+    </Frame>
   )
 }
 
 function FileChip({ file }: { file: NonNullable<ChatMessage['file']> }) {
   const { t } = useMessageContext()
   return (
-    <a href={fileHref(file.id)} aria-label={`${t('chat.files.open')}: ${file.name}`} className="flex h-row w-fit max-w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm no-underline hover:bg-sidebar">
-      <Icon icon={FolderOpenIcon} size={16} />
-      <span className="min-w-0 truncate font-medium">{file.name}</span>
-      <Tag>{t(`chat.files.role.${fileRoleOf(file.role)}`)}</Tag>
-    </a>
+    <Frame className="w-fit max-w-full overflow-hidden hover:bg-sidebar">
+      <a href={fileHref(file.id)} aria-label={`${t('chat.files.open')}: ${file.name}`} className="flex h-row items-center gap-2 px-3 text-sm no-underline">
+        <Icon icon={FolderOpenIcon} size={16} />
+        <span className="min-w-0 truncate font-medium">{file.name}</span>
+        <Tag>{t(`chat.files.role.${fileRoleOf(file.role)}`)}</Tag>
+      </a>
+    </Frame>
   )
 }
 

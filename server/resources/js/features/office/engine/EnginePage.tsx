@@ -1,10 +1,13 @@
 import { useReducer, useSyncExternalStore } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
+import { ArrowLeftIcon } from 'lucide-react'
 import { call } from '@/http/client'
 import { Button } from '@/ui/Button'
 import { triggerDownload } from '@/http/download'
 import { Callout } from '@/ui/Callout'
+import { Card } from '@/ui/Card'
+import { Skeleton } from '@/ui/Skeleton'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
 import { useEngineSession } from '@/ui/hooks/useEngineSession'
@@ -157,17 +160,43 @@ export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
   if (load.kind === 'loading' || load.kind === 'failed' || (load.kind === 'ready' && load.extra.generation !== generation)) {
     const failed = load.kind === 'failed'
     return (
-      <div className="flex flex-col items-start gap-3 p-6">
-        <Button href={returnPath(editor.parentId, editor.file.id)}>{t('office.header.back')}</Button>
+      <div className="flex h-dvh flex-col bg-background text-foreground">
+        <header className="flex h-toolbar flex-none items-center gap-2 border-b border-border bg-sidebar px-3">
+          <Button variant="text" compact icon={ArrowLeftIcon} href={returnPath(editor.parentId, editor.file.id)}>
+            {t('office.header.back')}
+          </Button>
+          <span className="min-w-0 truncate text-base font-semibold">{editor.file.name}</span>
+        </header>
         {failed ? (
-          <>
+          <div className="flex flex-col items-start gap-3 p-6">
             <Callout tone="warning">{t('office.header.loadFailed')}</Callout>
             <div className="flex gap-2">
               <Button variant="filled" onClick={reopen}>{t('office.header.retry')}</Button>
               <Button onClick={() => triggerDownload(`/files/${editor.file.id}/content?download=1`)}>{t('office.cmd.download')}</Button>
             </div>
-          </>
-        ) : <p role="status" className="text-sm text-muted-foreground">{labels.loading}</p>}
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex h-9 items-center gap-3 border-b border-border bg-sidebar px-4">
+              <Skeleton className="h-3.5 w-14" />
+              <Skeleton className="h-3.5 w-14" />
+              <Skeleton className="h-3.5 w-14" />
+              <Skeleton className="h-3.5 w-14" />
+            </div>
+            <div className="flex h-toolbar items-center gap-2 border-b border-border bg-background px-4">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-6 w-32" />
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col items-center overflow-hidden bg-muted px-4 py-8 dark:bg-sidebar">
+              <p role="status" className="mb-4 text-xs text-muted-foreground">{labels.loading}</p>
+              <Card className="w-full max-w-180 p-6 shadow-xs">
+                <Skeleton rows={8} />
+              </Card>
+            </div>
+          </div>
+        )}
       </div>
     )
   }

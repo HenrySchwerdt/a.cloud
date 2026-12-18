@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { BacklogView, IssueRowView, SprintView } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { StatusChip } from '@/ui/kit'
 import { useCardDrag, slotIndex } from '@/ui/hooks/cardDrag'
@@ -27,7 +28,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
     void act(() => projectsApi.move(moving.id, { sprintId: sprint?.id ?? null, afterId: others[index - 1]?.id, beforeId: others[index]?.id }))
   }
   return (
-    <section
+    <Frame
       onDragOver={(event) => {
         if (!drag.dragged) return
         event.preventDefault()
@@ -39,7 +40,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
         setOver(false)
         drop(slotIndex(event, event.currentTarget, '[data-issue]'))
       }}
-      className={cn('overflow-hidden rounded-lg border bg-background', over ? 'border-ring' : 'border-border')}
+      className={cn('overflow-hidden rounded-lg', over && 'border-ring')}
     >
       <header className="flex h-11 items-center gap-3 bg-sidebar pr-2 pl-3">
         <h2 className="text-sm font-semibold">{title}</h2>
@@ -55,7 +56,7 @@ function Section({ title, sprint, issues, selected, drag, extra }: { title: stri
           </Button>
         </div>
       ) : null}
-    </section>
+    </Frame>
   )
 }
 

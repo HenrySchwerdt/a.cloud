@@ -1,5 +1,6 @@
 import type { MailAttachmentView, MailRef } from '@/types/api'
 import { useFormat } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { Button, IconButton } from '@/ui/Button'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { mailApi } from '../data/mailApi'
@@ -30,9 +31,11 @@ export function Attachments({ message, items }: { message: MailRef; items: MailA
       {pictures.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {pictures.slice(0, 4).map((item) => (
-            <a key={item.index} href={attachmentUrl(message, item)} download className="block overflow-hidden rounded-md border border-border">
-              <img src={attachmentUrl(message, item, true)} alt={item.name} className="size-24 object-cover" loading="lazy" />
-            </a>
+            <Frame key={item.index} className="overflow-hidden">
+              <a href={attachmentUrl(message, item)} download className="block">
+                <img src={attachmentUrl(message, item, true)} alt={item.name} className="size-24 object-cover" loading="lazy" />
+              </a>
+            </Frame>
           ))}
         </div>
       ) : null}

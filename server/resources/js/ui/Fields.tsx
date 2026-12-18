@@ -2,7 +2,7 @@ import { Children, createContext, isValidElement, use, useId, useState, type Cha
 import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
-import { inputClass } from './shadcn/input'
+import { Input as PlainInput, Textarea as PlainTextarea, inputClass } from './shadcn/input'
 import { Switch as SwitchBase } from './shadcn/switch'
 import { cn } from './shadcn/utils'
 import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
@@ -148,3 +148,6 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
     </label>
   )
 }
+
+export { PlainInput, PlainTextarea }
+

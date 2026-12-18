@@ -21,4 +21,7 @@ export type EditorLabels = {
   trapped: string
   recover: string
   undoShared: string
+  collapseToolbar?: string
+  expandToolbar?: string
+  readOnly?: string
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFormat, useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { Button, IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
@@ -71,7 +72,7 @@ export function UploadCard() {
           : t.plural('upload.complete', items.filter((item) => item.status === 'done').length)
   if (items.length === 0) return null
   return (
-    <section aria-label={t('upload.region')} className="fixed right-2 bottom-20 left-2 z-1400 sm:left-auto sm:w-90 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg sm:right-6 sm:bottom-0 sm:rounded-b-none">
+    <Frame tone="elevated" role="region" aria-label={t('upload.region')} className="fixed right-2 bottom-20 left-2 z-1400 overflow-hidden text-popover-foreground shadow-lg sm:right-6 sm:bottom-0 sm:left-auto sm:w-90 sm:rounded-b-none">
       <div className="flex h-11 items-center gap-1 border-b border-border pr-2 pl-3">
         <h2 role="status" aria-live="polite" className="flex-1 text-sm font-semibold">
           {title}
@@ -91,6 +92,6 @@ export function UploadCard() {
           ))}
         </ul>
       )}
-    </section>
+    </Frame>
   )
 }

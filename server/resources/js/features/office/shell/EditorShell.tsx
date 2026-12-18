@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Frame } from '@/ui/Box'
 import { ToolbarButton } from '@/ui/kit'
 import type { CustomRenderers } from './menuEntries'
 import { useT } from '@/i18n'
@@ -89,9 +90,9 @@ export function EditorShell(props: ShellProps) {
         />
       </header>
       {collapsed ? (
-        <div className="absolute top-14 right-4 z-10 rounded-md border border-border bg-background shadow-xs print:hidden">
+        <Frame className="absolute top-14 right-4 z-10 shadow-xs print:hidden">
           <ToolbarButton label={t('office.toolbar.expand')} icon={<OfficeIcon name="keyboard_arrow_down" size={18} />} onClick={() => setCollapsed(false)} />
-        </div>
+        </Frame>
       ) : (
         <Toolbar items={props.toolbar} menus={menus} commands={commands} mode={props.mode} onModeChange={props.onModeChange} onCollapse={() => setCollapsed(true)} />
       )}

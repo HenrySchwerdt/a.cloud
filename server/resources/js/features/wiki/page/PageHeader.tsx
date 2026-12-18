@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useT } from '@/i18n'
+import { useConnect } from '@/features/connect/light'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { Crumbs } from '@/ui/Crumbs'
@@ -27,6 +28,8 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   const watch = () => send('put', `/wiki/pages/${page.id}/watch`, { on: !page.watching, emoji: null })
   const state = (value: string) => navigate('put', `/wiki/pages/${page.id}/state`, { state: value })
   const phone = useIsPhone()
+  const connect = useConnect()
+  const suite = connect.topic({ title: page.title || t('wiki.untitled'), link: `/wiki/pages/${page.id}` })
   const entries: MenuEntry[] = [
     ...(phone
       ? [
@@ -38,6 +41,7 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
     { id: 'pdf', label: t('wiki.export.pdf'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.pdf`) },
     { id: 'docx', label: t('wiki.export.docx'), icon: FileDownIcon, onSelect: () => download(`/wiki/pages/${page.id}/export.docx`) },
     { id: 'print', label: t('wiki.page.print'), icon: PrinterIcon, onSelect: printPage },
+    ...(suite.length > 0 ? [{ kind: 'separator' as const, id: 'sep-connect' }, ...suite] : []),
     ...(editor
       ? ([
           { kind: 'separator', id: 's1' },

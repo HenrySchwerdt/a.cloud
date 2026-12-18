@@ -2,8 +2,9 @@ import { Fragment } from 'react'
 import type { IssueRowView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { StatusChip } from '@/ui/kit'
-import { Checkbox } from '@/ui/shadcn/checkbox'
+import { RowCheck } from '@/ui/RowCheck'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
+import { TableCard } from '@/ui/TableCard'
 import { cn } from '@/ui/cn'
 import { useFormatter } from '../model/format'
 import { groupName, sortValue, type ColumnId, type GroupId } from '../model/columns'
@@ -60,13 +61,13 @@ export function IssueTable({ issues, columns, group, sort, onSort, selected, che
   const names = [...new Set(sorted.map((issue) => groupName(issue, group, lookup, none)))]
   const allOn = issues.length > 0 && issues.every((issue) => checked.has(issue.id))
   return (
-    <div className="overflow-hidden rounded-md border border-border">
+    <TableCard>
       <Table aria-label={t('prj.tab.issues')}>
         <TableHeader>
           <TableRow className="bg-sidebar hover:bg-sidebar">
             {canEdit ? (
               <TableHead className="w-10">
-                <Checkbox checked={allOn ? true : checked.size > 0 ? 'indeterminate' : false} onCheckedChange={(on) => onCheck(issues.map((issue) => issue.id), on === true)} aria-label={t('prj.list.selectAll')} />
+                <RowCheck checked={allOn ? true : checked.size > 0 ? 'indeterminate' : false} onChange={(on) => onCheck(issues.map((issue) => issue.id), on)} label={t('prj.list.selectAll')} />
               </TableHead>
             ) : null}
             {columns.map((column) => (
@@ -90,7 +91,7 @@ export function IssueTable({ issues, columns, group, sort, onSort, selected, che
                 <TableRow key={issue.id} data-state={selected === issue.key ? 'selected' : undefined} onClick={() => open(issue.key)} className="cursor-pointer">
                   {canEdit ? (
                     <TableCell onClick={(event) => event.stopPropagation()}>
-                      <Checkbox checked={checked.has(issue.id)} onCheckedChange={(on) => onCheck([issue.id], on === true)} aria-label={issue.key} />
+                      <RowCheck checked={checked.has(issue.id)} onChange={(on) => onCheck([issue.id], on)} label={issue.key} />
                     </TableCell>
                   ) : null}
                   {columns.map((column) => <TableCell key={column}><div className="flex items-center"><Cell issue={issue} column={column} lookup={lookup} /></div></TableCell>)}
@@ -100,6 +101,6 @@ export function IssueTable({ issues, columns, group, sort, onSort, selected, che
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableCard>
   )
 }

@@ -5,6 +5,7 @@ import { urls } from '@/http/url'
 import { useFormat, useT } from '@/i18n'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { Viewer } from '@/features/viewer'
+import { PageTitle } from '@/ui/AppHeader'
 import { Button, IconLink } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
 import { Empty } from '@/ui/Empty'
@@ -24,7 +25,7 @@ function Header({ title, owner, children }: { title: string; owner?: string; chi
     <header className="flex h-toolbar items-center gap-3 border-b border-border px-4 md:px-6">
       <LogoMark size={24} />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-lg leading-6 font-semibold">{title}</h1>
+        <PageTitle size="lg" className="truncate">{title}</PageTitle>
         {owner ? <p className="truncate text-xs text-muted-foreground">{t('public.sharedBy', { name: owner })}</p> : null}
       </div>
       {children}

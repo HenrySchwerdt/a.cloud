@@ -9,12 +9,12 @@ import { ToggleChip } from '@/ui/kit'
 import { chatActions } from './actions'
 import type { ChatTranslator } from './messages'
 import { PeoplePicker } from './PeoplePicker'
-import { NEW_CHAT, newChatReady, newChatReducer } from './model/newChat'
+import { initialNewChat, newChatReady, newChatReducer } from './model/newChat'
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; people: ChatPerson[]; t: ChatTranslator }
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; people: ChatPerson[]; t: ChatTranslator; initialMembers?: readonly string[] }
 
-export function NewChatDialog({ open, onOpenChange, people, t }: Props) {
-  const [state, dispatch] = useReducer(newChatReducer, NEW_CHAT)
+export function NewChatDialog({ open, onOpenChange, people, t, initialMembers = [] }: Props) {
+  const [state, dispatch] = useReducer(newChatReducer, initialMembers, initialNewChat)
   const { direct, name, topic, members, encrypted } = state
   const changeOpen = (next: boolean) => {
     if (!next) dispatch({ type: 'reset' })

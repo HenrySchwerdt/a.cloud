@@ -4,7 +4,7 @@ import { Select, ToolbarButton, type SelectOption } from '@/ui/kit'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { recordOf } from '@/ui/editor/model/formatState'
 import { runCommand } from '@/ui/editor/model/run'
-import { ColorButton } from './ColorButton'
+import { ColorButton } from '../ColorButton'
 import { NumberFormat } from './NumberFormat'
 
 const FONTS = ['Calibri', 'Arial', 'Liberation Sans', 'Liberation Serif', 'Times New Roman', 'Courier New', 'Verdana']

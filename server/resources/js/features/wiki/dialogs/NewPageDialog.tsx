@@ -3,8 +3,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
-import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/cn'
+import { Tile } from '@/ui/Tile'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiSpaceView, WikiTemplate } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
@@ -61,12 +60,13 @@ export function NewPageDialog({ space, parent, onClose }: Props) {
 
 function Choice({ id, selected, emoji, title, body, onPick }: { id: string; selected: boolean; emoji: string; title: string; body: string; onPick: (id: string) => void }) {
   return (
-    <RowButton role="radio" aria-checked={selected} onClick={() => onPick(id)} className={cn('items-start gap-3 rounded-md border border-border p-2', selected && 'border-primary bg-selected')}>
-      <span className="flex w-6 shrink-0 justify-center text-md">{emoji || <Icon icon={FileTextIcon} size={18} className="text-muted-foreground" />}</span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted-foreground">{body}</span>
-      </span>
-    </RowButton>
+    <Tile
+      selected={selected}
+      onClick={() => onPick(id)}
+      className="flex items-start gap-3 p-2"
+      leading={<span className="flex w-6 shrink-0 justify-center text-md">{emoji || <Icon icon={FileTextIcon} size={18} className="text-muted-foreground" />}</span>}
+      title={title}
+      description={body}
+    />
   )
 }

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { mergeCells, splitCell } from 'prosemirror-tables'
 import { useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { RovingContext, ToolItemView, type ToolItem } from '../sharedShell'
 import type { DocsEngine } from '../engine/DocsEngine'
 import type { TableLayout } from './layout'
@@ -41,11 +42,11 @@ export function TableBar({ engine, layout }: Props) {
   ]
   return (
     <RovingContext value={{ active: null, first: 'cellColor' }}>
-      <div role="toolbar" aria-label={t('office.cmd.tableMenu')} className="absolute z-3 flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-md" style={{ left: layout.left, top: layout.top >= 62 ? layout.top - 62 : layout.top + layout.height + 8 }}>
+      <Frame tone="elevated" role="toolbar" aria-label={t('office.cmd.tableMenu')} className="absolute z-3 flex items-center gap-0.5 p-1" style={{ left: layout.left, top: layout.top >= 62 ? layout.top - 62 : layout.top + layout.height + 8 }}>
         {items.map((item) => (
           <ToolItemView key={item.id} item={item} />
         ))}
-      </div>
+      </Frame>
     </RovingContext>
   )
 }

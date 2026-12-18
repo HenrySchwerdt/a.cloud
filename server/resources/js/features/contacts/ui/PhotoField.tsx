@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { notifyError } from '@/ui/hooks/snackbar'
+import { Frame } from '@/ui/Box'
 import { FilePicker } from '@/ui/FilePicker'
 import { IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
@@ -34,7 +35,7 @@ export function PhotoField({ name, existing, photo, onChange }: Props) {
   return (
     <div className="relative size-16 shrink-0">
       <ContactAvatar name={name} size={64} photo={shown} src={typeof photo === 'string' ? photo : null} />
-      <div className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background">
+      <Frame className="absolute -right-1 -bottom-1">
         <Menu
           align="end"
           trigger={<IconButton small icon={CameraIcon} label={t('con.photo.change')} />}
@@ -43,7 +44,7 @@ export function PhotoField({ name, existing, photo, onChange }: Props) {
             ...(has ? [{ id: 'remove', label: t('con.photo.remove'), icon: <Icon icon={Trash2Icon} size={16} />, onSelect: () => onChange(null) }] : []),
           ]}
         />
-      </div>
+      </Frame>
       <FilePicker ref={input} onFiles={(files) => void choose(files)} />
       <CropDialog picked={picked} onCancel={() => setPicked(null)} onDone={(url) => { setPicked(null); onChange(url) }} />
     </div>

@@ -94,14 +94,14 @@ function Editor({ session, adapter, readOnly, label, labels, actions, statusExtr
           </div>
         ) : (
           <EditorContextMenu session={session} runner={runner} input={input} apple={apple}>
-            <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="min-w-0 flex-1 overflow-auto bg-muted/40">
+            <div ref={scroller} data-testid="engine-pages" aria-label={labels.context} className="scroll-thin min-w-0 flex-1 overflow-auto bg-muted dark:bg-sidebar">
               <PageViewport session={session} scroller={scroller} inputRef={inputRef} box={box} zoom={zoom} readOnly={readOnly} label={label} painter={painter} input={input} pointer={pointer} remotes={remotes} onPalette={() => setPalette(true)} />
             </div>
           </EditorContextMenu>
         )}
         {panel && adapter.Panel ? <adapter.Panel {...context} panel={panel} onClose={() => { setPanel(null); inputRef.current?.focus() }} /> : null}
       </div>
-      <StatusBar labels={labels} page={page} pages={view.pages.length} words={state.words} zoom={zoom} min={adapter.zoom.min} max={adapter.zoom.max} steps={adapter.zoom.steps} onZoom={setZoom} extra={statusExtra} summary={adapter.Status ? <adapter.Status {...context} /> : undefined} />
+      <StatusBar labels={labels} page={page} pages={view.pages.length} words={state.words} zoom={zoom} min={adapter.zoom.min} max={adapter.zoom.max} steps={adapter.zoom.steps} onZoom={setZoom} readOnly={readOnly} extra={statusExtra} summary={adapter.Status ? <adapter.Status {...context} /> : undefined} />
       <EditorPalette session={session} runner={runner} labels={labels} apple={apple} open={palette} onOpenChange={(next) => { setPalette(next); if (!next) inputRef.current?.focus() }} />
     </div>
   )

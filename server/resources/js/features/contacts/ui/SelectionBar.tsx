@@ -1,3 +1,4 @@
+import { PageTitle } from '@/ui/AppHeader'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import type { ReactNode } from 'react'
@@ -45,9 +46,9 @@ export function SelectionBar({ count, total, labelEntries, canMerge, canWrite, o
   return (
     <div role="toolbar" aria-label={t('con.selection.bar')} className="sticky top-0 z-10 flex h-toolbar shrink-0 items-center gap-1 border-b border-border bg-selected px-4 md:gap-2 md:px-6">
       <IconButton small icon={XIcon} label={t('con.selection.clear')} onClick={onClear} />
-      <h1 className="text-base font-semibold whitespace-nowrap" aria-live="polite">
+      <PageTitle size="base" live className="whitespace-nowrap">
         {t.plural('con.selection.count', count)}
-      </h1>
+      </PageTitle>
       {count < total ? (
         <Button variant="text" compact className="whitespace-nowrap" onClick={onSelectAll}>
           {t('con.selection.all', { n: total })}

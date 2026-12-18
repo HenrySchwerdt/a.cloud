@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react'
 import type { TotpSetup as Setup } from '@/types/api'
 import { identityApi } from '@/http/identity'
 import { useT } from '@/i18n'
+import { MediaFrame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
@@ -59,7 +60,7 @@ export function TotpSetup({ setup, onClose }: Props) {
         {step === 0 ? (
           <div className="grid justify-items-center gap-3">
             <p className="text-center text-base text-muted-foreground">{t('twofactor.scan.hint')}</p>
-            <img src={setup.qrDataUri} alt={t('twofactor.totp.qr')} width={200} height={200} className="rounded-md border border-border bg-white p-2" />
+            <MediaFrame src={setup.qrDataUri} alt={t('twofactor.totp.qr')} width={200} height={200} className="bg-white p-2" />
             <p className="font-mono text-sm tracking-wider break-all text-muted-foreground">{setup.secret}</p>
           </div>
         ) : null}

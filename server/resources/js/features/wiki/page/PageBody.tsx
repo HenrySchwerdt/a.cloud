@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
+import { PersonMenu } from '@/features/connect/light'
 import { RichEditor, type RichEngine } from '@/features/richtext'
 import { useFormat, useT } from '@/i18n'
+import { PageTitle } from '@/ui/AppHeader'
 import { Icon } from '@/ui/Icon'
 import { StatusChip } from '@/ui/kit'
 import { cn } from '@/ui/cn'
@@ -27,9 +29,11 @@ export function PageBody({ page, space, rich, commenting, onComment }: Props) {
           {page.emoji}
         </div>
       ) : null}
-      <h1 className="mb-2 text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">{page.title || t('wiki.untitled')}</h1>
+      <PageTitle className="mb-2 [overflow-wrap:anywhere]">{page.title || t('wiki.untitled')}</PageTitle>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span>{t('wiki.page.owner', { name: page.owner.name })}</span>
+        <PersonMenu person={{ name: page.owner.name }}>
+          <span>{t('wiki.page.owner', { name: page.owner.name })}</span>
+        </PersonMenu>
         {page.lastEditor && page.lastEditedAt ? <span>{t('wiki.page.edited', { name: page.lastEditor.name, when: format.modified(page.lastEditedAt) })}</span> : null}
         <span>{t.plural('wiki.page.views', page.viewers)}</span>
         {page.restricted ? <StatusChip label={t('wiki.page.restricted')} icon={<Icon icon={LockIcon} size={14} />} /> : null}

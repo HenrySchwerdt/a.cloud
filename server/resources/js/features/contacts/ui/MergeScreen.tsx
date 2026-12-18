@@ -1,8 +1,9 @@
 import { useReducer } from 'react'
 import type { BookDuplicates, ContactFields, ContactView } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
+import { Card } from '@/ui/Card'
 import { Empty } from '@/ui/Empty'
-import { cn } from '@/ui/cn'
 import { displayName, fieldsOfView } from '../model/draft'
 import { useContactActions } from '../state/actions'
 import { useContacts } from '../state/context'
@@ -19,7 +20,7 @@ function uidOf(id: string): string {
 function Column({ fields, view, title }: { fields: ContactFields; view: ContactView | null; title?: string }) {
   const name = displayName(fields)
   return (
-    <div className={cn('min-w-0 flex-1 rounded-md border p-3', title ? 'border-primary' : 'border-border')}>
+    <Frame tone={title ? 'selected' : 'surface'} className="min-w-0 flex-1 bg-background p-3">
       {title ? <p className="mb-2 text-xs font-medium text-primary">{title}</p> : null}
       <div className="mb-2 flex items-center gap-2">
         <ContactAvatar name={name} size={24} photo={view?.hasPhoto ? { book: view.addressBookId, uid: view.uid, etag: view.etag } : null} />
@@ -28,7 +29,7 @@ function Column({ fields, view, title }: { fields: ContactFields; view: ContactV
       {[fields.organization, ...fields.emails.map((entry) => entry.value), ...fields.phones.map((entry) => entry.value)].filter(Boolean).map((line) => (
         <p key={line} className="truncate text-sm text-muted-foreground">{line}</p>
       ))}
-    </div>
+    </Frame>
   )
 }
 
@@ -41,7 +42,7 @@ function GroupCard({ entry, onSkip }: { entry: BookDuplicates; onSkip: () => voi
     if (keep) await actions.merge(entry.book, keep, rest.slice(0, MAX_ABSORB), entry.group.suggestion)
   }
   return (
-    <section aria-label={t('con.merge.group')} className="rounded-lg border border-border bg-background">
+    <Card label={t('con.merge.group')} flush className="overflow-hidden rounded-lg">
       <header className="flex h-toolbar items-center gap-3 border-b border-border bg-sidebar px-3">
         <h2 className="text-sm font-semibold">{t('con.merge.group')}</h2>
         <span className="truncate text-sm text-subtle">{t(`con.merge.reason.${reason}`)}</span>
@@ -54,7 +55,7 @@ function GroupCard({ entry, onSkip }: { entry: BookDuplicates; onSkip: () => voi
         {entry.members.map((view) => <Column key={view.uid} fields={fieldsOfView(view)} view={view} />)}
         <Column fields={entry.group.suggestion} view={entry.members[0] ?? null} title={t('con.merge.result')} />
       </div>
-    </section>
+    </Card>
   )
 }
 

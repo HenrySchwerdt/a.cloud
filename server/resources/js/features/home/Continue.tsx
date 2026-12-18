@@ -4,6 +4,7 @@ import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
 import { fileKind, KIND_ICON } from '@/ui/fileKind'
+import { Tile } from '@/ui/Tile'
 import { Thumbnail } from '@/ui/Thumbnail'
 
 export function Continue({ entries }: { entries: FileEntry[] }) {
@@ -17,15 +18,11 @@ export function Continue({ entries }: { entries: FileEntry[] }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {entries.slice(0, 4).map((entry) => (
           <li key={entry.id}>
-            <Link href={entryHref(entry)} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
+            <Tile href={entryHref(entry)} flush title={entry.name} description={format.modified(entry.modifiedAt)}>
               <span className="relative grid h-20 place-items-center overflow-hidden bg-muted text-muted-foreground">
                 {entry.hasThumbnail ? <Thumbnail src={`/files/${entry.id}/thumbnail`} loading="lazy" className="absolute inset-0" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
               </span>
-              <span className="block px-3 py-2">
-                <span className="block truncate text-sm font-medium">{entry.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{format.modified(entry.modifiedAt)}</span>
-              </span>
-            </Link>
+            </Tile>
           </li>
         ))}
       </ul>

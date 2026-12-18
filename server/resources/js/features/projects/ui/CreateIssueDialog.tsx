@@ -13,15 +13,16 @@ import { act, attempt } from '../model/act'
 import { PRIORITIES, mayEdit } from '../model/meta'
 import { closeCreate, type CreateRequest } from '../state/create'
 
-type Draft = { project?: number; type?: number; priority: string; summary: string; busy: boolean; loaded: ProjectConfigView | null }
+type Draft = { project?: number; type?: number; priority: string; summary?: string; busy: boolean; loaded: ProjectConfigView | null }
 
 type Props = { request: NonNullable<CreateRequest>; projects: ProjectView[]; current: ProjectView | null; config: ProjectConfigView | null }
 
 export function CreateIssueDialog({ request, projects, current, config }: Props) {
   const t = useProjectsT()
   const writable = projects.filter((project) => mayEdit(project.role) && !project.archived)
-  const [draft, setDraft] = useState<Draft>({ summary: '', priority: '3', busy: false, loaded: null })
-  const { summary, priority, busy } = draft
+  const [draft, setDraft] = useState<Draft>({ priority: '3', busy: false, loaded: null })
+  const summary = draft.summary ?? request.summary ?? ''
+  const { priority, busy } = draft
   const projectId = draft.project ?? request.project ?? current?.id ?? writable[0]?.id ?? 0
   const typeId = draft.type ?? null
   const ready = projectId === current?.id && config ? config : draft.loaded

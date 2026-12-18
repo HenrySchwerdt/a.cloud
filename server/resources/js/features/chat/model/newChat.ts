@@ -6,6 +6,11 @@ export type NewChatAction = { type: 'reset' } | { type: 'encryption'; encrypted:
 
 export const NEW_CHAT: NewChatState = { direct: true, encrypted: false, name: '', topic: '', members: [], busy: false }
 
+export function initialNewChat(members: readonly string[] = []): NewChatState {
+  const unique = [...new Set(members.filter(Boolean))]
+  return { ...NEW_CHAT, direct: unique.length <= 1, members: unique }
+}
+
 export function newChatReducer(state: NewChatState, action: NewChatAction): NewChatState {
   switch (action.type) {
     case 'reset':
