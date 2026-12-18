@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, EllipsisIcon } from 'lucide-react'
 import { Button } from '@/ui/Button'
-import { Menu } from '@/ui/Menu'
+import { Menu, type MenuEntry } from '@/ui/Menu'
 import { ToolbarDivider } from '@/ui/ToolbarDivider'
 import { ToolbarButton } from '@/ui/kit'
 import { useElementSize } from '@/ui/hooks/useElementSize'
@@ -21,12 +21,18 @@ const BUTTON_PX = 36
 const DIVIDER_PX = 21
 const PAD_PX = 28
 
-function widthOf(group: MenuGroup, runner: Runner): number {
+function splitGroup(group: MenuGroup, runner: Runner) {
   const quick = new Set(runner.adapter.quick.map((tool) => tool.id))
   const plain = group.commands.filter((command) => isPlain(command) && !quick.has(command.id))
-  const icons = plain.filter((command) => runner.adapter.icons[command.id] !== undefined).length
-  const rest = plain.length - icons
-  const menu = rest > 0 ? (icons > 0 ? 48 : runner.labels.group(group.name).length * 8 + 44) : 0
+  const shown = plain.filter((command) => runner.adapter.icons[command.id] !== undefined)
+  const rest = plain.filter((command) => runner.adapter.icons[command.id] === undefined)
+  return { plain, shown, rest }
+}
+
+function widthOf(group: MenuGroup, runner: Runner): number {
+  const { plain, shown, rest } = splitGroup(group, runner)
+  const icons = shown.length
+  const menu = icons === 0 && rest.length > 0 ? runner.labels.group(group.name).length * 8 + 44 : 0
   const single = plain.length === 1 && icons === 1 ? plain[0] : undefined
   const labelWidth = single ? runner.labels.command(single.id, single.label).length * 7 + 12 : 0
   return icons * BUTTON_PX + menu + labelWidth + DIVIDER_PX
@@ -40,11 +46,35 @@ function fitting(groups: readonly MenuGroup[], runner: Runner, available: number
     const group = groups[at]
     if (!group) continue
     const cost = widthOf(group, runner)
-    if (used + cost > available - 56) break
+    if (used + cost > available - 44) break
     used += cost
     shown.push(group)
   }
   return { shown, hidden: groups.slice(at) }
+}
+
+export function overflowEntries(shown: readonly MenuGroup[], hidden: readonly MenuGroup[], runner: Runner, apple: boolean): MenuEntry[] {
+  const buckets: { id: string; label: string; commands: CommandDescriptor[] }[] = []
+  for (const group of shown) {
+    const parts = splitGroup(group, runner)
+    if (parts.shown.length > 0 && parts.rest.length > 0) {
+      buckets.push({ id: `rest:${group.name}`, label: runner.labels.group(group.name), commands: parts.rest })
+    }
+  }
+  for (const group of hidden) {
+    const commands = splitGroup(group, runner).plain
+    if (commands.length > 0) {
+      buckets.push({ id: `hidden:${group.name}`, label: runner.labels.group(group.name), commands })
+    }
+  }
+  if (buckets.length === 1 && buckets[0]) {
+    return buckets[0].commands.map((command) => entryFor(command, runner, apple))
+  }
+  return buckets.map((bucket) => ({
+    id: bucket.id,
+    label: bucket.label,
+    submenu: bucket.commands.map((command) => entryFor(command, runner, apple)),
+  }))
 }
 
 type ButtonProps = { command: CommandDescriptor; runner: Runner; apple: boolean; pressed: boolean | undefined; disabled: boolean; showLabel: boolean }
@@ -57,10 +87,7 @@ function CommandButton({ command, runner, apple, pressed, disabled, showLabel }:
 }
 
 function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Runner; apple: boolean; history: { undo: boolean; redo: boolean } }) {
-  const quick = new Set(runner.adapter.quick.map((tool) => tool.id))
-  const plain = group.commands.filter((command) => isPlain(command) && !quick.has(command.id))
-  const shown = plain.filter((command) => runner.adapter.icons[command.id] !== undefined)
-  const rest = plain.filter((command) => runner.adapter.icons[command.id] === undefined)
+  const { plain, shown, rest } = splitGroup(group, runner)
   const name = runner.labels.group(group.name)
   if (plain.length === 0) return null
   return (
@@ -68,9 +95,9 @@ function Group({ group, runner, apple, history }: { group: MenuGroup; runner: Ru
       {shown.map((command) => (
         <CommandButton key={command.id} command={command} runner={runner} apple={apple} showLabel={plain.length === 1} pressed={runner.adapter.checked(runner.format, command.id)} disabled={isBlocked(command, runner.readOnly, runner.collab) || (command.id === 'edit.undo' && !history.undo) || (command.id === 'edit.redo' && !history.redo)} />
       ))}
-      {rest.length > 0 ? (
+      {shown.length === 0 && rest.length > 0 ? (
         <Menu
-          trigger={shown.length > 0 ? <ToolbarButton label={name} icon={<EllipsisIcon className="size-4" />} menu /> : <ToolbarButton label={name} text={name} menu />}
+          trigger={<ToolbarButton label={name} text={name} menu />}
           entries={rest.map((command) => entryFor(command, runner, apple))}
         />
       ) : null}
@@ -91,6 +118,7 @@ export function EditorRibbon({ session, runner, apple, extras, extraWidth, trail
   const showExtra = extra !== undefined && size.width >= 680
   const reserved = quickWidth(runner.adapter.quick.length) + (showExtra ? extraWidth : 0)
   const { shown, hidden } = fitting(active?.groups ?? [], runner, size.width - PAD_PX - reserved)
+  const more = overflowEntries(shown, hidden, runner, apple)
   const quick = runner.adapter.quick.flatMap((tool) => {
     const command = commands.find((candidate) => candidate.id === tool.id)
     return command && 'icon' in tool ? [{ command, Glyph: tool.icon }] : []
@@ -149,11 +177,11 @@ export function EditorRibbon({ session, runner, apple, extras, extraWidth, trail
               <Group group={group} runner={runner} apple={apple} history={{ undo: state.canUndo, redo: state.canRedo }} />
             </span>
           ))}
-          {hidden.length > 0 ? (
-            <Menu
-              trigger={<ToolbarButton label={runner.labels.more} icon={<EllipsisIcon className="size-4" />} menu />}
-              entries={hidden.map((group) => ({ id: group.name, label: runner.labels.group(group.name), submenu: group.commands.filter(isPlain).map((command) => entryFor(command, runner, apple)) }))}
-            />
+          {more.length > 0 ? (
+            <span className="flex shrink-0 items-center">
+              {shown.length > 0 ? <ToolbarDivider className="mx-1.5" /> : null}
+              <Menu trigger={<ToolbarButton label={runner.labels.more} icon={<EllipsisIcon className="size-4" />} />} entries={more} />
+            </span>
           ) : null}
         </div>
       )}

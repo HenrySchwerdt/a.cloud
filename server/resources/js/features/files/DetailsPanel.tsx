@@ -13,6 +13,7 @@ import { Icon } from '@/ui/Icon'
 import { Skeleton } from '@/ui/Skeleton'
 import { Properties, Property } from '@/ui/kit'
 import { PanelTabs } from '@/ui/PanelTabs'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { fileKind } from '@/ui/fileKind'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { notify } from '@/ui/hooks/snackbar'
@@ -138,7 +139,7 @@ export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
   const tabs: readonly Panel[] = entry.isDir ? ['details', 'comments', 'activity', 'access'] : ['details', 'versions', 'comments', 'activity', 'access']
   const active = tabs.includes(tab) ? tab : 'details'
   return (
-    <aside aria-label={t('files.action.details')} className="flex w-panel flex-none flex-col border-l border-border bg-background">
+    <ResizablePane storageKey="files-details" side="right" defaultWidth={480} minWidth={280} maxWidth={640} aria-label={t('files.action.details')} className="border-l border-border bg-background">
       <header className="flex items-center gap-2 py-2 pr-2 pl-4">
         <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} size={20} />
         <h2 title={entry.name} className="min-w-0 flex-1 truncate text-base font-semibold">{entry.name}</h2>
@@ -152,6 +153,6 @@ export function DetailsPanel({ entry, tab, onTab, onClose, onShare }: Props) {
         {active === 'activity' ? <ActivityTab key={entry.id} entry={entry} /> : null}
         {active === 'access' ? <AccessTab entry={entry} onShare={onShare} /> : null}
       </div>
-    </aside>
+    </ResizablePane>
   )
 }

@@ -8,6 +8,7 @@ import { ToolbarButton } from '@/ui/kit'
 import { Button } from '@/ui/Button'
 import { FileButton } from '@/ui/FileButton'
 import { cn } from '@/ui/cn'
+import { ResizablePane } from '@/ui/ResizablePane'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { devicePixelRatio } from '@/ui/hooks/usePageRaster'
 import { bytesToBase64 } from './files'
@@ -59,7 +60,7 @@ export function Rail({ session, readOnly }: AdapterContext) {
   const busy = readOnly || view.pages.length === 0
   if (phone) return null
   return (
-    <nav aria-label={t('office.pdf.pages')} data-testid="pdf-rail" className="flex w-52 shrink-0 flex-col border-r border-border bg-sidebar">
+    <ResizablePane as="nav" storageKey="pdf-rail" side="left" defaultWidth={208} minWidth={168} maxWidth={340} aria-label={t('office.pdf.pages')} data-testid="pdf-rail" className="border-r border-border bg-sidebar">
       <div className="flex h-dense items-center gap-1 border-b border-border px-2">
         <ToolbarButton label={t('office.pdf.moveUp')} icon={<ArrowUpIcon className="size-4" />} disabled={busy || (selected[0] ?? 0) === 0} onClick={() => move(selected[0] ?? 0, (selected[0] ?? 0) - 1)} />
         <ToolbarButton label={t('office.pdf.moveDown')} icon={<ArrowDownIcon className="size-4" />} disabled={busy || (selected[0] ?? 0) >= view.pages.length - 1} onClick={() => move(selected[0] ?? 0, (selected[0] ?? 0) + 1)} />
@@ -88,6 +89,6 @@ export function Rail({ session, readOnly }: AdapterContext) {
           </li>
         ))}
       </ol>
-    </nav>
+    </ResizablePane>
   )
 }

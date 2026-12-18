@@ -4,6 +4,8 @@ import type { MailListView, MailRowView, MailboxView } from '@/types/api'
 import { PageTitle } from '@/ui/AppHeader'
 import { IconButton } from '@/ui/Button'
 import { SearchField } from '@/ui/kit'
+import { ResizablePane } from '@/ui/ResizablePane'
+import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
 import { cn } from '@/ui/cn'
 import { PAGE_SIZE, go, mailUrl, mailboxLabel, placeOf } from '../model/nav'
 import { useMailT, type MailTranslator } from '../messages'
@@ -58,13 +60,24 @@ function SearchBox({ query, home, inputRef }: SearchProps) {
 
 export function ListPane({ mailboxes, list, openThread, actions, searchRef, hideOnPhone }: Props) {
   const t = useMailT()
+  const narrow = useMediaQuery('(max-width: 1023px)')
   const place = placeOf(list)
   const page = (offset: number) => go(mailUrl({ ...place, offset }))
   const archive = (row: MailRowView) => actions.move([rowTarget(row, list.folder)], actions.archiveTo, row)
   const remove = (row: MailRowView) => actions.move([rowTarget(row, list.folder)], actions.removal, row)
   const star = (row: MailRowView) => actions.flag([rowTarget(row, list.folder)], 'flagged', !row.flagged)
   return (
-    <section aria-label={t('mail.list')} className={cn('flex h-full w-full shrink-0 flex-col border-r border-border lg:w-panel', hideOnPhone && 'hidden lg:flex')}>
+    <ResizablePane
+      as="section"
+      storageKey="mail-list"
+      side="left"
+      defaultWidth={480}
+      minWidth={280}
+      maxWidth={680}
+      disabled={narrow}
+      aria-label={t('mail.list')}
+      className={cn('h-full w-full border-r border-border lg:w-panel', hideOnPhone && 'hidden lg:flex')}
+    >
       <div className="flex h-toolbar shrink-0 items-center gap-2 border-b border-border px-4">
         <PageTitle size="md" className="shrink-0">{title(mailboxes, list, t)}</PageTitle>
         <div className="min-w-0 flex-1">
@@ -98,6 +111,6 @@ export function ListPane({ mailboxes, list, openThread, actions, searchRef, hide
           <IconButton small icon={ChevronRightIcon} label={t('mail.older')} disabled={!list.hasMore} onClick={() => page(list.offset + PAGE_SIZE)} />
         </div>
       ) : null}
-    </section>
+    </ResizablePane>
   )
 }

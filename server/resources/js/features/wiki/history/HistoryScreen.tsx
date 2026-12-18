@@ -8,6 +8,8 @@ import { Skeleton } from '@/ui/Skeleton'
 import { RowButton, Select } from '@/ui/kit'
 import { cn } from '@/ui/cn'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
+import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { ResizablePane } from '@/ui/ResizablePane'
 import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
 import { canEdit } from '../model/context'
@@ -29,6 +31,7 @@ async function compareLines(pageId: number, key: string): Promise<Line[]> {
 
 export function HistoryScreen({ page, versions }: Props) {
   const t = useT()
+  const narrow = useMediaQuery('(max-width: 767px)')
   const format = useFormat()
   const [pair, setPair] = useState<{ to: number | null; from: number | null }>({ to: null, from: null })
   const selected = pair.to ?? versions[0]?.number ?? 0
@@ -70,7 +73,8 @@ export function HistoryScreen({ page, versions }: Props) {
           )}
         </div>
       </div>
-      <aside aria-label={t('wiki.page.history')} className="scroll-thin max-h-60 shrink-0 overflow-y-auto border-t border-border p-2 md:max-h-none md:w-80 md:border-t-0 md:border-l">
+      <ResizablePane storageKey="wiki-history" side="right" defaultWidth={320} minWidth={240} maxWidth={520} disabled={narrow} aria-label={t('wiki.page.history')} className="max-h-60 border-t border-border md:max-h-none md:border-t-0 md:border-l">
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-2">
         <ul className="m-0 list-none p-0 grid gap-px">
           {versions.map((entry) => (
             <li key={entry.number}>
@@ -94,7 +98,8 @@ export function HistoryScreen({ page, versions }: Props) {
             </li>
           ))}
         </ul>
-      </aside>
+        </div>
+      </ResizablePane>
     </div>
   )
 }
