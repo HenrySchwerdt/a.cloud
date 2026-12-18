@@ -345,6 +345,11 @@ async fn encrypted_chats_never_reuse_plain_rooms_or_accept_web_messages(app: App
         let data = page(&app, &alice, &room).await;
         assert_eq!(data["room"]["encrypted"], true);
         assert_eq!(data["room"]["canSend"], false);
+        app.post(format!("/chat/rooms/{room}/files"))
+            .acting_as(&alice)
+            .json(json!({ "fileId": 999_999, "role": "viewer" }))
+            .await
+            .assert_forbidden();
         app.post(format!("/chat/rooms/{room}/messages"))
             .acting_as(&alice)
             .json(json!({ "body": "should not be stored" }))

@@ -2,6 +2,7 @@ import { useReducer } from 'react'
 import { LockIcon } from 'lucide-react'
 import type { ChatMessage, ChatPerson, ChatRoomDetail } from '@/types/api'
 import { chatApi } from '@/http/chat'
+import { CopyField } from '@/ui/CopyField'
 import { Empty } from '@/ui/Empty'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
@@ -77,7 +78,13 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Pr
       }
     />
   ) : room.encrypted ? (
-    <Empty icon={LockIcon} title={t('chat.encrypted.title')} layout="fill" body={t('chat.encrypted.lead')} />
+    <Empty
+      icon={LockIcon}
+      title={t('chat.encrypted.title')}
+      layout="fill"
+      body={t('chat.encrypted.lead')}
+      action={<CopyField label={t('chat.roomId')} value={room.id} copyLabel={t('chat.copyRoomId')} copiedLabel={t('chat.copiedRoomId')} failedLabel={t('chat.failedAction')} />}
+    />
   ) : call ? (
     <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
         chatApi.leave(room.id, call.join.identity).catch(() => undefined)
