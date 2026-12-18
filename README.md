@@ -64,6 +64,10 @@ docker compose -f deploy/compose.yml -f deploy/compose.build.yml up -d --build
 
 The server build needs about 2 GB of free memory per compiler job (`ACLOUD_BUILD_JOBS`, 4 by default). Releases are built by `.github/workflows/image.yml` and `db-image.yml` when a version tag such as `v0.1.0` is pushed.
 
+### Mail programs
+
+Thunderbird and Outlook find mail, calendar and contacts from the e-mail address, also when the domain's website runs elsewhere: `docs/mail-clients.md` lists the DNS entries.
+
 ## Backup and restore
 
 `backup:create` writes a consistent copy of the database and every stored file into a new directory while the server keeps running. It reads one database snapshot, verifies each file by its hash while copying, writes a manifest with a checksum per table, and holds the hourly blob sweep off until it is done. `backup:restore` loads such a directory into an empty, migrated instance, checks every checksum first and changes nothing if one is wrong.
@@ -140,7 +144,7 @@ entryPoints:
         idleTimeout: 180s
 ```
 
-`0s` means no timeout. `/.well-known` redirects are not served yet.
+`0s` means no timeout.
 
 To try the whole thing locally with its own Traefik and a self-signed certificate (a demo, not for production: the self-signed certificate, and Traefik reads container labels through a read-only Docker API proxy that still sees every container on the host):
 

@@ -481,6 +481,10 @@ instance = "InstanceInfo"
 "GET /index.php/ocs/v1.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
 "GET /index.php/ocs/v2.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
 "GET /.well-known/webfinger" = { behaviour = "answers 404" }
+"GET /mail/config-v1.1.xml" = { behaviour = "Thunderbird autoconfig for an enabled mail domain, from ?emailaddress= or the autoconfig.<domain> host: IMAP 993 and SMTP 465 over TLS, CalDAV and CardDAV; 404 for other domains or without MAIL_HOSTNAME" }
+"GET /.well-known/autoconfig/mail/config-v1.1.xml" = { behaviour = "same as GET /mail/config-v1.1.xml" }
+"POST /autodiscover/autodiscover.xml" = { behaviour = "Outlook autodiscover (POX) for the EMailAddress of the request: IMAP 993 and SMTP 465 over TLS; 400 without an address, 404 for other domains" }
+"POST /Autodiscover/Autodiscover.xml" = { behaviour = "same as POST /autodiscover/autodiscover.xml" }
 "GET /ocs/v1.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
 "GET /ocs/v2.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
 "GET /index.php/ocs/v1.php/apps/groupfolders/folders" = { behaviour = "list team folders" }

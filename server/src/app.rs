@@ -30,6 +30,7 @@ pub fn configure() -> ApplicationBuilder {
             routing
                 .web(routes::web::routes)
                 .routes(routes::nextcloud::routes)
+                .routes(routes::discovery::routes)
                 .routes(routes::identity::stateless)
                 .routes(routes::rtc::routes)
                 .health("/up");
