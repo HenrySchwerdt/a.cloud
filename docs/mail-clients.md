@@ -39,3 +39,7 @@ Let's Encrypt then issues the certificate for all three. The MX, SPF, DKIM and D
 - **Thunderbird** asks `https://autoconfig.example.de/mail/config-v1.1.xml?emailaddress=…` first, then `https://example.de/.well-known/autoconfig/mail/config-v1.1.xml`. a.cloud answers both; only the first needs no change on the website. Newer versions take the calendar and address book from the same answer, older ones find them through the `_caldavs` and `_carddavs` entries.
 - **Outlook** (classic, Windows) posts to `https://autodiscover.example.de/autodiscover/autodiscover.xml`, after it has tried `https://example.de/autodiscover/autodiscover.xml`. The new Outlook and Outlook for Mac look IMAP accounts up through Microsoft's own service and may ask for the servers by hand; they are in the table above.
 - **Apple Mail, iOS and Android** have no such lookup for own domains; enter the servers from the table by hand. Calendar and contacts are found through the `_caldavs` and `_carddavs` entries.
+
+## Sending from a home connection
+
+When the server runs on a home or dynamic address, send through a relay: `docs/mail-relay.md`.

@@ -9,6 +9,7 @@ use tokio::task::JoinSet;
 
 use super::Outcome;
 use super::config::DeliveryConfig;
+use super::config::Relay;
 use super::policy::{self, Mode};
 use super::route::{self, Target};
 use super::send::{self, Delivery};
@@ -129,7 +130,25 @@ impl Worker {
         }
     }
 
-    async fn routes(&self, domain: &str) -> Result<(Vec<Target>, bool), Outcome> {
+    async fn relay(&self) -> Option<Relay> {
+        match self.cloud.mail.relay_settings().await {
+            Ok(Some(stored)) => Some(Relay::from_settings(&stored, self.config.keys.as_ref())),
+            Ok(None) => self.config.relay.clone(),
+            Err(error) => {
+                tracing::warn!(%error, "the relay settings could not be read; the configured relay is used");
+                self.config.relay.clone()
+            }
+        }
+    }
+
+    async fn routes(
+        &self,
+        domain: &str,
+        relay: Option<&Relay>,
+    ) -> Result<(Vec<Target>, bool), Outcome> {
+        if let Some(relay) = relay {
+            return Ok((vec![super::relay::target(relay).await?], true));
+        }
         let targets = route::targets(&self.config, domain).await?;
         let policy = if self.config.mta_sts {
             super::sts::policy_for(&self.cloud, &self.config, domain).await
@@ -164,7 +183,8 @@ impl Worker {
                 "the destination is backing off after repeated failures".to_owned(),
             ));
         }
-        let (targets, enforce) = match self.routes(domain).await {
+        let relay = self.relay().await;
+        let (targets, enforce) = match self.routes(domain, relay.as_ref()).await {
             Ok(found) => found,
             Err(outcome) => return all(outcome),
         };
@@ -176,7 +196,10 @@ impl Worker {
             recipients,
             message: raw,
         };
-        match self.try_hosts(targets, &delivery, enforce).await {
+        match self
+            .try_hosts(targets, &delivery, enforce, relay.as_ref())
+            .await
+        {
             Ok(outcomes) => {
                 self.note_destination(domain, &outcomes).await;
                 outcomes
@@ -203,11 +226,18 @@ impl Worker {
         targets: Vec<Target>,
         delivery: &Delivery<'_>,
         enforce: bool,
+        relay: Option<&Relay>,
     ) -> Result<Vec<Outcome>, Outcome> {
         let mut last = Outcome::Temporary("no mail exchanger could be reached".to_owned());
         for Target { host, addresses } in targets {
             for address in addresses {
-                match send::attempt(&self.config, &host, address, delivery, enforce).await {
+                let attempt = match relay {
+                    Some(relay) => {
+                        super::relay::attempt(&self.config, relay, address, delivery).await
+                    }
+                    None => send::attempt(&self.config, &host, address, delivery, enforce).await,
+                };
+                match attempt {
                     Ok(outcomes) => return Ok(outcomes),
                     Err(outcome) => last = outcome,
                 }

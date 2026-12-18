@@ -3,6 +3,51 @@ use std::time::Duration;
 use crate::dns::Dns;
 use crate::smtp::KeyOpener;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RelayTls {
+    Implicit,
+    StartTls,
+}
+
+#[derive(Clone)]
+pub struct Relay {
+    pub host: String,
+    pub port: u16,
+    pub tls: RelayTls,
+    pub login: Option<(String, String)>,
+}
+
+impl Relay {
+    pub fn from_settings(
+        stored: &acloud_core::mail::RelaySettings,
+        keys: Option<&KeyOpener>,
+    ) -> Self {
+        let password = stored
+            .password_sealed
+            .as_deref()
+            .and_then(|sealed| keys.and_then(|open| open(sealed)));
+        let login = (!stored.username.is_empty())
+            .then(|| password.map(|password| (stored.username.clone(), password)))
+            .flatten();
+        Self::new(&stored.host, stored.port, login)
+    }
+
+    pub fn new(host: &str, port: u16, login: Option<(String, String)>) -> Self {
+        Self {
+            host: host.trim_end_matches('.').to_ascii_lowercase(),
+            port,
+            tls: if port == IMPLICIT_TLS_PORT {
+                RelayTls::Implicit
+            } else {
+                RelayTls::StartTls
+            },
+            login,
+        }
+    }
+}
+
+pub const IMPLICIT_TLS_PORT: u16 = 465;
+
 #[derive(Clone)]
 pub struct DeliveryConfig {
     pub hostname: String,
@@ -21,6 +66,7 @@ pub struct DeliveryConfig {
     pub https_port: u16,
     pub tls_roots: Vec<rustls::pki_types::CertificateDer<'static>>,
     pub mta_sts: bool,
+    pub relay: Option<Relay>,
 }
 
 impl DeliveryConfig {
@@ -42,6 +88,7 @@ impl DeliveryConfig {
             https_port: 443,
             tls_roots: Vec::new(),
             mta_sts: true,
+            relay: None,
         }
     }
 }

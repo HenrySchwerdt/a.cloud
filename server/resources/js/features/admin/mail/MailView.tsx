@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { router } from '@inertiajs/react'
 import { httpApi } from '@/http/client'
-import type { MailAddressView, MailDomainSetup, MailDomainView, Person } from '@/types/api'
+import type { MailAddressView, MailDomainSetup, MailDomainView, MailRelayView, Person } from '@/types/api'
 import { useT } from '@/i18n'
 import { failureText } from '@/i18n/serverErrors'
 import { Button } from '@/ui/Button'
@@ -17,6 +17,7 @@ import { AddDomainDialog } from './AddDomainDialog'
 import { DomainDialog } from './DomainDialog'
 import { DomainsTable, type DomainAction } from './DomainsTable'
 import { MailGuide } from './MailGuide'
+import { RelayCard } from './RelayCard'
 import { PlusIcon } from 'lucide-react'
 
 const CONFIRMED = { remove: 'admin.mail.removed', removeKey: 'admin.mail.keyRemoved', rotate: 'admin.mail.keyRotated' } as const
@@ -29,9 +30,9 @@ const CONFIRM_TEXT = {
 
 type Dialog = { kind: 'add' } | { kind: 'records'; setup: MailDomainSetup } | { kind: 'remove' | 'removeKey' | 'rotate'; domain: MailDomainView } | null
 
-type Props = { domains: MailDomainView[]; addresses: MailAddressView[]; people: Person[]; focus: number | null }
+type Props = { domains: MailDomainView[]; addresses: MailAddressView[]; people: Person[]; focus: number | null; relay: MailRelayView | null }
 
-export function MailView({ domains, addresses, people, focus }: Props) {
+export function MailView({ domains, addresses, people, focus, relay }: Props) {
   const t = useT()
   const [dialog, setDialog] = useState<Dialog>(null)
   useListKeys()
@@ -80,6 +81,7 @@ export function MailView({ domains, addresses, people, focus }: Props) {
           </TableCard>
         )}
         <AddressesCard addresses={addresses} domains={domains} people={people} focus={focus} />
+        <RelayCard relay={relay} />
         <MailGuide />
       </div>
       {dialog?.kind === 'add' ? <AddDomainDialog onClose={() => setDialog(null)} /> : null}

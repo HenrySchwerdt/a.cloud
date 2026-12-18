@@ -64,6 +64,10 @@ docker compose -f deploy/compose.yml -f deploy/compose.build.yml up -d --build
 
 The server build needs about 2 GB of free memory per compiler job (`ACLOUD_BUILD_JOBS`, 4 by default). Releases are built by `.github/workflows/image.yml` and `db-image.yml` when a version tag such as `v0.1.0` is pushed.
 
+### Sending mail from a home connection
+
+Mail from home or dynamic addresses is refused by large providers. `docs/mail-relay.md` sets up a relay such as Amazon SES or Brevo for sending; receiving stays direct.
+
 ### Mail programs
 
 Thunderbird and Outlook find mail, calendar and contacts from the e-mail address, also when the domain's website runs elsewhere: `docs/mail-clients.md` lists the DNS entries.

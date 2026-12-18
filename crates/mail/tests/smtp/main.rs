@@ -10,6 +10,7 @@ mod smtp_fuzz;
 mod smtp_outbound;
 mod smtp_relay;
 mod smtp_setup;
+mod smtp_smarthost;
 mod smtp_sts;
 mod smtp_submission;
 mod smtp_tls;
