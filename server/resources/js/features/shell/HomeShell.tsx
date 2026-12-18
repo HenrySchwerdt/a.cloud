@@ -9,6 +9,7 @@ import { Brand } from './Brand'
 import { BarEnd, SkipLink, TopBar } from './Header'
 import { BarActions } from './BarActions'
 import { BarSearch } from './BarSearch'
+import { CompanionRail } from './CompanionRail'
 import { CreateGallery } from './CreateMenu'
 import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
@@ -32,9 +33,12 @@ export function HomeShell({ apps, bottomItems, children }: Props) {
           {me ? <UserMenu me={me} /> : null}
         </BarEnd>
       </TopBar>
-      <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden bg-background outline-none">
-        {children}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <main id="main" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-hidden bg-background outline-none">
+          {children}
+        </main>
+        {me ? <CompanionRail /> : null}
+      </div>
       {me ? <Overlays /> : null}
       {me ? <CreateGallery /> : null}
       {phone ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}

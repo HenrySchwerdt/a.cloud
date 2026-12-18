@@ -119,6 +119,14 @@ pub struct HomeView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
+pub struct CompanionView {
+    pub events: Option<HomeEvents>,
+    pub issues: Vec<HomeIssue>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
 pub struct StartPageRequest {
     pub page: String,
 }
@@ -131,6 +139,7 @@ pub fn export_start_types(config: &Config) -> Result<(), ExportError> {
     AdminNote::export_all(config)?;
     HomeIssue::export_all(config)?;
     HomeView::export_all(config)?;
+    CompanionView::export_all(config)?;
     StartPageRequest::export_all(config)?;
     crate::files::SelectedIds::export_all(config)?;
     crate::files::PlaceKind::export_all(config)?;

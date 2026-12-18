@@ -1,12 +1,15 @@
 import { usePage } from '@inertiajs/react'
+import { PanelRightIcon } from 'lucide-react'
 import { APPS, visibleApps } from '@/apps/registry'
 import { AppIcon } from '@/apps/icons'
 import { useT } from '@/i18n'
+import { IconButton } from '@/ui/Button'
 import { cn } from '@/ui/cn'
 import { useAccountTheme } from '@/ui/hooks/theme'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
 import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
 import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
+import { toggleCompanion, useCompanionLast, useCompanionTab } from './companionState'
 import { Notifications } from './Notifications'
 import { UserMenu } from './UserMenu'
 
@@ -14,6 +17,8 @@ export function SuiteBarControls({ current }: { current: string }) {
   const t = useT()
   const { props } = usePage()
   const me = props.me
+  const companionTab = useCompanionTab()
+  const companionLast = useCompanionLast()
   useAccountTheme(props.preferences?.theme)
   useRecordRecent()
   if (!me) return null
@@ -30,6 +35,13 @@ export function SuiteBarControls({ current }: { current: string }) {
   }))
   return (
     <>
+      <IconButton
+        icon={PanelRightIcon}
+        label={t('shell.companion.toggle')}
+        aria-pressed={companionTab !== null}
+        className={companionTab !== null ? 'bg-accent' : undefined}
+        onClick={() => toggleCompanion(companionTab, companionLast)}
+      />
       <Notifications />
       <AppSwitcher apps={apps} current={current} counts={{ mail: props.badges?.mail ?? 0, chat: props.badges?.chat ?? 0 }} />
       <UserMenu me={me} />

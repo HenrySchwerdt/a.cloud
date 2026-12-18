@@ -157,8 +157,8 @@ pub use sharing::{
     ShareGrantee, ShareTargets, ShareView, UpdateShareRequest,
 };
 pub use start::{
-    AdminNote, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView, StartPageRequest, WaitingItem,
-    export_start_types,
+    AdminNote, CompanionView, HomeDay, HomeEvent, HomeEvents, HomeIssue, HomeView,
+    StartPageRequest, WaitingItem, export_start_types,
 };
 pub use suite::{
     HomeChat, HomeChatRoom, HomeMail, HomeMailRow, Preferences, SuiteBadges, ThemeRequest,

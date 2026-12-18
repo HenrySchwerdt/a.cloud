@@ -78,6 +78,42 @@ pub async fn show(
     ))
 }
 
+pub async fn companion(
+    Authenticated(account): Authenticated<Account>,
+    Query(zone): Query<Zone>,
+    cloud: Inject<Cloud>,
+) -> Result<Json<acloud_api::CompanionView>> {
+    let user = &account.user;
+    let stored = cloud.profiles.time_zone(user.id).await.unwrap_or_default();
+    let time_zone = if stored.is_empty() {
+        zone.tz.as_deref()
+    } else {
+        Some(stored.as_str())
+    };
+    let (parts, work) = tokio::join!(
+        cloud.home.read(Reader {
+            id: user.id,
+            is_admin: user.is_admin,
+            time_zone,
+        }),
+        cloud.projects.work(user.id),
+    );
+    let home = home_views::home(parts, user.start_page.clone());
+    let issues = work
+        .map(|work| {
+            work.assigned
+                .into_iter()
+                .take(ISSUES)
+                .map(home_views::issue)
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(Json(acloud_api::CompanionView {
+        events: home.events,
+        issues,
+    }))
+}
+
 #[laravel::auth::page(home)]
 pub async fn landing(Authenticated(account): Authenticated<Account>) -> Result<Redirect> {
     Ok(Redirect::to(if account.user.start_page == "files" {
