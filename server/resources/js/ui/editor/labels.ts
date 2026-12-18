@@ -19,4 +19,5 @@ export type EditorLabels = {
   more: string
   trapped: string
   recover: string
+  undoShared: string
 }

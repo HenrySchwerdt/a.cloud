@@ -14,8 +14,19 @@ ARG JOBS
 ENV CARGO_BUILD_JOBS=${JOBS}
 RUN rustup target add wasm32-unknown-unknown \
     && apt-get update \
-    && apt-get install -y --no-install-recommends fonts-liberation fonts-crosextra-carlito binaryen \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends fonts-liberation fonts-crosextra-carlito \
+    && rm -rf /var/lib/apt/lists/* \
+    && case "$(uname -m)" in \
+        x86_64) arch=x86_64-linux; sum=2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489 ;; \
+        aarch64) arch=aarch64-linux; sum=89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8 ;; \
+        *) echo "no binaryen release for $(uname -m)" >&2; exit 1 ;; \
+       esac \
+    && curl --fail --silent --show-error --location --output /tmp/binaryen.tar.gz \
+        "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-$arch.tar.gz" \
+    && echo "$sum  /tmp/binaryen.tar.gz" | sha256sum --check \
+    && tar --extract --gzip --file /tmp/binaryen.tar.gz --directory /opt \
+    && ln -s /opt/binaryen-version_133/bin/wasm-opt /usr/local/bin/wasm-opt \
+    && rm /tmp/binaryen.tar.gz
 RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
     cargo install wasm-bindgen-cli --locked --version ${WASM_BINDGEN_VERSION}
 WORKDIR /src

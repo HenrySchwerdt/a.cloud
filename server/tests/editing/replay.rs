@@ -106,6 +106,22 @@ pub(super) fn replay_url(file: i64, epoch: i64, up_to: i64, revision: &str) -> S
     format!("/editing/{file}/checkpoint/replay?epoch={epoch}&upToSeq={up_to}&revision={revision}")
 }
 
+pub(super) fn package_text(bytes: &[u8], prefix: &str) -> String {
+    let limits = acloud_office::Limits::STANDARD;
+    let Ok(mut package) = acloud_office::Package::open(bytes.to_vec(), limits) else {
+        return String::new();
+    };
+    let names: Vec<String> = package
+        .names()
+        .into_iter()
+        .filter(|name| name.starts_with(prefix))
+        .collect();
+    names
+        .iter()
+        .filter_map(|name| package.read_text(name).ok())
+        .collect()
+}
+
 pub(super) fn part_names(zip: &[u8]) -> Vec<String> {
     let mut names = Vec::new();
     let mut at = 0;
@@ -188,14 +204,8 @@ async fn two_clients_replay_to_one_checkpoint_that_keeps_the_original_package() 
         before.iter().all(|name| after.contains(name)),
         "{before:?} vs {after:?}"
     );
-    let model = w
-        .server
-        .send_reply(
-            Request::get(&format!("/office/{file}/model")).header("accept", "application/json"),
-        )
-        .await;
     assert!(
-        model.body.contains("XY"),
+        package_text(&reply.bytes, "word/document.xml").contains("XY"),
         "the second operation lands after the first"
     );
     let (status, _) = w
@@ -249,12 +259,12 @@ async fn two_connections_of_one_user_are_two_authors_and_the_replay_maps_them_ag
         .send(Request::post(&replay_url(file, epoch, 2, &revision)))
         .await;
     assert_eq!(status, 200, "{stored}");
-    let model = w
+    let reply = w
         .server
-        .send_reply(Request::get(&format!("/office/{file}/model")))
+        .send_reply(Request::get(&format!("/files/{file}/content")))
         .await;
     assert!(
-        model.body.contains("XY"),
+        package_text(&reply.bytes, "word/document.xml").contains("XY"),
         "concurrent operations of two tabs keep commit order"
     );
 }

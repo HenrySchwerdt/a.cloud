@@ -35,12 +35,14 @@ class Server {
   lockedBy: { name: string; refusals: number } | null = null
   released = 0
   online = true
+  urls: string[] = []
 
   transport(user: number): Transport {
     return {
       open: (url, signal, onEvent) =>
         new Promise<void>((resolve, reject) => {
           if (!this.online) return reject(new HttpFailure(0, 'network', 'down'))
+          this.urls.push(url)
           const since = Number(new URL(url, 'http://x').searchParams.get('since') ?? 0)
           this.count += 1
           const you: CollabParticipant = { userId: user, connection: `c${this.count}`, name: `u${user}`, color: '#000', avatar: null, permission: this.permission, focus: null }
@@ -146,6 +148,19 @@ describe.skipIf(!wasmBuilt)('the collaboration client on real engines', () => {
     await expect.poll(() => server.log.length).toBe(2)
     await expect.poll(() => a.client.getSnapshot().pending).toBe(0)
     expect(server.log.map((op) => op.command)).toEqual(['text.insert', 'text.insert'])
+    a.client.stop()
+  })
+
+  test('rebasing after a save of one own reconnects on the saved revision and an edit made meanwhile is sent exactly once', async () => {
+    const server = new Server()
+    const a = await member(server, 1)
+    a.client.rebase('r2')
+    await a.session.run('text.insert', { text: 'Q' })
+    await expect.poll(() => server.log.length).toBe(1)
+    await expect.poll(() => a.client.getSnapshot().pending).toBe(0)
+    expect(server.urls.at(-1)).toContain('revision=r2')
+    expect(a.client.getSnapshot().status).toBe('live')
+    expect(server.log).toHaveLength(1)
     a.client.stop()
   })
 

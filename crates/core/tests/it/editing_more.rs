@@ -286,3 +286,58 @@ async fn measure_sequenced_ops_per_second(db: PgPool) {
         );
     }
 }
+
+#[sqlx::test]
+async fn adopting_a_save_starts_a_new_epoch_on_it_once_and_is_idempotent(db: PgPool) {
+    let s = setup(db).await;
+    let epoch = epoch(&s).await;
+    let editing = &s.w.cloud.editing;
+    accepted(
+        &s,
+        s.ann,
+        "a",
+        epoch,
+        vec![append("0", 0, "x"), append("1", 0, "y")],
+    )
+    .await;
+    let revision = etag(&s.w, s.ann, s.file).await;
+    let blob =
+        s.w.cloud
+            .files
+            .blobs()
+            .store(
+                futures_util::stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from("v2"))]),
+                None,
+            )
+            .await
+            .unwrap();
+    let session = acloud_core::files::Session {
+        is_checkpoint: false,
+        window_seconds: 900,
+    };
+    let saved =
+        s.w.cloud
+            .files
+            .save_node(s.ann, s.file, blob, &revision, session)
+            .await
+            .unwrap()
+            .entry
+            .node
+            .etag;
+    let adopted = editing.adopt(s.file, &saved).await.unwrap().unwrap();
+    assert_eq!(
+        (
+            adopted.epoch,
+            adopted.head,
+            adopted.base_seq,
+            adopted.base_etag.as_str()
+        ),
+        (epoch + 1, 0, 0, saved.as_str())
+    );
+    assert!(
+        matches!(editing.since(s.file, epoch + 1, 0, 10).await.unwrap(), Since::Ops(ops) if ops.is_empty())
+    );
+    let again = editing.adopt(s.file, &saved).await.unwrap().unwrap();
+    assert_eq!(again.epoch, epoch + 1, "the same version is adopted once");
+    assert_eq!(editing.sync(s.file, &saved).await.unwrap().epoch, epoch + 1);
+}

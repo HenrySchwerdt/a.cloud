@@ -2,36 +2,17 @@ mod color;
 mod deck;
 mod geometry;
 mod notes;
-mod shape_build;
 mod shape_effects;
-mod shape_table;
-mod shape_write;
 mod shapes;
-mod slide_save;
-mod structure;
-mod table_structure;
 mod template;
 mod text;
 mod text_styles;
-mod text_write;
-mod writer;
 
 use crate::engine::Opened;
 use crate::error::Result;
 use crate::limits::Limits;
-use crate::model::{KeptContent, OfficeModel, PresentationModel};
+use crate::model::{KeptContent, OfficeModel};
 use crate::package::Package;
-
-pub fn mime_of(extension: &str) -> &'static str {
-    match extension.to_ascii_lowercase().as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "bmp" => "image/bmp",
-        _ => "application/octet-stream",
-    }
-}
 
 pub fn open(package: &mut Package, limits: &Limits) -> Result<Opened> {
     let deck = deck::analyze(package, limits)?;
@@ -71,15 +52,6 @@ fn kept_content(package: &Package) -> Vec<KeptContent> {
         }
     }
     out
-}
-
-pub fn save(package: &mut Package, model: &PresentationModel, limits: &Limits) -> Result<()> {
-    let mut deck = deck::analyze(package, limits)?;
-    if deck.model == *model {
-        return Ok(());
-    }
-    structure::validate(&deck, model)?;
-    structure::apply(package, &mut deck, model)
 }
 
 pub fn blank() -> Result<Vec<u8>> {

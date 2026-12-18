@@ -1,7 +1,5 @@
-use std::collections::HashMap;
-
 use super::color::Theme;
-use super::shapes::{ShapeReader, is_shape, shape_id};
+use super::shapes::ShapeReader;
 use super::text::read_body;
 use super::text_styles;
 use crate::docx::Opaques;
@@ -13,32 +11,11 @@ use crate::model::{
 };
 use crate::package::Package;
 use crate::rels::{Rels, main_part, resolve_target};
-use crate::xml::{Container, Element, container, parse_xml};
-
-pub struct SlideBase {
-    pub id: String,
-    pub part: String,
-    pub rel_id: String,
-    pub sld_id: u32,
-    pub xml: String,
-    pub rels: Rels,
-    pub model: Slide,
-    pub elements: HashMap<String, Element>,
-    pub shapes: HashMap<String, Shape>,
-    pub tree: Container,
-    pub order: Vec<Option<String>>,
-    pub notes_part: Option<String>,
-}
+use crate::xml::{Element, parse_xml};
 
 pub struct Deck {
     pub part: String,
-    pub root: Element,
-    pub rels: Rels,
-    pub slides: Vec<SlideBase>,
-    pub layout_parts: HashMap<String, String>,
-    pub opaques: Opaques,
     pub model: PresentationModel,
-    pub limits: Limits,
 }
 
 pub fn layout_id(part: &str) -> String {
@@ -74,12 +51,11 @@ pub fn analyze(package: &mut Package, limits: &Limits) -> Result<Deck> {
         .transpose()?;
     let theme = Theme::read(theme_root.as_ref());
     let mut opaques = Opaques::default();
-    let (layouts, layout_parts) =
-        read_layouts(package, &master_parts, &theme, &mut opaques, limits)?;
+    let layouts = read_layouts(package, &master_parts, &theme, &mut opaques, limits)?;
     let slides = read_slides(package, &root, &rels, &part, &theme, &mut opaques, limits)?;
     let model = PresentationModel {
         size: slide_size(&root),
-        slides: slides.iter().map(|s| s.model.clone()).collect(),
+        slides,
         layouts: layouts.clone(),
         theme: ThemeInfo {
             colors: theme.colors.clone(),
@@ -92,16 +68,7 @@ pub fn analyze(package: &mut Package, limits: &Limits) -> Result<Deck> {
                 .unwrap_or_default(),
         },
     };
-    Ok(Deck {
-        part,
-        root,
-        rels,
-        slides,
-        layout_parts,
-        opaques,
-        model,
-        limits: *limits,
-    })
+    Ok(Deck { part, model })
 }
 
 fn read_slides(
@@ -112,7 +79,7 @@ fn read_slides(
     theme: &Theme,
     opaques: &mut Opaques,
     limits: &Limits,
-) -> Result<Vec<SlideBase>> {
+) -> Result<Vec<Slide>> {
     let mut slides = Vec::new();
     let ids = root
         .child("sldIdLst")
@@ -140,7 +107,6 @@ fn read_slides(
             package,
             &slide_part,
             sld_id,
-            &rel_key,
             theme,
             opaques,
             limits,
@@ -170,17 +136,14 @@ fn master_theme(package: &mut Package, master: &str, limits: &Limits) -> Result<
         .filter(|name| package.contains(name)))
 }
 
-type Layouts = (Vec<SlideLayout>, HashMap<String, String>);
-
 fn read_layouts(
     package: &mut Package,
     masters: &[String],
     theme: &Theme,
     opaques: &mut Opaques,
     limits: &Limits,
-) -> Result<Layouts> {
+) -> Result<Vec<SlideLayout>> {
     let mut layouts = Vec::new();
-    let mut parts = HashMap::new();
     for master in masters {
         let rels = Rels::read(package, master, limits)?;
         let master_root = read_xml(package, master, limits)?;
@@ -207,7 +170,6 @@ fn read_layouts(
             let inherited = master_shapes.0.clone();
             let placeholders = fill_boxes(boxes, &master_shapes.1);
             let id = layout_id(&layout);
-            parts.insert(id.clone(), layout.clone());
             layouts.push(SlideLayout {
                 id,
                 name: root
@@ -221,7 +183,7 @@ fn read_layouts(
             });
         }
     }
-    Ok((layouts, parts))
+    Ok(layouts)
 }
 
 fn decor_and_boxes(
@@ -297,11 +259,10 @@ fn read_slide(
     package: &mut Package,
     part: &str,
     sld_id: u32,
-    rel_id: &str,
     theme: &Theme,
     opaques: &mut Opaques,
     limits: &Limits,
-) -> Result<SlideBase> {
+) -> Result<Slide> {
     let xml = package.read_text(part)?;
     let root = parse_xml(&xml, limits)?;
     let rels = Rels::read(package, part, limits)?;
@@ -309,11 +270,7 @@ fn read_slide(
         .child("cSld")
         .and_then(|c| c.child("spTree"))
         .ok_or_else(|| OfficeError::Missing("shape tree".into()))?;
-    let (shapes, elements, by_id) = {
-        let mut reader = ShapeReader::new(theme, &rels, part, opaques);
-        let shapes = reader.read_all(tree);
-        (shapes, reader.elements, reader.shapes)
-    };
+    let shapes = ShapeReader::new(theme, &rels, part, opaques).read_all(tree);
     let layout = rels
         .first_of("slideLayout")
         .map(|rel| layout_id(&resolve_target(part, &rel.target)))
@@ -334,26 +291,7 @@ fn read_slide(
         shapes,
         notes,
     };
-    let tree_span = container(&xml, &["sld", "cSld", "spTree"])?;
-    let mut ids = model.shapes.iter().map(|shape| shape_id(shape).to_owned());
-    let order = tree
-        .elements()
-        .map(|child| if is_shape(child) { ids.next() } else { None })
-        .collect();
-    Ok(SlideBase {
-        id: model.id.clone(),
-        part: part.to_owned(),
-        rel_id: rel_id.to_owned(),
-        sld_id,
-        xml,
-        rels,
-        model,
-        elements,
-        shapes: by_id,
-        tree: tree_span,
-        order,
-        notes_part,
-    })
+    Ok(model)
 }
 
 fn read_notes(

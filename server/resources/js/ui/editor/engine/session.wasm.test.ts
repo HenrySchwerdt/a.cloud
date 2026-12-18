@@ -90,6 +90,18 @@ describe('document engine in wasm', () => {
     expect(JSON.stringify(session.lastWindow({}))).not.toBe(before)
   })
 
+  test('undo and redo reach the run hook so that the saved file follows them', async () => {
+    const seen: string[] = []
+    session.onRun = (command, _params, outcome) => {
+      if (outcome.changed) seen.push(command)
+    }
+    await session.run('text.insert', { text: 'hooked' })
+    await session.undo()
+    await session.redo()
+    expect(seen).toEqual(['text.insert', 'edit.undo', 'edit.redo'])
+    session.onRun = null
+  })
+
   test('prepare rewrites the parameters of local commands before they run', async () => {
     session.prepare = (command, params) => (command === 'text.insert' ? { text: 'prepared' } : params)
     const words = session.state().words

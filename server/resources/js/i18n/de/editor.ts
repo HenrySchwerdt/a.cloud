@@ -5,6 +5,7 @@ export const deEditor = {
   'editor.autocorrect': 'Autokorrektur',
   'editor.trapped': 'Die Editor-Engine wurde nach einem internen Fehler angehalten. Dein Dokument ist sicher.',
   'editor.recover': 'Wiederherstellen',
+  'editor.undoShared': 'Rückgängig ist beim gemeinsamen Bearbeiten in v0.1.0 nicht verfügbar',
   'editor.lockWaiting': '{name} bearbeitet gerade, einen Moment',
   'editor.context': 'Dokument',
   'editor.find.aria': 'Suchen und ersetzen',

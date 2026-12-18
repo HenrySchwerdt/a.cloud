@@ -15,7 +15,7 @@ export function NewFolderDialog({ parentId, onClose }: Props) {
         action="/files/folders"
         method="post"
         style={{ display: 'contents' }}
-        options={{ preserveScroll: true, preserveState: true, only: ['view', 'entries'] }}
+        options={{ preserveScroll: true, preserveState: true, only: ['folder', 'crumbs', 'entries', 'me'], reset: ['entries'] }}
         transform={(data) => ({ parentId, name: String(data.name).trim() })}
         onSuccess={onClose}
       >

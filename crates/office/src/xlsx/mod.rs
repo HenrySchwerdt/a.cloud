@@ -1,18 +1,10 @@
-mod active;
-mod apply;
-mod cell_write;
 mod cells;
-mod chart_save;
-mod chart_xml;
 mod charts;
 mod features;
 mod filters;
 mod refs;
-mod save;
 mod sheet_read;
-mod sheet_write;
 mod strings;
-mod structure;
 mod styles;
 mod theme;
 mod validations;
@@ -94,9 +86,6 @@ fn kept_content(package: &Package, workbook: &Workbook) -> Vec<KeptContent> {
     }
     out
 }
-
-pub use apply::apply_patch;
-pub use save::save;
 
 fn protection(workbook: &Workbook) -> Option<String> {
     let locked = workbook

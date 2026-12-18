@@ -40,16 +40,3 @@ pub fn ensure_override(package: &mut Package, part: &str, mime: &str) -> Result<
         &format!("<Override PartName=\"/{part}\" ContentType=\"{mime}\"/>"),
     )
 }
-
-pub fn remove_override(package: &mut Package, part: &str) -> Result<()> {
-    let types = package.read_text(NAME)?;
-    let marker = format!("<Override PartName=\"/{part}\"");
-    let Some(start) = types.find(&marker) else {
-        return Ok(());
-    };
-    let Some(end) = types[start..].find("/>") else {
-        return Ok(());
-    };
-    let updated = format!("{}{}", &types[..start], &types[start + end + 2..]);
-    package.set(NAME, updated.into_bytes())
-}

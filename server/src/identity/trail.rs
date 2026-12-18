@@ -28,7 +28,6 @@ const fn rule(
 
 pub const RULES: &[Rule] = &[
     rule("POST", "/office", "office.create", "file"),
-    rule("POST", "/office/{id}/copy", "office.copy", "file"),
     rule("POST", "/files/{id}/shares", "share.create", "file"),
     rule("PUT", "/shares/{id}", "share.update", "share"),
     rule("DELETE", "/shares/{id}", "share.delete", "share"),

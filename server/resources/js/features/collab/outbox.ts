@@ -10,6 +10,7 @@ export type AnchoredHost = {
   applyCommitted: (op: CommittedOp) => Promise<boolean>
   restoreSelection: (selection: unknown) => Promise<boolean>
   setAuthor: (author: string) => Promise<void>
+  setAuthorName?: (name: string) => Promise<void>
 }
 
 function selectionOf(anchored: unknown): unknown {
@@ -35,6 +36,8 @@ export class Outbox {
     public connection: string,
     private readonly makeId: () => string = newOpId,
   ) {}
+
+  nameOf: (userId: number) => string | undefined = () => undefined
 
   async join(connection: string): Promise<void> {
     this.connection = connection
@@ -86,7 +89,7 @@ export class Outbox {
     const mine = event.userId === this.userId && this.pending.some((op) => op.id === event.clientOpId)
     const selection = mine ? selectionOf(await this.host.anchoredParams({})) : null
     await this.host.rewindPending()
-    await this.host.applyCommitted({ seq: event.seq, baseSeq: event.baseSeq, author: event.connection, command: event.command, params: event.params })
+    await this.host.applyCommitted({ seq: event.seq, baseSeq: event.baseSeq, author: event.connection, name: this.nameOf(event.userId), command: event.command, params: event.params })
     this.lastSeq = event.seq
     if (mine) this.pending = this.pending.filter((op) => op.id !== event.clientOpId)
     await this.reapply()

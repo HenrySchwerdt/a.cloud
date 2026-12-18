@@ -168,28 +168,6 @@ async fn editor(server: &mut Running, id: i64) -> Value {
     page_props(&html)["editor"].clone()
 }
 
-async fn model(server: &mut Running, id: i64) -> Value {
-    let reply = server
-        .send_reply(Request::get(&format!("/office/{id}/model")))
-        .await;
-    assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(reply.header("content-type"), Some("application/json"));
-    json_of(&reply.body)
-}
-
-async fn put_model(
-    server: &mut Running,
-    id: i64,
-    revision: &str,
-    is_checkpoint: bool,
-    model: &Value,
-) -> (u16, Value) {
-    let request = Request::new("PUT", &format!("/office/{id}"))
-        .json(&json!({"revision": revision, "isCheckpoint": is_checkpoint, "model": model}));
-    let (status, body) = server.send(request).await;
-    (status, json_of(&body))
-}
-
 async fn versions(server: &mut Running, id: i64) -> usize {
     let (status, body) = server
         .send(Request::get(&format!("/files/{id}/versions")).header("accept", "application/json"))
@@ -198,21 +176,12 @@ async fn versions(server: &mut Running, id: i64) -> usize {
     json_of(&body).as_array().expect("list").len()
 }
 
-fn type_text(model: &mut Value, text: &str) {
-    let content = &mut model["doc"]["content"][0]["content"];
-    *content = json!([{"type": "text", "text": text}]);
-}
-
 #[path = "office/bytes.rs"]
 mod bytes;
 #[path = "office/corpus.rs"]
 mod corpus;
 #[path = "office/security.rs"]
 mod security;
-#[path = "office/sheets.rs"]
-mod sheets;
-#[path = "office/slides.rs"]
-mod slides;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_document_without_a_folder_is_created_in_the_root() {

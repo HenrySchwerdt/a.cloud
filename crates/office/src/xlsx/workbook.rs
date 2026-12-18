@@ -8,20 +8,15 @@ use crate::limits::Limits;
 use crate::model::{CellStyle, DefinedName};
 use crate::package::Package;
 use crate::rels::{Rels, main_part, resolve_target};
-use crate::xml::{Container, Element, container, parse_xml};
+use crate::xml::{Element, container, parse_xml};
 
 pub struct Workbook {
     pub part: String,
-    pub xml: String,
     pub rels: Rels,
     pub root: Element,
-    pub sheets_container: Container,
     pub headers: Vec<SheetHeader>,
     pub palette: Palette,
     pub strings: SharedStrings,
-    pub strings_part: Option<String>,
-    pub styles_part: Option<String>,
-    pub styles_xml: String,
     pub styles_root: Element,
     pub styles: Vec<CellStyle>,
     pub dxfs: Dxfs,
@@ -41,7 +36,7 @@ pub fn read_workbook(package: &mut Package, limits: &Limits) -> Result<Workbook>
     let rels = Rels::read(package, &part, limits)?;
     let xml = package.read_text(&part)?;
     let root = parse_xml(&xml, limits)?;
-    let sheets_container = container(&xml, &["workbook", "sheets"])?;
+    container(&xml, &["workbook", "sheets"])?;
     let theme_part = part_of(&rels, &part, "theme");
     let theme = match theme_part.filter(|p| package.contains(p)) {
         Some(name) => Some(parse_xml(&package.read_text(&name)?, limits)?),
@@ -53,20 +48,15 @@ pub fn read_workbook(package: &mut Package, limits: &Limits) -> Result<Workbook>
         Some(name) => SharedStrings::read(&parse_xml(&package.read_text(name)?, limits)?, &palette),
         None => SharedStrings::default(),
     };
-    let (styles_part, styles_xml, styles_root, styles) =
+    let (_, _, styles_root, styles) =
         read_workbook_styles(package, &rels, &part, &palette, limits)?;
     let mut workbook = Workbook {
         part,
-        xml,
         rels,
         root,
-        sheets_container,
         headers: Vec::new(),
         palette,
         strings,
-        strings_part,
-        styles_part,
-        styles_xml,
         styles_root,
         dxfs: Dxfs::default(),
         styles,

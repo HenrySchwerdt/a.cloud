@@ -83,21 +83,6 @@ pub const EXTRACTOR_ALLOWLIST: &[(&str, &str, &str)] = &[
         "The import body is a vCard file (text/vcard), not form or JSON input, so Valid<T>, Query<T> and Request::parse cannot read it (laravel docs/requests.md offers only fields and JSON); its size is limited by the LimitBody middleware on the route.",
     ),
     (
-        "server/src/http/handlers/office_saves.rs",
-        "Bytes",
-        "Office models carry the text of a file: runs such as \"Hallo \", cells such as \" x \" and empty strings are content. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would silently strip spaces and turn empty strings into null. Their except lists name exact paths and the model has none to name. The body is read with serde from the raw bytes, the LimitBody of the route still applies, the CSRF, session and rate-limit middleware still run, and the office tests compare the saved model character for character.",
-    ),
-    (
-        "server/src/http/handlers/office_patches.rs",
-        "Bytes",
-        "Office models carry the text of a file: runs such as \"Hallo \", cells such as \" x \" and empty strings are content. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would silently strip spaces and turn empty strings into null. Their except lists name exact paths and the model has none to name. The body is read with serde from the raw bytes, the LimitBody of the route still applies, the CSRF, session and rate-limit middleware still run, and the office tests compare the saved model character for character.",
-    ),
-    (
-        "server/src/http/handlers/office_copies.rs",
-        "Bytes",
-        "Office models carry the text of a file: runs such as \"Hallo \", cells such as \" x \" and empty strings are content. Valid<T> and Request::json run TrimStrings and ConvertEmptyStringsToNull over every string of the body (laravel-rust-http-0.3.0/src/http/middleware/input.rs:82-100 and 147-156, src/validation/request.rs:43), which would silently strip spaces and turn empty strings into null. Their except lists name exact paths and the model has none to name. The body is read with serde from the raw bytes, the LimitBody of the route still applies, the CSRF, session and rate-limit middleware still run, and the office tests compare the saved model character for character.",
-    ),
-    (
         "server/src/http/handlers/calendar_feeds.rs",
         "Bytes",
         "The subscription request is JSON read with serde like the other calendar handlers (its type lives in crates/api, which must not depend on the framework, so it cannot derive FromInput for Valid<T>), and the import body is the raw text of an .ics file, where leading spaces and empty lines are content that TrimStrings and ConvertEmptyStringsToNull would alter (laravel-rust-http-0.3.0/src/validation/request.rs:43, src/http/middleware/input.rs:147-156). CSRF, session and rate-limit middleware still run, the size is capped at 8 MiB and acloud-core validates every field; the tests assert the 422 codes.",

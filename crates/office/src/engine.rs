@@ -46,12 +46,6 @@ pub fn save(
         (OfficeKind::Document, OfficeModel::Document(model)) => {
             docx::save(&mut package, model, limits)?
         }
-        (OfficeKind::Spreadsheet, OfficeModel::Spreadsheet(model)) => {
-            xlsx::save(&mut package, model, limits)?
-        }
-        (OfficeKind::Presentation, OfficeModel::Presentation(model)) => {
-            pptx::save(&mut package, model, limits)?
-        }
         _ => {
             return Err(OfficeError::Model(
                 "the model does not fit the file kind".into(),
@@ -128,18 +122,4 @@ pub fn split_saved(output: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
         .split_at_checked(length)
         .ok_or_else(|| OfficeError::Model("short saved output".into()))?;
     Ok((file, Some(opened).filter(|opened| !opened.is_empty())))
-}
-
-const RASTER: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
-
-pub fn raster_part(package: &mut Package, name: &str) -> Result<Vec<u8>> {
-    let extension = name
-        .rsplit('.')
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if !RASTER.contains(&extension.as_str()) {
-        return Err(OfficeError::Unsafe(format!("{name} is not a raster image")));
-    }
-    package.read(name)
 }

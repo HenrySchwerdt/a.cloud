@@ -442,3 +442,14 @@ The vector tests in `crates/core/tests/search/vectors.rs` return early when pgve
 - Backfill: `acloud search:backfill` queues all existing data in batches of 1,000 and waits while more than 5,000 jobs are pending; `search:work` or `serve` indexes them.
 - Language checks: `crates/core/tests/search/language.rs`. German compounds are not split; `Zahlung` does find `Zahlungen` by stem, `nummer` finds `Rechnungsnummer` only through the title substring lane.
 - CI (reverted on the base for now; to be retried after the main merge): the PostgreSQL service container is replaced by a step that builds `deploy/Dockerfile.db` with `--build-arg PGVECTOR_SHA256=<hash>` (the build now refuses to run without the tarball checksum) on the official image from `public.ecr.aws/docker/library/postgres:17-alpine`. The earlier text: replaced by a step that builds `deploy/Dockerfile.db` on the official image from `public.ecr.aws/docker/library/postgres:17-alpine` and adds pgvector 0.8.1 from the GitHub release tarball, so no Docker Hub image is needed and the vector tests run in CI. Not run here (no Docker daemon): if the tarball download or the build fails in CI, the fallback is to skip the vector tests there and run them locally, because they return early without the extension.
+
+## 17. App search boxes
+
+| App | Own box | Platform search |
+| --- | --- | --- |
+| Files | name suggestions and `/files/search` (file names) | Shift+Enter opens `/search/results?kinds=file` |
+| Wiki | `/wiki/search` with space, label, author and date filters | Shift+Enter, `kinds=wiki` |
+| Mail | IMAP-style folder search | Shift+Enter, `kinds=mail` |
+| Contacts | live list filter | Shift+Enter, `kinds=contact` |
+| Projects | issue query language (fields, operators, sorting) | not deep-linked: the query language cannot be expressed as platform operators; issues are found in the platform search by key and text |
+| Chat | per-room search panel | not deep-linked: room scope |

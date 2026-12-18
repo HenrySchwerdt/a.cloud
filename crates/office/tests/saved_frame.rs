@@ -51,19 +51,17 @@ fn the_frame_of_a_saved_file_splits_back_into_the_file_and_its_reading() {
 #[test]
 fn the_converter_returns_the_saved_file_together_with_its_reading() {
     let limits = Limits::STANDARD;
-    for kind in [OfficeKind::Document, OfficeKind::Spreadsheet] {
-        let original = blank_file(kind).expect("blank");
-        let model =
-            frame_open(open(kind, original.clone(), &limits).expect("open")).expect("frame");
-        let (_, model_json) = split_open(&model).expect("split");
+    let kind = OfficeKind::Document;
+    let original = blank_file(kind).expect("blank");
+    let model = frame_open(open(kind, original.clone(), &limits).expect("open")).expect("frame");
+    let (_, model_json) = split_open(&model).expect("split");
 
-        let output = run_save(kind, &original, model_json);
-        let (file, opened) = split_saved(&output).expect("saved frame");
-        let again = frame_open(open(kind, file.to_vec(), &limits).expect("reopen")).expect("frame");
-        assert_eq!(
-            reading(opened.expect("the converter read its own result")),
-            reading(&again),
-            "the reading handed back equals opening the saved file afresh"
-        );
-    }
+    let output = run_save(kind, &original, model_json);
+    let (file, opened) = split_saved(&output).expect("saved frame");
+    let again = frame_open(open(kind, file.to_vec(), &limits).expect("reopen")).expect("frame");
+    assert_eq!(
+        reading(opened.expect("the converter read its own result")),
+        reading(&again),
+        "the reading handed back equals opening the saved file afresh"
+    );
 }

@@ -85,21 +85,3 @@ pub fn failure(error: &OfficeError) -> Failure {
         }
     }
 }
-
-pub fn raster_mime(part: &str) -> Option<&'static str> {
-    match part.rsplit('.').next()?.to_ascii_lowercase().as_str() {
-        "png" => Some("image/png"),
-        "jpg" | "jpeg" => Some("image/jpeg"),
-        "gif" => Some("image/gif"),
-        "webp" => Some("image/webp"),
-        "bmp" => Some("image/bmp"),
-        _ => None,
-    }
-}
-
-pub fn refuse_document_model(kind: OfficeKind) -> crate::http::Result<()> {
-    if kind == OfficeKind::Document {
-        return Err(laravel::abort_with(410, "documents_save_through_editing").into());
-    }
-    Ok(())
-}

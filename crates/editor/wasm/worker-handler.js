@@ -5,6 +5,8 @@ export function createHandler(glue) {
   let source = null
   let log = []
   let mode = 'coalesce'
+  let author = null
+  let authorName = null
   let dead = false
 
   async function boot() {
@@ -15,6 +17,8 @@ export function createHandler(glue) {
   function reopen() {
     session = glue.Session.open(source.kind, source.name, source.bytes)
     session.setHistoryMode(mode)
+    if (author !== null) session.setAuthor(author)
+    if (authorName !== null) session.setAuthorName(authorName)
   }
 
   function record(command, params, outcomeText) {
@@ -43,8 +47,14 @@ export function createHandler(glue) {
       session.setAutocorrect(on)
       return null
     },
-    setAuthor({ author }) {
+    setAuthor(value) {
+      author = value.author
       session.setAuthor(author)
+      return null
+    },
+    setAuthorName(value) {
+      authorName = value.name
+      session.setAuthorName(authorName)
       return null
     },
     anchoredParams: ({ params }) => JSON.parse(session.anchoredParams(JSON.stringify(params ?? {}))),

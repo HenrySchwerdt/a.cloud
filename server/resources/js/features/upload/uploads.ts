@@ -17,9 +17,11 @@ export const uploads = new UploadRunner({
   isAbort: (failure) => failure instanceof DOMException && failure.name === 'AbortError',
 })
 
+export const REFRESH = { only: ['folder', 'crumbs', 'entries', 'me'], reset: ['entries'] }
+
 uploads.onFinished(() => {
   router.flushAll()
-  router.reload({ only: ['view', 'entries'], async: true })
+  router.reload({ ...REFRESH, async: true })
 })
 
 export function useUploads(): readonly UploadItem[] {

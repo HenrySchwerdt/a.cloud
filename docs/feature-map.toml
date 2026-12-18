@@ -235,7 +235,7 @@ area = "links"
 title = "Public share links with password and expiry"
 status = "done"
 endpoints = ["GET /s/{token}", "GET /s/{token}/folders/{id}", "POST /s/{token}/unlock", "GET /s/{token}/files/{id}/content", "GET /s/{token}/files/{id}/thumbnail"]
-tests = ["server/tests/sharing.rs::password_protected_links_open_only_after_unlocking", "crates/core/tests/it/sharing_2.rs::links_are_confined_to_their_subtree_and_respect_expiry_and_sharer"]
+tests = ["server/tests/sharing.rs::password_protected_links_open_only_after_unlocking", "server/tests/sharing.rs::a_link_stops_working_when_the_expiry_set_later_has_passed", "crates/core/tests/it/sharing_2.rs::links_are_confined_to_their_subtree_and_respect_expiry_and_sharer"]
 [feature.ui]
 route = "/s/{token}"
 control = "Public share page, Unlock form"
@@ -734,7 +734,7 @@ id = "office.open"
 area = "office"
 title = "Open a document or spreadsheet from Files in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
 status = "done"
-endpoints = ["GET /office/{id}", "GET /office/{id}/model", "GET /office/{id}/media"]
+endpoints = ["GET /office/{id}"]
 tests = ["server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten", "server/tests/editing/saves.rs::a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed", "server/tests/editing/saves.rs::a_macro_document_keeps_its_macro_through_a_checkpoint"]
 [feature.ui]
 route = "/office/{id}"
@@ -745,8 +745,8 @@ id = "office.save"
 area = "office"
 title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
 status = "done"
-endpoints = ["PUT /office/{id}", "PATCH /office/{id}"]
-tests = ["server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else", "crates/office/tests/sheets.rs::changing_one_cell_changes_only_that_cell"]
+endpoints = []
+tests = ["crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else"]
 [feature.ui]
 route = "/office/{id}"
 control = "Saved state in the editor title bar"
@@ -756,8 +756,8 @@ id = "office.create"
 area = "office"
 title = "Create a blank document or spreadsheet in a folder and save any open file as a copy"
 status = "done"
-endpoints = ["POST /office", "POST /office/{id}/copy"]
-tests = ["server/tests/office/sheets.rs::spreadsheets_patch_and_copies_leave_the_original_alone", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+endpoints = ["POST /office"]
+tests = ["crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
 [feature.ui]
 route = "/files"
 control = "New document and New spreadsheet in the New menu"
@@ -2593,7 +2593,7 @@ id = "office.docs-headers-footers"
 area = "office"
 title = "Edit headers and footers of a document on the page, with page numbers, a different first page and removal, saved into the DOCX header and footer parts"
 status = "done"
-endpoints = ["PUT /office/{id}"]
+endpoints = []
 tests = ["crates/editor/host/tests/ported_features.rs::headers_and_footers_are_created_with_page_numbers_edited_and_removed"]
 [feature.ui]
 route = "/office/{id}"
@@ -2604,7 +2604,7 @@ id = "office.docs-comments"
 area = "office"
 title = "Comment on text in a side panel with replies, resolve and delete, author is the current user, stored in the DOCX comments parts and readable by Word"
 status = "done"
-endpoints = ["PUT /office/{id}"]
+endpoints = []
 tests = ["crates/editor/host/tests/ported_comments.rs::a_comment_a_reply_and_its_resolution_are_saved_in_the_comments_parts_and_read_back", "crates/editor/host/tests/ported_comments.rs::existing_comments_stay_byte_for_byte_and_can_be_replied_to", "crates/editor/host/tests/ported_comments.rs::comment_anchors_of_a_file_are_listed_with_their_ids", "crates/editor/host/tests/ported_comments.rs::comments_carry_the_display_name_of_the_user_who_made_them", "server/tests/editing/saves.rs::comments_of_two_users_are_saved_under_their_display_names"]
 [feature.ui]
 route = "/office/{id}"
@@ -2615,7 +2615,7 @@ id = "office.docs-find-replace"
 area = "office"
 title = "Find and replace in a document with match case, whole word and replace all"
 status = "done"
-endpoints = ["PUT /office/{id}"]
+endpoints = []
 tests = ["server/resources/js/features/office/docs/find/search.test.ts::skips matches inside longer words and keeps umlauts as letters", "server/resources/js/features/office/docs/find/search.test.ts::finds matches across formatting boundaries"]
 [feature.ui]
 route = "/office/{id}"
@@ -2626,7 +2626,7 @@ id = "office.docs-structure"
 area = "office"
 title = "Insert tables with a size picker, merge cells, resize columns, header row, images with resize and text wrapping, word count and an outline panel in documents"
 status = "done"
-endpoints = ["PUT /office/{id}"]
+endpoints = []
 tests = ["server/resources/js/features/office/docs/table/tableOps.test.ts::colours the cell with the cursor and marks the first row as header", "server/resources/js/features/office/docs/image/imageOps.test.ts::resizes, describes and deletes the selected image", "server/resources/js/features/office/docs/schema/imageWrap.test.ts::floats left and right with a gap on the text side and breaks onto its own line", "crates/editor/host/tests/ported_features.rs::a_picture_can_be_floated_given_a_side_and_put_back_inline", "crates/editor/host/tests/ported_features.rs::a_page_break_is_saved_as_a_page_break_run_and_reopens_as_one"]
 [feature.ui]
 route = "/office/{id}"
@@ -2642,28 +2642,6 @@ tests = ["crates/editor/host/tests/spreadsheet_collab.rs::a_rename_by_another_au
 [feature.ui]
 route = "/office/{id}"
 control = "Sheet tab bar: plus, all sheets menu, tab context menu and chevron"
-
-[[feature]]
-id = "office.slides-open-save"
-area = "office"
-title = "Open a presentation in the slide editor, edit it and save it back as PPTX"
-status = "done"
-endpoints = ["GET /office/{id}","GET /office/{id}/model","PUT /office/{id}"]
-tests = ["server/tests/office/slides.rs::an_edited_presentation_saves_reopens_and_maps_new_slide_ids", "crates/office/tests/slides_editor.rs::an_edited_deck_with_a_new_two_column_slide_shapes_background_and_notes_saves_and_reopens"]
-[feature.ui]
-route = "/office/{id}"
-control = "File list, open a .pptx; slide editor with filmstrip, canvas and toolbar"
-
-[[feature]]
-id = "office.slides-filmstrip"
-area = "office"
-title = "Slide list with thumbnails: select, add, duplicate, delete, drag to reorder, hide"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::reordering_duplicating_and_deleting_slides_survives_a_save"]
-[feature.ui]
-route = "/office/{id}"
-control = "Filmstrip, New slide button and slide context menu"
 
 [[feature]]
 id = "office.slides-shapes"
@@ -2686,17 +2664,6 @@ tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::a pptx opens
 [feature.ui]
 route = "/office/{id}"
 control = "Double click a text box; Format menu and toolbar"
-
-[[feature]]
-id = "office.slides-layout"
-area = "office"
-title = "Layouts (title, title and content, two columns, blank), slide background and speaker notes"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::the_blank_deck_offers_a_two_column_layout_with_two_body_placeholders"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide menu, Layout and Background; notes pane under the canvas"
 
 [[feature]]
 id = "office.slides-history"
@@ -2725,88 +2692,11 @@ id = "office.slides-access"
 area = "office"
 title = "A viewer cannot save a presentation and a stranger cannot open it"
 status = "done"
-endpoints = ["PUT /office/{id}","GET /office/{id}/model"]
-tests = ["server/tests/office/slides.rs::a_viewer_cannot_save_a_presentation_and_a_stranger_cannot_open_it"]
+endpoints = ["POST /editing/{id}/ops"]
+tests = ["server/tests/editing.rs::strangers_get_404_on_every_editing_route", "server/tests/editing.rs::two_editors_converge_through_the_stream_and_a_viewer_cannot_submit"]
 [feature.ui]
 route = "/office/{id}"
 control = "Share dialog roles"
-
-[[feature]]
-id = "office.slides-tables"
-area = "office"
-title = "New tables are written as PowerPoint tables and shown on the slide"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::a_new_table_is_written_as_a_graphic_frame_and_reopens_with_its_cells"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-table-edit"
-area = "office"
-title = "Insert a table with a size picker, edit its cells, add and delete rows and columns on a slide, saved into the PPTX table"
-status = "done"
-endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/slides_tables.rs::rows_and_columns_can_be_inserted_in_the_middle_and_deleted"]
-[feature.ui]
-route = "/office/{id}"
-control = "Toolbar: Table; table bar above a selected table"
-
-[[feature]]
-id = "office.slides-arrange"
-area = "office"
-title = "Resize and rotate several shapes together, align and distribute, outline weight and style, shadow and a slide sorter view on slides"
-status = "done"
-endpoints = ["PUT /office/{id}"]
-tests = ["crates/office/tests/slides_tables.rs::a_shadow_is_written_read_back_and_removed"]
-[feature.ui]
-route = "/office/{id}"
-control = "Toolbar: Arrange, Shadow, Outline weight; View menu: Slide sorter"
-
-[[feature]]
-id = "office.slides-picture-fill"
-area = "office"
-title = "Picture fills of slide backgrounds and shapes resolve their image and are drawn"
-status = "done"
-endpoints = ["GET /office/{id}/model"]
-tests = ["crates/office/tests/slides_tables.rs::a_picture_fill_resolves_its_image_and_survives_a_save"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-move-media"
-area = "office"
-title = "A picture or linked shape moved to another slide keeps its image part and relationship"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::a_picture_moves_to_another_slide_and_keeps_its_image_part"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-master-text"
-area = "office"
-title = "Text sizes, alignment and bullets follow the master text styles and the layout placeholders"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/slides_editor.rs::master_text_styles_and_layout_overrides_are_part_of_the_model"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
-
-[[feature]]
-id = "office.slides-libreoffice"
-area = "office"
-title = "Decks saved by the editor open in LibreOffice with their text, table, shapes and two column layout"
-status = "done"
-endpoints = []
-tests = ["crates/office/tests/libreoffice_slides.rs::libreoffice_opens_a_deck_with_editor_shapes_a_table_and_the_two_column_layout"]
-[feature.ui]
-route = "/office/{id}"
-control = "Slide canvas"
 
 [[feature]]
 id = "office.csp-nonce"
@@ -3458,6 +3348,17 @@ route = "/office/{id}"
 control = "Format menu: Numbering"
 
 [[feature]]
+id = "editor.alone-shared"
+area = "office"
+title = "Alone a user edits directly with working undo and saves bytes; when somebody else joins the editor flushes and edits through the shared log with undo off and a hint, and when the last other person leaves it checkpoints and returns to direct edits"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again", "server/resources/js/features/collab/client.wasm.test.ts::rebasing after a save of one own reconnects on the saved revision and an edit made meanwhile is sent exactly once"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: edit alone, then share the document with a second person"
+
+[[feature]]
 id = "editor.pdf"
 area = "editing"
 title = "PDFs open on the pdfcraft engine in the browser: page thumbnail rail with reorder, rotate, delete and insert from another PDF, continuous page view with tiles, text select, copy and search, highlight, underline, strike through, sticky note, free text, ink and shapes, AcroForm fill, extract pages, redaction that removes the covered content, and a status bar with Seite n von m"
@@ -3478,3 +3379,25 @@ tests = ["crates/editor/host/tests/pdf_ids.rs::a_comment_created_edited_and_dele
 [feature.ui]
 route = "/office/{id}"
 control = "No control, driven by the editor session"
+
+[[feature]]
+id = "editor.save-adoption"
+area = "office"
+title = "A bytes save made by an editing connection becomes the base of a new epoch on the server and the saver continues on it, while everybody else is told to reload on the new base"
+status = "done"
+endpoints = ["PUT /office/{id}/bytes"]
+tests = ["crates/core/tests/it/editing_more.rs::adopting_a_save_starts_a_new_epoch_on_it_once_and_is_idempotent", "server/tests/editing/saves.rs::a_bytes_save_with_a_connection_adopts_the_new_version_as_the_base_of_a_new_epoch", "server/resources/e2e/editor-collab.spec.ts::alone a user edits directly and undoes, a second person switches both to shared editing, and when they leave the first undoes again"]
+[feature.ui]
+route = "/office/{id}"
+control = "Editor: autosave while alone, joining of a second person"
+
+[[feature]]
+id = "search.from-apps"
+area = "search"
+title = "Shift+Enter in the search box of Files, Wiki, Mail and Contacts opens the platform search with that type preset; projects keep their own issue query language"
+status = "done"
+endpoints = ["GET /search/results"]
+tests = ["server/resources/js/features/search/route.test.ts::an app search box deep-links into the platform search with its type preset"]
+[feature.ui]
+route = "/search/results"
+control = "Shift+Enter in an app search box"

@@ -20,6 +20,8 @@ export type AdminUser = { id: number, username: string, displayName: string, ema
 
 export type AdmissionDecision = { admit: boolean, };
 
+export type AdoptedBase = { epoch: number, head: number, baseSeq: number, };
+
 export type AgentCallView = { id: number, agentName: string, tool: string, summary: string, outcome: string, createdAt: number, };
 
 export type AgentFolderOption = { id: number, name: string, };
@@ -41,8 +43,6 @@ export type AuditPage = { events: Array<AuditEventView>, hasMore: boolean, };
 export type AuditSettings = { retentionDays: number, };
 
 export type AutoFilter = { range: string, columns: Array<FilterColumn>, };
-
-export type AutoFilterPatch = { filter: AutoFilter | null, };
 
 export type BacklogView = { issues: Array<IssueRowView>, epics: Array<IssueRowView>, sprints: Array<SprintView>, };
 
@@ -660,8 +660,6 @@ export type PasswordPolicyRequest = { minLength: number, };
 
 export type PasswordUpdate = { "kind": "keep" } | { "kind": "clear" } | { "kind": "set", password: string, };
 
-export type PatchOfficeRequest = { revision: string, isCheckpoint: boolean, patch: SpreadsheetPatch, };
-
 export type Person = { id: number, username: string, displayName: string, };
 
 export type PersonBusy = { userId: number, name: string, isVisible: boolean, intervals: Array<BusyInterval>, };
@@ -752,11 +750,7 @@ export type SaveChatFile = { folderId: number, };
 
 export type SaveFilterRequest = { name: string, query: string, };
 
-export type SaveOfficeCopyRequest = { parentId: number, name: string, model: OfficeModel | null, };
-
-export type SaveOfficeRequest = { revision: string, isCheckpoint: boolean, model: OfficeModel, };
-
-export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptContent>, idMap: { [clientId: string]: string }, reload: boolean, };
+export type SavedOffice = { file: FileEntry, revision: string, kept: Array<KeptContent>, idMap: { [clientId: string]: string }, reload: boolean, adopted?: AdoptedBase | null, };
 
 export type Scope = "this" | "following" | "all";
 
@@ -828,8 +822,6 @@ export type ShareView = { id: number, nodeId: number, grantee: ShareGrantee, rol
 
 export type Sheet = { id: string, name: string, state: string, tabColor?: string, rowIds: Array<string>, colIds: Array<string>, cells: { [key in string]: Cell }, rows: { [key in string]: RowInfo }, cols: { [key in string]: ColInfo }, merges: Array<Merge>, frozen: Frozen, showGrid: boolean, defaultRowHeight: number, defaultColWidth: number, autoFilter?: AutoFilter, conditionalFormats?: Array<ConditionalFormat>, charts?: Array<Chart>, dataValidations?: Array<DataValidation>, };
 
-export type SheetPatch = { id: string, name: string | null, state: string | null, tabColor: string | null, rowIds: Array<string> | null, colIds: Array<string> | null, cells: { [key in string]: Cell | null }, rows: { [key in string]: RowInfo | null }, cols: { [key in string]: ColInfo | null }, merges: Array<Merge> | null, frozen: Frozen | null, autoFilter: AutoFilterPatch | null, conditionalFormats: Array<ConditionalFormat> | null, charts: Array<Chart> | null, dataValidations: Array<DataValidation> | null, };
-
 export type Slide = { id: string, layoutId: string, hidden: boolean, hasTransition: boolean, background: Fill | null, shapes: Array<Shape>, notes: TextBody | null, };
 
 export type SlideLayout = { id: string, name: string, background: Fill | null, placeholders: Array<PlaceholderBox>, decor: Array<Shape>, };
@@ -841,8 +833,6 @@ export type SlideRun = { "kind": "text", text: string, bold?: boolean, italic?: 
 export type SlideSize = { cx: number, cy: number, };
 
 export type SpreadsheetModel = { sheets: Array<Sheet>, styles: Array<CellStyle>, definedNames: Array<DefinedName>, activeSheet: string, date1904: boolean, };
-
-export type SpreadsheetPatch = { styles: Array<CellStyle>, definedNames: Array<DefinedName> | null, activeSheet: string | null, sheetOrder: Array<string> | null, addedSheets: Array<Sheet>, removedSheets: Array<string>, sheets: Array<SheetPatch>, };
 
 export type SprintView = { id: number, projectId: number, name: string, goal: string, state: string, startsAt: number | null, endsAt: number | null, completedAt: number | null, committedPoints: number | null, completedPoints: number | null, };
 

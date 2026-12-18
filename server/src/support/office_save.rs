@@ -1,16 +1,13 @@
-use acloud_api as api;
 use acloud_core::files::Entry;
 use acloud_core::iam::catalogue::OFFICE_EDIT;
 use acloud_core::iam::{Kind as IamKind, Resource};
 use acloud_core::{Cloud, Error};
-use acloud_office::{OfficeKind, OfficeModel, align_ids};
+use acloud_office::OfficeKind;
 
 use crate::http::Result;
 use crate::services::Office;
 use crate::services::office::Remembered;
-use crate::support::file_save::{self, Storing};
 use crate::support::office as shared;
-use crate::support::views;
 
 pub struct Saving<'a> {
     pub cloud: &'a Cloud,
@@ -55,104 +52,4 @@ pub async fn require_editable(saving: &Saving<'_>, entry: &Entry, kind: OfficeKi
         Remembered::Ok(_) => Ok(()),
         Remembered::Failed { .. } => Err(laravel::abort_with(403, "read_only").into()),
     }
-}
-
-pub async fn original_source(
-    saving: &Saving<'_>,
-    entry: &Entry,
-    kind: OfficeKind,
-) -> Result<std::path::PathBuf> {
-    if entry.node.size > 0 {
-        let blob = entry.node.blob.as_deref().ok_or(Error::NotFound)?;
-        return Ok(saving.cloud.files.blobs().path(blob)?);
-    }
-    let bytes = saving
-        .office
-        .blank_bytes(saving.user_id, kind)
-        .await
-        .map_err(|error| shared::failure(&error))?;
-    let path = std::env::temp_dir().join(format!("acloud-blank-{}", laravel::str::random(12)));
-    tokio::fs::write(&path, bytes)
-        .await
-        .map_err(laravel::Error::from)?;
-    Ok(path)
-}
-
-pub async fn commit(
-    saving: &Saving<'_>,
-    entry: &Entry,
-    kind: OfficeKind,
-    revision: &str,
-    is_checkpoint: bool,
-    model: &OfficeModel,
-) -> Result<api::SavedOffice> {
-    if entry.node.etag != revision {
-        return Err(conflict().into());
-    }
-    require_editable(saving, entry, kind).await?;
-    let json = serde_json::to_vec(model).map_err(laravel::Error::from)?;
-    let source = original_source(saving, entry, kind).await?;
-    let produced = saving
-        .office
-        .save(saving.user_id, kind, &source, &json)
-        .await;
-    if entry.node.size == 0 {
-        let _ = tokio::fs::remove_file(&source).await;
-    }
-    let saved = produced.map_err(|error| shared::failure(&error))?;
-    let written = store(saving, entry, revision, saved.file, is_checkpoint).await?;
-    if let (Some(opened), Some(blob)) = (saved.opened, written.node.blob.as_deref()) {
-        let _ = saving.office.remember_open(blob, &opened).await;
-    }
-    describe(saving, &written, kind, model).await
-}
-
-async fn store(
-    saving: &Saving<'_>,
-    entry: &Entry,
-    revision: &str,
-    bytes: Vec<u8>,
-    is_checkpoint: bool,
-) -> Result<Entry> {
-    let storing = Storing {
-        cloud: saving.cloud,
-        user_id: saving.user_id,
-        client: saving.client.clone(),
-    };
-    file_save::store(&storing, entry, revision, bytes, is_checkpoint).await
-}
-
-async fn describe(
-    saving: &Saving<'_>,
-    written: &Entry,
-    kind: OfficeKind,
-    sent: &OfficeModel,
-) -> Result<api::SavedOffice> {
-    let blob = written.node.blob.as_deref().ok_or(Error::NotFound)?;
-    let path = saving.cloud.files.blobs().path(blob)?;
-    let reopened = saving
-        .office
-        .opened(saving.user_id, &path, blob, kind)
-        .await;
-    let (kept, id_map, reload) = match reopened {
-        Ok(Remembered::Ok(meta)) => {
-            let saved = saving
-                .office
-                .model_json(blob)
-                .await
-                .and_then(|json| serde_json::from_slice::<OfficeModel>(&json).ok());
-            let aligned = saved.and_then(|saved| align_ids(sent, &saved));
-            let map = aligned.clone().unwrap_or_default();
-            (meta.kept.clone(), map, aligned.is_none())
-        }
-        _ => (Vec::new(), std::collections::BTreeMap::new(), true),
-    };
-
-    Ok(api::SavedOffice {
-        file: views::file_entry(written),
-        revision: written.node.etag.clone(),
-        kept,
-        id_map,
-        reload,
-    })
 }
