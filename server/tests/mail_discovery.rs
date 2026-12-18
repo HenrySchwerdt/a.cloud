@@ -75,7 +75,11 @@ async fn domains_the_server_does_not_serve_get_nothing(app: Application) {
         .set_domain_enabled(off, false)
         .await
         .expect("disable");
-    for address in ["henry@other.example", "henry@off.example", "not%20an%20address"] {
+    for address in [
+        "henry@other.example",
+        "henry@off.example",
+        "not%20an%20address",
+    ] {
         app.get(format!("/mail/config-v1.1.xml?emailaddress={address}"))
             .await
             .assert_not_found();
