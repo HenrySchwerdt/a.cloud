@@ -3,7 +3,7 @@ import type { GadgetDataView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { Page } from '@/ui/Page'
-import { RowItem, RowList } from '@/ui/RowList'
+import { Item, List } from '@/ui/List'
 import { Section } from '@/ui/Section'
 import { projectsApi } from '../data/projectsApi'
 import { useProjectsT } from '../messages'
@@ -19,19 +19,19 @@ function Gadget({ data }: { data: GadgetDataView }) {
   const remove = <IconButton small icon={XIcon} label={t('prj.dashboard.remove')} onClick={() => void act(() => projectsApi.deleteGadget(data.gadget.id), 'gadgets')} />
   const label = (text: string) => (data.gadget.groupBy === 'priority' ? t.by(`prj.priority.${['', 'lowest', 'low', 'medium', 'high', 'highest'][Number(text)] ?? 'medium'}`) : text || t('prj.unassigned'))
   return (
-    <Section title={`${data.gadget.title} (${data.total})`} hint={data.gadget.query || undefined} actions={remove}>
+    <Section framed title={`${data.gadget.title} (${data.total})`} hint={data.gadget.query || undefined} actions={remove}>
       {data.error ? <p role="alert" className="text-sm text-destructive">{data.error}</p> : null}
       {data.gadget.kind === 'list' ? (
         data.issues.length === 0 && !data.error ? <p className="text-sm text-muted-foreground">{t('prj.dashboard.none')}</p> : (
-          <RowList label={data.gadget.title}>
+          <List label={data.gadget.title}>
             {data.issues.map((issue) => (
-              <RowItem key={issue.id} href={issueUrl(issue.projectKey, issue.key)} onClick={() => goTo(issueUrl(issue.projectKey, issue.key))}>
+              <Item key={issue.id} href={issueUrl(issue.projectKey, issue.key)} onClick={() => goTo(issueUrl(issue.projectKey, issue.key))}>
                 <PriorityIcon value={issue.priority} />
                 <span className="w-24 shrink-0"><IssueKey value={issue.key} resolved={issue.resolved} /></span>
                 <span className="min-w-0 flex-1 truncate">{issue.summary}</span>
-              </RowItem>
+              </Item>
             ))}
-          </RowList>
+          </List>
         )
       ) : (
         <ul className="grid gap-2">

@@ -1,9 +1,10 @@
 import { MessageSquareReplyIcon } from 'lucide-react'
 import type { ChatMessage } from '@/types/api'
+import { PersonMenu } from '@/features/connect/light'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
 import { ReactionChip } from '@/ui/ReactionChip'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { chatActions } from './actions'
 import { timeText } from './clock'
 import { useMessageContext } from './context'
@@ -64,15 +65,22 @@ function StateRow({ message }: { message: ChatMessage }) {
 }
 
 function Row({ message, first }: { message: ChatMessage; first: boolean }) {
-  const { t } = useMessageContext()
+  const { t, members } = useMessageContext()
   if (message.kind === 'state') return <StateRow message={message} />
+  const sender = members.find((member) => member.name === message.senderName)
   return (
     <div data-message={message.id} data-mention={message.mentionsMe || undefined} className={cn('group/message relative flex gap-3 px-4 py-0.5 hover:bg-sidebar', message.mentionsMe && 'bg-selected hover:bg-selected')}>
       <div className="w-8 shrink-0 pt-0.5">{first ? <Avatar name={message.senderName} size={32} /> : null}</div>
       <div className="min-w-0 flex-1">
         {first ? (
           <div className="flex items-baseline gap-2">
-            <span className="text-base font-semibold text-foreground">{message.own ? t('chat.you') : message.senderName}</span>
+            {message.own ? (
+              <span className="text-base font-semibold text-foreground">{t('chat.you')}</span>
+            ) : (
+              <PersonMenu person={{ name: message.senderName, username: sender?.username }}>
+                <span className="text-base font-semibold text-foreground">{message.senderName}</span>
+              </PersonMenu>
+            )}
             <time className="text-xs text-subtle">{timeText(message.at, t.locale)}</time>
           </div>
         ) : null}

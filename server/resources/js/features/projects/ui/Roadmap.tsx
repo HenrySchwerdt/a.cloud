@@ -1,11 +1,12 @@
 import { useState, type PointerEvent } from 'react'
 import type { EpicProgress, IssueRowView } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { RowButton, ToggleChip } from '@/ui/kit'
 import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
 import { useNowSeconds } from '@/ui/hooks/useNowSeconds'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { SIGNAL_BG } from '@/ui/theme/signal'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
@@ -95,7 +96,7 @@ export function Roadmap({ epics, progress }: { epics: IssueRowView[]; progress: 
       <div className="mb-3 flex items-center gap-2">
         {ZOOM_IDS.map((id) => <ToggleChip key={id} label={t.by(`prj.roadmap.zoom.${id}`)} pressed={zoom === id} onChange={() => setZoom(id)} />)}
       </div>
-      <div className="overflow-x-auto rounded-md border border-border bg-card">
+      <Frame tone="card" className="overflow-x-auto">
         <div className="relative" style={{ minWidth: label + span * px }}>
           <div className="flex h-row border-b border-border">
             <div className="shrink-0" style={{ width: label }} />
@@ -121,7 +122,7 @@ export function Roadmap({ epics, progress }: { epics: IssueRowView[]; progress: 
           ))}
           <div style={{ left: label + (today - origin) * px }} className="pointer-events-none absolute inset-y-0 w-0.5 bg-signal-red opacity-60" />
         </div>
-      </div>
+      </Frame>
     </div>
   )
 }

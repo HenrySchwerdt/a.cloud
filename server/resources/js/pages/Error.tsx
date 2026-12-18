@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react'
 import { ChatUnavailable } from '@/features/chat/light'
 import { MeetUnavailable } from '@/features/meet/light'
 import SuiteLayout from '@/layouts/SuiteLayout'
+import { PageTitle } from '@/ui/AppHeader'
 import { Button } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { useT } from '@/i18n'
@@ -33,7 +34,7 @@ export default function Error({ error }: Props) {
           <span className="text-muted-foreground">
             <Icon icon={CircleAlertIcon} size={24} />
           </span>
-          <h1 className="text-xl font-semibold">{t(copy.title)}</h1>
+          <PageTitle>{t(copy.title)}</PageTitle>
           <p className="text-sm text-muted-foreground">{t(copy.body)}</p>
           {copy.home ? (
             <Link href="/files">

@@ -3,8 +3,8 @@ import { ArrowLeftIcon, ArrowRightIcon, PaletteIcon, PencilIcon, PlusIcon, Trash
 import { useT } from '@/i18n'
 import { ColorPicker, ToolbarButton } from '@/ui/kit'
 import { ContextMenu, type MenuEntry } from '@/ui/Menu'
-import { Input } from '@/ui/shadcn/input'
-import { Tabs, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
+import { PlainInput } from '@/ui/Fields'
+import { Tabs, TabsList, TabsTrigger } from '@/ui/PanelTabs'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { runCommand } from '@/ui/editor/model/run'
 import type { GridView } from './types'
@@ -41,7 +41,7 @@ export function SheetTabs({ session, view, readOnly }: Props) {
         <TabsList aria-label={t('office.grid.sheets')} className="h-dense">
           {view.sheets.map((sheet, index) =>
             !sheet.visible ? null : renaming === index ? (
-              <Input
+              <PlainInput
                 key={index}
                 autoFocus
                 aria-label={t('office.grid.renameSheet')}

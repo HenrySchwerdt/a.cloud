@@ -4,7 +4,7 @@ import { APPS, appForPath, suiteBottom, visibleApps } from '@/apps/registry'
 import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
 import { useT } from '@/i18n'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
 
 export default function SuiteLayout({ children }: { children: ReactNode }) {

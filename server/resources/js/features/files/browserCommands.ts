@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import { officePath } from './officePath'
 import { router } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
 import { triggerDownload } from '@/http/download'
@@ -26,7 +27,11 @@ export function perform(context: CommandContext, action: ActionId, entries: read
     case 'open':
       if (!first) return
       if (first.isDir) router.visit(urls.folder(first.id))
-      else context.setParams({ open: first.id }, true)
+      else {
+        const path = officePath(first)
+        if (path) router.visit(path)
+        else context.setParams({ open: first.id }, true)
+      }
       return
     case 'download':
       if (first && entries.length === 1 && !first.isDir) triggerDownload(urls.content(first.id, true))

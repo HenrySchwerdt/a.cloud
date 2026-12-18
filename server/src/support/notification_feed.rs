@@ -84,25 +84,45 @@ pub async fn feed(cloud: &Cloud, user_id: i64) -> laravel::Result<NotificationFe
         .into_iter()
         .filter_map(|(app, enabled)| (!enabled).then_some(app))
         .collect();
-    let mut items = account_items(cloud, user_id).await?;
-    if !muted.iter().any(|app| app == "projects") {
-        items.extend(project_items(cloud, user_id).await?);
-    }
-    items.extend(
-        pushed_items(cloud, user_id)
-            .await?
-            .into_iter()
-            .filter(|item| !muted.contains(&item.app)),
-    );
-    let unread = if muted.is_empty() {
-        cloud
-            .identity
-            .notices
-            .unread(user_id)
-            .await
-            .map_err(failed)?
-            + cloud.projects.unread(user_id).await.map_err(failed)?
-            + cloud.notifications.unread(user_id).await.map_err(failed)?
+    let projects_enabled = !muted.iter().any(|app| app == "projects");
+    let count_all = muted.is_empty();
+    let (account, project, pushed, account_unread, project_unread, suite_unread) = tokio::try_join!(
+        account_items(cloud, user_id),
+        async {
+            if projects_enabled {
+                project_items(cloud, user_id).await
+            } else {
+                Ok(Vec::new())
+            }
+        },
+        pushed_items(cloud, user_id),
+        async {
+            if count_all {
+                cloud.identity.notices.unread(user_id).await.map_err(failed)
+            } else {
+                Ok(0)
+            }
+        },
+        async {
+            if count_all {
+                cloud.projects.unread(user_id).await.map_err(failed)
+            } else {
+                Ok(0)
+            }
+        },
+        async {
+            if count_all {
+                cloud.notifications.unread(user_id).await.map_err(failed)
+            } else {
+                Ok(0)
+            }
+        },
+    )?;
+    let mut items = account;
+    items.extend(project);
+    items.extend(pushed.into_iter().filter(|item| !muted.contains(&item.app)));
+    let unread = if count_all {
+        account_unread + project_unread + suite_unread
     } else {
         i64::try_from(items.iter().filter(|item| !item.read).count()).unwrap_or(0)
     };

@@ -1,5 +1,6 @@
 import type { MailMessageView, MailPerson } from '@/types/api'
 import { useFormat } from '@/i18n'
+import { PersonMenu } from '@/features/connect/light'
 import { Avatar } from '@/ui/Avatar'
 import { IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
@@ -37,7 +38,9 @@ export function MessageCard({ message, open, onToggle, actions }: { message: Mai
   return (
     <article aria-label={sender} className="flex flex-col gap-3 border-b border-border px-6 py-4 last:border-b-0">
       <header className="flex items-start gap-3">
-        <Avatar name={sender} size={32} />
+        <PersonMenu person={{ name: sender, email: message.from.address }} known={false}>
+          <Avatar name={sender} size={32} />
+        </PersonMenu>
         <RowButton className="h-auto min-w-0 flex-1 flex-col items-stretch gap-0 py-0.5" onClick={onToggle} aria-expanded={open}>
           <span className="flex w-full items-baseline gap-2">
             <span className="truncate font-semibold">{sender}</span>

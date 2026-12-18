@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react'
 import type { GuestRequestView } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { useMeetT } from './messages'
 
@@ -11,7 +12,7 @@ export function AdmissionCards({ code, requests }: { code: string; requests: Gue
   return (
     <div className="absolute top-4 left-1/2 z-10 flex w-11/12 max-w-md -translate-x-1/2 flex-col gap-2" role="status" aria-live="polite">
       {requests.map((request) => (
-        <div key={request.id} className="flex items-center gap-3 rounded-md border border-border bg-popover px-4 py-3 shadow-md">
+        <Frame key={request.id} tone="elevated" className="flex items-center gap-3 px-4 py-3">
           <Avatar name={request.name} id={request.id} size={36} />
           <span className="min-w-0 flex-1 text-sm">{t('meet.request.one', { name: request.name })}</span>
           <Button variant="text" compact onClick={() => decide(request.id, false)}>
@@ -20,7 +21,7 @@ export function AdmissionCards({ code, requests }: { code: string; requests: Gue
           <Button variant="filled" compact onClick={() => decide(request.id, true)}>
             {t('meet.request.admit')}
           </Button>
-        </div>
+        </Frame>
       ))}
     </div>
   )

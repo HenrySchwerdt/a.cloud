@@ -23,7 +23,7 @@ export function VacationForm({ vacation }: { vacation: MailVacationView }) {
     setBusy(true)
     try {
       await mailApi.saveVacation({ enabled: form.enabled, subject: form.subject, body: form.body, startsAt: startOfDay(form.from), endsAt: endOfDay(form.to) })
-      reload()
+      reload(['vacation'])
       notify(t('mail.vacation.saved'))
     } catch {
       notifyError(t('mail.vacation.failed'))

@@ -1,9 +1,10 @@
 import { appSearchHref, wantsEverywhere } from '@/features/search/light'
 import { useReducer, type RefObject } from 'react'
 import type { MailListView, MailRowView, MailboxView } from '@/types/api'
+import { PageTitle } from '@/ui/AppHeader'
 import { IconButton } from '@/ui/Button'
 import { SearchField } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { PAGE_SIZE, go, mailUrl, mailboxLabel, placeOf } from '../model/nav'
 import { useMailT, type MailTranslator } from '../messages'
 import { rowTarget, type MailActions } from '../state/actions'
@@ -65,7 +66,7 @@ export function ListPane({ mailboxes, list, openThread, actions, searchRef, hide
   return (
     <section aria-label={t('mail.list')} className={cn('flex h-full w-full shrink-0 flex-col border-r border-border lg:w-panel', hideOnPhone && 'hidden lg:flex')}>
       <div className="flex h-toolbar shrink-0 items-center gap-2 border-b border-border px-4">
-        <h1 className="shrink-0 text-md font-semibold">{title(mailboxes, list, t)}</h1>
+        <PageTitle size="md" className="shrink-0">{title(mailboxes, list, t)}</PageTitle>
         <div className="min-w-0 flex-1">
           <SearchBox key={`${list.folder}:${list.query}`} query={list.query} home={mailboxes[0]?.id ?? null} inputRef={searchRef} />
         </div>

@@ -1,5 +1,5 @@
 import type { MailBlock } from '@/types/api'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { BlockEnv } from './env'
 import { ImageView } from './ImageView'
 import { Spans } from './Spans'

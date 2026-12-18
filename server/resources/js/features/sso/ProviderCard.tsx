@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react'
 import type { ProviderView } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
+import { Card } from '@/ui/Card'
 import { CopyField } from '@/ui/CopyField'
 import { Dialog } from '@/ui/Dialog'
 import { StatusChip } from '@/ui/kit'
@@ -13,7 +14,7 @@ export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onE
   const [removing, setRemoving] = useState(false)
   const copy = { copyLabel: t('common.copy'), copiedLabel: t('common.copied'), failedLabel: t('error.generic') }
   return (
-    <article aria-label={provider.label} className="grid gap-3 rounded-md border border-border p-3">
+    <Card label={provider.label}>
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-medium">{provider.label}</h3>
@@ -45,6 +46,6 @@ export function ProviderCard({ provider, onEdit }: { provider: ProviderView; onE
           }
         />
       ) : null}
-    </article>
+    </Card>
   )
 }

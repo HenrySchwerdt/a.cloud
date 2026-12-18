@@ -25,11 +25,13 @@ pub async fn show(
         cloud.files.shared_with(me)
     );
     let (recent, shared) = (recent?, shared?);
-    let folders = folders_in_use(&cloud, me, &recent).await;
     let mut files = suggestions(me, &recent, &shared);
     let mut entries: Vec<acloud_api::FileEntry> =
         files.iter().map(|found| found.entry.clone()).collect();
-    places::fill(&cloud, me, &mut entries).await;
+    let (folders, ()) = tokio::join!(
+        folders_in_use(&cloud, me, &recent),
+        places::fill(&cloud, me, &mut entries),
+    );
     for (found, entry) in files.iter_mut().zip(entries) {
         found.entry.place = entry.place;
     }

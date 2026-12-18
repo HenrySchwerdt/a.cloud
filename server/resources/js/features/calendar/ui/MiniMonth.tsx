@@ -1,6 +1,6 @@
 import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useEnv } from '../state/env'
 import { addMonthsToDay, isoWeekNumber, isoWeekday, ymdOfDay } from '../engine/time'
 import { monthWeekStarts } from '../state/range'

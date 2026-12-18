@@ -1,4 +1,5 @@
 import type { MeetAccess, RoomView } from '@/types/api'
+import { PageTitle } from '@/ui/AppHeader'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
 import { StreamVideo } from '@/ui/MediaTrack'
@@ -30,7 +31,7 @@ export function PreJoin({ room, access, choice, onChange, onJoin }: Props) {
         <DevicePickers devices={preview.devices} choice={choice} onChange={onChange} />
       </section>
       <section className="flex flex-col gap-4 md:col-span-2">
-        <h1 className="text-xl font-semibold tracking-tight">{room.title || t('meet.prejoin.ready')}</h1>
+        <PageTitle>{room.title || t('meet.prejoin.ready')}</PageTitle>
         <p className="text-sm text-muted-foreground">{t('meet.prejoin.joiningAs', { name: access.name })}</p>
         <div>
           <Button variant="filled" icon={VideoIcon} onClick={onJoin}>

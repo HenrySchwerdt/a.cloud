@@ -1,5 +1,6 @@
 export type EditorLabels = {
   menus: string
+  quickAccess: string
   formatting: string
   paletteTitle: string
   palettePlaceholder: string
@@ -20,4 +21,7 @@ export type EditorLabels = {
   trapped: string
   recover: string
   undoShared: string
+  collapseToolbar?: string
+  expandToolbar?: string
+  readOnly?: string
 }

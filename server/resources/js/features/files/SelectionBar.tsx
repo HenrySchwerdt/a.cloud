@@ -1,4 +1,5 @@
 import { useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { actionIcon, actionLabel } from './entryMenu'
@@ -19,7 +20,7 @@ export function SelectionBar({ count, actions, onClear, onRun, overflow }: Props
   const t = useT()
   const visible = BAR_ACTIONS.filter((action) => actions.includes(action))
   return (
-    <div role="toolbar" aria-label={t('files.selectionBar')} className="flex h-9 w-fit max-w-full items-center gap-0.5 rounded-md border border-border bg-selected pr-2 pl-0.5 text-selected-foreground">
+    <Frame role="toolbar" aria-label={t('files.selectionBar')} className="flex h-9 w-fit max-w-full items-center gap-0.5 bg-selected pr-2 pl-0.5 text-selected-foreground">
       <IconButton small icon={XIcon} label={t('files.clearSelection')} onClick={onClear} />
       <span role="status" className="mr-1 text-sm font-medium whitespace-nowrap">
         {t.plural('files.selected', count)}
@@ -29,6 +30,6 @@ export function SelectionBar({ count, actions, onClear, onRun, overflow }: Props
         <IconButton small key={action} icon={actionIcon(action)} filled={action === 'unstar'} label={actionLabel(t, action)} onClick={() => onRun(action)} />
       ))}
       {overflow.length > 0 ? <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} entries={overflow} /> : null}
-    </div>
+    </Frame>
   )
 }

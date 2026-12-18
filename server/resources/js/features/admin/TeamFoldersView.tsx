@@ -8,6 +8,7 @@ import { Callout } from '@/ui/Callout'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
+import { List } from '@/ui/List'
 import { Page } from '@/ui/Page'
 import { Toolbar } from '@/ui/Toolbar'
 import { StorageSummary } from './storage/StorageSummary'
@@ -58,11 +59,11 @@ export function TeamFoldersView({ folders, groups, summary }: { folders: TeamFol
             {t('admin.teams.emptyBody')}
           </Empty>
         ) : (
-          <ul aria-label={t('admin.teams.title')} className="overflow-hidden rounded-md border border-border">
+          <List label={t('admin.teams.title')} className="divide-y-0">
             {folders.map((folder) => (
               <TeamFolderCard key={folder.id} folder={folder} groups={groups} />
             ))}
-          </ul>
+          </List>
         )}
       </div>
       {creating ? (

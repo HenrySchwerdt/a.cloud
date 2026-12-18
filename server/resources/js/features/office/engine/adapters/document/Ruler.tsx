@@ -39,14 +39,14 @@ export function Ruler({ session, readOnly, format, viewport }: AdapterContext) {
     if (drag) runCommand(session, 'layout.margins', { [drag.side]: Math.round(drag.points * 10) / 10 })
     setDrag(null)
   }
-  const handle = 'absolute inset-y-0 w-2 -translate-x-1 cursor-col-resize touch-none bg-primary/60 hover:bg-primary'
+  const handle = 'absolute inset-y-0.5 w-1.5 -translate-x-0.5 cursor-col-resize touch-none rounded-sm bg-primary/70 transition-colors hover:bg-primary'
   return (
-    <div data-testid="engine-ruler" aria-label={t('editor.ruler')} className="relative h-6 shrink-0 overflow-hidden border-b border-border bg-muted/40 text-xs text-muted-foreground select-none">
-      <div className="absolute inset-y-0" style={{ left: origin, width }} onPointerMove={move} onPointerUp={release}>
+    <div data-testid="engine-ruler" aria-label={t('editor.ruler')} className="relative h-6 shrink-0 overflow-hidden border-b border-border bg-sidebar text-xs text-subtle select-none">
+      <div className="absolute inset-y-0 bg-background" style={{ left: origin, width }} onPointerMove={move} onPointerUp={release}>
         <div className="absolute inset-y-0 left-0 bg-muted" style={{ width: left * css }} />
         <div className="absolute inset-y-0 right-0 bg-muted" style={{ width: right * css }} />
         {cms.map((cm) => (
-          <span key={cm} className="absolute top-1 border-l border-border pl-0.5 leading-4" style={{ left: cm * POINTS_PER_CM * css }}>
+          <span key={cm} className="absolute top-1 border-l border-border pl-0.5 leading-4 tabular-nums" style={{ left: cm * POINTS_PER_CM * css }}>
             {cm}
           </span>
         ))}

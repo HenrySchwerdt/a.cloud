@@ -8,6 +8,8 @@ import { BottomNav, type BottomItem } from './BottomNav'
 import { Brand } from './Brand'
 import { BarEnd, SkipLink, TopBar } from './Header'
 import { BarActions } from './BarActions'
+import { BarSearch } from './BarSearch'
+import { CreateGallery } from './CreateMenu'
 import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
 
@@ -23,8 +25,9 @@ export function HomeShell({ apps, bottomItems, children }: Props) {
       <SkipLink />
       <TopBar>
         <Brand icon={<LogoMark size={28} />} name={props.product} href="/home" />
+        {me ? <BarSearch /> : null}
         <BarEnd>
-          {me ? <BarActions /> : null}
+          {me ? <BarActions create /> : null}
           {me ? <AppSwitcher apps={apps} current="home" counts={{ mail: props.badges?.mail ?? 0, chat: props.badges?.chat ?? 0 }} /> : null}
           {me ? <UserMenu me={me} /> : null}
         </BarEnd>
@@ -33,6 +36,7 @@ export function HomeShell({ apps, bottomItems, children }: Props) {
         {children}
       </main>
       {me ? <Overlays /> : null}
+      {me ? <CreateGallery /> : null}
       {phone ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}
     </div>
   )

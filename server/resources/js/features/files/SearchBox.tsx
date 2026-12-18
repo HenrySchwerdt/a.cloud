@@ -12,7 +12,7 @@ import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { useDebounced } from '@/ui/hooks/useDebounced'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { useOutsideClick } from '@/ui/hooks/useOutsideClick'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { openEntry } from './openEntry'
 import { initialSearch, searchReducer } from './searchState'
 

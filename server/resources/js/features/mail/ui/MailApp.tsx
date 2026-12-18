@@ -1,10 +1,13 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { PenSquareIcon } from 'lucide-react'
 import type { MailListView, MailMessageView, MailRuleView, MailSenderView, MailSettingsView, MailThreadView, MailVacationView, MailboxView } from '@/types/api'
 import { useFormat } from '@/i18n'
+import { useIntent } from '@/features/connect/light'
+import { useAppPrimary, useAppSettings } from '@/ui/hooks/appBar'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
-import { blank, forward, fromDraft, reply, type ComposeWords } from '../model/compose'
+import { blank, forward, fromDraft, reply, signed, type ComposeWords } from '../model/compose'
 import { go, mailUrl, neighbour, placeOf } from '../model/nav'
 import { useMailT } from '../messages'
 import { rowTarget, threadTargets, useMailActions } from '../state/actions'
@@ -13,6 +16,7 @@ import { ComposeWindow } from './ComposeWindow'
 import { ListPane } from './ListPane'
 import { MailNav } from './MailNav'
 import { NothingOpen, ReaderPane, type ReaderActions } from './ReaderPane'
+import { SettingsDialog } from './SettingsDialog'
 
 type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView; labels: string[] }
 
@@ -30,8 +34,10 @@ function useWords(): { words: ComposeWords; when: (message: MailMessageView) => 
 }
 
 export function MailApp({ mailboxes, list, thread, senders, settings, rules, vacation, labels }: Props) {
+  const t = useMailT()
   const navSlot = useSlot(NAV_SLOT)
   const compose = useCompose()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const { words, when } = useWords()
   const open = thread?.threadId ?? null
@@ -39,6 +45,20 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
   const place = placeOf(list)
   const last = thread?.messages[thread.messages.length - 1] ?? null
   const current = list.rows.find((row) => row.threadId === open) ?? null
+  const startBlank = () => openCompose(blank(senders, settings.signature))
+
+  useAppPrimary({ label: t('mail.compose'), icon: PenSquareIcon, disabled: senders.length === 0, run: startBlank })
+  useAppSettings(() => setSettingsOpen(true))
+  useIntent('mail', (intent) => {
+    if (senders.length === 0) return
+    const to = (intent.to ?? [])
+      .filter((person) => Boolean(person.email))
+      .map((person) => (person.name ? `${person.name} <${person.email}>` : (person.email ?? '')))
+      .join(', ')
+    const cloud = (intent.files ?? []).map(({ id, name }) => ({ id, name }))
+    const body = intent.text ? `${intent.text}${signed(settings.signature)}` : signed(settings.signature)
+    openCompose({ ...blank(senders, settings.signature), to, subject: intent.subject ?? '', body, cloud })
+  })
 
   const targets = () => (thread ? threadTargets(thread.messages, list.folder) : [])
   const reader: ReaderActions = {
@@ -64,7 +84,7 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
     {
       j: () => step(1),
       k: () => step(-1),
-      c: () => senders.length > 0 && openCompose(blank(senders, settings.signature)),
+      c: () => senders.length > 0 && startBlank(),
       '/': () => void focusFirst('[role="search"] input'),
       e: () => thread && reader.archive(),
       '#': () => thread && reader.remove(),
@@ -79,12 +99,13 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
   )
   return (
     <>
-      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} onCompose={() => openCompose(blank(senders, settings.signature))} canCompose={senders.length > 0} settings={settings} rules={rules} vacation={vacation} labels={labels} />, navSlot) : null}
+      {navSlot ? createPortal(<MailNav mailboxes={mailboxes} folder={list.folder} canCompose={senders.length > 0} rules={rules} vacation={vacation} labels={labels} />, navSlot) : null}
       <div className="flex h-full min-h-0">
         <ListPane mailboxes={mailboxes} list={list} openThread={open} actions={actions} searchRef={searchRef} hideOnPhone={thread !== null} />
         {thread ? <ReaderPane thread={thread} actions={reader} /> : <NothingOpen />}
       </div>
       {compose ? <ComposeWindow key={compose.init.id} init={compose.init} senders={senders} large={compose.large} minimized={compose.minimized} /> : null}
+      {settingsOpen ? <SettingsDialog settings={settings} onClose={() => setSettingsOpen(false)} /> : null}
     </>
   )
 }

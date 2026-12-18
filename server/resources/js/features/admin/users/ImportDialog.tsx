@@ -11,7 +11,8 @@ import { Checkbox } from '@/ui/Fields'
 import { saveText } from '@/ui/hooks/saveText'
 import { TextFileButton } from '@/ui/TextFileButton'
 import { InlineInput, StatusChip } from '@/ui/kit'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
+import { TableCard } from '@/ui/TableCard'
 import { problemText, readyCount, resultCsv } from './importModel'
 import { DownloadIcon, FileUpIcon } from 'lucide-react'
 
@@ -81,7 +82,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         <div className="grid gap-3">
           <p className="text-sm text-muted-foreground">{step.kind === 'preview' ? t('admin.import.rows', { ok: readyCount(step.result.rows), n: step.result.rows.length }) : t('admin.import.done', { n: step.result.created })}</p>
           {step.kind === 'done' && step.result.rows.some((row) => row.generatedPassword) ? <Callout tone="warning">{t('admin.import.passwords')}</Callout> : null}
-          <div className="max-h-96 overflow-y-auto rounded-md border border-border">
+          <TableCard className="max-h-96 overflow-y-auto">
             <Table aria-label={t('admin.import.title')}>
               <TableHeader>
                 <TableRow>
@@ -110,7 +111,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </TableCard>
           {error ? <Callout tone="warning">{error}</Callout> : null}
           <DialogActions>
             {step.kind === 'preview' ? (

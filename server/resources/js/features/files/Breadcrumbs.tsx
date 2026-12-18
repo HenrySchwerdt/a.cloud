@@ -6,7 +6,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, FolderIcon } from 'lucide-react'
 
 const VISIBLE_TAIL = 2

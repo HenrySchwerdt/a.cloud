@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { usePage } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
+import { Frame } from '@/ui/Box'
 import { Button, IconButton } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { InlineInput } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { WikiComment } from '@/types/api'
 import { send } from '../data/api'
 import { readAnchor, type Anchor } from '../model/anchors'
@@ -50,7 +51,7 @@ function Thread({ root, replies, canComment, admin, selected, onSelect }: { root
   const anchor = readAnchor(root.anchor)
   const resolved = root.resolvedAt !== null
   return (
-    <div onClick={onSelect} className={cn('grid gap-2 rounded-lg border p-3', selected ? 'border-primary' : 'border-border', resolved && 'opacity-70')}>
+    <Frame tone={selected ? 'selected' : 'surface'} onClick={onSelect} className={cn('grid gap-2 rounded-lg bg-background p-3', resolved && 'opacity-70')}>
       {anchor ? <Quote text={anchor.quote} /> : null}
       <Entry comment={root} admin={admin} />
       {replies.map((reply) => (
@@ -64,7 +65,7 @@ function Thread({ root, replies, canComment, admin, selected, onSelect }: { root
         </div>
       ) : null}
       {canComment && !resolved ? <Composer pageId={0} parentId={root.id} anchor={null} placeholder={t('wiki.comments.reply')} onDone={() => undefined} /> : null}
-    </div>
+    </Frame>
   )
 }
 

@@ -2,7 +2,7 @@ import type { GroupUsageView } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { StatusChip } from '@/ui/kit'
 import { FolderSymlinkIcon, KeyRoundIcon, ScaleIcon } from 'lucide-react'
 
@@ -21,16 +21,16 @@ export function GroupUsageCard({ usage }: { usage: GroupUsageView }) {
     >
       {empty ? <p className="text-sm text-muted-foreground">{t('admin.group.usage.none')}</p> : null}
       {usage.teamFolders.length > 0 ? (
-        <RowList label={t('admin.group.usage.folders')}>
+        <List plain label={t('admin.group.usage.folders')}>
           {usage.teamFolders.map((name) => (
-            <ListRow key={name} icon={FolderSymlinkIcon} title={name} description={t('admin.group.usage.folders')} />
+            <Item key={name} icon={FolderSymlinkIcon} title={name} description={t('admin.group.usage.folders')} />
           ))}
-        </RowList>
+        </List>
       ) : null}
       {usage.rules.length > 0 ? (
-        <RowList label={t('admin.group.usage.rules')}>
+        <List plain label={t('admin.group.usage.rules')}>
           {usage.rules.map((rule) => (
-            <ListRow
+            <Item
               key={rule.id}
               icon={KeyRoundIcon}
               title={rule.name}
@@ -38,7 +38,7 @@ export function GroupUsageCard({ usage }: { usage: GroupUsageView }) {
               trailing={<StatusChip label={rule.effect === 'deny' ? t('admin.permissions.deny') : t('admin.permissions.allow')} signal={rule.effect === 'deny' ? 'red' : 'green'} />}
             />
           ))}
-        </RowList>
+        </List>
       ) : null}
     </Card>
   )

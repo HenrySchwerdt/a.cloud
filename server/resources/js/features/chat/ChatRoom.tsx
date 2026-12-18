@@ -2,13 +2,15 @@ import { useReducer } from 'react'
 import { LockIcon } from 'lucide-react'
 import type { ChatMessage, ChatPerson, ChatRoomDetail } from '@/types/api'
 import { chatApi } from '@/http/chat'
+import { CopyField } from '@/ui/CopyField'
 import { Empty } from '@/ui/Empty'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { notify } from '@/ui/hooks/snackbar'
+import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/PanelTabs'
 import { chatActions } from './actions'
 import { ChatCall } from './ChatCall'
 import { ChatHeader } from './ChatHeader'
@@ -24,9 +26,20 @@ import { targetIn } from './model/target'
 import { ThreadPanel } from './ThreadPanel'
 import { Timeline } from './Timeline'
 
-type Props = { room: ChatRoomDetail; narrow: boolean; calls: boolean; unread: number; invited: boolean; people: ChatPerson[]; t: ChatTranslator }
+type Props = {
+  room: ChatRoomDetail
+  narrow: boolean
+  calls: boolean
+  unread: number
+  invited: boolean
+  people: ChatPerson[]
+  t: ChatTranslator
+  draft?: { text: string; nonce: number } | null
+  autoCall?: { video: boolean; nonce: number } | null
+  onAutoCallDone?: () => void
+}
 
-export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Props) {
+export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draft = null, autoCall = null, onAutoCallDone }: Props) {
   const [{ target, call, panel, search, saving }, dispatch] = useReducer(roomReducer, narrow ? NARROW_START : ROOM_START)
   const last = room.messages[room.messages.length - 1]
   useWhenVisible(unread > 0 && last !== undefined, last?.id ?? '', () => (last ? chatActions.read(room.id, { eventId: last.id }) : undefined))
@@ -46,6 +59,11 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Pr
       .then((join) => dispatch({ type: 'call', call: { join, video } }))
       .catch(() => notify(t('chat.call.joinFailed'), { tone: 'error', action: { label: t('chat.retry'), run: () => start(video) } }))
   }
+  useLoadOnChange(autoCall ? `${room.id}:${autoCall.nonce}` : 'idle', () => {
+    if (!autoCall || !calls || invited || room.encrypted) return
+    onAutoCallDone?.()
+    start(autoCall.video)
+  })
   const switchTab = (value: string) => {
     if (value === 'search') return
     if (value !== 'details' && value !== 'settings') return
@@ -77,7 +95,13 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Pr
       }
     />
   ) : room.encrypted ? (
-    <Empty icon={LockIcon} title={t('chat.encrypted.title')} layout="fill" body={t('chat.encrypted.lead')} />
+    <Empty
+      icon={LockIcon}
+      title={t('chat.encrypted.title')}
+      layout="fill"
+      body={t('chat.encrypted.lead')}
+      action={<CopyField label={t('chat.roomId')} value={room.id} copyLabel={t('chat.copyRoomId')} copiedLabel={t('chat.copiedRoomId')} failedLabel={t('chat.failedAction')} />}
+    />
   ) : call ? (
     <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
         chatApi.leave(room.id, call.join.identity).catch(() => undefined)
@@ -127,7 +151,7 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t }: Pr
       <section className={cn('min-w-0 flex-1 flex-col', narrow && side !== null && !call ? 'hidden' : 'flex')}>
         <ChatHeader room={room} t={t} narrow={narrow} calls={calls} bare={invited} inCall={call !== null} detailsOpen={panel !== 'closed'} onToggleDetails={() => (room.thread ? chatActions.openThread(room.id, null) : dispatch({ type: 'panel' }))} onOpenPanel={(next) => dispatch({ type: 'panel', panel: next })} onSearch={() => dispatch({ type: 'search', term: search ?? '' })} onCall={start} />
         <div className="flex min-h-0 flex-1 flex-col">{body}</div>
-        {showComposer ? <Composer key={main?.message.id ?? 'main'} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} onClearReply={clear} onClearEdit={clear} /> : null}
+        {showComposer ? <Composer key={`${main?.message.id ?? 'main'}:${draft?.nonce ?? 0}`} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} initialText={draft?.text ?? ''} onClearReply={clear} onClearEdit={clear} /> : null}
       </section>
       {side}
       {saving ? <SaveToFiles message={saving} t={t} onClose={() => dispatch({ type: 'saving', message: null })} /> : null}

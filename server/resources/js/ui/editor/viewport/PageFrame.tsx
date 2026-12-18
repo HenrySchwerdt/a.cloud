@@ -30,7 +30,7 @@ export function PageFrame({ slot, css, scale, box, painter, caret, selection, re
   const strips = stripsFor(slot, css, box.top, box.height, MARGIN_PX)
   const width = slot.width / css
   return (
-    <div data-page-frame={slot.index} data-testid="engine-page" className="absolute bg-white shadow-sm ring-1 ring-border" style={{ left: slot.left, top: slot.top, width: slot.width, height: slot.height }}>
+    <div data-page-frame={slot.index} data-testid="engine-page" className="absolute bg-white shadow-xs ring-1 ring-border" style={{ left: slot.left, top: slot.top, width: slot.width, height: slot.height }}>
       {strips.map((strip) => {
         const key = `${strip.page}:${strip.index}`
         const job = { page: strip.page, y: strip.y, w: width, h: strip.h, scale }
@@ -58,7 +58,7 @@ export function PageFrame({ slot, css, scale, box, painter, caret, selection, re
       ))}
       {children}
       {caret ? (
-        <div data-testid="engine-caret" className={cn('pointer-events-none absolute bg-foreground', readOnly && 'hidden')} style={{ left: caret.x * css, top: caret.top * css, height: caret.height * css, width: Math.max(1, caret.width * css) }} />
+        <div data-testid="engine-caret" className={cn('pointer-events-none absolute bg-black', readOnly && 'hidden')} style={{ left: caret.x * css, top: caret.top * css, height: caret.height * css, width: Math.max(1.5, caret.width * css) }} />
       ) : null}
     </div>
   )

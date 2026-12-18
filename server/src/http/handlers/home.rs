@@ -35,23 +35,20 @@ pub async fn show(
     } else {
         Some(stored.as_str())
     };
-    let parts = cloud
-        .home
-        .read(Reader {
+    let (parts, work) = tokio::join!(
+        cloud.home.read(Reader {
             id: user.id,
             is_admin: user.is_admin,
             time_zone,
-        })
-        .await;
+        }),
+        cloud.projects.work(user.id),
+    );
     let mut home = home_views::home(parts, user.start_page.clone());
     if let Some(recent) = home.recent.as_mut() {
         places::fill(&cloud, user.id, recent).await;
     }
 
-    home.issues = cloud
-        .projects
-        .work(user.id)
-        .await
+    home.issues = work
         .map(|work| {
             work.assigned
                 .into_iter()

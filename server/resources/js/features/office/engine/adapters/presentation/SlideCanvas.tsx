@@ -1,8 +1,8 @@
 import { useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useT } from '@/i18n'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
-import { Textarea } from '@/ui/shadcn/input'
-import { cn } from '@/ui/shadcn/utils'
+import { PlainTextarea } from '@/ui/Fields'
+import { cn } from '@/ui/cn'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { DRAW_TEXT, rectFrom } from './drawModel'
@@ -98,7 +98,7 @@ export function SlideCanvas({ session, readOnly, viewport, panel, setPanel }: Ad
   const handled = only && !readOnly && resizable(only) ? only : null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={frame} tabIndex={0} data-testid="slide-viewport" aria-label={t('office.deck.slide')} className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset" onKeyDown={onKeyDown}>
+      <div ref={frame} tabIndex={0} data-testid="slide-viewport" aria-label={t('office.deck.slide')} className="scroll-thin relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset dark:bg-sidebar" onKeyDown={onKeyDown}>
         <div
           ref={stage}
           data-testid="slide-stage"
@@ -136,7 +136,7 @@ export function SlideCanvas({ session, readOnly, viewport, panel, setPanel }: Ad
             />
           ) : null}
           {editedShape ? (
-            <Textarea
+            <PlainTextarea
               autoFocus
               aria-label={t('office.deck.shapeText')}
               data-testid="shape-editor"
@@ -162,7 +162,7 @@ export function SlideCanvas({ session, readOnly, viewport, panel, setPanel }: Ad
 
 function Notes({ notes, readOnly, label, onCommit }: { notes: string; readOnly: boolean; label: string; onCommit: (text: string) => void }) {
   return (
-    <Textarea
+    <PlainTextarea
       aria-label={label}
       placeholder={label}
       data-testid="slide-notes"

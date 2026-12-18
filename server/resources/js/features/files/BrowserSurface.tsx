@@ -7,7 +7,7 @@ import { beginEntryDrag, endEntryDrag, useDropTarget } from '@/ui/hooks/dnd'
 import { useIsCoarsePointer } from '@/ui/hooks/useMediaQuery'
 import { useMarquee } from '@/ui/hooks/useMarquee'
 import { entryIdsInBox, gridColumns, useRevealEntry } from '@/ui/hooks/gridMeasure'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { EntryTable } from './EntryTable'
 import { EntryTiles } from './EntryTiles'
 import type { EntryBinding } from './binding'
@@ -20,6 +20,7 @@ type Props = {
   entries: readonly FileEntry[]
   layout: 'list' | 'grid'
   paged: boolean
+  canOpen: boolean
   sorting: Sorting
   selection: Selection
   canDropFiles: boolean
@@ -64,10 +65,15 @@ export function BrowserSurface(props: Props) {
   })
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return
+    const checkbox = event.target.closest('[role="checkbox"]')
+    if (checkbox && (event.key === ' ' || event.key === 'Enter')) return
+    if (!checkbox && event.target.closest('button, a, input')) return
     const key = event.metaKey || event.ctrlKey || event.altKey ? event.key : (VIM_KEYS[event.key] ?? event.key)
     if (isNavKey(key)) {
       event.preventDefault()
       event.stopPropagation()
+      if (checkbox) checkbox.closest<HTMLElement>('[role="grid"]')?.focus({ preventScroll: true })
       const height = scrollRef.current?.clientHeight ?? 0
       const columns = isGrid ? gridColumns(scrollRef.current) : 1
       const pageSize = Math.max(1, Math.floor(height / (isGrid ? TILE_ROW_HEIGHT : ROW_HEIGHT)))
@@ -81,21 +87,29 @@ export function BrowserSurface(props: Props) {
       event.stopPropagation()
       const focused = entries[focusIndex]
       if (event.ctrlKey || event.metaKey) onSelection({ type: 'click', id: selection.focus, ordered, modifiers: { shift: false, toggle: true } })
-      else if (focused && !focused.isDir) onOpen(focused)
+      else if (props.canOpen && focused && !focused.isDir) onOpen(focused)
       return
     }
     props.onShortcut(event)
   }
 
   const bind = (entry: FileEntry): EntryBinding => ({
+    onNameClick: (event) => {
+      event.stopPropagation()
+      if (!props.canOpen || event.shiftKey || event.ctrlKey || event.metaKey) {
+        onSelection({ type: 'click', id: entry.id, ordered, modifiers: { shift: event.shiftKey, toggle: event.metaKey || event.ctrlKey } })
+      } else onOpen(entry)
+    },
+    onToggle: () => onSelection({ type: 'click', id: entry.id, ordered, modifiers: { shift: false, toggle: true } }),
     onClick: (event) => {
-      if (coarse) {
+      if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
+      if (coarse && props.canOpen) {
         onOpen(entry)
         return
       }
       onSelection({ type: 'click', id: entry.id, ordered, modifiers: { shift: event.shiftKey, toggle: event.metaKey || event.ctrlKey } })
     },
-    onDoubleClick: () => onOpen(entry),
+    onDoubleClick: () => { if (props.canOpen) onOpen(entry) },
     onContextMenu: () => onSelection({ type: 'contextTarget', id: entry.id }),
     onDragStart: (event) => {
       const ids = selection.ids.has(entry.id) ? [...selection.ids] : [entry.id]

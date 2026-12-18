@@ -1,5 +1,5 @@
 import { SIGNAL_BG, type Signal } from '@/ui/theme/signal'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { Occurrence } from '../engine/occurrence'
 
 export function chipClass(occurrence: Occurrence, selected: boolean, dragging = false): string {

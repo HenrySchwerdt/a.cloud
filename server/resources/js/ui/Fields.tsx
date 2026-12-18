@@ -1,8 +1,8 @@
-import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
-import { inputClass } from './shadcn/input'
+import { Input as PlainInput, Textarea as PlainTextarea, inputClass } from './shadcn/input'
 import { Switch as SwitchBase } from './shadcn/switch'
 import { cn } from './shadcn/utils'
 import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
@@ -140,7 +140,7 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
           defaultChecked={defaultChecked}
           onChange={onChange}
           disabled={disabled}
-          className="peer size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-input bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+          className="peer m-0 size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-subtle enabled:hover:border-primary bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
         />
         <CheckIcon className="pointer-events-none absolute inset-0.5 size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} />
       </span>
@@ -148,3 +148,38 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
     </label>
   )
 }
+
+type TextareaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> & {
+  label: string
+  error?: string | null
+  helper?: string
+}
+
+export function TextareaField({ label, error, helper, className, id, ...rest }: TextareaFieldProps) {
+  const generated = useId()
+  const areaId = id ?? generated
+  const note = `${areaId}-note`
+  const message = error ?? helper
+  return (
+    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
+      <label htmlFor={areaId} className={labelClass}>
+        {label}
+      </label>
+      <PlainTextarea
+        id={areaId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={message ? note : undefined}
+        className={cn(error && 'border-destructive')}
+        {...rest}
+      />
+      {message ? (
+        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+          {message}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+export { PlainInput, PlainTextarea }
+

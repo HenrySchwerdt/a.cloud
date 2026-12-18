@@ -55,7 +55,7 @@ export function useMailActions(mailboxes: MailboxView[], list: MailListView, ope
 
   const label = async (targets: Target[], name: string, value: boolean) => {
     const done = await run(Promise.all(targets.map((target) => mailApi.label({ ...target, label: name, value }))))
-    if (done) reload()
+    if (done) reload(['labels'])
   }
 
   const open = async (row: MailRowView) => {

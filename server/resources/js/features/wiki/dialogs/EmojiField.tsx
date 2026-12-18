@@ -1,7 +1,7 @@
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { PlusIcon } from 'lucide-react'
 
 export const EMOJIS = ['📚', '📖', '📝', '🏠', '🚀', '🎯', '💡', '🛠️', '🧭', '📊', '🗂️', '🔒', '👥', '⚙️', '🌱', '🧪', '📅', '✅', '⭐', '🔥', '❤️', '🎉', '📌', '🧠']

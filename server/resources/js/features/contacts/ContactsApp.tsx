@@ -1,7 +1,10 @@
 import { Suspense, lazy, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AddressBookView, BookDuplicates, ContactCounts, ContactList, ContactView } from '@/types/api'
+import { UserPlusIcon } from 'lucide-react'
+import type { AddressBookView, BookDuplicates, ContactCounts, ContactFields, ContactList, ContactView } from '@/types/api'
+import { useIntent } from '@/features/connect/light'
 import { Skeleton } from '@/ui/Skeleton'
+import { useAppPrimary } from '@/ui/hooks/appBar'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { contactsApi } from './data/contactsApi'
@@ -28,8 +31,22 @@ export type ContactsProps = {
 }
 
 function Screen({ list, contact, duplicates }: Pick<ContactsProps, 'list' | 'contact' | 'duplicates'>) {
-  const { view, defaultBook, go } = useContacts()
+  const { t, view, defaultBook, go } = useContacts()
   const actions = useContactActions()
+  const [seed, setSeed] = useState<Partial<ContactFields> | undefined>(undefined)
+  useAppPrimary({ label: t('con.newTitle'), icon: UserPlusIcon, run: () => { setSeed(undefined); go({ kind: 'new', book: defaultBook }) } })
+  useIntent('contacts', (intent) => {
+    const parts = (intent.name ?? '').trim().split(/\s+/).filter(Boolean)
+    const givenName = parts.length > 1 ? parts.slice(0, -1).join(' ') : (parts[0] ?? '')
+    const familyName = parts.length > 1 ? (parts[parts.length - 1] ?? '') : ''
+    setSeed({
+      givenName,
+      familyName,
+      fullName: intent.name ?? '',
+      emails: intent.email ? [{ label: 'work', value: intent.email }] : [],
+    })
+    go({ kind: 'new', book: defaultBook })
+  })
   useHotkeys((event) => {
     const mod = event.metaKey || event.ctrlKey
     if (mod && event.key.toLowerCase() === 'z') {
@@ -37,6 +54,7 @@ function Screen({ list, contact, duplicates }: Pick<ContactsProps, 'list' | 'con
       void (event.shiftKey ? actions.redo() : actions.undo())
     } else if (!mod && event.key === 'c' && view.kind === 'list') {
       event.preventDefault()
+      setSeed(undefined)
       go({ kind: 'new', book: defaultBook })
     }
   })
@@ -48,7 +66,7 @@ function Screen({ list, contact, duplicates }: Pick<ContactsProps, 'list' | 'con
     case 'edit':
       return <EditScreen key={`${view.book}/${view.uid}`} book={view.book} contact={contact} />
     case 'new':
-      return <EditScreen key="new" book={view.book ?? defaultBook} contact={null} />
+      return <EditScreen key={`new:${seed?.fullName ?? ''}:${seed?.emails?.[0]?.value ?? ''}`} book={view.book ?? defaultBook} contact={null} seed={seed} />
     case 'merge':
       return <MergeScreen groups={duplicates} />
     case 'import':

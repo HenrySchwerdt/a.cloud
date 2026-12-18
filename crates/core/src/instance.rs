@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
 
 use sqlx::PgPool;
 
@@ -32,6 +33,7 @@ pub struct Instance {
     settings: Settings,
     iam: Iam,
     audit: Audit,
+    cache: Arc<RwLock<Option<InstanceSettings>>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,16 +67,28 @@ pub struct Logo {
 }
 
 impl Instance {
-    pub(crate) const fn new(db: PgPool, settings: Settings, iam: Iam, audit: Audit) -> Self {
+    pub(crate) fn new(db: PgPool, settings: Settings, iam: Iam, audit: Audit) -> Self {
         Self {
             db,
             settings,
             iam,
             audit,
+            cache: Arc::new(RwLock::new(None)),
+        }
+    }
+
+    fn invalidate(&self) {
+        if let Ok(mut guard) = self.cache.write() {
+            *guard = None;
         }
     }
 
     pub async fn read(&self) -> Result<InstanceSettings> {
+        if let Ok(guard) = self.cache.read()
+            && let Some(cached) = guard.as_ref()
+        {
+            return Ok(cached.clone());
+        }
         let keys = [
             NAME,
             LANGUAGE,
@@ -84,18 +98,22 @@ impl Instance {
             LINK_EXPIRY,
             LINK_PASSWORD,
         ];
-        let stored: Vec<(String, String)> =
-            sqlx::query_as("SELECT key, value FROM settings WHERE key = ANY($1)")
-                .bind(&keys[..])
-                .fetch_all(&self.db)
-                .await?;
+        let settings_query = sqlx::query_as::<_, (String, String)>(
+            "SELECT key, value FROM settings WHERE key = ANY($1)",
+        )
+        .bind(&keys[..])
+        .fetch_all(&self.db);
+        let (stored, logo_version) = tokio::try_join!(
+            async { settings_query.await.map_err(Error::from) },
+            self.logo_version(),
+        )?;
         let value = |key: &str, default: &str| {
             stored
                 .iter()
                 .find(|(name, _)| name == key)
                 .map_or_else(|| default.to_owned(), |(_, found)| found.clone())
         };
-        Ok(InstanceSettings {
+        let loaded = InstanceSettings {
             name: value(NAME, "a.cloud"),
             language: value(LANGUAGE, "en"),
             start_page: value(START_PAGE, "home"),
@@ -107,8 +125,12 @@ impl Instance {
             links_enabled: value(LINKS_ON, "true") != "false",
             link_expiry_days: value(LINK_EXPIRY, "0").parse::<i64>().unwrap_or(0).max(0),
             link_password_required: value(LINK_PASSWORD, "false") == "true",
-            logo_version: self.logo_version().await?,
-        })
+            logo_version,
+        };
+        if let Ok(mut guard) = self.cache.write() {
+            *guard = Some(loaded.clone());
+        }
+        Ok(loaded)
     }
 
     pub async fn update(&self, actor: i64, change: &InstanceChange) -> Result<InstanceSettings> {
@@ -138,37 +160,36 @@ impl Instance {
         if !(0..=MAX_EXPIRY_DAYS).contains(&change.link_expiry_days) {
             return Err(Error::invalid("linkExpiryDays", "use 0 to 3650 days"));
         }
-        self.settings.set(NAME, name).await?;
-        self.settings.set(LANGUAGE, &change.language).await?;
-        self.settings.set(START_PAGE, &change.start_page).await?;
-        self.settings
-            .set(APPS_OFF, &change.disabled_apps.join(","))
-            .await?;
-        self.settings
-            .set(
+        let apps_off = change.disabled_apps.join(",");
+        let expiry = change.link_expiry_days.to_string();
+        for (key, value) in [
+            (NAME, name),
+            (LANGUAGE, change.language.as_str()),
+            (START_PAGE, change.start_page.as_str()),
+            (APPS_OFF, apps_off.as_str()),
+            (
                 LINKS_ON,
                 if change.links_enabled {
                     "true"
                 } else {
                     "false"
                 },
-            )
-            .await?;
-        self.settings
-            .set(LINK_EXPIRY, &change.link_expiry_days.to_string())
-            .await?;
-        self.settings
-            .set(
+            ),
+            (LINK_EXPIRY, expiry.as_str()),
+            (
                 LINK_PASSWORD,
                 if change.link_password_required {
                     "true"
                 } else {
                     "false"
                 },
-            )
-            .await?;
+            ),
+        ] {
+            self.settings.set(key, value).await?;
+        }
         self.apply_links_rule(actor, change.links_enabled).await?;
         self.record(actor, "instance.settings.update", name).await;
+        self.invalidate();
         self.read().await
     }
 
@@ -244,6 +265,7 @@ impl Instance {
         .bind(unix_now())
         .execute(&self.db)
         .await?;
+        self.invalidate();
         self.record(actor, "instance.logo.set", "logo").await;
         Ok(())
     }
@@ -255,6 +277,7 @@ impl Instance {
         sqlx::query("DELETE FROM instance_logo WHERE id = 1")
             .execute(&self.db)
             .await?;
+        self.invalidate();
         self.record(actor, "instance.logo.remove", "logo").await;
         Ok(())
     }

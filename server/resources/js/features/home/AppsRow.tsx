@@ -1,7 +1,7 @@
-import { Link } from '@inertiajs/react'
 import { visibleApps } from '@/apps/registry'
 import { AppIcon } from '@/apps/icons'
 import { useT } from '@/i18n'
+import { Tile } from '@/ui/Tile'
 
 export function AppsRow({ isAdmin, calls, disabled }: { isAdmin: boolean; calls: boolean; disabled?: readonly string[] }) {
   const t = useT()
@@ -10,10 +10,10 @@ export function AppsRow({ isAdmin, calls, disabled }: { isAdmin: boolean; calls:
       {visibleApps(isAdmin, calls, disabled)
         .filter((app) => app.id !== 'home')
         .map((app) => (
-          <Link key={app.id} href={app.home} className="flex h-control items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
+          <Tile key={app.id} href={app.home} flush className="flex h-control items-center gap-2 px-3 font-medium">
             <AppIcon app={app.id} size={16} />
             <span className="truncate">{t(app.label)}</span>
-          </Link>
+          </Tile>
         ))}
     </nav>
   )

@@ -15,9 +15,10 @@ describe('encryption marker', () => {
     expect(html).toContain('Not end-to-end encrypted')
   })
 
-  test('an encrypted room shows only the closed lock', () => {
+  test('an encrypted room identifies its encryption status', () => {
     const html = renderToStaticMarkup(<EncryptionMark encrypted t={t} />)
     expect(html).not.toContain('data-plain')
+    expect(html).toContain('End-to-end encrypted')
     expect(html).toContain('<svg')
   })
 })

@@ -72,6 +72,7 @@ export const enEditor = {
   'editor.loading': 'Loading the document engine…',
   'editor.menus': 'Menus',
   'editor.more': 'More',
+  'editor.quickAccess': 'Quick access',
   'editor.palette.empty': 'No command found',
   'editor.palette.open': 'Commands',
   'editor.sidePanel': 'Side panel',

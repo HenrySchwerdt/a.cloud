@@ -1,15 +1,17 @@
+import { PersonMenu, useConnect } from '@/features/connect/light'
 import { IconButton } from '@/ui/Button'
 import { Icon, type LucideIcon } from '@/ui/Icon'
+import { Menu } from '@/ui/Menu'
 import { Properties, Property, StatusChip, Surface } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { SegmentedControl } from '@/ui/SegmentedControl'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
 import type { Link, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { signalFor } from './palette'
-import { LinkIcon, MailIcon, MessageSquareIcon, PaperclipIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { LinkIcon, MailIcon, MessageSquareIcon, MoreHorizontalIcon, PaperclipIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
   occurrence: Occurrence | null
@@ -28,6 +30,7 @@ const RSVP: readonly ParticipationStatus[] = ['accepted', 'tentative', 'declined
 
 export function EventPopover({ occurrence, anchor, calendarName, calendarColor, canEdit, onClose, onEdit, onDelete, onRsvp }: Props) {
   const { t, fmt, slots, myAddresses } = useEnv()
+  const connect = useConnect()
   if (!occurrence || !anchor) return null
   const event = occurrence.source
   const signal = signalFor(occurrence.color ?? calendarColor)
@@ -39,6 +42,14 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   const kinds: Array<Link['kind']> = ['file', 'mail', 'chat', 'other']
   const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
   const myStatus = occurrence.myStatus
+  const topicActions = connect.topic(
+    {
+      title: occurrence.title || t('cal.noTitle'),
+      text: occurrence.location || fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay),
+      people: guests.map(([, participant]) => ({ name: participant.name, email: participant.email })),
+    },
+    'calendar',
+  )
   return (
     <Surface open position={anchor} onClose={onClose} width={416} padding={0} label={occurrence.title || t('cal.noTitle')}>
       <div className="flex flex-col gap-3 p-4">
@@ -52,6 +63,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             {occurrence.recurring ? <p className="text-sm text-muted-foreground">{t('cal.recurring')}</p> : null}
           </div>
           <div className="-mt-1 -mr-1 flex shrink-0">
+            {topicActions.length > 0 ? <Menu align="end" trigger={<IconButton small icon={MoreHorizontalIcon} label={t('cal.manage.more', { name: occurrence.title || t('cal.noTitle') })} />} entries={topicActions} /> : null}
             {canEdit ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
             {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
             <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
@@ -65,10 +77,12 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
               <ul className="flex w-full flex-col py-1">
                 {guests.map(([key, participant]) => (
                   <li key={key} className="flex justify-between gap-2">
-                    <span className="truncate">
-                      {participant.name}
-                      {participant.roles.includes('owner') ? ` (${t('cal.organizer')})` : ''}
-                    </span>
+                    <PersonMenu person={{ name: participant.name, email: participant.email }}>
+                      <span className="truncate">
+                        {participant.name}
+                        {participant.roles.includes('owner') ? ` (${t('cal.organizer')})` : ''}
+                      </span>
+                    </PersonMenu>
                     <span className="shrink-0 text-muted-foreground">{t(`cal.status.${participant.participationStatus}`)}</span>
                   </li>
                 ))}

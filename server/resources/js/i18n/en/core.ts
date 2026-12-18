@@ -124,4 +124,7 @@ export const enCore = {
   'nav.home.short': 'Home',
   'field.showPassword': 'Show',
   'field.hidePassword': 'Hide',
+  'shell.new.more': 'Create something else',
+  'shell.search.everywhere': 'Search everywhere',
+  'app.settingsOf': '{app} settings',
 } as const

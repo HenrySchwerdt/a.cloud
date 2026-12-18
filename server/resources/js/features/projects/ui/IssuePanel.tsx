@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { IssueDetailView } from '@/types/api'
+import { useConnect } from '@/features/connect/light'
 import { RichField } from '@/features/richtext'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
 import { InlineInput } from '@/ui/kit'
-import { Tabs, TabsList, TabsTrigger } from '@/ui/shadcn/tabs'
-import { cn } from '@/ui/shadcn/utils'
+import { Tabs, TabsList, TabsTrigger } from '@/ui/PanelTabs'
+import { cn } from '@/ui/cn'
 import { copyLink } from '@/ui/hooks/clipboard'
 import { notify } from '@/ui/hooks/snackbar'
 import { projectsApi } from '../data/projectsApi'
@@ -24,14 +25,17 @@ type Props = { detail: IssueDetailView; panel: boolean }
 
 export function IssuePanel({ detail, panel }: Props) {
   const { t, project, lookup, canEdit, open } = useScope()
+  const connect = useConnect()
   const [tab, setTab] = useState('comments')
   const issue = detail.issue
   const editable = canEdit && detail.mayEdit
   const remove: MenuEntry = { id: 'delete', label: t('prj.delete'), icon: Trash2Icon, danger: true, onSelect: () => void act(() => projectsApi.remove(issue.id)).then((done) => { if (done !== null) goTo(`/projects/${project.key}/issues`) }) }
+  const suite = connect.topic({ title: `${issue.key}: ${issue.summary}`, link: issueUrl(project.key, issue.key) }, 'projects')
   const entries: MenuEntry[] = [
     { id: 'copy', label: t('prj.issue.copyLink'), icon: CopyIcon, onSelect: () => void copyLink(issueUrl(project.key, issue.key)).then(() => notify(t('prj.issue.linkCopied'))) },
     { id: 'watch', label: detail.watching ? t('prj.issue.unwatch') : t('prj.issue.watch'), icon: EyeIcon, onSelect: () => void act(() => projectsApi.watch(issue.id, !detail.watching)) },
-    ...(editable ? [remove] : []),
+    ...(suite.length > 0 ? [{ kind: 'separator' as const, id: 'sep-connect' }, ...suite] : []),
+    ...(editable ? [{ kind: 'separator' as const, id: 'sep-delete' }, remove] : []),
   ]
   return (
     <div className={cn('grid grid-cols-1 gap-4', panel ? 'p-0' : 'mx-auto max-w-275 p-4 md:p-8')}>

@@ -10,7 +10,7 @@ import { CopyField } from '@/ui/CopyField'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { notify } from '@/ui/hooks/snackbar'
 import { AccountPage } from './AccountPage'
 import { appsReducer, initialApps } from './appsState'
@@ -52,9 +52,9 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
         {tokens.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('account.apps.empty.body')}</p>
         ) : (
-          <RowList label={t('account.apps.connected')}>
+          <List plain label={t('account.apps.connected')}>
             {tokens.map((token) => (
-              <ListRow
+              <Item
                 key={token.id}
                 icon={KeyRoundIcon}
                 title={token.name}
@@ -68,7 +68,7 @@ export function AppsView({ tokens }: { tokens: AppTokenView[] }) {
                 }
               />
             ))}
-          </RowList>
+          </List>
         )}
       </Card>
       {revoking ? (

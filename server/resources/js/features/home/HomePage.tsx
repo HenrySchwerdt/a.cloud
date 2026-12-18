@@ -2,7 +2,7 @@ import { usePage, usePoll } from '@inertiajs/react'
 import { useLocale, useT } from '@/i18n'
 import { Page } from '@/ui/Page'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { HomeIssues } from '@/features/projects/light'
 import { AdminNotes } from './AdminNotes'
 import { AppsRow } from './AppsRow'
@@ -17,7 +17,7 @@ import { HomeChatCard } from './HomeChat'
 import { HomeMailCard } from './HomeMail'
 import type { HomeChat, HomeMail, HomeView } from './types'
 
-const POLL_MS = 30_000
+const POLL_MS = 60_000
 
 export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail | null; chat?: HomeChat | null }) {
   const t = useT()

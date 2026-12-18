@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Form, Link, router } from '@inertiajs/react'
+import { Form, router } from '@inertiajs/react'
 import type { GroupView } from '@/types/api'
 import { useT } from '@/i18n'
 import { serverError } from '@/i18n/serverErrors'
@@ -8,8 +8,9 @@ import { Dialog, DialogActions } from '@/ui/Dialog'
 import { Empty } from '@/ui/Empty'
 import { TextField } from '@/ui/Fields'
 import { Icon } from '@/ui/Icon'
+import { Item, List } from '@/ui/List'
 import { Page } from '@/ui/Page'
-import { HOVER_ACTION, Toolbar } from '@/ui/Toolbar'
+import { Toolbar } from '@/ui/Toolbar'
 import { SignalIcon } from '@/ui/kit'
 import { Trash2Icon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 
@@ -32,22 +33,22 @@ export function GroupsView({ groups }: { groups: GroupView[] }) {
           {t('admin.groups.empty.body')}
         </Empty>
       ) : (
-        <ul aria-label={t('admin.groups.title')} className="overflow-hidden rounded-md border border-border">
+        <List label={t('admin.groups.title')}>
           {groups.map((group) => (
-            <li key={group.id} className="group flex items-center border-b border-border pr-1 last:border-0 hover:bg-sidebar">
-              <Link href={`/admin/groups/${group.id}`} className="flex min-h-row min-w-0 flex-1 items-center gap-3 px-3 no-underline">
+            <Item
+              key={group.id}
+              href={`/admin/groups/${group.id}`}
+              leading={
                 <SignalIcon signal="indigo">
                   <Icon icon={UsersRoundIcon} size={16} />
                 </SignalIcon>
-                <span className="min-w-0 flex-1 truncate text-base">{group.name}</span>
-                <span className="text-sm text-muted-foreground">{t.plural('share.members', group.memberCount)}</span>
-              </Link>
-              <div className={HOVER_ACTION}>
-                <IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />
-              </div>
-            </li>
+              }
+              title={group.name}
+              meta={t.plural('share.members', group.memberCount)}
+              actions={<IconButton icon={Trash2Icon} label={t('admin.groups.delete', { name: group.name })} onClick={() => setRemoving(group)} />}
+            />
           ))}
-        </ul>
+        </List>
       )}
       {creating ? (
         <Dialog open onOpenChange={(open) => (open ? undefined : setCreating(false))} title={t('admin.groups.add')} description={t('admin.groups.createBody')}>

@@ -4,9 +4,9 @@ import { Button } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { RowItem, RowList } from '@/ui/RowList'
+import { Item, List } from '@/ui/List'
 import { StatusChip } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { goTo, withParam } from '../model/nav'
@@ -44,9 +44,9 @@ export function ReleasesView({ releases }: { releases: ReleaseView[] }) {
         {create}
       </div>
       {visible.length === 0 ? <Empty icon={PackageIcon} title={t('prj.release.empty')} body={t('prj.release.emptyBody')} action={create ?? undefined} /> : (
-        <RowList label={t('prj.tab.releases')}>
+        <List label={t('prj.tab.releases')}>
           {visible.map((release) => (
-            <RowItem key={release.id} className={cn('min-h-16 flex-wrap py-2 sm:flex-nowrap', release.archived && 'text-muted-foreground')}>
+            <Item key={release.id} className={cn('min-h-16 flex-wrap py-2 sm:flex-nowrap', release.archived && 'text-muted-foreground')}>
               <a href={issuesUrl(release)} onClick={(event) => { event.preventDefault(); goTo(issuesUrl(release)) }} className="min-w-0 basis-full text-foreground no-underline sm:flex-1 sm:basis-0">
                 <span className="block truncate font-medium">{release.name}</span>
                 <span className="block truncate text-sm text-muted-foreground">{release.description || (release.releaseDate ? t('prj.release.due', { date: release.releaseDate }) : t('prj.release.issues'))}</span>
@@ -57,9 +57,9 @@ export function ReleasesView({ releases }: { releases: ReleaseView[] }) {
               </span>
               <StatusChip label={release.archived ? t('prj.release.archived') : release.released ? t('prj.release.released') : t('prj.release.unreleased')} signal={release.released ? 'green' : 'gray'} />
               {admin ? <Menu trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('prj.more')} />} entries={entries(release)} align="end" /> : null}
-            </RowItem>
+            </Item>
           ))}
-        </RowList>
+        </List>
       )}
       {editing ? <ReleaseDialog release={editing.release} onClose={() => setEditing(null)} /> : null}
     </div>

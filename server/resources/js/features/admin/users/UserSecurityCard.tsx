@@ -5,7 +5,7 @@ import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { Properties, Property, StatusChip, Tag } from '@/ui/kit'
 import { LogOutIcon, ShieldOffIcon } from 'lucide-react'
 
@@ -65,9 +65,9 @@ export function SessionsCard({ id, name, sessions }: { id: number; name: string;
       {sessions.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('admin.user.noSessions')}</p>
       ) : (
-        <RowList label={t('admin.user.sessions')}>
+        <List plain label={t('admin.user.sessions')}>
           {sessions.map((session) => (
-            <ListRow
+            <Item
               key={session.id}
               title={session.device || session.ip}
               description={`${session.ip} · ${t('admin.user.lastSeen', { date: format.date(session.lastSeenAt) })}`}
@@ -79,7 +79,7 @@ export function SessionsCard({ id, name, sessions }: { id: number; name: string;
               }
             />
           ))}
-        </RowList>
+        </List>
       )}
       {confirming ? (
         <ConfirmDialog

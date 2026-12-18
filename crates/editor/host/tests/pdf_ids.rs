@@ -5,17 +5,6 @@ use serde_json::{Value, json};
 
 type Check = Result<(), EditorError>;
 
-fn editor() -> Result<PdfEditor, EditorError> {
-    let session = pdfcraft_engine::Session::new();
-    let bytes = session
-        .create_from_text(
-            "Quarterly",
-            "Quarterly report\nAlpha beta gamma delta\nOmega",
-        )
-        .map_err(|e| EditorError::Open(e.to_string()))?;
-    PdfEditor::open("report.pdf", bytes.as_ref())
-}
-
 fn op(seq: i64, author: &str, command: &str, params: Value) -> acloud_editor::CommittedOp {
     acloud_editor::CommittedOp {
         seq,
@@ -62,8 +51,8 @@ fn history() -> Vec<acloud_editor::CommittedOp> {
     ]
 }
 
-fn replayed() -> Result<Vec<u8>, EditorError> {
-    let mut e = editor()?;
+fn replayed(source: &[u8]) -> Result<Vec<u8>, EditorError> {
+    let mut e = PdfEditor::open("report.pdf", source)?;
     for entry in history() {
         e.apply_committed(&entry)?;
     }
@@ -73,7 +62,15 @@ fn replayed() -> Result<Vec<u8>, EditorError> {
 #[test]
 fn a_comment_created_edited_and_deleted_by_other_authors_ends_byte_identical_on_every_replica_and_after_a_reopen()
 -> Check {
-    let (first, second, third) = (replayed()?, replayed()?, replayed()?);
+    let session = pdfcraft_engine::Session::new();
+    let bytes = session
+        .create_from_text(
+            "Quarterly",
+            "Quarterly report\nAlpha beta gamma delta\nOmega",
+        )
+        .map_err(|e| EditorError::Open(e.to_string()))?;
+    let source = bytes.as_ref();
+    let (first, second, third) = (replayed(source)?, replayed(source)?, replayed(source)?);
     assert_eq!(first, second);
     assert_eq!(second, third);
     let mut reopened = PdfEditor::open("report.pdf", &first)?;

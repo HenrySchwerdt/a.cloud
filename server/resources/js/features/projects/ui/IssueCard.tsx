@@ -1,7 +1,8 @@
 import type { DragEvent } from 'react'
 import type { IssueRowView } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { Tag } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { labelSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'
@@ -18,7 +19,8 @@ type Props = {
 export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }: Props) {
   const { lookup, open, canEdit } = useScope()
   return (
-    <div
+    <Frame
+      tone="card"
       role="button"
       tabIndex={0}
       draggable={canEdit}
@@ -29,8 +31,8 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
       data-issue={issue.key}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'grid cursor-pointer gap-2 rounded-md border bg-card px-3 py-2.5 shadow-xs outline-none transition duration-100 hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25',
-        selected ? 'border-ring' : 'border-border',
+        'grid cursor-pointer gap-2 px-3 py-2.5 shadow-xs outline-none transition duration-100 hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25',
+        selected && 'border-ring',
         dragging && 'opacity-40',
       )}
     >
@@ -53,6 +55,6 @@ export function IssueCard({ issue, selected, dragging, onDragStart, onDragEnd }:
           </Tag>
         ))}
       </div>
-    </div>
+    </Frame>
   )
 }

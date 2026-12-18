@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Link } from '@inertiajs/react'
 import type { SystemStats } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
+import { Item, List } from '@/ui/List'
 import { Page } from '@/ui/Page'
 import { StatTile } from '@/ui/StatTile'
 import { adminPages } from './adminPages'
@@ -44,18 +44,18 @@ export function HomeView({ stats }: { stats: SystemStats }) {
       </Group>
       <section aria-label={t('admin.home.manage')}>
         <h2 className="mb-2 text-sm font-medium text-muted-foreground">{t('admin.home.manage')}</h2>
-        <ul className="overflow-hidden rounded-md border border-border">
+        <List label={t('admin.home.manage')}>
           {adminPages.slice(1).map((entry) => (
-            <li key={entry.href} className="border-b border-border last:border-0">
-              <Link href={entry.href} className="flex min-h-row items-center gap-3 px-3 py-2 no-underline hover:bg-sidebar">
-                <Icon icon={entry.icon} size={16} className="text-muted-foreground" />
-                <span className="w-32 shrink-0 text-base font-medium">{t(entry.label)}</span>
-                <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t(entry.body)}</span>
-                <Icon icon={ChevronRightIcon} size={16} className="text-subtle" />
-              </Link>
-            </li>
+            <Item
+              key={entry.href}
+              href={entry.href}
+              icon={entry.icon}
+              title={t(entry.label)}
+              description={t(entry.body)}
+              trailing={<Icon icon={ChevronRightIcon} size={16} className="text-subtle" />}
+            />
           ))}
-        </ul>
+        </List>
       </section>
     </Page>
   )

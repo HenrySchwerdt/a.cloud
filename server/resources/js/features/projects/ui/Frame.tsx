@@ -1,8 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { PlusIcon } from 'lucide-react'
 import type { IssueDetailView, IssueFilterView, ProjectConfigView, ProjectView } from '@/types/api'
+import { useIntent } from '@/features/connect/light'
+import { useAppPrimary, useAppSettings } from '@/ui/hooks/appBar'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
+import { useProjectsT } from '../messages'
+import { mayAdminister } from '../model/meta'
 import { goTo } from '../model/nav'
 import { openCreate, useCreateRequest } from '../state/create'
 import { ScopeProvider } from '../state/context'
@@ -21,9 +26,13 @@ type Props = {
 }
 
 export function Frame({ projects, filters, project, config, issue, children }: Props) {
+  const t = useProjectsT()
   const navSlot = useSlot(NAV_SLOT)
   const request = useCreateRequest()
   const [commands, setCommands] = useState(false)
+  useAppPrimary({ label: t('prj.issue.create'), icon: PlusIcon, run: () => openCreate({ project: project?.id ?? null }) })
+  useAppSettings(project && mayAdminister(project.role) ? () => goTo(`/projects/${project.key}/settings`) : null)
+  useIntent('projects', (intent) => openCreate({ project: project?.id ?? null, summary: intent.summary, description: intent.description }))
   useKeyMap({
     c: () => openCreate({ project: project?.id ?? null }),
     '/': () => (focusFirst('#main [role="search"] input') ? undefined : goTo('/projects/search')),
@@ -44,7 +53,7 @@ export function Frame({ projects, filters, project, config, issue, children }: P
     <>
       {navSlot ? createPortal(<Nav projects={projects} filters={filters} />, navSlot) : null}
       {scoped ? <ScopeProvider project={project} config={config}>{body}</ScopeProvider> : body}
-      {request ? <CreateIssueDialog request={request} projects={projects} current={project ?? null} config={config ?? null} /> : null}
+      {request ? <CreateIssueDialog key={`${request.summary ?? ''}:${request.description ?? ''}`} request={request} projects={projects} current={project ?? null} config={config ?? null} /> : null}
       {commands ? <CommandMenu projects={projects} onClose={() => setCommands(false)} /> : null}
     </>
   )

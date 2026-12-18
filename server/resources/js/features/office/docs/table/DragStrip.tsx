@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 
 type Props = {
   axis: 'x' | 'y'

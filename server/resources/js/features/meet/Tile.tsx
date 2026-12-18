@@ -2,7 +2,7 @@ import { Avatar } from '@/ui/Avatar'
 import { Icon } from '@/ui/Icon'
 import { VideoTrack } from '@/ui/MediaTrack'
 import type { LiveTile } from '@/ui/hooks/liveSnapshot'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useMeetT } from './messages'
 import { HandIcon, MicOffIcon } from 'lucide-react'
 

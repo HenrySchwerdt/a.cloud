@@ -1,23 +1,22 @@
-import { Link } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
 import { RowLink } from '@/ui/RowLink'
+import { Tile } from '@/ui/Tile'
 import type { WikiRecent, WikiSpaceView } from '@/types/api'
 
 export function SpaceCard({ space }: { space: WikiSpaceView }) {
   const t = useT()
   return (
-    <Link href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`} className="flex items-center gap-3 rounded-lg border border-border p-3 text-left no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40">
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-xl">
-        {space.emoji || '📚'}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-base font-medium">{space.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {space.personal ? t('wiki.space.personal') : space.key} · {t(`wiki.role.${space.role}`)}
+    <Tile
+      href={space.homePageId ? `/wiki/pages/${space.homePageId}` : `/wiki/spaces/${space.key}`}
+      leading={
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-xl">
+          {space.emoji || '📚'}
         </span>
-        {space.description ? <span className="block truncate text-sm text-muted-foreground">{space.description}</span> : null}
-      </span>
-    </Link>
+      }
+      title={space.name}
+      description={`${space.personal ? t('wiki.space.personal') : space.key} · ${t(`wiki.role.${space.role}`)}${space.description ? ` · ${space.description}` : ''}`}
+      className="rounded-lg"
+    />
   )
 }
 

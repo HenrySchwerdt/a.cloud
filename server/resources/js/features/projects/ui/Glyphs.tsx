@@ -1,6 +1,6 @@
 import { Avatar } from '@/ui/Avatar'
 import { SignalIcon, Tooltip } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { IssueTypeView } from '@/types/api'
 import { useProjectsT } from '../messages'
 import { priorityMeta, prioritySignal, typeSignal } from '../model/meta'

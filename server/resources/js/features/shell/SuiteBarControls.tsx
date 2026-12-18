@@ -1,0 +1,38 @@
+import { usePage } from '@inertiajs/react'
+import { APPS, visibleApps } from '@/apps/registry'
+import { AppIcon } from '@/apps/icons'
+import { useT } from '@/i18n'
+import { cn } from '@/ui/cn'
+import { useAccountTheme } from '@/ui/hooks/theme'
+import { useRecordRecent } from '@/ui/hooks/recentItems'
+import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
+import { AppSwitcher, type SwitcherApp } from './AppSwitcher'
+import { Notifications } from './Notifications'
+import { UserMenu } from './UserMenu'
+
+export function SuiteBarControls({ current }: { current: string }) {
+  const t = useT()
+  const { props } = usePage()
+  const me = props.me
+  useAccountTheme(props.preferences?.theme)
+  useRecordRecent()
+  if (!me) return null
+  const isAdmin = me.isAdmin === true
+  const apps: SwitcherApp[] = visibleApps(isAdmin, props.calls, props.instance?.disabledApps).map((entry: (typeof APPS)[number]) => ({
+    id: entry.id,
+    href: entry.home,
+    label: t(entry.label),
+    icon: (
+      <span className={cn('inline-flex *:text-inherit', SIGNAL_TEXT[APP_SIGNALS[entry.id] ?? 'indigo'])}>
+        <AppIcon app={entry.id} />
+      </span>
+    ),
+  }))
+  return (
+    <>
+      <Notifications />
+      <AppSwitcher apps={apps} current={current} counts={{ mail: props.badges?.mail ?? 0, chat: props.badges?.chat ?? 0 }} />
+      <UserMenu me={me} />
+    </>
+  )
+}

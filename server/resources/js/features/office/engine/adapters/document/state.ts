@@ -47,6 +47,22 @@ export function fontSize(state: FormatState): number {
   return typeof size === 'number' ? Math.round(size) : 11
 }
 
+export function fontName(state: FormatState): string {
+  const name = recordOf(state.format).font
+  return typeof name === 'string' && name.trim() !== '' ? name : 'Inter'
+}
+
+export function textColor(state: FormatState): string | null {
+  const color = recordOf(state.format).color
+  if (typeof color !== 'string' || color === 'auto' || color === '') return null
+  return color.startsWith('#') ? color : `#${color}`
+}
+
+export function highlightName(state: FormatState): string | null {
+  const value = recordOf(state.format).highlight
+  return typeof value === 'string' && value !== '' && value !== 'none' ? value : null
+}
+
 export type Margins = { left: number; right: number; top: number; bottom: number }
 
 export function marginsOf(state: FormatState): Margins | null {

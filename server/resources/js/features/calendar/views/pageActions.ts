@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
+import type { Guest } from '../state/editorDraft'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { Emit, Interval } from '../interaction/machine'
@@ -87,9 +88,22 @@ export function createActions(ctx: Context) {
     announce(env.t('cal.announce.moved', { title: occurrence.title, when: env.fmt.dayLong(Math.floor(interval.start / 1440)) }))
   }
 
-  const openQuick = (interval: Interval, at: { x: number; y: number; side?: 'left' | 'right' }, people: string[] = [], title = '') => {
+  const openQuick = (interval: Interval, at: { x: number; y: number; side?: 'left' | 'right' }, people: string[] = [], title = '', extra?: { description?: string; guests?: Guest[] }) => {
     loadParser()
-    dispatch({ type: 'quick', value: { x: at.x, y: at.y, side: at.side ?? 'right', interval, title, calendarId: writableCalendar(env), people } })
+    dispatch({
+      type: 'quick',
+      value: {
+        x: at.x,
+        y: at.y,
+        side: at.side ?? 'right',
+        interval,
+        title,
+        description: extra?.description ?? '',
+        calendarId: writableCalendar(env),
+        people,
+        extraGuests: extra?.guests ?? [],
+      },
+    })
   }
 
   const handleEmit = (emit: Emit, at: { x: number; y: number; side?: 'left' | 'right' }) => {
@@ -125,17 +139,27 @@ export function createActions(ctx: Context) {
     const title = (parsed?.title || quick.title).trim()
     const lowered = parsed?.participants.map((name) => name.toLowerCase()) ?? []
     const matched = env.people.filter((person) => quick.people.includes(person.id) || lowered.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
+    const extraGuests = quick.extraGuests ?? []
     const participants: Record<string, Participant> = {}
-    if (matched.length > 0) {
+    if (matched.length > 0 || extraGuests.length > 0) {
       const me = env.people.find((person) => isMe(env.myAddresses, person.email))
       if (me) participants[me.id] = { name: me.name, email: me.email, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' }
+      const seen = new Set<string>()
       for (const person of matched) {
         if (isMe(env.myAddresses, person.email)) continue
+        seen.add(person.email.toLowerCase())
         participants[person.id] = { name: person.name, email: person.email, roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual' }
+      }
+      for (const guest of extraGuests) {
+        const lower = guest.email.toLowerCase()
+        if (seen.has(lower) || isMe(env.myAddresses, guest.email)) continue
+        seen.add(lower)
+        participants[guest.id] = { name: guest.name, email: guest.email, roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual' }
       }
     }
     const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
       location: parsed?.location ?? '',
+      description: quick.description ?? '',
       recurrenceRules: parsed?.recurrence ? [parsed.recurrence] : [],
       participants,
       alerts: env.prefs.defaultReminder === null ? [] : [{ minutesBefore: env.prefs.defaultReminder }],

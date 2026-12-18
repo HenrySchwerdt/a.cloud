@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/ui/ConfirmDialog'
 import { Empty } from '@/ui/Empty'
 import { TableCard } from '@/ui/TableCard'
 import { HOVER_ACTION, ROW_CLASS } from '@/ui/Toolbar'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
 import { BanIcon, MailPlusIcon } from 'lucide-react'
 
 type Props = { invitations: InvitationView[]; onInvite: () => void }

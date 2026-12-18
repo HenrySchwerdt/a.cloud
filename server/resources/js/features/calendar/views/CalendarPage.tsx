@@ -3,12 +3,15 @@ import { createPortal } from 'react-dom'
 import { router, usePage } from '@inertiajs/react'
 import { useLocale, useT } from '@/i18n'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { useIntent } from '@/features/connect/light'
+import { useAppPrimary, useAppSettings } from '@/ui/hooks/appBar'
 import { NAV_SLOT, closeNav, useSlot } from '@/ui/hooks/slot'
 import { useContributeNewEntries } from '@/ui/hooks/newEntries'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { calendarTranslator } from '../messages'
 import { CalendarEnvContext, type CalendarEnv, type ContextSlots } from '../state/env'
+import type { Guest } from '../state/editorDraft'
 import { initialViewState, reduceView } from '../state/viewState'
 import { stepAnchor, isGridView, type ViewKind } from '../state/range'
 import type { CalendarStore } from '../state/store'
@@ -108,13 +111,14 @@ export function CalendarPage(props: CalendarPageProps) {
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const editing = view.editor?.occurrenceId ? model.occurrenceMap.get(view.editor.occurrenceId) : undefined
   const title = view.view === 'year' ? String(ymdOfDay(view.anchorDay).year) : phone ? fmt.monthShort(view.anchorDay) : view.view === 'day' ? fmt.dayLong(view.anchorDay) : view.view === 'month' ? fmt.monthYear(view.anchorDay) : fmt.rangeTitle(model.range.fromDay, model.range.toDay - 1)
-  const openCreate = () => {
+  const openCreate = (title = '', guestEmails: readonly string[] = [], extra?: { description?: string; guests?: Guest[] }) => {
     loadParser()
     const start = Math.ceil((env.now + MS_MINUTE) / (30 * MS_MINUTE)) * 30 * MS_MINUTE
     const local = Math.round(zoneTable(props.displayZone).instantToLocal(start) / MS_MINUTE)
     const day = model.days.includes(model.today) || !isGridView(view.view) ? model.today : (model.days[0] ?? model.today)
     const minute = model.days.includes(model.today) ? local : day * 1440 + 9 * 60
-    actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre())
+    const matched = props.people.filter((person) => guestEmails.includes(person.email.toLowerCase())).map((person) => person.id)
+    actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre(), matched, title, extra)
   }
   const pageUrl = usePage().url
   useDeepLink({ url: pageUrl, occurrences: model.occurrences, rangeKey: `${model.range.fromDay}`, dispatch, centre })
@@ -125,7 +129,18 @@ export function CalendarPage(props: CalendarPageProps) {
     router.replace({ url: '/calendar', preserveState: true })
   })
   const core = useT()
-  useContributeNewEntries('calendar', [{ id: 'event', label: core('shell.new.event'), icon: CalendarPlusIcon, onSelect: openCreate }])
+  useAppPrimary({ label: core('shell.new.event'), icon: CalendarPlusIcon, run: () => openCreate() })
+  useAppSettings(() => setSettingsOpen(true))
+  useIntent('calendar', (intent) => {
+    const known = new Set(props.people.map((person) => person.email.toLowerCase()))
+    const withEmail = (intent.guests ?? []).filter((guest): guest is typeof guest & { email: string } => Boolean(guest.email))
+    const emails = withEmail.map((guest) => guest.email.toLowerCase())
+    const extraGuests: Guest[] = withEmail
+      .filter((guest) => !known.has(guest.email.toLowerCase()))
+      .map((guest) => ({ id: guest.email.toLowerCase(), name: guest.name || guest.email, email: guest.email }))
+    openCreate(intent.title ?? '', emails, { description: intent.description, guests: extraGuests })
+  })
+  useContributeNewEntries('calendar', [{ id: 'event', label: core('shell.new.event'), icon: CalendarPlusIcon, onSelect: () => openCreate() }])
   const gotoPicked = (index: number) => {
     const suggestion = model.suggestions[index]
     dispatch({ type: 'findTime', value: { picked: index } })

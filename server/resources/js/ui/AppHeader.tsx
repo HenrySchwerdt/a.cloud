@@ -24,3 +24,25 @@ export function AppHeader({ title, leading, heading: Heading = 'h1', live, stick
     </header>
   )
 }
+
+type TitleProps = {
+  children: ReactNode
+  size?: 'base' | 'md' | 'lg' | 'xl'
+  live?: boolean
+  className?: string
+}
+
+const TITLE_SIZE = {
+  base: 'text-base font-semibold',
+  md: 'text-md font-semibold',
+  lg: 'text-lg leading-6 font-semibold',
+  xl: 'text-xl font-semibold tracking-tight',
+}
+
+export function PageTitle({ children, size = 'xl', live, className }: TitleProps) {
+  return (
+    <h1 data-slot="page-title" aria-live={live ? 'polite' : undefined} className={cn(TITLE_SIZE[size], className)}>
+      {children}
+    </h1>
+  )
+}

@@ -20,6 +20,7 @@ pub struct NewChat {
     pub topic: String,
     pub invite: Vec<String>,
     pub direct: bool,
+    pub encrypted: bool,
 }
 
 fn event_id(body: &Value) -> ApiResult<String> {
@@ -51,6 +52,17 @@ impl Matrix {
         txn: &str,
         content: Value,
     ) -> ApiResult<String> {
+        if self
+            .cloud
+            .chat
+            .state_event_for(room_id, session.user_id, "m.room.encryption", "")
+            .await?
+            .is_some()
+        {
+            return Err(ApiError::forbidden(
+                "Use an encrypted Matrix client for this room",
+            ));
+        }
         let path = Path((
             room_id.to_owned(),
             "m.room.message".to_owned(),
@@ -107,7 +119,7 @@ impl Matrix {
             "is_direct": chat.direct,
         }))
         .map_err(|error| ApiError::bad_json(error.to_string()))?;
-        body.plain = chat.direct;
+        body.web_encrypted = Some(chat.encrypted);
         let answer = create::create(State(self.clone()), session.clone(), JsonBody(body)).await?;
         answer
             .0

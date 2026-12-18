@@ -229,6 +229,8 @@ pub struct CreateChatRoom {
     pub members: Vec<String>,
     #[serde(default)]
     pub direct: bool,
+    #[serde(default)]
+    pub encrypted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

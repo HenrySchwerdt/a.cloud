@@ -1,6 +1,7 @@
 import { useReducer, useState } from 'react'
-import type { ContactView } from '@/types/api'
+import type { ContactFields, ContactView } from '@/types/api'
 import { Button } from '@/ui/Button'
+import { Callout } from '@/ui/Callout'
 import { contactsApi } from '../data/contactsApi'
 import { changedKeys, cleanFields, fieldsOfView, hasChanges, isBlank, patchOf } from '../model/draft'
 import { editorReducer, initialEditor } from '../model/editorState'
@@ -11,18 +12,18 @@ import { EditForm } from './EditForm'
 import { Missing } from './Missing'
 import { ScreenHeader } from './ScreenHeader'
 
-type Props = { book: string; contact: ContactView | null }
+type Props = { book: string; contact: ContactView | null; seed?: Partial<ContactFields> }
 
-export function EditScreen({ book, contact }: Props) {
+export function EditScreen({ book, contact, seed }: Props) {
   const { view } = useContacts()
   if (view.kind === 'edit' && !contact) return <Missing />
-  return <Editor key={contact?.etag ?? 'new'} book={book} view={contact} />
+  return <Editor key={contact?.etag ?? 'new'} book={book} view={contact} seed={seed} />
 }
 
-function Editor({ book, view }: { book: string; view: ContactView | null }) {
+function Editor({ book, view, seed }: { book: string; view: ContactView | null; seed?: Partial<ContactFields> }) {
   const { t, go } = useContacts()
   const actions = useContactActions()
-  const [state, dispatch] = useReducer(editorReducer, view, (initial) => initialEditor(initial))
+  const [state, dispatch] = useReducer(editorReducer, view, (initial) => initialEditor(initial, seed))
   const [saving, setSaving] = useState(false)
   const dirty = view ? hasChanges(state.base, state.fields, state.photo) : !isBlank(state.fields) || state.photo !== undefined
   const close = (replace = false) => go(view ? { kind: 'detail', book, uid: view.uid } : listView(), replace)
@@ -73,12 +74,13 @@ function Editor({ book, view }: { book: string; view: ContactView | null }) {
         }
       />
       {state.conflict ? (
-        <div role="alert" className="mx-6 mt-4 flex max-w-180 flex-col gap-1 rounded-md border border-destructive p-3 text-sm">
-          <p className="font-medium">{t('con.conflict.title')}</p>
-          <p className="text-muted-foreground">{t('con.conflict.body')}</p>
-          <div>
-            <Button variant="outlined" compact onClick={() => close(true)}>{t('con.conflict.discard')}</Button>
-          </div>
+        <div className="mx-6 mt-4 max-w-180">
+          <Callout tone="danger" title={t('con.conflict.title')}>
+            <p>{t('con.conflict.body')}</p>
+            <div className="mt-2">
+              <Button variant="outlined" compact onClick={() => close(true)}>{t('con.conflict.discard')}</Button>
+            </div>
+          </Callout>
         </div>
       ) : null}
       <EditForm state={state} dispatch={dispatch} view={view} />

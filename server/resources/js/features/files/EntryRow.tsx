@@ -1,15 +1,15 @@
 import { useReveal } from '@/ui/hooks/useReveal'
-import { useState } from 'react'
 import { usePage } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Avatar } from '@/ui/Avatar'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Icon } from '@/ui/Icon'
-import { IconButton } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
+import { RowCheck } from '@/ui/RowCheck'
 import { Menu, type MenuEntry, type MenuItemEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { prefetchFolder, type EntryBinding } from './binding'
 import { EllipsisVerticalIcon, StarIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 
@@ -31,14 +31,12 @@ export function EntryRow({ entry, index, selected, active, binding }: Props) {
   const t = useT()
   const format = useFormat()
   const me = usePage().props.me
-  const [hovered, setHovered] = useState(false)
-  const showActions = hovered || selected || active
   const reveal = useReveal<HTMLDivElement>(active)
   const drop = useDropTarget({ enabled: entry.isDir && binding.canDrop, onEntries: binding.onDropEntries, onFiles: binding.onDropFiles })
   const when = format.modified(entry.modifiedAt)
   const modifier = entry.modifiedBy ?? null
   const modifiedText = modifier === null ? when : modifier.id === me?.id ? t('files.modifiedByMe', { when }) : t('files.modifiedBy', { when, name: modifier.displayName })
-  const entries = showActions ? binding.menu() : []
+  const entries = binding.menu()
   const share = entries.find(isShare)
   return (
     <div
@@ -55,17 +53,18 @@ export function EntryRow({ entry, index, selected, active, binding }: Props) {
       onContextMenu={binding.onContextMenu}
       onDragStart={binding.onDragStart}
       onDragEnd={binding.onDragEnd}
-      onPointerEnter={() => {
-        setHovered(true)
-        prefetchFolder(entry)
-      }}
-      onPointerLeave={() => setHovered(false)}
+      onPointerEnter={() => prefetchFolder(entry)}
       {...drop.bind}
       className={cn('group flex h-row cursor-default items-center border-b border-border text-sm', selected ? 'bg-selected' : 'hover:bg-accent', drop.isOver && 'ring-2 ring-inset ring-primary')}
     >
       <div role="gridcell" className={cn(CELL, 'flex-1 gap-3 pl-4')}>
+        <div onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+          <RowCheck checked={selected} onChange={binding.onToggle} label={t('files.selectEntry', { name: entry.name })} />
+        </div>
         <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={entry.isShared} size={20} />
-        <span className="truncate font-medium text-foreground">{entry.name}</span>
+        <Button compact variant="text" className="min-w-0 shrink justify-start px-0 font-medium hover:underline" onClick={binding.onNameClick} onDoubleClick={(event) => event.stopPropagation()}>
+          <span className="truncate">{entry.name}</span>
+        </Button>
         {entry.isStarred ? <Icon icon={StarIcon} filled size={14} className="text-signal-amber" /> : null}
         {entry.isShared ? <Icon icon={UsersIcon} size={14} className="text-subtle" /> : null}
       </div>
@@ -79,13 +78,9 @@ export function EntryRow({ entry, index, selected, active, binding }: Props) {
       <div role="gridcell" className={cn(CELL, COLUMNS.size, 'text-muted-foreground')}>
         <span className="truncate">{entry.isDir ? t('files.folderSize') : format.bytes(entry.size)}</span>
       </div>
-      <div role="gridcell" className={cn(CELL, COLUMNS.actions, 'gap-0.5 pr-2')}>
-        {showActions ? (
-          <>
-            {share ? <IconButton small icon={UserPlusIcon} label={t('files.action.share')} onClick={share.onSelect} /> : null}
-            <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={entries} />
-          </>
-        ) : null}
+      <div role="gridcell" className={cn(CELL, COLUMNS.actions, 'gap-0.5 pr-2')} onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+        {share ? <IconButton small icon={UserPlusIcon} label={t('files.action.share')} onClick={share.onSelect} /> : null}
+        <Menu align="end" onOpenChange={(open) => { if (open) binding.onContextMenu() }} trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} entries={entries} />
       </div>
     </div>
   )

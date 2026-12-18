@@ -1,6 +1,7 @@
 import { useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { Draft } from './useGestures'
 import type { Box, MatchBox, PdfAnnotation } from './types'
 
@@ -60,7 +61,7 @@ export function AnnotationLayer({ annotations, css, chosen, onChoose, onDelete, 
               onClick={() => onChoose(open ? null : key)}
             />
             {open ? (
-              <div role="dialog" aria-label={t('office.pdf.comment')} className="absolute top-full left-0 z-10 mt-1 flex w-56 flex-col gap-1 rounded-lg border border-border bg-popover p-2 text-sm shadow-md">
+              <Frame tone="elevated" role="dialog" aria-label={t('office.pdf.comment')} className="absolute top-full left-0 z-10 mt-1 flex w-56 flex-col gap-1 p-2 text-sm">
                 {annotation.author ? <span className="text-xs text-muted-foreground">{annotation.author}</span> : null}
                 <span data-testid="pdf-annotation-text">{annotation.contents || annotation.subtype}</span>
                 {readOnly ? null : (
@@ -68,7 +69,7 @@ export function AnnotationLayer({ annotations, css, chosen, onChoose, onDelete, 
                     {t('office.pdf.deleteComment')}
                   </Button>
                 )}
-              </div>
+              </Frame>
             ) : null}
           </div>
         )

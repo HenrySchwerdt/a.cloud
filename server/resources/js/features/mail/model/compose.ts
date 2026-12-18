@@ -11,6 +11,7 @@ export type ComposeInit = {
   replyTo: MailRef | null
   source: MailRef | null
   kept: MailAttachmentView[]
+  cloud?: { id: number; name: string }[]
   draft: MailRef | null
 }
 

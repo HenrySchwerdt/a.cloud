@@ -126,4 +126,7 @@ export const deCore: Record<keyof typeof enCore, string> = {
   'nav.home.short': 'Start',
   'field.showPassword': 'Anzeigen',
   'field.hidePassword': 'Verbergen',
+  'shell.new.more': 'Mehr anlegen',
+  'shell.search.everywhere': 'Überall suchen',
+  'app.settingsOf': 'Einstellungen: {app}',
 }

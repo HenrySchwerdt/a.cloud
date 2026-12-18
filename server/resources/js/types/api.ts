@@ -200,7 +200,7 @@ export type CreateAppTokenRequest = { name: string, };
 
 export type CreateCalendarRequest = { name: string, color: string, timeZone: string | null, };
 
-export type CreateChatRoom = { name: string, topic: string, members: Array<string>, direct: boolean, };
+export type CreateChatRoom = { name: string, topic: string, members: Array<string>, direct: boolean, encrypted: boolean, };
 
 export type CreateCollectionShare = { grantee: NewCollectionGrantee, role: ShareRole, };
 
@@ -222,7 +222,7 @@ export type CreateMailDomainRequest = { name: string, };
 
 export type CreateMeetingRequest = { title: string, lobby: boolean, eventUid: string | null, };
 
-export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, };
+export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, name: string | null, template?: string, };
 
 export type CreateProjectRequest = { key: string, name: string, kind: string, color?: string, leadId?: number, description?: string, };
 

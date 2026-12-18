@@ -25,6 +25,8 @@ pub struct NewOffice {
     kind: Kind,
     #[validate(max_length(255).message("max_length::max"))]
     name: Option<String>,
+    #[validate(max_length(64).message("max_length::max"))]
+    template: Option<String>,
 }
 
 pub async fn store(
@@ -41,10 +43,15 @@ pub async fn store(
     if !shared::ENABLED.contains(&kind) {
         return Err(crate::http::Failure::invalid("kind", "unsupported_kind"));
     }
-    let bytes = office
-        .blank_bytes(account.user.id, kind)
-        .await
-        .map_err(|error| shared::failure(&error))?;
+    let bytes = match input.template {
+        Some(id) => crate::support::office_new::template_bytes(kind, &id)
+            .ok_or_else(|| crate::http::Failure::invalid("template", "unknown_template"))?
+            .to_vec(),
+        None => office
+            .blank_bytes(account.user.id, kind)
+            .await
+            .map_err(|error| shared::failure(&error))?,
+    };
     let requested = input.name.filter(|name| !name.trim().is_empty());
     let name = with_extension(
         requested.as_deref().unwrap_or_else(|| default_name(kind)),

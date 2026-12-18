@@ -4,7 +4,7 @@ import { IconButton } from '@/ui/Button'
 import { RowButton, Tag } from '@/ui/kit'
 import { labelSignal, labelTitle } from '../model/labels'
 import { beginPayloadDrag } from '@/ui/hooks/payloadDrag'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useMailT } from '../messages'
 import { ArchiveIcon, PaperclipIcon, StarIcon, Trash2Icon } from 'lucide-react'
 

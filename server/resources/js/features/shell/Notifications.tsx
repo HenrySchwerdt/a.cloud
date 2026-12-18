@@ -7,8 +7,8 @@ import { useFormat, useT, type Translator } from '@/i18n'
 import { deviceLabel } from '@/i18n/device'
 import { Button, IconButton } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
-import { cn } from '@/ui/shadcn/utils'
+import { Popover } from '@/ui/Popover'
+import { cn } from '@/ui/cn'
 import { BellIcon, SettingsIcon } from 'lucide-react'
 
 const CALENDAR_KINDS = ['invite', 'update', 'cancel'] as const
@@ -64,14 +64,20 @@ export function Notifications() {
   }
   const label = unread > 0 ? t('shell.notifications.unread', { count: unread }) : t('shell.notifications')
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      size="panel"
+      flush
+      label={t('shell.notifications')}
+      trigger={
         <span className="relative inline-flex">
           <IconButton icon={BellIcon} label={label} />
           {unread > 0 ? <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-sidebar" /> : null}
         </span>
-      </PopoverTrigger>
-      <PopoverContent align="end" aria-label={t('shell.notifications')} className="w-80 p-0 sm:w-96">
+      }
+    >
         <div className="flex h-row items-center justify-between border-b border-border pr-1 pl-3">
           <h2 className="text-sm font-semibold">{t('shell.notifications')}</h2>
           <div className="flex items-center">
@@ -121,7 +127,6 @@ export function Notifications() {
             ))}
           </div>
         )}
-      </PopoverContent>
     </Popover>
   )
 }

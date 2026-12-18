@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import type { DocNode } from '@/types/api'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useLocale } from '@/i18n'
 import { askText } from '@/ui/hooks/prompt'
 import { compactSurface, createCompactEngine, setLink, type DocsEngine } from '@/features/office'
@@ -75,8 +76,9 @@ function Editing({ value, labels, source, onDone, onSave, footer }: { value: Doc
     if (href !== null) engine.exec(setLink(href.trim() === '' ? null : href.trim()))
   }
   return (
-    <div
-      className="relative rounded-md border border-primary bg-background"
+    <Frame
+      tone="selected"
+      className="relative bg-background"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) onDone()
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void save()
@@ -89,7 +91,7 @@ function Editing({ value, labels, source, onDone, onSave, footer }: { value: Doc
         <Button variant="text" compact onClick={onDone}>{labels.cancel}</Button>
         {footer}
       </div>
-    </div>
+    </Frame>
   )
 }
 

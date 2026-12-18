@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { MailThreadView } from '@/types/api'
+import { useConnect } from '@/features/connect/light'
 import { Button } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
 import { askText } from '@/ui/hooks/prompt'
@@ -7,7 +8,7 @@ import { ToolbarButton } from '@/ui/kit'
 import { labelAtom, labelTitle } from '../model/labels'
 import { useMailT } from '../messages'
 import { MessageCard, type CardActions } from './MessageCard'
-import { PlusIcon, TagIcon, ArchiveIcon, ArrowLeftIcon, FlameIcon, ForwardIcon, InboxIcon, MailIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from 'lucide-react'
+import { MoreHorizontalIcon, PlusIcon, TagIcon, ArchiveIcon, ArrowLeftIcon, FlameIcon, ForwardIcon, InboxIcon, MailIcon, ReplyAllIcon, ReplyIcon, Trash2Icon } from 'lucide-react'
 
 export type ReaderActions = CardActions & {
   archive: () => void
@@ -44,6 +45,16 @@ function LabelMenu({ thread, actions }: { thread: MailThreadView; actions: Reade
 
 function Toolbar({ thread, actions }: { thread: MailThreadView; actions: ReaderActions }) {
   const t = useMailT()
+  const connect = useConnect()
+  const latest = thread.messages[thread.messages.length - 1]
+  const topicActions = connect.topic(
+    {
+      title: thread.subject || t('mail.noSubject'),
+      text: latest?.text.slice(0, 400),
+      people: latest ? [{ name: latest.from.name || latest.from.address, email: latest.from.address }] : undefined,
+    },
+    'mail',
+  )
   return (
     <div className="flex h-toolbar shrink-0 items-center gap-1 border-b border-border px-3">
       <div className="lg:hidden">
@@ -54,6 +65,7 @@ function Toolbar({ thread, actions }: { thread: MailThreadView; actions: ReaderA
       <ToolbarButton icon={FlameIcon} label={t('mail.junk')} shortcut="!" onClick={actions.junk} />
       <LabelMenu thread={thread} actions={actions} />
       <h2 className="ml-2 min-w-0 flex-1 truncate text-md font-semibold">{thread.subject || t('mail.noSubject')}</h2>
+      {topicActions.length > 0 ? <Menu align="end" trigger={<ToolbarButton icon={MoreHorizontalIcon} label={t('mail.more')} />} entries={topicActions} /> : null}
     </div>
   )
 }

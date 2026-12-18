@@ -22,6 +22,7 @@ function editorLabels(t: Translator): EditorLabels {
   const lookup = (key: string, fallback: string) => (isKey(key) ? t(key) : fallback)
   return {
     menus: t('editor.menus'),
+    quickAccess: t('editor.quickAccess'),
     formatting: t('editor.formatting'),
     paletteTitle: t('editor.palette.title'),
     palettePlaceholder: t('editor.palette.placeholder'),
@@ -42,5 +43,8 @@ function editorLabels(t: Translator): EditorLabels {
     trapped: t('editor.trapped'),
     recover: t('editor.recover'),
     undoShared: t('editor.undoShared'),
+    collapseToolbar: t('office.toolbar.collapse'),
+    expandToolbar: t('office.toolbar.expand'),
+    readOnly: t('office.mode.view'),
   }
 }

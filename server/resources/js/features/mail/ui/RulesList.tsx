@@ -2,6 +2,7 @@ import { useReducer } from 'react'
 import type { MailRuleView, MailboxView } from '@/types/api'
 import { Button, IconButton } from '@/ui/Button'
 import { SelectField, TextField } from '@/ui/Fields'
+import { Item, List } from '@/ui/List'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { mailApi } from '../data/mailApi'
 import { mailboxLabel, reload } from '../model/nav'
@@ -29,7 +30,7 @@ export function RulesList({ rules, mailboxes }: { rules: MailRuleView[]; mailbox
     try {
       await mailApi.createRule({ field: draft.field, contains: draft.contains.trim(), action: draft.action, targetId: draft.action === 'move' ? chosen : null, enabled: true })
       patch(EMPTY)
-      reload()
+      reload(['rules'])
     } catch {
       notifyError(t('mail.rules.failed'))
     }
@@ -37,7 +38,7 @@ export function RulesList({ rules, mailboxes }: { rules: MailRuleView[]; mailbox
   async function remove(rule: MailRuleView): Promise<void> {
     try {
       await mailApi.deleteRule(rule.id)
-      reload()
+      reload(['rules'])
     } catch {
       notifyError(t('mail.rules.failed'))
     }
@@ -47,14 +48,17 @@ export function RulesList({ rules, mailboxes }: { rules: MailRuleView[]; mailbox
       <h3 className="text-md font-semibold">{t('mail.rules.title')}</h3>
       <p className="text-sm text-muted-foreground">{t('mail.rules.body')}</p>
       {rules.length === 0 ? <p className="text-sm text-muted-foreground">{t('mail.rules.none')}</p> : null}
-      <ul className="m-0 grid list-none gap-1 p-0">
-        {rules.map((rule) => (
-          <li key={rule.id} className="flex min-h-control items-center gap-2 rounded-md border border-border px-3 text-sm">
-            <span className="min-w-0 flex-1 truncate">{describe(rule)}</span>
-            <IconButton small icon={Trash2Icon} label={t('mail.rules.remove')} onClick={() => void remove(rule)} />
-          </li>
-        ))}
-      </ul>
+      {rules.length > 0 ? (
+        <List label={t('mail.rules.title')}>
+          {rules.map((rule) => (
+            <Item
+              key={rule.id}
+              title={describe(rule)}
+              trailing={<IconButton small icon={Trash2Icon} label={t('mail.rules.remove')} onClick={() => void remove(rule)} />}
+            />
+          ))}
+        </List>
+      ) : null}
       <div className="grid grid-cols-2 gap-3">
         <SelectField label={t('mail.rules.field')} value={draft.field} onChange={(event) => patch({ field: event.target.value })}>
           <option value="subject">{t('mail.rules.field.subject')}</option>

@@ -1,4 +1,4 @@
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 
 export function ProjectAvatar({ name, color, size = 24 }: { name: string; color: string; size?: number }) {
   return (

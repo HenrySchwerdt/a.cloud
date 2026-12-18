@@ -1,5 +1,6 @@
-import { Checkbox } from '@/ui/shadcn/checkbox'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { RowCheck } from '@/ui/RowCheck'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
+import { TableCard } from '@/ui/TableCard'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { useScope } from '../state/context'
@@ -14,7 +15,7 @@ export function WorkflowMatrix() {
   }
   return (
     <Block title={t('prj.settings.transitions')} hint={t('prj.workflow.matrixHint')}>
-      <div className="overflow-hidden rounded-md border border-border">
+      <TableCard>
         <Table aria-label={t('prj.settings.transitions')}>
           <TableHeader>
             <TableRow className="bg-sidebar hover:bg-sidebar">
@@ -29,7 +30,7 @@ export function WorkflowMatrix() {
                 {config.statuses.map((status) => (
                   <TableCell key={status.id}>
                     {row.id === status.id ? null : (
-                      <Checkbox checked={config.transitions.some((transition) => transition.fromStatusId === row.id && transition.toStatusId === status.id)} onCheckedChange={() => toggle(row.id, status.id, status.name)} aria-label={t('prj.workflow.move', { from: row.name, to: status.name })} />
+                      <RowCheck checked={config.transitions.some((transition) => transition.fromStatusId === row.id && transition.toStatusId === status.id)} onChange={() => toggle(row.id, status.id, status.name)} label={t('prj.workflow.move', { from: row.name, to: status.name })} />
                     )}
                   </TableCell>
                 ))}
@@ -37,7 +38,7 @@ export function WorkflowMatrix() {
             ))}
           </TableBody>
         </Table>
-      </div>
+      </TableCard>
     </Block>
   )
 }

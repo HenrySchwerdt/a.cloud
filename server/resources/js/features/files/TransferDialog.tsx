@@ -6,6 +6,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
+import { List } from '@/ui/List'
 import { Skeleton } from '@/ui/Skeleton'
 import { RowButton } from '@/ui/kit'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
@@ -34,7 +35,7 @@ function Browser({ view, moving, disableAt, onOpen, onChoose }: BrowserProps) {
         {parent ? <IconButton icon={ArrowLeftIcon} label={t('common.back')} onClick={() => onOpen(parent.id)} /> : null}
         <h3 className="text-base font-semibold">{name}</h3>
       </div>
-      <ul className="p-0 scroll-thin h-60 overflow-y-auto rounded-md border border-border">
+      <List className="scroll-thin h-60 divide-y-0 overflow-y-auto">
         {folders.map((folder) => (
           <li key={folder.id}>
             <RowButton className="h-9 px-3 disabled:opacity-50" disabled={moving.has(folder.id)} onClick={() => onOpen(folder.id)}>
@@ -44,7 +45,7 @@ function Browser({ view, moving, disableAt, onOpen, onChoose }: BrowserProps) {
           </li>
         ))}
         {folders.length === 0 ? <li className="p-4 text-sm text-muted-foreground">{t('files.transfer.noFolders')}</li> : null}
-      </ul>
+      </List>
       <div className="mt-4 flex justify-end">
         <Button variant="filled" disabled={blocked || view.folder.id === disableAt} onClick={() => onChoose({ id: view.folder.id, name })}>
           {t('files.transfer.here')}

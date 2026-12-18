@@ -4,7 +4,7 @@ import { useFormat, useT } from '@/i18n'
 import { deviceLabel } from '@/i18n/device'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { CircleAlertIcon, InfoIcon } from 'lucide-react'
 
 export function NoticesCard({ notices }: { notices: NoticeView[] }) {
@@ -24,16 +24,16 @@ export function NoticesCard({ notices }: { notices: NoticeView[] }) {
         ) : null
       }
     >
-      <RowList label={t('notices.title')}>
+      <List plain label={t('notices.title')}>
         {notices.map((notice) => (
-          <ListRow
+          <Item
             key={notice.id}
             icon={notice.isRead ? InfoIcon : CircleAlertIcon}
             title={notice.kind === 'new_device' ? t('notices.newDevice', { device: deviceLabel(t, notice.details.userAgent ?? '') ?? t('sessions.unknownDevice'), ip: notice.details.address ?? '' }) : notice.message}
             description={format.dateTime(notice.createdAt)}
           />
         ))}
-      </RowList>
+      </List>
     </Card>
   )
 }

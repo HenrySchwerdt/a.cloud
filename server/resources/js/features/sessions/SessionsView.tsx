@@ -7,7 +7,7 @@ import { deviceLabel, isMobileDevice } from '@/i18n/device'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { StatusChip } from '@/ui/kit'
 import { MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react'
 
@@ -29,9 +29,9 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
           </Button>
         }
       >
-        <RowList label={t('sessions.browsers')}>
+        <List plain label={t('sessions.browsers')}>
           {sessions.map((session) => (
-            <ListRow
+            <Item
               key={session.id}
               icon={isMobileDevice(session.device) ? SmartphoneIcon : MonitorIcon}
               title={deviceLabel(t, session.device) ?? t('sessions.unknownDevice')}
@@ -46,7 +46,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
               }
             />
           ))}
-        </RowList>
+        </List>
       </Card>
       <Card
         title={t('sessions.apps')}
@@ -60,9 +60,9 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
         {apps.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('sessions.noApps')}</p>
         ) : (
-          <RowList label={t('sessions.apps')}>
+          <List plain label={t('sessions.apps')}>
             {apps.map((app) => (
-              <ListRow
+              <Item
                 key={app.id}
                 icon={MonitorSmartphoneIcon}
                 title={app.name}
@@ -74,7 +74,7 @@ export function SessionsView({ sessions, apps }: { sessions: SessionView[]; apps
                 }
               />
             ))}
-          </RowList>
+          </List>
         )}
       </Card>
       {ask ? (

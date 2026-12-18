@@ -20,6 +20,7 @@ pub struct Creation {
     topic: Option<String>,
     members: Option<Vec<String>>,
     direct: Option<bool>,
+    encrypted: Option<bool>,
 }
 
 #[laravel::input]
@@ -49,7 +50,12 @@ async fn mxid_of(matrix: &Matrix, username: &str) -> Result<String> {
     Ok(format!("@{}:{server}", username.trim().to_lowercase()))
 }
 
-async fn existing_direct(matrix: &Matrix, user_id: i64, peer: &str) -> Result<Option<String>> {
+async fn existing_direct(
+    matrix: &Matrix,
+    user_id: i64,
+    peer: &str,
+    encrypted: bool,
+) -> Result<Option<String>> {
     let chat = &matrix.cloud.chat;
     for item in chat
         .rooms_of_user(user_id, Some(Membership::Join), 200, 0)
@@ -66,7 +72,13 @@ async fn existing_direct(matrix: &Matrix, user_id: i64, peer: &str) -> Result<Op
                     Some("join" | "invite")
                 )
         });
-        if found {
+        if found
+            && chat
+                .state_event_for(&item.room_id, user_id, "m.room.encryption", "")
+                .await?
+                .is_some()
+                == encrypted
+        {
             return Ok(Some(item.room_id));
         }
     }
@@ -84,6 +96,7 @@ pub async fn store(
         topic: input.topic.unwrap_or_default(),
         members: input.members.unwrap_or_default(),
         direct: input.direct.unwrap_or(false),
+        encrypted: input.encrypted.unwrap_or(false) || matrix.requires_chat_encryption().await,
     };
     if input.members.len() > MAX_MEMBERS
         || input.name.chars().count() > MAX_NAME
@@ -99,7 +112,8 @@ pub async fn store(
         invite.push(mxid_of(&matrix, username).await?);
     }
     if input.direct
-        && let Some(room) = existing_direct(&matrix, account.user.id, &invite[0]).await?
+        && let Some(room) =
+            existing_direct(&matrix, account.user.id, &invite[0], input.encrypted).await?
     {
         return Ok(Redirect::to(format!("/chat/{room}")));
     }
@@ -111,6 +125,7 @@ pub async fn store(
                 topic: input.topic.trim().to_owned(),
                 invite,
                 direct: input.direct,
+                encrypted: input.encrypted,
             },
         )
         .await

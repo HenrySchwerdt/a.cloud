@@ -5,7 +5,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { Empty } from '@/ui/Empty'
 import { Switch } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
-import { RowItem, RowList } from '@/ui/RowList'
+import { Item, List } from '@/ui/List'
 import { SearchField, StatusChip } from '@/ui/kit'
 import { projectsApi } from '../data/projectsApi'
 import { useProjectsT } from '../messages'
@@ -30,9 +30,9 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
         {projects.length === 0 ? (
           <Empty icon={FolderIcon} title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')} action={create} />
         ) : (
-          <RowList label={t('prj.nav.projects')}>
+          <List label={t('prj.nav.projects')}>
             {projects.map((project) => (
-              <RowItem key={project.id} className="min-h-14 py-2">
+              <Item key={project.id} className="min-h-14 py-2">
                 <ProjectAvatar name={project.name} color={project.color} size={32} />
                 <Link href={projectHome(project)} className="no-underline text-foreground min-w-0 flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
                   <span className="block truncate font-medium">{project.name}</span>
@@ -41,9 +41,9 @@ export function DirectoryView({ projects, query, archived }: { projects: Project
                 {project.archived ? <StatusChip label={t('prj.project.archived')} /> : null}
                 <span className="text-sm text-muted-foreground">{t.plural('prj.directory.open', project.openIssues)}</span>
                 <IconButton small icon={StarIcon} filled={project.starred} label={project.starred ? t('prj.unstar') : t('prj.star')} onClick={() => void act(() => projectsApi.star(project.id, !project.starred))} />
-              </RowItem>
+              </Item>
             ))}
-          </RowList>
+          </List>
         )}
       </div>
       {creating ? <ProjectDialog onClose={() => setCreating(false)} /> : null}

@@ -48,6 +48,14 @@ pub async fn share(
     if cloud.chat.view(&room, account.user.id).await? != View::Joined {
         return Err(laravel::abort(404).into());
     }
+    if cloud
+        .chat
+        .state_event_for(&room, account.user.id, "m.room.encryption", "")
+        .await?
+        .is_some()
+    {
+        return Err(laravel::abort(403).into());
+    }
     let entry = cloud.files.find(account.user.id, input.file_id).await?;
     let members = cloud.chat.member_user_ids(&room, Membership::Join).await?;
     for member in members

@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { LocaleSelect } from '@/i18n/LocaleSelect'
 import { useT } from '@/i18n'
+import { PageTitle } from '@/ui/AppHeader'
 import { IconButton } from '@/ui/Button'
+import { Card } from '@/ui/Card'
 import { LogoMark } from '@/ui/Logo'
 import { setThemePreference } from '@/ui/hooks/theme'
 import { useResolvedTheme } from '@/ui/hooks/useResolvedTheme'
@@ -16,15 +18,19 @@ export function AuthLayout({ title, subtitle, children, hero }: Props) {
   const instance = usePage().props.instance
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 py-6 text-foreground">
-      <main className="grid w-full max-w-sm gap-5 rounded-lg border border-border bg-background p-6">
-        <div className="grid justify-items-center gap-2 text-center">
-          <LogoMark size={40} src={instance?.logoVersion ? `/instance/logo?v=${instance.logoVersion}` : undefined} />
-          {instance ? <p className="text-sm font-medium text-muted-foreground">{instance.name}</p> : null}
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
-          {hero}
-        </div>
-        {children}
+      <main className="w-full max-w-sm">
+        <Card className="rounded-lg p-2">
+          <div className="grid gap-5">
+            <div className="grid justify-items-center gap-2 text-center">
+              <LogoMark size={40} src={instance?.logoVersion ? `/instance/logo?v=${instance.logoVersion}` : undefined} />
+              {instance ? <p className="text-sm font-medium text-muted-foreground">{instance.name}</p> : null}
+              <PageTitle>{title}</PageTitle>
+              {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+              {hero}
+            </div>
+            {children}
+          </div>
+        </Card>
       </main>
       <footer className="flex items-center gap-2">
         <LocaleSelect />

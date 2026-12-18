@@ -6,7 +6,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu'
 import { StatusChip } from '@/ui/kit'
 import { HOVER_ACTION, ROW_CLASS } from '@/ui/Toolbar'
 import { openRow } from '@/ui/hooks/useListKeys'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
 import { hasKey } from './mailModel'
 import { EllipsisVerticalIcon, KeyRoundIcon, ListChecksIcon, Trash2Icon } from 'lucide-react'
 

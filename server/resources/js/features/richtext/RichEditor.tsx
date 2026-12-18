@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { LinkDialog, TableControls, insertImageBlock, setLink } from '@/features/office'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { later } from '@/ui/timers'
 import { FilePicker } from '@/ui/FilePicker'
 import { notifyError } from '@/ui/hooks/snackbar'

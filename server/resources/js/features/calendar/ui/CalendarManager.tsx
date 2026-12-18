@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { SIGNAL_BG } from '@/ui/theme/signal'
 import { HttpFailure } from '@/http/client'
 import { useT } from '@/i18n'
@@ -116,7 +116,7 @@ export function CalendarManager({ target, onClose }: { target: ManageTarget; onC
               aria-checked={signalFor(state.color) === color.signal}
               aria-label={color.signal}
               onClick={() => patch({ color: color.hex })}
-              className={cn('size-8 min-h-0 w-8 justify-center rounded-md border border-transparent p-0', signalFor(state.color) === color.signal && 'border-primary')}
+              className={cn('size-8 min-h-0 w-8 justify-center p-0', signalFor(state.color) === color.signal && 'ring-2 ring-primary')}
             >
               <span className={cn('flex size-6 items-center justify-center rounded-sm text-white', SIGNAL_BG[color.signal])}>{signalFor(state.color) === color.signal ? <CheckIcon className="size-4" strokeWidth={3} /> : null}</span>
             </RowButton>

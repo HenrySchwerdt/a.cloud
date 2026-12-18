@@ -23,6 +23,7 @@ export function useCollab(options: Options) {
   const snapshot = useSyncExternalStore(subscribe, client.getSnapshot)
   return {
     ...snapshot,
+    getSnapshot: client.getSnapshot,
     submit: client.submit.bind(client),
     submitExclusive: client.submitExclusive.bind(client),
     checkpoint: client.checkpoint.bind(client),

@@ -116,6 +116,9 @@ pub struct CreateOfficeRequest {
     pub parent_id: Option<i64>,
     pub kind: OfficeKind,
     pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub template: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

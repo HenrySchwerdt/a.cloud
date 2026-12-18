@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Head } from '@inertiajs/react'
 import { useFormat, useT } from '@/i18n'
+import { PageTitle } from '@/ui/AppHeader'
 import { Avatar } from '@/ui/Avatar'
 import { Button } from '@/ui/Button'
 import { Skeleton } from '@/ui/Skeleton'
 import { RowButton, Select } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
@@ -42,7 +43,7 @@ export function HistoryScreen({ page, versions }: Props) {
       <div className="scroll-thin min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
         <div className="max-w-240">
           <header className="mb-2 flex min-h-toolbar flex-wrap items-center gap-2">
-            <h1 className="min-w-60 flex-1 text-xl font-semibold tracking-tight">{t('wiki.history.title', { title: page.title })}</h1>
+            <PageTitle className="min-w-60 flex-1">{t('wiki.history.title', { title: page.title })}</PageTitle>
             <Button variant="text" icon={ArrowLeftIcon} href={`/wiki/pages/${page.id}`}>
               {t('wiki.history.back')}
             </Button>

@@ -24,8 +24,8 @@ export type Form = {
 }
 
 export function start(init: ComposeInit): Form {
-  const { from, to, cc, bcc, subject, body, kept } = init
-  return { from, to, cc, bcc, subject, body, files: [], kept, cloud: [], inline: [], extra: Boolean(cc || bcc), busy: false, picking: false, touched: false, saved: 'idle' }
+  const { from, to, cc, bcc, subject, body, kept, cloud = [] } = init
+  return { from, to, cc, bcc, subject, body, files: [], kept, cloud, inline: [], extra: Boolean(cc || bcc), busy: false, picking: false, touched: false, saved: 'idle' }
 }
 
 export function merge(form: Form, change: Partial<Form>): Form {

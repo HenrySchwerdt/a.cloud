@@ -20,17 +20,18 @@ export function EditorContextMenu({ session, runner, input, apple, children }: P
     const command = known.get(id)
     return command ? [entryFor(command, runner, apple)] : []
   }
+  const mod = apple ? '⌘' : 'Ctrl+'
   const clipboard: MenuEntry[] = [
-    { id: 'edit.cut', label: runner.labels.command('edit.cut', 'Cut'), shortcut: 'Ctrl+X', disabled: runner.readOnly, onSelect: () => copyToClipboard(input, true) },
-    { id: 'edit.copy', label: runner.labels.command('edit.copy', 'Copy'), shortcut: 'Ctrl+C', onSelect: () => copyToClipboard(input, false) },
+    { id: 'edit.cut', label: runner.labels.command('edit.cut', 'Cut'), shortcut: `${mod}X`, disabled: runner.readOnly, onSelect: () => copyToClipboard(input, true) },
+    { id: 'edit.copy', label: runner.labels.command('edit.copy', 'Copy'), shortcut: `${mod}C`, onSelect: () => copyToClipboard(input, false) },
     {
       id: 'edit.paste',
       label: runner.labels.command('edit.paste', 'Paste'),
-      shortcut: 'Ctrl+V',
+      shortcut: `${mod}V`,
       disabled: runner.readOnly,
       onSelect: () => void readClipboard().then((content) => content && input.paste(content)),
     },
-    { id: 'select.all', label: runner.labels.command('select.all', 'Select All'), shortcut: 'Ctrl+A', onSelect: () => runCommand(session, 'select.all') },
+    { id: 'select.all', label: runner.labels.command('select.all', 'Select All'), shortcut: `${mod}A`, onSelect: () => runCommand(session, 'select.all') },
   ]
   const formatting = runner.adapter.context.flatMap(entry)
   const entries: MenuEntry[] = [...clipboard, ...(formatting.length > 0 ? [{ kind: 'separator' as const, id: 'sep' }, ...formatting] : [])]

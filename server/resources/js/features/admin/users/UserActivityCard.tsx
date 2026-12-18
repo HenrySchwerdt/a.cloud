@@ -3,7 +3,7 @@ import { useFormat, useT } from '@/i18n'
 import { sentenceOf } from '@/features/audit/light'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { ReceiptTextIcon } from 'lucide-react'
 
 export function UserActivityCard({ username, events }: { username: string; events: AuditEventView[] }) {
@@ -22,11 +22,11 @@ export function UserActivityCard({ username, events }: { username: string; event
       {events.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('admin.user.noActivity')}</p>
       ) : (
-        <RowList label={t('admin.user.activity')}>
+        <List plain label={t('admin.user.activity')}>
           {events.map((event) => (
-            <ListRow key={event.id} title={sentenceOf(t, event)} description={`${format.dateTime(event.at)} · ${event.ip}`} />
+            <Item key={event.id} title={sentenceOf(t, event)} description={`${format.dateTime(event.at)} · ${event.ip}`} />
           ))}
-        </RowList>
+        </List>
       )}
     </Card>
   )

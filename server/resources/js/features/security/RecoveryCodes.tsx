@@ -1,4 +1,5 @@
 import { useT } from '@/i18n'
+import { Frame } from '@/ui/Box'
 import { Button } from '@/ui/Button'
 import { copyText } from '@/ui/hooks/clipboard'
 import { printPage, saveText } from '@/ui/hooks/saveText'
@@ -10,11 +11,13 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
   return (
     <div className="grid gap-3">
       <p className="text-base">{t('twofactor.recovery.show')}</p>
-      <ul className="m-0 grid list-none grid-cols-2 gap-2 rounded-md border border-border bg-sidebar p-3 font-mono text-md">
-        {codes.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      <Frame className="bg-sidebar p-3">
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 font-mono text-md">
+          {codes.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </Frame>
       <div className="flex flex-wrap gap-2">
         <Button variant="tonal" icon={CopyIcon} onClick={() => void copyText(codes.join('\n')).then(() => notify(t('common.copied')))}>
           {t('common.copy')}

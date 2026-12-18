@@ -47,22 +47,26 @@ impl inertia::Middleware for HandleInertiaRequests {
                 }
             },
         );
+        let me_cloud = cloud.clone();
         let me = inertia::lazy(async move || -> laravel::Result<Option<acloud_api::Me>> {
             let Some(account) = account else {
                 return Ok(None);
             };
-            let usage = cloud.files.usage(account.user.id).await?;
-            let zone = cloud.profiles.time_zone(account.user.id).await?;
-            let avatar = cloud.profiles.avatar_version(account.user.id).await?;
+            let user_id = account.user.id;
+            let (usage, zone, avatar) = tokio::try_join!(
+                me_cloud.files.usage(user_id),
+                me_cloud.profiles.time_zone(user_id),
+                me_cloud.profiles.avatar_version(user_id),
+            )?;
 
             Ok(Some(views::me(&account.user, usage, zone, avatar)))
         });
 
-        let instance = instance_info(&*laravel::resolve::<Cloud>().await?).await?;
+        let instance = inertia::lazy(async move || instance_info(&cloud).await);
         let password_min_length = acloud_core::users::minimum_password_length();
 
         Ok(
-            props! { product, calls, instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
+            props! { product, calls, instance => instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
         )
     }
 

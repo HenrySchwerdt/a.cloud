@@ -1,5 +1,5 @@
 import { useT } from '@/i18n'
-import { cn } from '@/ui/shadcn/utils'
+import { FieldsetFrame } from '@/ui/Box'
 import { Checkbox } from '@/ui/Fields'
 import type { IamActionView } from '@/types/api'
 import { actionLabel } from './ruleText'
@@ -11,7 +11,7 @@ export function RuleActions({ actions, value, error, onChange }: Props) {
   const t = useT()
   const toggle = (id: string, on: boolean) => onChange(on ? [...value, id] : value.filter((item) => item !== id))
   return (
-    <fieldset className={cn('grid gap-0.5 rounded-md border p-2', error ? 'border-destructive' : 'border-input')}>
+    <FieldsetFrame invalid={Boolean(error)}>
       <legend className="px-1 text-xs text-muted-foreground">{t('admin.permissions.editor.actionsHint')}</legend>
       {actions.map((action) => (
         <div key={action.id} className="flex min-h-row items-center gap-2">
@@ -24,6 +24,6 @@ export function RuleActions({ actions, value, error, onChange }: Props) {
           {error}
         </p>
       ) : null}
-    </fieldset>
+    </FieldsetFrame>
   )
 }

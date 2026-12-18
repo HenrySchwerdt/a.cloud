@@ -37,12 +37,12 @@ export function FilesHome({ home }: { home: Home }) {
               <Empty icon={FolderIcon} title={t('files.home.noMatches')} />
             ) : null}
             {folders.length > 0 ? (
-              <Section title={t('files.home.folders')}>
+              <Section collapsible title={t('files.home.folders')}>
                 <FolderSuggestions folders={folders} />
               </Section>
             ) : null}
             {files.length > 0 ? (
-              <Section title={t('files.home.files')} actions={
+              <Section collapsible title={t('files.home.files')} actions={
                 <SegmentedIcons
                   label={t('files.home.view')}
                   items={[

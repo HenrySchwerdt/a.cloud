@@ -1,6 +1,6 @@
 import { useReducer, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '@/i18n'
-import { Input } from '@/ui/shadcn/input'
+import { PlainInput } from '@/ui/Fields'
 import { useGridView } from './useGridView'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { runCommand } from '@/ui/editor/model/run'
@@ -141,7 +141,7 @@ export function GridCanvas({ session, readOnly, viewport }: AdapterContext) {
           />
         ) : null}
         {edit.active && edit.from === 'grid' && place ? (
-          <Input
+          <PlainInput
             autoFocus
             aria-label={t('office.grid.cell')}
             data-testid="grid-editor"

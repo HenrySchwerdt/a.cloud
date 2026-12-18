@@ -3,12 +3,13 @@ import { FolderOpenIcon, PaperclipIcon, SendIcon } from 'lucide-react'
 import type { ChatMember, ChatMessage } from '@/types/api'
 import { chatApi } from '@/http/chat'
 import { AutoTextarea } from '@/ui/AutoTextarea'
+import { Frame } from '@/ui/Box'
 import { IconButton } from '@/ui/Button'
 import { EmojiPicker } from '@/ui/EmojiPicker'
 import { FileMenuButton } from '@/ui/FileMenuButton'
 import { FileNodePicker, type PickableFile } from '@/ui/FileNodePicker'
 import { httpApi } from '@/http/client'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { chatActions } from './actions'
 import { AttachmentChip, Banner, UploadChip, EDIT_ICON, REPLY_ICON } from './ComposerBanner'
 import { ShareFileDialog } from './ShareFileDialog'
@@ -32,14 +33,15 @@ type Props = {
   threadRoot?: string | null
   reply: ChatMessage | null
   edit: ChatMessage | null
+  initialText?: string
   onClearReply: () => void
   onClearEdit: () => void
 }
 
-export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, onClearReply, onClearEdit }: Props) {
+export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, initialText = '', onClearReply, onClearEdit }: Props) {
   const pinged = useRef<number | null>(null)
   const [sharing, setSharing] = useState<'closed' | 'search' | PickableFile>('closed')
-  const [{ text, caret, active, dismissed, attached, busy, upload: uploading, sendFailed }, dispatch] = useReducer(composerReducer, edit?.body ?? '', initialComposer)
+  const [{ text, caret, active, dismissed, attached, busy, upload: uploading, sendFailed }, dispatch] = useReducer(composerReducer, edit?.body ?? initialText, initialComposer)
   const mention = dismissed ? null : activeMention(text, caret)
   const suggestions = mention ? filterMembers(members, mention.query) : []
   const showList = mention !== null
@@ -121,7 +123,7 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
 
   return (
     <div className="mb-safe-bottom shrink-0 px-4 pb-4 max-lg:px-2 max-lg:pb-2" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
-      <div className={cn('relative rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25', disabled && 'bg-muted')}>
+      <Frame tone="field" className={cn('relative', disabled && 'bg-muted')}>
         {showList ? <MentionList members={suggestions} active={active} t={t} onPick={pick} /> : null}
         {edit ? <Banner icon={EDIT_ICON} text={t('chat.editing')} clear={t('chat.cancelEdit')} onClear={onClearEdit} /> : null}
         {reply && !edit ? <Banner icon={REPLY_ICON} text={t('chat.replyingTo', { name: reply.senderName })} detail={reply.body} clear={t('chat.cancelReply')} onClear={onClearReply} /> : null}
@@ -148,7 +150,7 @@ export function Composer({ roomId, roomName, placeholder, members, t, disabled =
           <span className="flex-1" />
           <IconButton small filled icon={SendIcon} label={edit ? t('chat.save') : t('chat.send')} disabled={disabled || uploading.status === 'uploading' || !canSubmit(text, attached?.mediaId ?? null, busy)} onClick={submit} />
         </div>
-      </div>
+      </Frame>
       {sharing === 'search' ? <FileNodePicker title={t('chat.files.share')} placeholder={t('chat.files.search')} emptyText={t('chat.files.none')} search={searchFiles} onPick={setSharing} onClose={() => setSharing('closed')} /> : null}
       {typeof sharing === 'object' ? <ShareFileDialog roomId={roomId} file={sharing} t={t} onClose={() => setSharing('closed')} /> : null}
     </div>

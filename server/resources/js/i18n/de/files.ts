@@ -27,6 +27,7 @@ export const deFiles: Record<keyof typeof enFiles, string> = {
   'files.moreActions': 'Weitere Aktionen',
   'files.moreFolders': 'Übergeordnete Ordner anzeigen',
   'files.breadcrumbs': 'Ordnerpfad',
+  'files.selectEntry': '{name} auswählen',
   'files.selectionBar': 'Aktionen für die Auswahl',
   'files.clearSelection': 'Auswahl aufheben',
   'files.layout': 'Ansicht',
