@@ -23,16 +23,18 @@ In work: the Slides editor, chat (Matrix inside a.cloud, `docs/chat.md`), a.clou
 
 ## Quick start
 
-Needs Docker with Compose v2. Running a.cloud takes about 1 GB of memory (the server is limited to 1 GB in `compose.yml`, PostgreSQL to another 1 GB). Building the image yourself needs about 2 GB of free memory for the Rust compiler and linker and takes around 10 minutes on a laptop; it uses 2 compiler jobs by default (`ACLOUD_BUILD_JOBS` in `deploy/.env` raises that, each job needs more memory). The release build uses thin link-time optimisation so that it fits on small machines. If you would rather not build, use the published image described below.
+Needs Docker with Compose v2 and nothing else: no source code, no compiler. Running a.cloud takes about 2 GB of memory (the server and PostgreSQL are limited to 1 GB each in `compose.yml`; `ACLOUD_MEMORY` and `DB_MEMORY` raise that, and the database tunes itself to its limit, `docs/database-image.md`).
 
 ### 1. Start with Docker
 
+Download `deploy/` of the release (or clone the repository), then:
+
 ```sh
-deploy/setup.sh http://localhost:8080
-docker compose -f deploy/compose.yml up -d --build
+deploy/setup.sh https://cloud.example.org
+docker compose -f deploy/compose.yml up -d
 ```
 
-`setup.sh` writes `deploy/.env` with mode 0600 and generates the database password and the `APP_KEY`. It never overwrites a value that is already there. The first build compiles the server and takes a long time (several minutes on a laptop); later builds reuse the cache.
+`setup.sh` writes `deploy/.env` with mode 0600 and generates the database password and the `APP_KEY`. It never overwrites a value that is already there. Compose pulls the published images `ghcr.io/henryschwerdt/a.cloud` and `ghcr.io/henryschwerdt/a.cloud-db` for `linux/amd64` and `linux/arm64`. Set `ACLOUD_VERSION=0.1.0` in `deploy/.env` to pin a release instead of `latest`.
 
 When `docker compose ps` shows `acloud` as healthy, open http://localhost:8080. The first page creates the first administrator. Or from the command line, in a terminal (the command asks for the password and cannot read it from a pipe):
 
@@ -52,18 +54,15 @@ docker compose -f deploy/compose.yml -f deploy/compose.traefik.yml up -d --scale
 
 With the default named volume that works on one host. Across hosts, mount a shared file system at `/data`. Keep `replicas * DB_MAX_CONNECTIONS` below PostgreSQL's `max_connections` (100 in `compose.yml`).
 
-The image builds for `linux/amd64` and `linux/arm64`: `docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile .`. Build each architecture on a native builder; emulated Rust release builds are very slow.
+### Building the images yourself
 
-### Without building: the published image
-
-The workflow `.github/workflows/image.yml` builds the image natively for `linux/amd64` and `linux/arm64` and combines them into one multi-architecture tag on the GitHub container registry. It runs only when a version tag such as `v0.1.0` is pushed (or by hand from the Actions page), and nothing is published until the owner of the repository does that. Once an image exists, skip the build:
+Only for development. `deploy/compose.build.yml` adds the source builds and names the results `acloud:local` and `acloud-db:local`:
 
 ```sh
-deploy/setup.sh http://localhost:8080
-ACLOUD_IMAGE=ghcr.io/OWNER/REPOSITORY:0.1.0 docker compose -f deploy/compose.yml up -d --no-build
+docker compose -f deploy/compose.yml -f deploy/compose.build.yml up -d --build
 ```
 
-Put `ACLOUD_IMAGE=...` into `deploy/.env` to keep it for later commands. Pin the version, and check the image digest if you want to be sure what runs.
+The server build needs about 2 GB of free memory per compiler job (`ACLOUD_BUILD_JOBS`, 4 by default). Releases are built by `.github/workflows/image.yml` and `db-image.yml` when a version tag such as `v0.1.0` is pushed.
 
 ## Backup and restore
 
@@ -147,7 +146,7 @@ To try the whole thing locally with its own Traefik and a self-signed certificat
 
 ```sh
 docker compose -p acloud-demo --env-file deploy/.env --env-file deploy/demo.env \
-  -f deploy/compose.yml -f deploy/compose.traefik.yml -f deploy/compose.demo.yml up -d --build
+  -f deploy/compose.yml -f deploy/compose.traefik.yml -f deploy/compose.demo.yml up -d
 ```
 
 Then open `https://acloud.localhost:8443` and accept the certificate warning.

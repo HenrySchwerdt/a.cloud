@@ -2,14 +2,22 @@ ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e3195
 
 FROM ${POSTGRES_IMAGE} AS build
 ARG PGVECTOR_VERSION=0.8.1
-ARG PGVECTOR_SHA256
-RUN apk add --no-cache --virtual .build-deps build-base clang19 llvm19 curl \
+ARG PGVECTOR_SHA256=a9094dfb85ccdde3cbb295f1086d4c71a20db1d26bf1d6c39f07a7d164033eb4
+RUN apk add --no-cache --virtual .build-deps build-base curl \
     && curl -fsSL -o /tmp/pgvector.tar.gz "https://github.com/pgvector/pgvector/archive/refs/tags/v${PGVECTOR_VERSION}.tar.gz" \
-    && if [ -n "${PGVECTOR_SHA256}" ]; then echo "${PGVECTOR_SHA256}  /tmp/pgvector.tar.gz" | sha256sum -c -; else echo "pgvector sha256: $(sha256sum /tmp/pgvector.tar.gz)"; fi \
+    && echo "${PGVECTOR_SHA256}  /tmp/pgvector.tar.gz" | sha256sum -c - \
     && mkdir /tmp/pgvector \
     && tar -xzf /tmp/pgvector.tar.gz -C /tmp/pgvector --strip-components=1 \
-    && make -C /tmp/pgvector OPTFLAGS="" \
-    && make -C /tmp/pgvector install DESTDIR=/out
+    && make -C /tmp/pgvector OPTFLAGS="" with_llvm=no \
+    && make -C /tmp/pgvector install with_llvm=no DESTDIR=/out
 
 FROM ${POSTGRES_IMAGE}
+ARG PGVECTOR_VERSION=0.8.1
+LABEL org.opencontainers.image.title="a.cloud database" \
+      org.opencontainers.image.description="PostgreSQL 17 with pgvector, tuned at start to the container's memory" \
+      org.opencontainers.image.licenses="PostgreSQL" \
+      io.acloud.pgvector.version="${PGVECTOR_VERSION}"
 COPY --from=build /out/usr/local/ /usr/local/
+COPY db-tune.sh /usr/local/bin/acloud-db
+ENTRYPOINT ["acloud-db"]
+CMD ["postgres"]
