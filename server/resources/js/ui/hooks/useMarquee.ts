@@ -22,7 +22,8 @@ export function useMarquee({ onChange, onEnd, onClear }: Options) {
     handlers: {
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         if (event.button !== 0 || event.pointerType === 'touch') return
-        if (event.target instanceof Element && event.target.closest('[data-entry],button,a,input,[role=button],[role=columnheader]')) return
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return
+        if (event.target.closest('[data-entry],button,a,input,[role=button],[role=columnheader]')) return
         event.currentTarget.setPointerCapture(event.pointerId)
         const point = contentPoint(event)
         setBox({ from: point, to: point })
