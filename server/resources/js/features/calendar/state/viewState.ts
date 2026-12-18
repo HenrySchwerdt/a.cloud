@@ -2,7 +2,7 @@ import type { Interval } from '../interaction/machine'
 import type { Scope } from '../engine/series'
 import type { EventPatch } from '../engine/model'
 import type { ViewKind } from './range'
-import type { EditorDraft } from './editorDraft'
+import type { EditorDraft, Guest } from './editorDraft'
 
 export type Anchor = { x: number; y: number }
 
@@ -19,7 +19,7 @@ export type ViewState = {
   anchorDay: number
   selectedId: string | null
   popover: (Anchor & { occurrenceId: string }) | null
-  quick: (Anchor & { interval: Interval; title: string; calendarId: string; people: string[]; side: 'left' | 'right' }) | null
+  quick: (Anchor & { interval: Interval; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
   editor: EditorDraft | null
   scope: PendingEdit | null
   deleting: { eventId: string; recurrenceId: string | null } | null

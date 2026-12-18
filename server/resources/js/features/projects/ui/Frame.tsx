@@ -32,7 +32,7 @@ export function Frame({ projects, filters, project, config, issue, children }: P
   const [commands, setCommands] = useState(false)
   useAppPrimary({ label: t('prj.issue.create'), icon: PlusIcon, run: () => openCreate({ project: project?.id ?? null }) })
   useAppSettings(project && mayAdminister(project.role) ? () => goTo(`/projects/${project.key}/settings`) : null)
-  useIntent('projects', (intent) => openCreate({ project: project?.id ?? null, summary: intent.summary }))
+  useIntent('projects', (intent) => openCreate({ project: project?.id ?? null, summary: intent.summary, description: intent.description }))
   useKeyMap({
     c: () => openCreate({ project: project?.id ?? null }),
     '/': () => (focusFirst('#main [role="search"] input') ? undefined : goTo('/projects/search')),
@@ -53,7 +53,7 @@ export function Frame({ projects, filters, project, config, issue, children }: P
     <>
       {navSlot ? createPortal(<Nav projects={projects} filters={filters} />, navSlot) : null}
       {scoped ? <ScopeProvider project={project} config={config}>{body}</ScopeProvider> : body}
-      {request ? <CreateIssueDialog key={request.summary ?? 'blank'} request={request} projects={projects} current={project ?? null} config={config ?? null} /> : null}
+      {request ? <CreateIssueDialog key={`${request.summary ?? ''}:${request.description ?? ''}`} request={request} projects={projects} current={project ?? null} config={config ?? null} /> : null}
       {commands ? <CommandMenu projects={projects} onClose={() => setCommands(false)} /> : null}
     </>
   )

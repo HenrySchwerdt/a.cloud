@@ -55,9 +55,9 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
       .filter((person) => Boolean(person.email))
       .map((person) => (person.name ? `${person.name} <${person.email}>` : (person.email ?? '')))
       .join(', ')
-    const fileLines = (intent.files ?? []).map((file) => `${file.name}: ${file.link}`)
-    const text = [intent.text, ...fileLines].filter(Boolean).join('\n\n')
-    openCompose({ ...blank(senders, settings.signature), to, subject: intent.subject ?? '', body: `${text}${signed(settings.signature)}` })
+    const cloud = (intent.files ?? []).map(({ id, name }) => ({ id, name }))
+    const body = intent.text ? `${intent.text}${signed(settings.signature)}` : signed(settings.signature)
+    openCompose({ ...blank(senders, settings.signature), to, subject: intent.subject ?? '', body, cloud })
   })
 
   const targets = () => (thread ? threadTargets(thread.messages, list.folder) : [])

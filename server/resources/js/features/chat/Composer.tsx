@@ -33,14 +33,15 @@ type Props = {
   threadRoot?: string | null
   reply: ChatMessage | null
   edit: ChatMessage | null
+  initialText?: string
   onClearReply: () => void
   onClearEdit: () => void
 }
 
-export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, onClearReply, onClearEdit }: Props) {
+export function Composer({ roomId, roomName, placeholder, members, t, disabled = false, threadRoot = null, reply, edit, initialText = '', onClearReply, onClearEdit }: Props) {
   const pinged = useRef<number | null>(null)
   const [sharing, setSharing] = useState<'closed' | 'search' | PickableFile>('closed')
-  const [{ text, caret, active, dismissed, attached, busy, upload: uploading, sendFailed }, dispatch] = useReducer(composerReducer, edit?.body ?? '', initialComposer)
+  const [{ text, caret, active, dismissed, attached, busy, upload: uploading, sendFailed }, dispatch] = useReducer(composerReducer, edit?.body ?? initialText, initialComposer)
   const mention = dismissed ? null : activeMention(text, caret)
   const suggestions = mention ? filterMembers(members, mention.query) : []
   const showList = mention !== null

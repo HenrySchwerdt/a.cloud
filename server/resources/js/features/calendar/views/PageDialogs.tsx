@@ -112,10 +112,12 @@ export function PageDialogs({ view, dispatch, model, actions, people, displayZon
             const quick = view.quick
             if (!quick) return
             const names = parsedQuick?.participants.map((name) => name.toLowerCase()) ?? []
-            const guests = people.filter((person) => quick.people.includes(person.id) || names.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
-            const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guests)
+            const matched = people.filter((person) => quick.people.includes(person.id) || names.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
+            const seen = new Set(matched.map((person) => person.email.toLowerCase()))
+            const extras = (quick.extraGuests ?? []).filter((guest) => !seen.has(guest.email.toLowerCase()))
+            const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, [...matched, ...extras])
             const rule = parsedQuick?.recurrence
-            dispatch({ type: 'editor', value: { ...draft, location: parsedQuick?.location ?? '', ...(rule ? { repeat: choiceForRule(rule), recurrenceRule: rule } : {}) } })
+            dispatch({ type: 'editor', value: { ...draft, location: parsedQuick?.location ?? '', description: quick.description ?? '', ...(rule ? { repeat: choiceForRule(rule), recurrenceRule: rule } : {}) } })
           }}
           onClose={() => dispatch({ type: 'quick', value: null })}
         />

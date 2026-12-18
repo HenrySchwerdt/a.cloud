@@ -32,11 +32,16 @@ function ruleText(rule: RecurrenceRule, t: ReturnType<typeof useEnv>['t']): stri
 }
 
 export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
-  const { t, fmt } = useEnv()
+  const { t, fmt, people } = useEnv()
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null)
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
   const phone = useIsPhone()
+  const guestNames = [
+    ...people.filter((person) => quick.people.includes(person.id)).map((person) => person.name),
+    ...(quick.extraGuests ?? []).map((guest) => guest.name || guest.email),
+    ...(parsed?.participants ?? []),
+  ].filter((name, index, list) => name !== '' && list.indexOf(name) === index)
   return (
     <>
       <span ref={setAnchor} className="pointer-events-none fixed size-0" style={{ top: quick.y, left: quick.x }} />
@@ -59,7 +64,12 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
               <Property label={t('cal.time')}>{when}</Property>
               {parsed?.recurrence ? <Property label={t('cal.repeat')}>{ruleText(parsed.recurrence, t)}</Property> : null}
               {parsed?.location ? <Property label={t('cal.location')}>{parsed.location}</Property> : null}
-              {parsed && parsed.participants.length > 0 ? <Property label={t('cal.guests')}>{parsed.participants.join(', ')}</Property> : null}
+              {guestNames.length > 0 ? <Property label={t('cal.guests')}>{guestNames.join(', ')}</Property> : null}
+              {quick.description ? (
+                <Property label={t('cal.description')}>
+                  <span className="line-clamp-2 break-all text-muted-foreground">{quick.description}</span>
+                </Property>
+              ) : null}
               <Property label={t('cal.calendar')}>
                 <Select property label={t('cal.calendar')} value={quick.calendarId} onChange={onCalendar} options={writable.map((calendar) => ({ value: calendar.id, label: calendarLabel(calendar, t), text: calendarLabel(calendar, t), icon: <Dot signal={signalFor(calendar.color)} /> }))} />
               </Property>

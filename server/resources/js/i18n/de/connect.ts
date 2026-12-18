@@ -15,4 +15,10 @@ export const deConnect: Record<keyof typeof enConnect, string> = {
   'connect.file.chat': 'Im Chat teilen',
   'connect.share.chat': 'Im Chat teilen',
   'connect.share.mail': 'Per E-Mail senden',
+  'connect.wiki': 'Im Wiki festhalten',
+  'connect.room.title': 'Im Chat teilen',
+  'connect.room.search': 'Chat suchen…',
+  'connect.room.empty': 'Keine passenden Chats',
+  'connect.room.new': 'Neuen Chat starten',
+  'connect.room.continue': 'Im Chat weiter',
 }

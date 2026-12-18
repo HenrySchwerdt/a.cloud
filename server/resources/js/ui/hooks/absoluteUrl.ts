@@ -1,3 +1,3 @@
 export function absoluteUrl(path: string): string {
-  return new URL(path, location.origin).toString()
+  return typeof location === 'undefined' ? path : new URL(path, location.origin).toString()
 }

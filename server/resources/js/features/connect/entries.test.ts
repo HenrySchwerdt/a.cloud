@@ -20,5 +20,6 @@ test('apps that are switched off and calls without a call server are not offered
 })
 
 test('a topic is never offered to the app it comes from', () => {
-  expect(ids(topicEntries({ title: 'Launch' }, t, SUITE, 'mail'))).toEqual(['connect-event', 'connect-issue', 'connect-chat'])
+  expect(ids(topicEntries({ title: 'Launch' }, t, SUITE, 'mail'))).toEqual(['connect-event', 'connect-issue', 'connect-wiki', 'connect-chat'])
+  expect(ids(topicEntries({ title: 'Launch' }, t, SUITE, 'wiki'))).toEqual(['connect-event', 'connect-issue', 'connect-chat', 'connect-mail'])
 })

@@ -1,6 +1,7 @@
 import type { Translator } from '@/i18n'
 import type { MenuEntry } from '@/ui/Menu'
-import { CalendarPlusIcon, MailIcon, MessageSquareIcon, PhoneIcon, SquareCheckBigIcon, UserPlusIcon, VideoIcon } from 'lucide-react'
+import { absoluteUrl } from '@/ui/hooks/absoluteUrl'
+import { BookOpenIcon, CalendarPlusIcon, MailIcon, MessageSquareIcon, PhoneIcon, SquareCheckBigIcon, UserPlusIcon, VideoIcon } from 'lucide-react'
 import { startIn, type FileRef, type Intents, type PersonRef } from './intents'
 
 export type Suite = { calls: boolean; disabled: readonly string[] }
@@ -9,6 +10,11 @@ type Offer = { app: string; needsCalls?: boolean; entry: MenuEntry }
 
 function allowed(suite: Suite, offers: readonly (Offer | null)[]): MenuEntry[] {
   return offers.flatMap((offer) => (offer && !suite.disabled.includes(offer.app) && (!offer.needsCalls || suite.calls) ? [offer.entry] : []))
+}
+
+function fullLink(link?: string): string | undefined {
+  if (!link) return undefined
+  return link.startsWith('/') ? absoluteUrl(link) : link
 }
 
 export function personEntries(person: PersonRef, t: Translator, suite: Suite, known = true): MenuEntry[] {
@@ -24,27 +30,30 @@ export function personEntries(person: PersonRef, t: Translator, suite: Suite, kn
 }
 
 export function fileEntries(file: FileRef, t: Translator, suite: Suite): MenuEntry[] {
+  const link = fullLink(file.link)
   return allowed(suite, [
     { app: 'mail', entry: { id: 'connect-mail', label: t('connect.file.mail'), icon: MailIcon, onSelect: () => startIn('mail', { subject: file.name, files: [file] }) } },
     { app: 'chat', entry: { id: 'connect-chat', label: t('connect.file.chat'), icon: MessageSquareIcon, onSelect: () => startIn('chat', { file }) } },
-    { app: 'calendar', entry: { id: 'connect-event', label: t('connect.discuss'), icon: CalendarPlusIcon, onSelect: () => startIn('calendar', { title: file.name, description: file.link }) } },
-    { app: 'projects', entry: { id: 'connect-issue', label: t('connect.issue'), icon: SquareCheckBigIcon, onSelect: () => startIn('projects', { summary: file.name, description: file.link }) } },
+    { app: 'calendar', entry: { id: 'connect-event', label: t('connect.discuss'), icon: CalendarPlusIcon, onSelect: () => startIn('calendar', { title: file.name, description: link }) } },
+    { app: 'projects', entry: { id: 'connect-issue', label: t('connect.issue'), icon: SquareCheckBigIcon, onSelect: () => startIn('projects', { summary: file.name, description: link }) } },
   ])
 }
 
 export type Topic = { title: string; text?: string; link?: string; people?: readonly PersonRef[] }
 
-export type TopicApp = 'mail' | 'chat' | 'calendar' | 'projects'
+export type TopicApp = 'mail' | 'chat' | 'calendar' | 'projects' | 'wiki'
 
 export function topicEntries(topic: Topic, t: Translator, suite: Suite, from?: TopicApp): MenuEntry[] {
-  const body = [topic.text, topic.link].filter(Boolean).join('\n\n')
+  const link = fullLink(topic.link)
+  const body = [topic.text, link].filter(Boolean).join('\n\n')
   const mail: Intents['mail'] = { to: topic.people?.filter((person) => person.email), subject: topic.title, text: body }
   return allowed(
     suite,
     [
       { app: 'calendar', entry: { id: 'connect-event', label: t('connect.event'), icon: CalendarPlusIcon, onSelect: () => startIn('calendar', { title: topic.title, description: body, guests: topic.people }) } },
       { app: 'projects', entry: { id: 'connect-issue', label: t('connect.issue'), icon: SquareCheckBigIcon, onSelect: () => startIn('projects', { summary: topic.title, description: body }) } },
-      { app: 'chat', entry: { id: 'connect-chat', label: t('connect.share.chat'), icon: MessageSquareIcon, onSelect: () => startIn('chat', { text: [topic.title, topic.link].filter(Boolean).join(' ') }) } },
+      { app: 'wiki', entry: { id: 'connect-wiki', label: t('connect.wiki'), icon: BookOpenIcon, onSelect: () => startIn('wiki', { title: topic.title, text: body }) } },
+      { app: 'chat', entry: { id: 'connect-chat', label: t('connect.share.chat'), icon: MessageSquareIcon, onSelect: () => startIn('chat', { text: [topic.title, link].filter(Boolean).join(' ') }) } },
       { app: 'mail', entry: { id: 'connect-mail', label: t('connect.share.mail'), icon: MailIcon, onSelect: () => startIn('mail', mail) } },
     ].filter((offer) => offer.app !== from),
   )

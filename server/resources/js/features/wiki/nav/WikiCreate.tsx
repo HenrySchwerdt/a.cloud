@@ -11,21 +11,23 @@ import { FilePlusIcon, FolderPlusIcon } from 'lucide-react'
 
 export function WikiCreate() {
   const t = useT()
-  const { space, page } = useWikiFrame()
-  const [open, setOpen] = useState(false)
+  const { space, spaces, page } = useWikiFrame()
+  const [modal, setModal] = useState<{ kind: 'page' | 'space'; title: string } | null>(null)
   const inSpace = space !== null && canEdit(space.role) && !space.archived
+  const writableSpaces = spaces.filter((entry) => canEdit(entry.role) && !entry.archived)
+  const canCreatePage = inSpace || writableSpaces.length > 0
   useAppPrimary(
-    inSpace
-      ? { label: t('wiki.page.new'), icon: FilePlusIcon, run: () => setOpen(true) }
-      : { label: t('wiki.space.new'), icon: FolderPlusIcon, run: () => setOpen(true) },
+    canCreatePage
+      ? { label: t('wiki.page.new'), icon: FilePlusIcon, run: () => setModal({ kind: 'page', title: '' }) }
+      : { label: t('wiki.space.new'), icon: FolderPlusIcon, run: () => setModal({ kind: 'space', title: '' }) },
   )
   useAppSettings(space && space.role === 'admin' ? () => visit(`/wiki/spaces/${space.key}/settings`) : null)
-  useIntent('wiki', () => setOpen(true))
-  useContributeNewEntries('wiki', inSpace ? [{ id: 'wiki-page', label: t('wiki.page.new'), icon: FilePlusIcon, onSelect: () => setOpen(true) }] : [])
+  useIntent('wiki', (intent) => setModal({ kind: canCreatePage ? 'page' : 'space', title: intent.title ?? '' }))
+  useContributeNewEntries('wiki', canCreatePage ? [{ id: 'wiki-page', label: t('wiki.page.new'), icon: FilePlusIcon, onSelect: () => setModal({ kind: 'page', title: '' }) }] : [])
   return (
     <>
-      {open && inSpace ? <NewPageDialog space={space} parent={page?.id ?? null} onClose={() => setOpen(false)} /> : null}
-      {open && !inSpace ? <NewSpaceDialog onClose={() => setOpen(false)} /> : null}
+      {modal?.kind === 'page' && canCreatePage ? <NewPageDialog key={modal.title} space={inSpace ? space : null} spaces={writableSpaces} parent={page?.id ?? null} initialTitle={modal.title} onClose={() => setModal(null)} /> : null}
+      {modal?.kind === 'space' ? <NewSpaceDialog onClose={() => setModal(null)} /> : null}
     </>
   )
 }

@@ -9,7 +9,7 @@ import { openOverlay, useOverlay } from './overlayState'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
 
 const POLL_MS = 60_000
-const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', calendar: 'g c', meet: 'g m', contacts: 'g o', wiki: 'g w', projects: 'g p' }
+const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', mail: 'g e', chat: 'g t', calendar: 'g c', meet: 'g m', contacts: 'g o', wiki: 'g w', projects: 'g p' }
 
 export function Overlays() {
   const t = useT()

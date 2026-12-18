@@ -8,3 +8,12 @@ test('New offers each Office format once, even without calling enabled', () => {
     expect(new Set(ids).size).toBe(ids.length)
   }
 })
+
+test('New respects disabled apps and covers every suite app', () => {
+  const all = creations(true).map((entry) => entry.id)
+  expect(all).toEqual(['document', 'spreadsheet', 'presentation', 'mail', 'chat', 'meeting', 'event', 'wiki', 'contact', 'issue'])
+  const filtered = creations(true, ['mail', 'wiki', 'projects']).map((entry) => entry.id)
+  expect(filtered).not.toContain('mail')
+  expect(filtered).not.toContain('wiki')
+  expect(filtered).not.toContain('issue')
+})

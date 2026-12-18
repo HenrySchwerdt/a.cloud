@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { IconButton } from './Button'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
@@ -146,6 +146,38 @@ export function Checkbox({ label, className, checked, defaultChecked, onChange, 
       </span>
       {label}
     </label>
+  )
+}
+
+type TextareaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> & {
+  label: string
+  error?: string | null
+  helper?: string
+}
+
+export function TextareaField({ label, error, helper, className, id, ...rest }: TextareaFieldProps) {
+  const generated = useId()
+  const areaId = id ?? generated
+  const note = `${areaId}-note`
+  const message = error ?? helper
+  return (
+    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
+      <label htmlFor={areaId} className={labelClass}>
+        {label}
+      </label>
+      <PlainTextarea
+        id={areaId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={message ? note : undefined}
+        className={cn(error && 'border-destructive')}
+        {...rest}
+      />
+      {message ? (
+        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+          {message}
+        </p>
+      ) : null}
+    </div>
   )
 }
 

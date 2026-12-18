@@ -1,9 +1,12 @@
-import { Form } from '@inertiajs/react'
+import { Form, router } from '@inertiajs/react'
+import { VideoIcon } from 'lucide-react'
 import type { MeetHome } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { TextField } from '@/ui/Fields'
 import { Page } from '@/ui/Page'
+import { useAppPrimary } from '@/ui/hooks/appBar'
+import { notifyError } from '@/ui/hooks/snackbar'
 import { NewMeetingAction } from './NewMeetingAction'
 import { RoomList } from './RoomList'
 import { useMeetT } from './messages'
@@ -15,6 +18,22 @@ function codeProblem(t: ReturnType<typeof useMeetT>, problem: string | undefined
 
 export function MeetLanding({ meet }: { meet: MeetHome }) {
   const t = useMeetT()
+  useAppPrimary({
+    label: t('meet.new'),
+    icon: VideoIcon,
+    run: () =>
+      router.post(
+        '/meet',
+        { title: '', lobby: true },
+        {
+          onHttpException: () => {
+            notifyError(t('meet.createFailed'))
+            return false
+          },
+          onNetworkError: () => notifyError(t('meet.createFailed')),
+        },
+      ),
+  })
   return (
     <Page title={t('meet.heading')} lead={t('meet.lead')}>
       <div className="mb-8 grid gap-6 sm:grid-cols-2">

@@ -20,10 +20,11 @@ function useCreating(): Creating {
   const { primary } = useAppBar()
   const contributed = useContributedNewEntries()
   const ids = new Set(contributed.map((entry) => entry.id))
-  const global: MenuEntry[] = creations(props.calls)
+  const disabled = props.instance?.disabledApps ?? []
+  const global: MenuEntry[] = creations(props.calls, disabled)
     .filter((entry) => !ids.has(entry.id) && t(entry.label) !== primary?.label)
     .map((entry) => ({ id: entry.id, label: t(entry.label), icon: entry.icon, onSelect: () => entry.run({ t, path }) }))
-  if (!ids.has('templates')) global.push({ id: 'templates', label: t('shell.template.title'), icon: LayoutTemplateIcon, onSelect: () => requestTemplateGallery(null) })
+  if (!ids.has('templates') && !disabled.includes('files')) global.push({ id: 'templates', label: t('shell.template.title'), icon: LayoutTemplateIcon, onSelect: () => requestTemplateGallery(null) })
   const here = contributed.filter((entry) => entry.kind !== 'separator')
   return { primary, entries: here.length > 0 ? [...here, { kind: 'separator', id: 'sep-global' }, ...global] : global }
 }

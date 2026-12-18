@@ -29,7 +29,7 @@ export function PageHeader({ page, space, crumbs, commentCount, panel, onPanel }
   const state = (value: string) => navigate('put', `/wiki/pages/${page.id}/state`, { state: value })
   const phone = useIsPhone()
   const connect = useConnect()
-  const suite = connect.topic({ title: page.title || t('wiki.untitled'), link: `/wiki/pages/${page.id}` })
+  const suite = connect.topic({ title: page.title || t('wiki.untitled'), link: `/wiki/pages/${page.id}` }, 'wiki')
   const entries: MenuEntry[] = [
     ...(phone
       ? [

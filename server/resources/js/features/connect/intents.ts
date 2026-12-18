@@ -9,7 +9,7 @@ export type Intents = {
   mail: { to?: readonly PersonRef[]; subject?: string; text?: string; files?: readonly FileRef[] }
   calendar: { title?: string; description?: string; guests?: readonly PersonRef[]; meeting?: boolean }
   chat: { people?: readonly PersonRef[]; text?: string; file?: FileRef; call?: 'audio' | 'video'; meeting?: 'start' | 'join' }
-  projects: { summary?: string; description?: string }
+  projects: { summary?: string; description?: string; file?: FileRef }
   contacts: { name?: string; email?: string }
   wiki: { title?: string; text?: string }
 }

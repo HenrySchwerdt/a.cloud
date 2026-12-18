@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { ProjectConfigView, ProjectView } from '@/types/api'
+import type { DocNode, ProjectConfigView, ProjectView } from '@/types/api'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { Empty } from '@/ui/Empty'
-import { TextField } from '@/ui/Fields'
+import { TextareaField, TextField } from '@/ui/Fields'
 import { Select } from '@/ui/kit'
 import { notify } from '@/ui/hooks/snackbar'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
@@ -13,15 +13,33 @@ import { act, attempt } from '../model/act'
 import { PRIORITIES, mayEdit } from '../model/meta'
 import { closeCreate, type CreateRequest } from '../state/create'
 
-type Draft = { project?: number; type?: number; priority: string; summary?: string; busy: boolean; loaded: ProjectConfigView | null }
+type Draft = { project?: number; type?: number; priority: string; summary?: string; description?: string; busy: boolean; loaded: ProjectConfigView | null }
 
 type Props = { request: NonNullable<CreateRequest>; projects: ProjectView[]; current: ProjectView | null; config: ProjectConfigView | null }
+
+const URL_PART = /(https?:\/\/[^\s]+)/g
+
+function textToDoc(text: string): DocNode | undefined {
+  const lines = text.trim().split(/\n+/).map((line) => line.trim()).filter(Boolean)
+  if (lines.length === 0) return undefined
+  return {
+    type: 'doc',
+    content: lines.map((line) => ({
+      type: 'paragraph',
+      content: line
+        .split(URL_PART)
+        .filter(Boolean)
+        .map((part) => (part.startsWith('http://') || part.startsWith('https://') ? { type: 'text', text: part, marks: [{ type: 'link', attrs: { href: part } }] } : { type: 'text', text: part })),
+    })),
+  }
+}
 
 export function CreateIssueDialog({ request, projects, current, config }: Props) {
   const t = useProjectsT()
   const writable = projects.filter((project) => mayEdit(project.role) && !project.archived)
   const [draft, setDraft] = useState<Draft>({ priority: '3', busy: false, loaded: null })
   const summary = draft.summary ?? request.summary ?? ''
+  const description = draft.description ?? request.description ?? ''
   const { priority, busy } = draft
   const projectId = draft.project ?? request.project ?? current?.id ?? writable[0]?.id ?? 0
   const typeId = draft.type ?? null
@@ -40,6 +58,7 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
       projectsApi.createIssue(projectId, {
         typeId: chosen.id,
         summary: summary.trim(),
+        description: textToDoc(description),
         priority: Number(priority),
         parentId: request.parent ?? undefined,
         sprintId: request.sprint ?? undefined,
@@ -77,6 +96,7 @@ export function CreateIssueDialog({ request, projects, current, config }: Props)
             <Select field width={248} label={t('prj.field.priority')} value={priority} options={PRIORITIES.map((p) => ({ value: String(p.value), label: t(p.key), text: t(p.key) }))} onChange={(value) => setDraft({ ...draft, priority: value })} />
           </div>
           <TextField label={t('prj.field.summary')} value={summary} autoFocus onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
+          <TextareaField label={t('prj.description')} rows={3} value={description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
         </div>
         <DialogActions>
           <Button variant="quiet" onClick={closeCreate}>{t('prj.cancel')}</Button>

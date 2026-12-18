@@ -42,6 +42,7 @@ export const chatActions = {
   leave: (room: string) => router.post(`/chat/rooms/${enc(room)}/leave`, {}, failing()),
   create: (body: CreateChatRoom, done: Done = {}) => router.post('/chat/rooms', { ...body }, { onSuccess: done.onSuccess, onFinish: done.onFinish, ...failing(done) }),
   openThread: (room: string, event: string | null) => router.get(roomPath(room), event ? { thread: event } : {}, opts()),
+  openRoom: (room: string) => router.get(roomPath(room), {}, opts()),
   reload: () => router.reload({ only: ['chat'] }),
   shareFile: (room: string, body: ShareFileToChat, done: Done = {}) => router.post(`/chat/rooms/${enc(room)}/files`, body, opts(done)),
   search: (room: string, q: string) => router.get(roomPath(room), { q }, opts()),

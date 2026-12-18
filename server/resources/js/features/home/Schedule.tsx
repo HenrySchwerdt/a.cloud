@@ -1,6 +1,9 @@
 import { Link } from '@inertiajs/react'
+import { EllipsisVerticalIcon } from 'lucide-react'
 import { useLocale, useT } from '@/i18n'
-import { Button } from '@/ui/Button'
+import { useConnect } from '@/features/connect/light'
+import { Button, IconButton } from '@/ui/Button'
+import { Menu } from '@/ui/Menu'
 import { cn } from '@/ui/cn'
 import { clock, relative } from './format'
 import type { HomeEvent, HomeEvents } from './types'
@@ -13,9 +16,18 @@ function status(event: HomeEvent, now: number): 'past' | 'now' | 'later' {
   return 'later'
 }
 
+function eventHref(event: HomeEvent): string {
+  const slash = event.id.indexOf('/')
+  const uid = slash >= 0 ? event.id.slice(slash + 1) : event.id
+  const d = new Date(event.startMs)
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return `/calendar?event=${encodeURIComponent(uid)}&day=${day}`
+}
+
 export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
   const t = useT()
   const locale = useLocale()
+  const connect = useConnect()
   const upcoming = events.items.filter((event) => event.endMs > now || event.allDay)
   const next = upcoming.find((event) => !event.allDay && event.startMs > now)
   return (
@@ -31,19 +43,27 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
             const state = status(event, now)
             const isNext = next?.id === event.id
             const joinable = event.joinUrl && (state === 'now' || (event.startMs > now && event.startMs - now <= JOIN_WINDOW_MS))
+            const suite = connect.topic({ title: event.title, text: event.location || undefined, link: event.joinUrl ?? eventHref(event) }, 'calendar')
             return (
-              <li key={event.id} className={cn('flex min-h-row items-center gap-3 -mx-2 px-2 py-1 hover:bg-sidebar', state === 'past' && 'text-muted-foreground')}>
-                <span className={cn('w-16 shrink-0 text-sm tabular-nums', state === 'now' ? 'font-medium text-primary' : 'text-muted-foreground')}>{event.allDay ? t('home.allDay') : clock(event.startMs, locale)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate text-sm', (state === 'now' || isNext) && 'font-medium')}>{event.title}</span>
-                  {event.location !== '' ? <span className="block truncate text-xs text-muted-foreground">{event.location}</span> : null}
-                </span>
-                <span className="flex items-center gap-3">
+              <li key={event.id} className={cn('group flex min-h-row items-center gap-2 -mx-2 px-2 py-1 hover:bg-sidebar focus-within:bg-sidebar', state === 'past' && 'text-muted-foreground')}>
+                <Link href={eventHref(event)} className="flex min-w-0 flex-1 items-center gap-3 text-inherit no-underline outline-none">
+                  <span className={cn('w-16 shrink-0 text-sm tabular-nums', state === 'now' ? 'font-medium text-primary' : 'text-muted-foreground')}>{event.allDay ? t('home.allDay') : clock(event.startMs, locale)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate text-sm', (state === 'now' || isNext) && 'font-medium')}>{event.title}</span>
+                    {event.location !== '' ? <span className="block truncate text-xs text-muted-foreground">{event.location}</span> : null}
+                  </span>
+                </Link>
+                <span className="flex items-center gap-2">
                   {state === 'now' ? <span className="text-xs font-medium text-primary">{t('home.now')}</span> : isNext ? <span className="text-xs text-muted-foreground">{relative(event.startMs, now, locale)}</span> : null}
                   {joinable && event.joinUrl ? (
                     <Button variant="filled" compact href={event.joinUrl}>
                       {t('home.join')}
                     </Button>
+                  ) : null}
+                  {suite.length > 0 ? (
+                    <span className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+                      <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('connect.title')} />} entries={suite} />
+                    </span>
                   ) : null}
                 </span>
               </li>

@@ -13,4 +13,10 @@ export const enConnect = {
   'connect.file.chat': 'Share in chat',
   'connect.share.chat': 'Share in chat',
   'connect.share.mail': 'Send by email',
+  'connect.wiki': 'Document in Wiki',
+  'connect.room.title': 'Share to chat',
+  'connect.room.search': 'Find a chat…',
+  'connect.room.empty': 'No matching chats',
+  'connect.room.new': 'Start a new chat',
+  'connect.room.continue': 'Continue in chat',
 } as const
