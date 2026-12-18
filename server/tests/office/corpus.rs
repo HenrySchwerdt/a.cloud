@@ -35,14 +35,6 @@ async fn a_file_shared_alone_without_its_folder_obeys_its_own_share() {
     assert!(editor(&mut server, id).await["readOnly"].is_null());
     let (status, saved) = server.send(put(&revision)).await;
     assert_eq!(status, 200, "an editor of a single file saves: {saved}");
-    let bobs_root = root_id(&mut server).await;
-    let copy = Request::post(&format!("/office/{id}/copy"))
-        .json(&json!({"parentId": bobs_root, "name": "Bobs copy", "model": null}));
-    assert_eq!(
-        server.send(copy).await.0,
-        201,
-        "and may copy it into his own files"
-    );
 }
 
 pub fn corpus_files(extension: &str) -> Vec<(String, Vec<u8>)> {

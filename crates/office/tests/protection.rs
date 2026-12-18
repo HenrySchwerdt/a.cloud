@@ -100,13 +100,12 @@ fn a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewri
 
 #[test]
 fn blank_files_open_edit_and_save() {
-    for kind in [OfficeKind::Document, OfficeKind::Spreadsheet] {
-        let bytes = blank_file(kind).expect("blank");
-        let opened = open(kind, bytes.clone(), &Limits::STANDARD).expect("open");
-        assert!(opened.read_only.is_none());
-        let saved = save(kind, bytes, &opened.model, &Limits::STANDARD).expect("save");
-        assert!(open(kind, saved, &Limits::STANDARD).is_ok());
-    }
+    let kind = OfficeKind::Document;
+    let bytes = blank_file(kind).expect("blank");
+    let opened = open(kind, bytes.clone(), &Limits::STANDARD).expect("open");
+    assert!(opened.read_only.is_none());
+    let saved = save(kind, bytes, &opened.model, &Limits::STANDARD).expect("save");
+    assert!(open(kind, saved, &Limits::STANDARD).is_ok());
     let bytes = blank_file(OfficeKind::Document).expect("blank");
     let mut opened = open(OfficeKind::Document, bytes.clone(), &Limits::STANDARD).expect("open");
     let OfficeModel::Document(document) = &mut opened.model else {

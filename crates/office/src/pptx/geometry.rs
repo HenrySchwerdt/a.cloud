@@ -1,5 +1,5 @@
 use crate::model::{Geometry, Point};
-use crate::xml::{Element, Node};
+use crate::xml::Element;
 
 const ROTATION_UNIT: f64 = 60_000.0;
 
@@ -61,76 +61,4 @@ pub fn line_points(geometry: &Geometry) -> (Point, Point) {
         },
         Point { x: end_x, y: end_y },
     )
-}
-
-pub fn line_geometry(start: Point, end: Point, rotation: Option<f64>) -> Geometry {
-    Geometry {
-        x: start.x.min(end.x),
-        y: start.y.min(end.y),
-        cx: (end.x - start.x).abs(),
-        cy: (end.y - start.y).abs(),
-        rotation,
-        flip_h: (end.x < start.x).then_some(true),
-        flip_v: (end.y < start.y).then_some(true),
-    }
-}
-
-fn set_pair(parent: &mut Element, name: &str, first: (&str, i64), second: (&str, i64)) {
-    if parent.child(name).is_none() {
-        parent
-            .children
-            .insert(0, Node::Element(Element::new(&format!("a:{name}"))));
-    }
-    if let Some(element) = parent.child_mut(name) {
-        element.set_attr(first.0, &first.1.to_string());
-        element.set_attr(second.0, &second.1.to_string());
-    }
-}
-
-pub fn write_xfrm(shape: &mut Element, geometry: &Geometry) {
-    let local = shape.local_name().to_owned();
-    let holder: &mut Element = match local.as_str() {
-        "graphicFrame" => shape,
-        "grpSp" => match shape.child_mut("grpSpPr") {
-            Some(properties) => properties,
-            None => return,
-        },
-        _ => match shape.child_mut("spPr") {
-            Some(properties) => properties,
-            None => return,
-        },
-    };
-    if holder.child("xfrm").is_none() {
-        let tag = if local == "graphicFrame" {
-            "p:xfrm"
-        } else {
-            "a:xfrm"
-        };
-        let at = if local == "graphicFrame" {
-            1.min(holder.children.len())
-        } else {
-            0
-        };
-        holder.children.insert(at, Node::Element(Element::new(tag)));
-    }
-    let Some(xfrm) = holder.child_mut("xfrm") else {
-        return;
-    };
-    xfrm.remove_attr("rot");
-    xfrm.remove_attr("flipH");
-    xfrm.remove_attr("flipV");
-    if let Some(rotation) = geometry.rotation.filter(|r| *r != 0.0) {
-        xfrm.set_attr(
-            "rot",
-            &format!("{}", (rotation * ROTATION_UNIT).round() as i64),
-        );
-    }
-    if geometry.flip_h == Some(true) {
-        xfrm.set_attr("flipH", "1");
-    }
-    if geometry.flip_v == Some(true) {
-        xfrm.set_attr("flipV", "1");
-    }
-    set_pair(xfrm, "ext", ("cx", geometry.cx), ("cy", geometry.cy));
-    set_pair(xfrm, "off", ("x", geometry.x), ("y", geometry.y));
 }

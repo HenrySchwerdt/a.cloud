@@ -310,14 +310,3 @@ pub fn shape_id(shape: &Shape) -> &str {
         | Shape::Opaque { base, .. } => &base.id,
     }
 }
-
-pub fn base_of(shape: &Shape) -> &ShapeBase {
-    match shape {
-        Shape::Text { base, .. }
-        | Shape::Image { base, .. }
-        | Shape::Table { base, .. }
-        | Shape::Group { base, .. }
-        | Shape::Line { base, .. }
-        | Shape::Opaque { base, .. } => base,
-    }
-}

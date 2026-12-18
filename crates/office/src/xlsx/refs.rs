@@ -30,10 +30,6 @@ pub fn parse_cell(reference: &str) -> Option<(u32, u32)> {
     (1..=1_048_576).contains(&row).then_some((row, column))
 }
 
-pub fn cell_name(row: u32, column: u32) -> String {
-    format!("{}{}", column_letters(column), row)
-}
-
 pub fn parse_range(reference: &str) -> Option<((u32, u32), (u32, u32))> {
     match reference.split_once(':') {
         Some((a, b)) => Some((parse_cell(a)?, parse_cell(b)?)),

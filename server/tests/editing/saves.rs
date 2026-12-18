@@ -297,20 +297,6 @@ async fn comments_of_two_users_are_saved_under_their_display_names() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_old_model_save_of_a_document_is_gone_and_names_the_editing_route() {
-    let mut w = docx_world().await;
-    let file = w.file;
-    let rev = revision(&mut w.server, file).await;
-    let body = json!({"revision": rev, "isCheckpoint": false, "model": {"kind": "document"}});
-    let (status, _) = w
-        .server
-        .send(Request::new("PUT", &format!("/office/{file}")).json(&body))
-        .await;
-    assert_eq!(status, 410);
-    assert_eq!(revision(&mut w.server, file).await, rev);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_bytes_save_with_a_connection_adopts_the_new_version_as_the_base_of_a_new_epoch() {
     let mut w = docx_world().await;
     let file = w.file;

@@ -1,19 +1,16 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use ts_rs::TS;
 
 use crate::files::FileEntry;
 
 mod document;
-mod patch;
 mod sheet;
 mod sheet_extras;
 mod slides;
 
 pub use document::*;
-pub use patch::*;
 pub use sheet::*;
 pub use sheet_extras::*;
 pub use slides::*;
@@ -124,26 +121,6 @@ pub struct CreateOfficeRequest {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export_to = "api.ts")]
 #[serde(rename_all = "camelCase")]
-pub struct SaveOfficeRequest {
-    pub revision: String,
-    pub is_checkpoint: bool,
-    #[ts(type = "OfficeModel")]
-    pub model: Value,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct PatchOfficeRequest {
-    pub revision: String,
-    pub is_checkpoint: bool,
-    #[ts(type = "SpreadsheetPatch")]
-    pub patch: Value,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
-#[serde(rename_all = "camelCase")]
 pub struct SavedOffice {
     pub file: FileEntry,
     pub revision: String,
@@ -165,17 +142,6 @@ pub struct AdoptedBase {
     pub head: i64,
     #[ts(type = "number")]
     pub base_seq: i64,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export_to = "api.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct SaveOfficeCopyRequest {
-    #[ts(type = "number")]
-    pub parent_id: i64,
-    pub name: String,
-    #[ts(type = "OfficeModel | null")]
-    pub model: Option<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -232,7 +198,6 @@ pub fn export_office_types(config: &ts_rs::Config) -> Result<(), ts_rs::ExportEr
     OfficeModel::export_all(config)?;
     ShapeBase::export_all(config)?;
     Point::export_all(config)?;
-    SpreadsheetPatch::export_all(config)?;
     OfficeKind::export_all(config)?;
     OfficePermission::export_all(config)?;
     ReadOnlyCode::export_all(config)?;
@@ -242,10 +207,7 @@ pub fn export_office_types(config: &ts_rs::Config) -> Result<(), ts_rs::ExportEr
     OfficeSummary::export_all(config)?;
     OfficeEditor::export_all(config)?;
     CreateOfficeRequest::export_all(config)?;
-    SaveOfficeRequest::export_all(config)?;
-    PatchOfficeRequest::export_all(config)?;
     SavedOffice::export_all(config)?;
     AdoptedBase::export_all(config)?;
-    SaveOfficeCopyRequest::export_all(config)?;
     Ok(())
 }

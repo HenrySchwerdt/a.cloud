@@ -1,13 +1,9 @@
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use acloud_office::{
     OfficeError, OfficeKind, OpenMeta, Saved, blank_in_child, checkpoint_in_child, child_program,
-    editor_program, open_in_child, part_in_child, save_in_child, split_open,
+    editor_program, open_in_child, save_in_child, split_open,
 };
-use flate2::Compression;
-use flate2::read::GzDecoder;
-use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 
 use super::worker::{Busy, Slot, Worker};
@@ -87,7 +83,7 @@ impl Office {
                     code: error.code().to_owned(),
                     message: error.to_string(),
                 };
-                self.store(key, &failed, None).await?;
+                self.store(key, &failed).await?;
                 Ok(failed)
             }
             Err(error) => Err(error),
@@ -95,42 +91,19 @@ impl Office {
     }
 
     pub async fn remember_open(&self, key: &str, output: &[u8]) -> Fallible<Remembered> {
-        let (meta, model) = split_open(output)?;
+        let (meta, _) = split_open(output)?;
         let remembered = Remembered::Ok(meta);
-        self.store(key, &remembered, Some(model.to_vec())).await?;
+        self.store(key, &remembered).await?;
         Ok(remembered)
     }
 
-    async fn store(
-        &self,
-        key: &str,
-        remembered: &Remembered,
-        model: Option<Vec<u8>>,
-    ) -> Fallible<()> {
+    async fn store(&self, key: &str, remembered: &Remembered) -> Fallible<()> {
         let meta = self.path(key, "meta");
         if let Some(parent) = meta.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
-        if let Some(model) = model {
-            let zipped = tokio::task::spawn_blocking(move || gzip(&model))
-                .await
-                .map_err(|_| OfficeError::Child("stopped".into()))??;
-            write_atomic(&self.path(key, "model.gz"), &zipped).await?;
-        }
         let json = serde_json::to_vec(remembered).map_err(|e| OfficeError::Model(e.to_string()))?;
         write_atomic(&meta, &json).await
-    }
-
-    pub async fn model_gz(&self, key: &str) -> Option<Vec<u8>> {
-        tokio::fs::read(self.path(key, "model.gz")).await.ok()
-    }
-
-    pub async fn model_json(&self, key: &str) -> Option<Vec<u8>> {
-        let zipped = self.model_gz(key).await?;
-        tokio::task::spawn_blocking(move || gunzip(&zipped))
-            .await
-            .ok()?
-            .ok()
     }
 
     pub async fn blank_model(&self, user_id: i64, kind: OfficeKind) -> Fallible<String> {
@@ -173,17 +146,6 @@ impl Office {
         let _slot = self.slot(user_id).await?;
         checkpoint_in_child(&self.editor, kind, original, ops).await
     }
-
-    pub async fn part(
-        &self,
-        user_id: i64,
-        kind: OfficeKind,
-        source: &Path,
-        part: &str,
-    ) -> Fallible<Vec<u8>> {
-        let _slot = self.slot(user_id).await?;
-        part_in_child(&self.program, kind, source, part).await
-    }
 }
 
 impl Office {
@@ -198,16 +160,4 @@ impl Office {
 
 async fn write_atomic(path: &Path, bytes: &[u8]) -> Fallible<()> {
     Ok(super::worker::write_atomic(path, bytes).await?)
-}
-
-pub fn gzip(bytes: &[u8]) -> Fallible<Vec<u8>> {
-    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
-    encoder.write_all(bytes)?;
-    Ok(encoder.finish()?)
-}
-
-pub fn gunzip(bytes: &[u8]) -> Fallible<Vec<u8>> {
-    let mut out = Vec::new();
-    GzDecoder::new(bytes).read_to_end(&mut out)?;
-    Ok(out)
 }

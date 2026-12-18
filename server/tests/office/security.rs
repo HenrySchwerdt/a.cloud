@@ -26,10 +26,6 @@ async fn hostile_and_protected_files_open_read_only_and_never_save() {
     let bomb = upload(&mut server, root, "bomb.docx", zip_bomb()).await;
     let page = editor(&mut server, bomb).await;
     assert_eq!(page["readOnly"]["code"], "too_large");
-    let (status, _) = server
-        .send(Request::get(&format!("/office/{bomb}/model")))
-        .await;
-    assert_eq!(status, 422);
     let garbage = upload(
         &mut server,
         root,
@@ -41,34 +37,6 @@ async fn hostile_and_protected_files_open_read_only_and_never_save() {
         editor(&mut server, garbage).await["readOnly"]["code"],
         "cannot_keep"
     );
-
-    let with_image = upload(
-        &mut server,
-        root,
-        "pictures.docx",
-        corpus("docx/having-images.docx"),
-    )
-    .await;
-    let image = Request::get(&format!(
-        "/office/{with_image}/media?part=word/media/image1.png"
-    ));
-    let reply = server.send_reply(image).await;
-    assert_eq!(reply.status, 200);
-    assert_eq!(reply.header("content-type"), Some("image/png"));
-    assert_eq!(reply.header("x-content-type-options"), Some("nosniff"));
-    assert!(reply.bytes.starts_with(b"\x89PNG"));
-    for part in [
-        "word/document.xml",
-        "word/media/image1.svg",
-        "../../etc/passwd",
-    ] {
-        let (status, _) = server
-            .send(Request::get(&format!(
-                "/office/{with_image}/media?part={part}"
-            )))
-            .await;
-        assert_eq!(status, 404, "{part}");
-    }
 }
 
 fn macro_enabled(name: &str) -> Vec<u8> {
