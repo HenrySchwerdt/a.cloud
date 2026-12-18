@@ -1,6 +1,6 @@
 import { useT, type MessageKey } from '@/i18n'
 import { Tooltip } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { OfficeIcon, type OfficeIconName } from '../icons/OfficeIcon'
 import type { BlockedReason, SaveStatus } from '../port/types'
 

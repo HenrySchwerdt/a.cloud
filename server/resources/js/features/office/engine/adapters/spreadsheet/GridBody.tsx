@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { cellsByPosition, columnName, offsets, rectOf, total } from './model'
 import type { GridCell, GridView, Rect } from './types'
 

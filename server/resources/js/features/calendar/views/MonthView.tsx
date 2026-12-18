@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { SIGNAL_BG } from '@/ui/theme/signal'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useEnv } from '../state/env'

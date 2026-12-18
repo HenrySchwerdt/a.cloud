@@ -6,7 +6,7 @@ import { useT } from '@/i18n'
 import { Button, IconButton } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { TextField } from '@/ui/Fields'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { createPasskey } from '@/ui/hooks/passkey'
 import { KeyRoundIcon, Trash2Icon } from 'lucide-react'
 
@@ -27,16 +27,16 @@ export function PasskeysCard({ security }: { security: SecurityOverview }) {
       {security.passkeys.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('passkeys.none')}</p>
       ) : (
-        <RowList label={t('passkeys.title')}>
+        <List plain label={t('passkeys.title')}>
           {security.passkeys.map((passkey) => (
-            <ListRow
+            <Item
               key={passkey.id}
               icon={KeyRoundIcon}
               title={passkey.name}
               actions={<IconButton icon={Trash2Icon} label={`${t('passkeys.remove')} ${passkey.name}`} onClick={() => router.delete(`/account/security/passkeys/${passkey.id}`, { preserveScroll: true })} />}
             />
           ))}
-        </RowList>
+        </List>
       )}
       <div className="flex max-w-md items-start gap-2">
         <TextField label={t('passkeys.name')} value={name} onChange={(event) => setName(event.target.value)} error={failed ? t('passkeys.failed') : null} />

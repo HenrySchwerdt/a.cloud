@@ -5,7 +5,7 @@ import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
 import { ConfirmDialog } from '@/ui/ConfirmDialog'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { notify } from '@/ui/hooks/snackbar'
 import { KeyRoundIcon } from 'lucide-react'
 
@@ -25,9 +25,9 @@ export function TokensCard({ users }: { users: TokenUsageView[] }) {
       {users.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('admin.security.tokensNone')}</p>
       ) : (
-        <RowList label={t('admin.security.tokensTitle')}>
+        <List plain label={t('admin.security.tokensTitle')}>
           {users.map((user) => (
-            <ListRow
+            <Item
               key={user.id}
               icon={KeyRoundIcon}
               title={user.displayName}
@@ -39,7 +39,7 @@ export function TokensCard({ users }: { users: TokenUsageView[] }) {
               }
             />
           ))}
-        </RowList>
+        </List>
       )}
       {target ? <ConfirmDialog title={t('admin.security.revokeTitle', { name: target.displayName })} description={t('admin.security.revokeBody')} confirmLabel={t('admin.security.revoke')} cancelLabel={t('common.cancel')} onConfirm={() => revoke(target)} onCancel={() => setTarget(null)} /> : null}
     </Card>

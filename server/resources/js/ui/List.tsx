@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react'
+import { Link } from '@inertiajs/react'
+import { Icon, type LucideIcon } from './Icon'
+import { cn } from './shadcn/utils'
+
+type ListProps = { children: ReactNode; label?: string; plain?: boolean; className?: string }
+
+export function List({ children, label, plain = false, className }: ListProps) {
+  return (
+    <ul data-slot="list" aria-label={label} className={cn('m-0 min-w-0 list-none divide-y divide-border p-0', !plain && 'overflow-hidden rounded-md border border-border bg-card', className)}>
+      {children}
+    </ul>
+  )
+}
+
+type Content =
+  | { children: ReactNode; title?: never; description?: never; icon?: never; leading?: never; meta?: never }
+  | { children?: never; title: ReactNode; description?: ReactNode; icon?: LucideIcon; leading?: ReactNode; meta?: ReactNode }
+
+type ItemProps = Content & {
+  href?: string
+  onClick?: () => void
+  trailing?: ReactNode
+  actions?: ReactNode
+  unread?: boolean
+  selected?: boolean
+  className?: string
+}
+
+const REVEAL = 'transition-opacity focus-within:opacity-100 group-hover/item:opacity-100 has-data-[state=open]:opacity-100 pointer-fine:opacity-0'
+
+function Body({ icon, leading, title, description, meta, unread }: Extract<Content, { title: ReactNode }> & { unread?: boolean }) {
+  return (
+    <>
+      {icon ? <Icon icon={icon} size={18} className="shrink-0 text-muted-foreground" /> : null}
+      {leading ? <span className="inline-flex shrink-0">{leading}</span> : null}
+      <span className={cn('grid min-w-0 flex-1', description ? 'gap-0.5 py-2' : undefined)}>
+        <span className={cn('truncate text-sm text-foreground', (unread || description) && 'font-medium')}>{title}</span>
+        {description ? <span className="truncate text-xs text-muted-foreground">{description}</span> : null}
+      </span>
+      {meta ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{meta}</span> : null}
+    </>
+  )
+}
+
+export function Item(props: ItemProps) {
+  const { href, onClick, trailing, actions, unread, selected, className } = props
+  const inner = props.title === undefined ? props.children : <Body icon={props.icon} leading={props.leading} title={props.title} description={props.description} meta={props.meta} unread={unread} />
+  const pressable = href !== undefined || onClick !== undefined
+  const classes = cn('flex min-h-row min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm text-foreground', pressable && 'cursor-pointer no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset', unread && 'font-medium', className)
+  const main = onClick ? (
+    <button type="button" aria-current={selected ? 'true' : undefined} onClick={onClick} className={classes}>
+      {inner}
+    </button>
+  ) : href !== undefined ? (
+    <Link href={href} aria-current={selected ? 'true' : undefined} className={classes}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={classes}>{inner}</div>
+  )
+  return (
+    <li data-slot="item" className={cn('group/item flex min-w-0 items-center', pressable && 'hover:bg-sidebar', selected && 'bg-selected hover:bg-selected')}>
+      {main}
+      {trailing ? <span className="flex shrink-0 items-center gap-1 pr-3">{trailing}</span> : null}
+      {actions ? <span className={cn('flex shrink-0 items-center gap-1 pr-3', REVEAL)}>{actions}</span> : null}
+    </li>
+  )
+}

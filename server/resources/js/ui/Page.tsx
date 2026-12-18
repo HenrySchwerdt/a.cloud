@@ -1,18 +1,13 @@
 import type { ReactNode } from 'react'
-import { cn } from './shadcn/utils'
+import { AppHeader } from './AppHeader'
 
-type Props = { title?: string; lead?: string; actions?: ReactNode; children: ReactNode }
+type Props = { title?: string; lead?: string; actions?: ReactNode; leading?: ReactNode; children: ReactNode }
 
-export function Page({ title, lead, actions, children }: Props) {
+export function Page({ title, lead, actions, leading, children }: Props) {
   return (
-    <div data-slot="page" className="scroll-thin h-full overflow-y-auto px-4 py-4 text-foreground md:px-6 md:py-6">
-      <div className="w-full">
-        {title ? (
-          <header className={cn('flex min-h-toolbar flex-wrap items-center gap-2', lead ? 'mb-0.5' : 'mb-4')}>
-            <h1 className="min-w-60 flex-1 text-xl font-semibold tracking-tight">{title}</h1>
-            {actions}
-          </header>
-        ) : null}
+    <div data-slot="page" className="flex h-full min-h-0 flex-col text-foreground">
+      {title ? <AppHeader title={title} leading={leading} actions={actions} /> : null}
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
         {lead ? <p className="mb-4 text-sm text-muted-foreground">{lead}</p> : null}
         {children}
       </div>

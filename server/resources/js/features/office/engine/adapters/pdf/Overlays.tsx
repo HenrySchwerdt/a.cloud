@@ -1,6 +1,6 @@
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { Draft } from './useGestures'
 import type { Box, MatchBox, PdfAnnotation } from './types'
 

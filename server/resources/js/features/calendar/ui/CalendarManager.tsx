@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { SIGNAL_BG } from '@/ui/theme/signal'
 import { HttpFailure } from '@/http/client'
 import { useT } from '@/i18n'

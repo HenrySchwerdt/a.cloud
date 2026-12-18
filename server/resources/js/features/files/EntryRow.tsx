@@ -9,7 +9,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { RowCheck } from '@/ui/RowCheck'
 import { Menu, type MenuEntry, type MenuItemEntry } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { prefetchFolder, type EntryBinding } from './binding'
 import { EllipsisVerticalIcon, StarIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 

@@ -1,7 +1,7 @@
 import type { DragEvent } from 'react'
 import type { IssueRowView } from '@/types/api'
 import { Tag } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { labelSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'

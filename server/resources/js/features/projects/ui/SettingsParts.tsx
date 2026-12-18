@@ -6,7 +6,7 @@ import { useScope } from '../state/context'
 import { Trash2Icon } from 'lucide-react'
 
 export function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return <Section title={title} hint={hint}>{children}</Section>
+  return <Section framed title={title} hint={hint}>{children}</Section>
 }
 
 export function ItemRow({ children, onRemove, removeLabel }: { children: ReactNode; onRemove?: () => void; removeLabel: string }) {

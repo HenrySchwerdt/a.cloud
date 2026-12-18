@@ -2,7 +2,7 @@ import { useReducer, useRef, useState, type KeyboardEvent, type MouseEvent, type
 import { useT } from '@/i18n'
 import { useScrollBox } from '@/ui/hooks/useScrollBox'
 import { Textarea } from '@/ui/shadcn/input'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
 import { DRAW_TEXT, rectFrom } from './drawModel'

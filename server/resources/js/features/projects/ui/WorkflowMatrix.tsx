@@ -1,5 +1,5 @@
 import { Checkbox } from '@/ui/shadcn/checkbox'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
 import { projectsApi } from '../data/projectsApi'
 import { act } from '../model/act'
 import { useScope } from '../state/context'

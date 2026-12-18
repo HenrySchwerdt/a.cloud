@@ -1,5 +1,5 @@
 import { Fragment, memo, useSyncExternalStore } from 'react'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { SIGNAL_BG, type Signal } from '@/ui/theme/signal'
 import { useEnv } from '../state/env'
 import type { MachineStore } from '../interaction/store'

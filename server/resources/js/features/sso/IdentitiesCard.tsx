@@ -3,7 +3,7 @@ import type { SecurityOverview } from '@/types/api'
 import { useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { leaveTo } from '@/ui/hooks/leave'
 import { LinkIcon } from 'lucide-react'
 
@@ -15,9 +15,9 @@ export function IdentitiesCard({ security }: { security: SecurityOverview }) {
     <Card title={t('sso.identities.title')} description={t('sso.identities.body')}>
       {linked === 0 ? <p className="text-sm text-muted-foreground">{t('sso.identities.none')}</p> : null}
       {linked > 0 ? (
-        <RowList label={t('sso.identities.title')}>
+        <List plain label={t('sso.identities.title')}>
           {security.identities.map((identity) => (
-            <ListRow
+            <Item
               key={identity.id}
               icon={LinkIcon}
               title={identity.provider}
@@ -29,7 +29,7 @@ export function IdentitiesCard({ security }: { security: SecurityOverview }) {
               }
             />
           ))}
-        </RowList>
+        </List>
       ) : null}
       {security.linkable.length > 0 ? (
         <div className="flex flex-wrap gap-2">

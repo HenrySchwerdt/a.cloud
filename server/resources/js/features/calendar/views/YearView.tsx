@@ -1,5 +1,5 @@
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useEnv } from '../state/env'
 import { dayOfYmd, isoWeekday, startOfWeekDay, ymdOfDay, daysInMonthOf } from '../engine/time'
 import type { Occurrence } from '../engine/occurrence'

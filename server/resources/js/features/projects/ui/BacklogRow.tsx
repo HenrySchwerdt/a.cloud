@@ -1,7 +1,7 @@
 import type { IssueRowView } from '@/types/api'
 import type { useCardDrag } from '@/ui/hooks/cardDrag'
 import { StatusChip, Tag } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { statusSignal } from '../model/meta'
 import { useScope } from '../state/context'
 import { IssueKey, Person, PriorityIcon, TypeIcon } from './Glyphs'

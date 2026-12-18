@@ -1,4 +1,4 @@
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { Signal } from '@/ui/theme/signal'
 
 const W = 720

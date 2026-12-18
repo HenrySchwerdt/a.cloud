@@ -1,5 +1,5 @@
 import { useT } from '@/i18n'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { Checkbox } from '@/ui/Fields'
 import type { IamActionView } from '@/types/api'
 import { actionLabel } from './ruleText'

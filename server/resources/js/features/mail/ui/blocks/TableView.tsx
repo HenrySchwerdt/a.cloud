@@ -1,5 +1,5 @@
 import type { MailLength, MailTable } from '@/types/api'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { paintBackground } from './contrast'
 import type { BlockEnv } from './env'
 import { BlockList } from './BlockList'

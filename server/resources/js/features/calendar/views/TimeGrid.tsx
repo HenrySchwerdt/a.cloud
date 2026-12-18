@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useElementSize } from '@/ui/hooks/useElementSize'
 import { useInitialScroll } from '@/ui/hooks/useInitialScroll'
 import { useEnv } from '../state/env'

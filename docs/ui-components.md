@@ -1,20 +1,39 @@
-# Shared UI components
+# One interface for every app
 
-Use the shared components in `server/resources/js/ui` for feature controls. Import buttons from `@/ui/Button`, menus from `@/ui/Menu`, and editor controls from `@/ui/kit`.
+Apps are built from finished components in `server/resources/js/ui`. An app decides what is shown, never how a box, row, title or button looks. ESLint enforces it (`server/eslint.config.js`): no raw primitives (`@/ui/shadcn/*`), no own boxes (`rounded-* border`), no own `<h1>` or `<table>`, no arbitrary Tailwind values. When something is missing, add it to `ui` so that every app gets it.
 
-## Choosing a control
+## The frame, the same in every app
 
-- `Button` and `IconButton` provide standard actions and accessible icon labels.
-- `Menu` takes a trigger and typed entries. Use `Select` for a single value and `Combobox` for searchable options.
-- `ToolbarButton`, `SegmentedIcons`, and `SplitButton` support compact toolbars.
-- `InlineInput` supports title, filled, and outlined fields. Set `multiline` for descriptions. Use `DateField` and `TimeField` for date and time entry.
-- `Surface` anchors a popover to an element. Set `rounded` for the rounded surface treatment.
-- `Gallery`, `GridPicker`, and `ColorPicker` provide shared visual pickers.
-- `SearchInput` provides the search field. Use `FilterChip` for selectable filters.
-- `DisclosureSection` groups collapsible content. `TileButton` provides a clickable tile.
+| Place | What | How an app fills it |
+| --- | --- | --- |
+| Top bar, middle | Search of the current app; without one, search everywhere | `<AppSearch … />` from `@/ui/AppSearch`, never a search field of its own elsewhere |
+| Top of the sidebar | One create button with the main action of the app; the arrow holds everything else | `useAppPrimary({ label, icon, run })`; more entries with `useContributeNewEntries` |
+| Top bar, gear | Settings of the current app | `useAppSettings(open)` |
+| First line of the content | Title left, actions right | `Page` for reading and settings pages, `AppHeader` for apps that fill the window |
+| Sidebar | Places in the app | `SideList`, `NavItem`, `NavSection` |
 
-## Styling and verification
+There is exactly one filled button per view: the create button, or the confirming button of a form or dialog. Other actions are `outlined`, `text` or icons.
 
-Use Material theme roles such as `text.secondary`, `surfaceContainer`, and `outlineVariant`. Shared dimensions live in `ui/theme/tokens.ts`. Add reusable behavior to the shared component when multiple features need it.
+## Content
 
-Add examples to `server/resources/dev/Showcase.tsx` and inspect the component gallery in the development server. From `server`, run `pnpm typecheck`, `pnpm lint`, and `pnpm build` to check changes.
+| Need | Component |
+| --- | --- |
+| Rows | `List` and `Item` (`plain` inside a card). Title, description, meta, `actions` on hover, `trailing` always visible |
+| A table with columns | `TableCard` with `@/ui/Table` |
+| Titled group | `Section` (`framed`, `collapsible`) |
+| Settings block | `Card` |
+| Clickable preview or card | `Tile` in `TileGrid` |
+| Nothing there yet | `Empty`, with the action that changes it |
+| Side panel, popover, menu, dialog | `Drawer`, `Popover`, `Menu`, `Dialog`, `ConfirmDialog` |
+| Choosing one value | `SelectField` in forms, `Select` in toolbars, `SegmentedControl` for two to five visible choices |
+
+## Between the apps
+
+`@/features/connect/light` knows what a person, file or topic can lead to. Every app offers the same entries with the same words and icons, so people learn them once:
+
+- `PersonMenu` around every name or avatar: message, call, email, event, add to contacts.
+- `useConnect().file(…)`: send by email, share in chat, plan an event, make a ticket.
+- `useConnect().topic(…, 'mail')`: turn a mail, message, event, ticket or page into something else.
+- `startIn(app, intent)` opens the other app with the form already filled in. The app receives it with `useIntent(app, receive)`.
+
+The target opens ready to confirm: nothing has to be typed again, and nothing is sent before the user confirms.

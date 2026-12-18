@@ -1,7 +1,7 @@
 import { useReducer, type PointerEvent } from 'react'
 import { Button } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { Slider } from '@/ui/Slider'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useContactsT } from '../messages'

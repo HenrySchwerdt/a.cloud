@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { Signal } from '@/ui/theme/signal'
 import { useEnv } from '../state/env'
 import type { Occurrence } from '../engine/occurrence'

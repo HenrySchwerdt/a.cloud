@@ -54,6 +54,23 @@ const rawSelectors = Object.entries(RAW_COMPONENTS).map(([name, use]) => ({
   selector: `JSXOpeningElement[name.name='${name}']`,
   message: `Do not write a raw <${name}>. Use ${use}.`,
 }))
+const SURFACE = String.raw`/(^|\s)rounded-(md|lg)(\s|$)/`
+const FRAMED = String.raw`/(^|\s)border(\s|$)/`
+const surfaceSelectors = [
+  {
+    selector: `JSXAttribute[name.name='className'] Literal[value=${SURFACE}][value=${FRAMED}]`,
+    message: 'Do not draw your own box in an app. Use Card, Section framed, List, TableCard, Tile or Callout from @/ui, or add a component there.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='h1']",
+    message: 'The title of a page is drawn once, by Page or AppHeader from @/ui.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name=/^(table|thead|tbody)$/]",
+    message: 'Use Table, TableHeader, TableBody, TableRow, TableHead and TableCell from @/ui/Table.',
+  },
+]
+const shadcnOnly = { group: ['@/ui/shadcn/*', '@/ui/shadcn/**'], message: 'Apps never use the raw primitives. Import the finished component from @/ui; when one is missing, build it there for every app.' }
 const httpGlobals = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({ name, message: HTTP_MESSAGE }))
 
 const ROUTER_MESSAGE = 'No client router or query library. Pages get props from Inertia; changes are Inertia visits.'
@@ -179,23 +196,23 @@ export default tseslint.config(
   },
   {
     files: ['resources/js/features/**/*.tsx', 'resources/js/pages/**/*.tsx', 'resources/js/layouts/**/*.tsx', 'resources/js/apps/**/*.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...appSyntax, ...rawSelectors, ...arbitrarySelectors] },
+    rules: { 'no-restricted-syntax': ['error', ...appSyntax, ...rawSelectors, ...arbitrarySelectors, ...surfaceSelectors] },
   },
   {
     files: ['resources/js/features/**', 'resources/js/pages/**', 'resources/js/layouts/**', 'resources/js/apps/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([shadcnOnly, deepFeature, upward]) }] },
   },
   {
     files: ['resources/js/features/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages, barrelBan([])]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([shadcnOnly, deepFeature, upward, noPages, barrelBan([])]) }] },
   },
   ...Object.entries(BARREL_EDGES).map(([name, allowed]) => ({
     files: [`resources/js/features/${name}/**`],
-    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noPages, barrelBan(allowed)]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([shadcnOnly, deepFeature, upward, noPages, barrelBan(allowed)]) }] },
   })),
   {
     files: ['resources/js/apps/**', 'resources/js/layouts/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([deepFeature, upward, noBarrelsInShell]) }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [...ROUTER_BANS, ...UI_BANS], patterns: patterns([shadcnOnly, deepFeature, upward, noBarrelsInShell]) }] },
   },
   {
     files: ['resources/js/ui/**', 'resources/js/http/**'],

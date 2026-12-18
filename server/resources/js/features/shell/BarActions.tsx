@@ -6,13 +6,13 @@ import { Notifications } from './Notifications'
 import { openOverlay } from './overlayState'
 import { SearchIcon } from 'lucide-react'
 
-export function BarActions() {
+export function BarActions({ create }: { create: boolean }) {
   const t = useT()
   const phone = useIsPhone()
   return (
     <>
-      <IconButton icon={SearchIcon} label={t('shell.search')} onClick={() => openOverlay('palette')} />
-      <CreateMenu compact={phone} />
+      {phone ? <IconButton icon={SearchIcon} label={t('shell.search')} onClick={() => openOverlay('palette')} /> : null}
+      {create ? <CreateMenu compact={phone} /> : null}
       <Notifications />
     </>
   )

@@ -1,7 +1,7 @@
 import { IconButton } from '@/ui/Button'
 import { RowButton } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useEnv } from '../state/env'
 import { compareOccurrences, type Occurrence } from '../engine/occurrence'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'

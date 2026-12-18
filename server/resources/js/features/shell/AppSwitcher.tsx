@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/shadcn/popover'
+import { Popover } from '@/ui/Popover'
 import { useRecent } from '@/ui/hooks/recentItems'
 import { HistoryIcon, LayoutGridIcon } from 'lucide-react'
 
@@ -17,14 +17,19 @@ export function AppSwitcher({ apps, current, counts = {} }: Props) {
   const recent = useRecent().slice(0, 4)
   const anyUnread = Object.values(counts).some((count) => count > 0)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      size="menu"
+      label={t('app.switcher')}
+      trigger={
         <span className="relative inline-flex">
           <IconButton icon={LayoutGridIcon} label={t('app.switcher')} tipAlign="end" />
           {anyUnread ? <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-primary ring-2 ring-sidebar" /> : null}
         </span>
-      </PopoverTrigger>
-      <PopoverContent align="end" aria-label={t('app.switcher')} className="w-80 p-2">
+      }
+    >
         <ul aria-label={t('app.switcher')} className="grid grid-cols-3 gap-1">
           {apps.map((app) => (
             <li key={app.id}>
@@ -58,7 +63,6 @@ export function AppSwitcher({ apps, current, counts = {} }: Props) {
             </ul>
           </section>
         ) : null}
-      </PopoverContent>
     </Popover>
   )
 }

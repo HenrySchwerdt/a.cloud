@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { useEnv } from '../state/env'
 import type { BarSegment } from '../layout/bars'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'

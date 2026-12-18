@@ -4,7 +4,7 @@ import { httpApi } from '@/http/client'
 import { useFormat, useT } from '@/i18n'
 import { Icon } from '@/ui/Icon'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { accessSummary } from './accessSummary'
 import { GlobeIcon, LockIcon, UsersIcon } from 'lucide-react'
 

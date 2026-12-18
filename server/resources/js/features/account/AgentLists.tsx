@@ -3,9 +3,9 @@ import type { AgentCallView, AgentTokenView } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/Card'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { StatusChip } from '@/ui/kit'
-import { Table, TableBody, TableCell, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableRow } from '@/ui/Table'
 import { KeyRoundIcon } from 'lucide-react'
 
 export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls: AgentCallView[] }) {
@@ -17,9 +17,9 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
         {tokens.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('account.agents.none')}</p>
         ) : (
-          <RowList label={t('account.agents.tokens')}>
+          <List plain label={t('account.agents.tokens')}>
             {tokens.map((token) => (
-              <ListRow
+              <Item
                 key={token.id}
                 icon={KeyRoundIcon}
                 title={token.name}
@@ -34,7 +34,7 @@ export function AgentLists({ tokens, calls }: { tokens: AgentTokenView[]; calls:
                 }
               />
             ))}
-          </RowList>
+          </List>
         )}
       </Card>
       <Card title={t('account.agents.calls')} description={t('account.agents.callsBody')}>

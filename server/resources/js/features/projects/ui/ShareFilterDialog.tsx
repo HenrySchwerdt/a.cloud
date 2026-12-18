@@ -4,7 +4,7 @@ import { httpApi } from '@/http/client'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog, DialogActions } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { RowItem, RowList } from '@/ui/RowList'
+import { Item, List } from '@/ui/List'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
 import { projectsApi } from '../data/projectsApi'
@@ -28,19 +28,19 @@ export function ShareFilterDialog({ filter, onClose }: { filter: IssueFilterView
       <div className="grid gap-3 pt-1">
         <TextField label={t('prj.filter.shareWith')} value={text} autoFocus onChange={(event) => setText(event.target.value)} />
         {candidates.length > 0 ? (
-          <RowList label={t('prj.filter.shareWith')}>
-            {candidates.slice(0, 6).map((entry) => <RowItem key={entry.key} onClick={() => add(entry.body)}>{entry.label}</RowItem>)}
-          </RowList>
+          <List label={t('prj.filter.shareWith')}>
+            {candidates.slice(0, 6).map((entry) => <Item key={entry.key} onClick={() => add(entry.body)}>{entry.label}</Item>)}
+          </List>
         ) : null}
         {shares.length === 0 ? <p className="text-sm text-muted-foreground">{t('prj.filter.notShared')}</p> : (
-          <RowList label={t('prj.filter.sharedWith')}>
+          <List label={t('prj.filter.sharedWith')}>
             {shares.map((share) => (
-              <RowItem key={share.id}>
+              <Item key={share.id}>
                 <span className="flex-1 truncate">{share.name}</span>
                 <IconButton small icon={XIcon} label={t('prj.filter.unshare')} onClick={() => remove(share.id)} />
-              </RowItem>
+              </Item>
             ))}
-          </RowList>
+          </List>
         )}
       </div>
       <DialogActions>

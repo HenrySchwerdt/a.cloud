@@ -11,7 +11,7 @@ import { Checkbox } from '@/ui/Fields'
 import { saveText } from '@/ui/hooks/saveText'
 import { TextFileButton } from '@/ui/TextFileButton'
 import { InlineInput, StatusChip } from '@/ui/kit'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
 import { problemText, readyCount, resultCsv } from './importModel'
 import { DownloadIcon, FileUpIcon } from 'lucide-react'
 

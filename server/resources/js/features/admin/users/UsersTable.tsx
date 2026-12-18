@@ -8,7 +8,7 @@ import { Meter } from '@/ui/Meter'
 import { HOVER_ACTION, ROW_CLASS } from '@/ui/Toolbar'
 import { openRow } from '@/ui/hooks/useListKeys'
 import { StatusChip, Tag } from '@/ui/kit'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/shadcn/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table'
 import { EllipsisVerticalIcon, ExternalLinkIcon, PencilIcon, RotateCcwKeyIcon, Trash2Icon } from 'lucide-react'
 
 export type RowAction = 'edit' | 'reset' | 'delete'

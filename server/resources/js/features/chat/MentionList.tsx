@@ -1,7 +1,7 @@
 import type { ChatMember } from '@/types/api'
 import { Avatar } from '@/ui/Avatar'
 import { RowButton } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import type { ChatTranslator } from './messages'
 
 type Props = { members: readonly ChatMember[]; active: number; t: ChatTranslator; onPick: (member: ChatMember) => void }

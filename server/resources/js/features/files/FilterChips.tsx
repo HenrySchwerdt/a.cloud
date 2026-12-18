@@ -3,7 +3,7 @@ import type { FileEntry } from '@/types/api'
 import { useT } from '@/i18n'
 import type { MenuEntry } from '@/ui/Menu'
 import { FilterChip } from '@/ui/kit'
-import { cn } from '@/ui/shadcn/utils'
+import { cn } from '@/ui/cn'
 import { isFiltering, KIND_OPTIONS, MODIFIED_OPTIONS, noFilters, ownersOf, placesOf, type Filters } from './filters'
 import { ClockIcon, FileTextIcon, FolderIcon, UserIcon } from 'lucide-react'
 

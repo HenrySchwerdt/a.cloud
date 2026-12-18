@@ -4,7 +4,7 @@ import { APPS } from '@/apps/registry'
 import { useT } from '@/i18n'
 import { Card } from '@/ui/Card'
 import { Switch } from '@/ui/Fields'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { AccountPage } from './AccountPage'
 
 export function NotificationsView({ apps }: { apps: NotificationPreference[] }) {
@@ -17,15 +17,15 @@ export function NotificationsView({ apps }: { apps: NotificationPreference[] }) 
     <AccountPage title={t('account.notifications.title')} lead={t('account.notifications.body')}>
       <Card label={t('account.notifications.title')}>
         <div className="px-4">
-          <RowList label={t('account.notifications.title')}>
+          <List plain label={t('account.notifications.title')}>
             {apps.map((entry) => (
-              <ListRow
+              <Item
                 key={entry.app}
                 title={labelOf(entry.app)}
                 trailing={<Switch checked={entry.enabled} label={labelOf(entry.app)} onChange={(enabled) => router.put('/account/notifications', { app: entry.app, enabled }, { preserveScroll: true, preserveState: true })} />}
               />
             ))}
-          </RowList>
+          </List>
         </div>
       </Card>
       <p className="text-sm text-muted-foreground">{t('account.notifications.always')}</p>

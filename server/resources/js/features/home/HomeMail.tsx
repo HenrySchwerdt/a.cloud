@@ -1,7 +1,7 @@
 import type { HomeMail } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
-import { RowItem, RowList } from '@/ui/RowList'
-import { cn } from '@/ui/shadcn/utils'
+import { Item, List } from '@/ui/List'
+import { cn } from '@/ui/cn'
 
 export function HomeMailCard({ mail }: { mail: HomeMail }) {
   const t = useT()
@@ -17,16 +17,16 @@ export function HomeMailCard({ mail }: { mail: HomeMail }) {
       {mail.latest.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('home.mail.empty')}</p>
       ) : (
-        <RowList label={t('home.mail.title')}>
+        <List label={t('home.mail.title')}>
           {mail.latest.map((row) => (
-            <RowItem key={row.threadId} href={`/mail/folders/${row.mailboxId}?thread=${row.threadId}`} unread={row.unseen > 0}>
+            <Item key={row.threadId} href={`/mail/folders/${row.mailboxId}?thread=${row.threadId}`} unread={row.unseen > 0}>
               <span className={cn('size-2 shrink-0 rounded-full', row.unseen > 0 ? 'bg-primary' : 'bg-transparent')} aria-hidden />
               <span className="w-32 shrink-0 truncate">{row.from}</span>
               <span className="min-w-0 flex-1 truncate">{row.subject}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{format.modified(row.sentAt)}</span>
-            </RowItem>
+            </Item>
           ))}
-        </RowList>
+        </List>
       )}
     </section>
   )

@@ -8,7 +8,7 @@ import { Callout } from '@/ui/Callout'
 import { Card } from '@/ui/Card'
 import { Dialog } from '@/ui/Dialog'
 import { TextField } from '@/ui/Fields'
-import { ListRow, RowList } from '@/ui/ListRow'
+import { Item, List } from '@/ui/List'
 import { StatusChip } from '@/ui/kit'
 import { PasskeysCard } from './PasskeysCard'
 import { RecoveryCodes } from './RecoveryCodes'
@@ -44,8 +44,8 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
       <Card title={t('twofactor.title')} description={t('twofactor.body')}>
         {security.mustEnroll ? <Callout tone="warning">{t('twofactor.required')}</Callout> : null}
         <p className="text-sm text-muted-foreground">{t('twofactor.policy', { policy: security.twoFactorPolicy })}</p>
-        <RowList label={t('twofactor.title')}>
-          <ListRow
+        <List plain label={t('twofactor.title')}>
+          <Item
             icon={ShieldIcon}
             title={t('twofactor.totp.name')}
             description={t('twofactor.totp.body')}
@@ -65,7 +65,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
             }
           />
           {security.totpEnabled ? (
-            <ListRow
+            <Item
               icon={LockIcon}
               title={t('twofactor.recovery.name')}
               description={t('twofactor.recovery.left', { n: security.recoveryRemaining })}
@@ -76,7 +76,7 @@ export function TwoFactorCard({ security }: { security: SecurityOverview }) {
               }
             />
           ) : null}
-        </RowList>
+        </List>
       </Card>
       <PasskeysCard security={security} />
       {setup ? <TotpSetup setup={setup} onClose={() => patch({ setup: null })} /> : null}
