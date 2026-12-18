@@ -76,7 +76,7 @@ export function tabEntries(tab: MenuTab, runner: Runner, apple: boolean): MenuEn
 }
 
 export function menuTabs(commands: readonly CommandDescriptor[], adapter: EditorAdapter): MenuTab[] {
-  return buildMenu(commands, adapter.tabs)
+  return buildMenu(commands, adapter.tabs, adapter.groupOrder)
 }
 
 function shownOf(command: CommandDescriptor, runner: Runner): string {

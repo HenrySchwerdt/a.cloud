@@ -26,10 +26,12 @@ export function HomeChatCard({ chat }: { chat: HomeChat }) {
       ) : (
         <List label={t('home.chat.title')}>
           {chat.rooms.map((room) => (
-            <Item key={room.id} href={`/chat/${encodeURIComponent(room.id)}`} unread>
+            <Item key={room.id} href={`/chat/${encodeURIComponent(room.id)}`} unread={room.unread > 0}>
               <span className="w-32 shrink-0 truncate">{room.name}</span>
               <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">{room.preview}</span>
-              <span className="shrink-0 rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">{room.unread}</span>
+              {room.unread > 0 ? (
+                <span className="shrink-0 rounded-sm bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">{room.unread}</span>
+              ) : null}
             </Item>
           ))}
         </List>

@@ -23,7 +23,9 @@ export type EditorAdapter = {
   kind: EngineKind
   queries: Queries
   tabs: readonly string[]
+  groupOrder?: Readonly<Record<string, readonly string[]>>
   quick: readonly ToolSpec[]
+  floating?: readonly string[]
   icons: Readonly<Record<string, LucideIcon>>
   zoom: Zoom
   checked: (format: FormatState, id: string) => boolean | undefined

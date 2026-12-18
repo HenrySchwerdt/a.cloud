@@ -38,7 +38,7 @@ function HeaderActions({ room, t, narrow, calls, inCall, detailsOpen, entries, o
   return (
     <>
       {room.call.active && !inCall && room.call.available ? (
-        <Button variant="outlined" compact icon={PhoneIcon} onClick={() => onCall(true)}>
+        <Button variant="filled" compact icon={VideoIcon} onClick={() => onCall(true)}>
           {narrow ? null : t('chat.call.active')}
         </Button>
       ) : null}

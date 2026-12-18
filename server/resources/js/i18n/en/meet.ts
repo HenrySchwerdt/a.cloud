@@ -96,4 +96,9 @@ export const enMeet = {
   'meet.unavailable.body': 'Calls are turned off on this server, or the meeting code is wrong or the meeting is over.',
   'meet.createFailed': 'The meeting could not be created.',
   'meet.unavailable.back': 'Back to Meet',
+  'meet.reactions': 'Send a reaction',
+  'meet.pin': 'Pin video',
+  'meet.unpin': 'Unpin video',
+  'meet.pinned': 'Pinned',
+  'meet.live': 'Live',
 } as const

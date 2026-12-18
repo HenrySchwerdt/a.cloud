@@ -11,11 +11,13 @@ export const documentAdapter: EditorAdapter = {
   kind: 'document',
   queries: { format: 'format.state', inspect: 'styles.inspect', section: 'layout.section', styles: 'styles.list' },
   tabs: ['Home', 'Insert', 'Layout', 'References', 'Review', 'View'],
+  groupOrder: { Home: ['Font', 'Paragraph', 'Styles', 'Clipboard', 'Editing'] },
   quick: [
     { id: 'edit.undo', icon: Undo2Icon },
     { id: 'edit.redo', icon: Redo2Icon },
     { id: 'edit.findReplace', icon: SearchIcon },
   ],
+  floating: ['format.bold', 'format.italic', 'format.underline', 'format.strikethrough', 'format.clear'],
   icons: ICONS,
   zoom: { min: 0.25, max: 3, steps: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3], initial: 1, phone: 0.5 },
   checked,
@@ -23,6 +25,6 @@ export const documentAdapter: EditorAdapter = {
   context: ['format.bold', 'format.italic', 'format.underline', 'edit.findReplace'],
   Header: Ruler,
   tabExtras: { Home: StylesControls, View: ViewControls },
-  extraWidth: 460,
+  extraWidth: 416,
   Panel: FindReplacePanel,
 }

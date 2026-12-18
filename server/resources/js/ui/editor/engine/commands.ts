@@ -4,7 +4,20 @@ export type MenuGroup = { name: string; commands: CommandDescriptor[] }
 
 export type MenuTab = { name: string; groups: MenuGroup[] }
 
-export function buildMenu(commands: readonly CommandDescriptor[], tabs: readonly string[]): MenuTab[] {
+function sortGroups(entries: MenuGroup[], order: readonly string[] | undefined): MenuGroup[] {
+  if (!order || order.length === 0) return entries
+  const rank = (name: string) => {
+    const index = order.indexOf(name)
+    return index === -1 ? order.length : index
+  }
+  return [...entries].sort((a, b) => rank(a.name) - rank(b.name))
+}
+
+export function buildMenu(
+  commands: readonly CommandDescriptor[],
+  tabs: readonly string[],
+  groupOrder?: Readonly<Record<string, readonly string[]>>,
+): MenuTab[] {
   const byTab = new Map<string, Map<string, CommandDescriptor[]>>()
   for (const command of commands) {
     const [tab = '', group = ''] = command.location.split('›').map((part) => part.trim())
@@ -17,7 +30,9 @@ export function buildMenu(commands: readonly CommandDescriptor[], tabs: readonly
   }
   return tabs.flatMap((name) => {
     const groups = byTab.get(name)
-    return groups ? [{ name, groups: [...groups].map(([group, list]) => ({ name: group, commands: list })) }] : []
+    if (!groups) return []
+    const list = [...groups].map(([group, items]) => ({ name: group, commands: items }))
+    return [{ name, groups: sortGroups(list, groupOrder?.[name]) }]
   })
 }
 

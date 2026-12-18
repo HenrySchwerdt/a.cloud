@@ -85,3 +85,28 @@ export function parseChat(bytes: Uint8Array, name: string): ChatMessage | null {
 export function encodeChat(message: ChatMessage): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(JSON.stringify({ id: message.id, text: message.text, at: message.at }))
 }
+
+export type LiveReaction = { id: string; name: string; emoji: string; at: number }
+
+export const REACTION_TOPIC = 'reaction'
+export const REACTION_TTL_MS = 4500
+export const REACTION_KEPT = 12
+export const CALL_REACTIONS = ['👏', '👍', '❤️', '🎉', '😂'] as const
+
+export function parseReaction(bytes: Uint8Array, name: string): LiveReaction | null {
+  try {
+    const body: unknown = JSON.parse(new TextDecoder().decode(bytes))
+    if (typeof body !== 'object' || body === null || !('id' in body) || !('emoji' in body) || !('at' in body)) return null
+    const { id, emoji, at } = body
+    if (typeof id !== 'string' || typeof emoji !== 'string' || typeof at !== 'number') return null
+    const trimmed = emoji.trim().slice(0, 8)
+    if (!trimmed) return null
+    return { id, name, emoji: trimmed, at }
+  } catch {
+    return null
+  }
+}
+
+export function encodeReaction(reaction: LiveReaction): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(JSON.stringify({ id: reaction.id, emoji: reaction.emoji, at: reaction.at }))
+}

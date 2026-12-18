@@ -12,6 +12,7 @@ import type { MediaChoice } from '@/ui/hooks/useMediaPreview'
 import { openMeetStream } from '@/http/meetStream'
 import { useSubscription } from '@/ui/hooks/useSubscription'
 import { AdmissionCards } from './AdmissionCards'
+import { CallTopBar } from './CallTopBar'
 import { ChatPanel } from './ChatPanel'
 import { ControlBar } from './ControlBar'
 import { DeviceDialog } from './DeviceDialog'
@@ -34,9 +35,10 @@ export function Call({ room, access, choice, onChoice, onLeft }: Props) {
 type SessionProps = Props & { onRetry: () => void; t: ReturnType<typeof useMeetT> }
 
 function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: SessionProps) {
-  const [{ overlay, seen, layout }, dispatch] = useReducer(callReducer, CALL_START)
+  const [{ overlay, seen, layout, pinnedId }, dispatch] = useReducer(callReducer, CALL_START)
   const setOverlay = (next: Overlay) => dispatch({ type: 'overlay', overlay: next })
   const setLayout = (next: StageLayout) => dispatch({ type: 'layout', layout: next })
+  const pin = (identity: string) => dispatch({ type: 'pin', identity })
   const live = useLiveRoom(true, () => meetApi.token(room.code), choice)
   useSubscription((notify) => openMeetStream(room.code, notify), () => router.reload({ only: ['access', 'room'] }), live.status !== 'failed')
   const me = live.tiles.find((tile) => tile.isLocal)
@@ -66,12 +68,13 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
   }
   return (
     <div className="fixed inset-0 flex flex-col bg-background text-foreground" data-theme="dark">
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
-        <Stage tiles={live.tiles} t={t} layout={layout} />
+      <CallTopBar room={room} connectedAt={live.connectedAt} peopleCount={live.tiles.length} layout={layout} onLayout={() => setLayout(nextLayout(layout))} onPeople={() => setOverlay(overlay === 'people' ? null : 'people')} />
+      <div className="flex min-h-0 flex-1 gap-3 px-4 py-2 max-sm:px-2">
+        <Stage tiles={live.tiles} t={t} layout={layout} pinnedId={pinnedId} onPin={pin} reactions={live.reactions} />
         {overlay === 'chat' ? (
           <ChatPanel messages={live.chat} canSend={room.chat || room.host} host={room.host} chatOn={room.chat} onToggle={(chat) => router.put(`/meet/${room.code}/chat`, { chat }, { only: ['room'], preserveScroll: true, preserveState: true })} onSend={(text) => void live.controls?.sendChat(text)} onClose={toggleChat} />
         ) : null}
-        {overlay === 'people' ? <PeoplePanel tiles={live.tiles} onClose={() => setOverlay(null)} /> : null}
+        {overlay === 'people' ? <PeoplePanel tiles={live.tiles} pinnedId={pinnedId} onPin={pin} onClose={() => setOverlay(null)} /> : null}
       </div>
       {live.tiles.filter((tile) => !tile.isLocal && tile.audio).map((tile) => (tile.audio ? <AudioTrack key={tile.identity} track={tile.audio} /> : null))}
       {room.host ? <AdmissionCards code={room.code} requests={access.requests} /> : null}
@@ -95,7 +98,7 @@ function Session({ room, access, choice, onChoice, onLeft, onRetry, t }: Session
           </Button>
         </div>
       ) : null}
-      <ControlBar room={room} me={me} controls={live.controls} layout={layout} onLayout={() => setLayout(nextLayout(layout))} chatOpen={overlay === 'chat'} unread={overlay === 'chat' ? 0 : live.chat.length - seen} onChat={toggleChat} peopleOpen={overlay === 'people'} onPeople={() => setOverlay(overlay === 'people' ? null : 'people')} onSettings={() => setOverlay('settings')} onLeave={leave} />
+      <ControlBar me={me} controls={live.controls} peopleCount={live.tiles.length} layout={layout} onLayout={() => setLayout(nextLayout(layout))} chatOpen={overlay === 'chat'} unread={overlay === 'chat' ? 0 : live.chat.length - seen} onChat={toggleChat} peopleOpen={overlay === 'people'} onPeople={() => setOverlay(overlay === 'people' ? null : 'people')} onSettings={() => setOverlay('settings')} onLeave={leave} />
       <DeviceDialog open={overlay === 'settings'} choice={choice} onChange={change} onClose={() => setOverlay(null)} />
     </div>
   )

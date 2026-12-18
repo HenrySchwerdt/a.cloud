@@ -45,6 +45,7 @@ function Row({ person, mine, labels }: { person: CollabParticipant; mine: boolea
 }
 
 export function PresenceStack({ participants, youConnection, labels }: Props) {
+  if (participants.length === 0) return null
   const ordered = [...participants].sort((a, b) => Number(b.connection === youConnection) - Number(a.connection === youConnection))
   const shown = ordered.slice(0, VISIBLE)
   const rest = ordered.length - shown.length

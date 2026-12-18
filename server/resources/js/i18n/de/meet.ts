@@ -98,4 +98,9 @@ export const deMeet: Record<keyof typeof enMeet, string> = {
   'meet.unavailable.body': 'Anrufe sind auf diesem Server ausgeschaltet, oder der Code ist falsch oder das Meeting ist beendet.',
   'meet.createFailed': 'Das Meeting konnte nicht erstellt werden.',
   'meet.unavailable.back': 'Zurück zu Meet',
+  'meet.reactions': 'Reaktion senden',
+  'meet.pin': 'Video anheften',
+  'meet.unpin': 'Video lösen',
+  'meet.pinned': 'Angeheftet',
+  'meet.live': 'Live',
 }
