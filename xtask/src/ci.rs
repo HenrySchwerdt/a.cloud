@@ -210,6 +210,7 @@ pub struct Scope {
     pub skip_wasm_size: bool,
     pub skip_engines: bool,
     pub only_engines: bool,
+    pub only_editor: bool,
 }
 
 fn in_engine_scope(step: &Step) -> bool {
@@ -222,23 +223,28 @@ pub fn run(root: &Path, scope: Scope, out: &mut impl Write) -> Result<bool> {
         .iter()
         .filter(|step| {
             let engine = in_engine_scope(step);
-            if scope.only_engines {
-                engine
+            if scope.only_editor {
+                step.name.starts_with("editor ")
+            } else if scope.only_engines {
+                step.name.starts_with("engines ")
             } else {
                 !(scope.skip_engines && engine)
             }
         })
         .collect();
     let mut results = run_steps(&chosen, root, &repo, out)?;
-    if scope.skip_wasm_size || scope.skip_engines {
-        writeln!(out, "SKIPPED wasm size: --skip-wasm-size or --skip-engines")?;
+    if scope.skip_wasm_size || scope.skip_engines || scope.only_editor {
+        writeln!(
+            out,
+            "SKIPPED wasm size: --skip-wasm-size, --skip-engines or --only-editor"
+        )?;
     } else {
         writeln!(out, "==> wasm size")?;
         let started = Instant::now();
         let ok = crate::wasm_budget::run_budget(root, out)?;
         results.push(("wasm size", ok, started.elapsed().as_secs_f32()));
     }
-    if !scope.only_engines {
+    if !scope.only_engines && !scope.only_editor {
         let options = verify::Options {
             only: None,
             strict: false,

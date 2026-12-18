@@ -4,7 +4,7 @@ use crate::{bench, ci, drift, search_bench, smoke, verify};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--skip-wasm-size] [--skip-engines | --only-engines] [--root <dir>]\n  cargo xtask wasm-size [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask search-bench [--chunks 100000]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
+const USAGE: &str = "usage:\n  cargo xtask verify [--only <check>] [--strict] [--root <dir>]\n  cargo xtask ci [--skip-wasm-size] [--skip-engines | --only-engines | --only-editor] [--root <dir>]\n  cargo xtask wasm-size [--root <dir>]\n  cargo xtask smoke <url> [--user <name> --password <secret> | --create-admin]\n  cargo xtask bench <url> --user <name> --password <secret> [--megabytes 512] [--runs 3]\n  cargo xtask search-bench [--chunks 100000]\n  cargo xtask nextcloud-drift [--ref <branch|tag>] [--release]";
 
 pub struct Args {
     pub positional: Vec<String>,
@@ -50,6 +50,7 @@ fn ci_scope(args: &Args) -> ci::Scope {
         skip_wasm_size: args.has("skip-wasm-size"),
         skip_engines: args.has("skip-engines"),
         only_engines: args.has("only-engines"),
+        only_editor: args.has("only-editor"),
     }
 }
 
