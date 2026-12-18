@@ -74,6 +74,7 @@ pub mod iam;
 pub mod login_flows;
 pub mod mail_attachments;
 pub mod mail_compose;
+pub mod mail_discovery;
 pub mod mail_folders;
 pub mod mail_messages;
 pub mod mail_page;

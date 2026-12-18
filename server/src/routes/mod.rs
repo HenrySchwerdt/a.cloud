@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod chat;
+pub mod discovery;
 pub mod editing;
 pub mod identity;
 pub mod mail;

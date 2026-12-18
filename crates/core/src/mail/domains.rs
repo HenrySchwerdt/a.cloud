@@ -70,6 +70,15 @@ impl Mail {
             .await?)
     }
 
+    pub async fn serves_domain(&self, name: &str) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM mail_domains WHERE name = lower($1) AND is_enabled)",
+        )
+        .bind(name)
+        .fetch_one(&self.db)
+        .await?)
+    }
+
     pub async fn domain(&self, id: i64) -> Result<Domain> {
         Ok(sqlx::query_as("SELECT * FROM mail_domains WHERE id = $1")
             .bind(id)

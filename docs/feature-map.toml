@@ -3401,3 +3401,14 @@ tests = ["server/resources/js/features/search/route.test.ts::an app search box d
 [feature.ui]
 route = "/search/results"
 control = "Shift+Enter in an app search box"
+
+[[feature]]
+id = "mail.client-discovery"
+area = "mail"
+title = "Thunderbird and Outlook set up mail, calendar and contacts from the e-mail address and password alone, also when the domain's website runs elsewhere"
+status = "done"
+endpoints = ["GET /mail/config-v1.1.xml", "GET /.well-known/autoconfig/mail/config-v1.1.xml", "POST /autodiscover/autodiscover.xml", "POST /Autodiscover/Autodiscover.xml"]
+tests = ["server/tests/mail_discovery.rs::thunderbird_finds_mail_calendar_and_contacts_for_a_served_domain", "server/tests/mail_discovery.rs::thunderbird_reads_the_domain_from_the_autoconfig_host", "server/tests/mail_discovery.rs::domains_the_server_does_not_serve_get_nothing", "server/tests/mail_discovery.rs::outlook_gets_imap_and_smtp_for_the_address_it_asks_about", "server/tests/mail_discovery.rs::nothing_is_announced_while_the_mail_server_has_no_host_name"]
+[feature.ui]
+route = "/account/security"
+control = "App password used by the mail program"

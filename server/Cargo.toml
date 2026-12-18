@@ -35,6 +35,7 @@ http-body-util.workspace = true
 image.workspace = true
 ipnet = "2"
 jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+quick-xml.workspace = true
 laravel-rust = { version = "0.3", features = ["database-postgres"] }
 mimalloc = "0.1"
 percent-encoding.workspace = true

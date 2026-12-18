@@ -45,6 +45,7 @@ dependencies = [
  "p256",
  "percent-encoding",
  "qrcode",
+ "quick-xml",
  "rand 0.9.5",
  "rcgen",
  "reqwest",
