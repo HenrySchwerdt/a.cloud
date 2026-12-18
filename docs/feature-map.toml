@@ -3413,6 +3413,7 @@ tests = ["crates/mail/tests/smtp/smtp_smarthost.rs::mail_to_any_domain_goes_thro
 route = "/admin/mail"
 control = "Mail domains (relay is set in the environment)"
 
+[[feature]]
 id = "mail.client-discovery"
 area = "mail"
 title = "Thunderbird and Outlook set up mail, calendar and contacts from the e-mail address and password alone, also when the domain's website runs elsewhere"
