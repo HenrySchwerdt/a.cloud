@@ -172,3 +172,36 @@ async fn links_and_bystanders_cause_no_notification(app: Application) {
         0
     );
 }
+
+#[laravel::test(app = support::app)]
+async fn a_link_stops_working_when_the_expiry_set_later_has_passed(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let folder = shared_folder(&app, &alice).await;
+    let created = app
+        .post(format!("/files/{folder}/shares"))
+        .acting_as(&alice)
+        .json(json!({"grantee": {"kind": "link"}, "role": "viewer", "expiresAt": null, "password": null}))
+        .await;
+    created.assert_created();
+    let id = created.json()["id"].as_i64().expect("id");
+    let token = created.json()["grantee"]["url"]
+        .as_str()
+        .expect("url")
+        .rsplit('/')
+        .next()
+        .expect("token")
+        .to_owned();
+    app.get(format!("/s/{token}")).await.assert_ok();
+
+    let soon = acloud_core::secret::unix_now() + 2;
+    app.put(format!("/shares/{id}"))
+        .acting_as(&alice)
+        .json(json!({"role": "viewer", "expiresAt": soon, "password": {"kind": "keep"}}))
+        .header("accept", "application/json")
+        .await
+        .assert_ok();
+    app.get(format!("/s/{token}")).await.assert_ok();
+
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    app.get(format!("/s/{token}")).await.assert_not_found();
+}
