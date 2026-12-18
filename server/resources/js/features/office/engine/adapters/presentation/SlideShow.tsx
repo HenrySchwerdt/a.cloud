@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react'
 import { IconButton } from '@/ui/Button'
 import { useT } from '@/i18n'
 import { useElementSize } from '@/ui/hooks/useElementSize'
+import { useRunWhen } from '@/ui/hooks/useRunWhen'
 import { useFullscreen } from '@/ui/hooks/useFullscreen'
 import type { EngineSession } from '@/ui/editor/engine/session'
 import { SlideImage } from './SlideImage'
@@ -15,10 +16,7 @@ export function SlideShow({ session, onExit }: Props) {
   const t = useT()
   const view = useDeckView(session)
   const frame = useRef<HTMLDivElement>(null)
-  const focusFrame = useCallback((node: HTMLDivElement | null) => {
-    frame.current = node
-    node?.focus()
-  }, [])
+  useRunWhen(true, () => frame.current?.focus())
   const size = useElementSize(frame)
   const [at, setAt] = useState(() => firstShown(view.slides, view.current))
   useFullscreen(frame)
@@ -34,7 +32,7 @@ export function SlideShow({ session, onExit }: Props) {
   }
   return (
     <div
-      ref={focusFrame}
+      ref={frame}
       role="dialog"
       aria-modal
       aria-label={t('office.deck.present')}
