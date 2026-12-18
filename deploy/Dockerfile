@@ -6,16 +6,13 @@ ARG PNPM_VERSION=10.6.3
 ARG CARGO_CHEF_VERSION=0.1.78
 ARG WASM_BINDGEN_VERSION=0.2.130
 ARG PROFILE=release
-ARG JOBS=2
+ARG JOBS=4
 
-FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS engine
+FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS glue
 ARG WASM_BINDGEN_VERSION
 ARG JOBS
 ENV CARGO_BUILD_JOBS=${JOBS}
 RUN rustup target add wasm32-unknown-unknown \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends fonts-liberation fonts-crosextra-carlito \
-    && rm -rf /var/lib/apt/lists/* \
     && case "$(uname -m)" in \
         x86_64) arch=x86_64-linux; sum=2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489 ;; \
         aarch64) arch=aarch64-linux; sum=89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8 ;; \
@@ -35,11 +32,29 @@ COPY crates/sandbox crates/sandbox
 COPY crates/editor crates/editor
 RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
     --mount=type=cache,id=acloud-cargo-git,target=/usr/local/cargo/git \
+    --mount=type=cache,id=acloud-glue-target,target=/src/crates/editor/target \
+    mkdir -p /out/glue \
+    && for kind in document spreadsheet presentation pdf; do KIND=$kind sh crates/editor/wasm/build.sh /out/glue; done
+
+FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS editor
+ARG JOBS
+ENV CARGO_BUILD_JOBS=${JOBS} \
+    CARGO_PROFILE_RELEASE_LTO=thin \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+WORKDIR /src
+COPY Cargo.toml ./
+COPY crates/sandbox crates/sandbox
+COPY crates/editor crates/editor
+RUN --mount=type=cache,id=acloud-cargo-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=acloud-cargo-git,target=/usr/local/cargo/git \
     --mount=type=cache,id=acloud-editor-target,target=/src/crates/editor/target \
-    mkdir -p /out/glue /out/engine-fonts \
-    && cargo build --release --locked --manifest-path crates/editor/Cargo.toml --bin acloud-editor \
-    && cp crates/editor/target/release/acloud-editor /out/acloud-editor \
-    && for kind in document spreadsheet presentation pdf; do KIND=$kind sh crates/editor/wasm/build.sh /out/glue; done \
+    cargo build --release --locked --manifest-path crates/editor/Cargo.toml --bin acloud-editor \
+    && mkdir -p /out && cp crates/editor/target/release/acloud-editor /out/acloud-editor
+
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS fonts
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-liberation fonts-crosextra-carlito \
+    && mkdir -p /out/engine-fonts \
     && for f in crosextra/Carlito-Regular crosextra/Carlito-Bold crosextra/Carlito-Italic crosextra/Carlito-BoldItalic \
         liberation/LiberationSerif-Regular liberation/LiberationSerif-Bold liberation/LiberationSerif-Italic liberation/LiberationSerif-BoldItalic \
         liberation/LiberationSans-Regular liberation/LiberationSans-Bold liberation/LiberationSans-Italic liberation/LiberationSans-BoldItalic; do \
@@ -55,8 +70,8 @@ COPY server/package.json server/pnpm-lock.yaml ./
 RUN --mount=type=cache,id=acloud-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 COPY server/ ./
-COPY --from=engine /out/glue resources/js/generated/editor
-COPY --from=engine /out/engine-fonts public/engine-fonts
+COPY --from=glue /out/glue resources/js/generated/editor
+COPY --from=fonts /out/engine-fonts public/engine-fonts
 RUN pnpm run build
 
 FROM rust:${RUST_VERSION}-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS chef
@@ -102,7 +117,7 @@ COPY --from=builder /src/target/${PROFILE}/acloud /app/acloud
 COPY --from=builder /src/target/${PROFILE}/acloud-render /app/acloud-render
 COPY --from=builder /src/target/${PROFILE}/acloud-office /app/acloud-office
 COPY --from=builder /src/target/${PROFILE}/acloud-extract /app/acloud-extract
-COPY --from=engine /out/acloud-editor /app/acloud-editor
+COPY --from=editor /out/acloud-editor /app/acloud-editor
 COPY --from=web /src/server/public /app/public
 COPY server/resources/views /app/resources/views
 COPY --from=layout --chown=65532:65532 /layout/app/storage /app/storage
