@@ -4,17 +4,17 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, account_profile, address_books, admin_invitations, admin_settings,
-    agent_tokens, app_tokens, calendar_events, calendar_feeds, calendar_freebusy, calendar_page,
-    calendar_search, calendar_settings, calendar_shares, calendars, contact_birthdays,
-    contact_shares, contact_transfers, contacts, contacts_page, file_activity, file_archive,
-    file_comments, file_content, file_copies, file_relocations, file_restores, file_selections,
-    file_shares, file_stars, file_suggestions, file_thumbnails, file_trash, file_versions, files,
-    files_home, folder_children, folders, global_search, home, login_flows, notifications,
-    office_bytes, office_creations, office_editors, profile, project_dashboard, project_issues,
-    project_pages, project_rules, project_transfer, project_work, project_worklogs, projects_pages,
-    projects_write, public_files, public_shares, recent_files, search_full, search_results,
-    security, sessions, setup, share_targets, shared_files, shares, starred_files, trashed_files,
-    version_content, version_restores,
+    agent_tokens, ai, app_tokens, calendar_events, calendar_feeds, calendar_freebusy,
+    calendar_page, calendar_search, calendar_settings, calendar_shares, calendars,
+    contact_birthdays, contact_shares, contact_transfers, contacts, contacts_page, file_activity,
+    file_archive, file_comments, file_content, file_copies, file_relocations, file_restores,
+    file_selections, file_shares, file_stars, file_suggestions, file_thumbnails, file_trash,
+    file_versions, files, files_home, folder_children, folders, global_search, home, login_flows,
+    notifications, office_bytes, office_creations, office_editors, profile, project_dashboard,
+    project_issues, project_pages, project_rules, project_transfer, project_work, project_worklogs,
+    projects_pages, projects_write, public_files, public_shares, recent_files, search_full,
+    search_results, security, sessions, setup, share_targets, shared_files, shares, starred_files,
+    trashed_files, version_content, version_restores,
 };
 use crate::http::middleware::ensure_app_enabled;
 use crate::identity::guard::bound_session;
@@ -82,6 +82,9 @@ fn browsing(route: &mut Router) {
     route.get("/", home::landing);
     route.get("/home", home::show);
     route.get("/companion", home::companion);
+    route.get("/ai/status", ai::status);
+    route.post("/ai/chat", ai::chat);
+    route.post("/ai/confirm", ai::confirm);
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
     route.get("/search/instant", search_full::instant);

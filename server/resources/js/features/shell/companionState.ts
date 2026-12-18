@@ -1,12 +1,12 @@
 import { useStoredValue, writeStored } from '@/ui/hooks/useStoredValue'
 
-export type CompanionTab = 'today' | 'tasks' | 'notes'
+export type CompanionTab = 'ai' | 'today' | 'tasks' | 'notes'
 
 const TAB_KEY = 'acloud.companion.tab'
 const LAST_KEY = 'acloud.companion.last'
 
 function parseTab(value: string): CompanionTab | null {
-  return value === 'today' || value === 'tasks' || value === 'notes' ? value : null
+  return value === 'ai' || value === 'today' || value === 'tasks' || value === 'notes' ? value : null
 }
 
 export function useCompanionTab(): CompanionTab | null {
@@ -24,6 +24,10 @@ export function toggleCompanion(current: CompanionTab | null, fallback: Companio
     return
   }
   writeStored(TAB_KEY, fallback)
+}
+
+export function toggleCompanionAi(current: CompanionTab | null): void {
+  setCompanionTab(current === 'ai' ? null : 'ai')
 }
 
 export function useCompanionLast(): CompanionTab {

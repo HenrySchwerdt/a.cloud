@@ -2,6 +2,7 @@ mod account;
 mod admin;
 mod admin_users;
 mod agents;
+mod ai;
 mod calendar;
 mod calendar_requests;
 mod calls;
@@ -53,6 +54,11 @@ pub use admin_users::{
 };
 pub use agents::{
     AgentCallView, AgentFolderOption, AgentTokenView, CreateAgentTokenRequest, CreatedAgentToken,
+};
+pub use ai::{
+    AiChatRequest, AiChatResponse, AiConfirmRequest, AiConfirmResponse, AiConfirmationPolicy,
+    AiContext, AiHistoryItem, AiImageAttachment, AiPendingAction, AiProviderKind, AiPublicStatus,
+    AiSettingsView, AiTestResult, AiToolTrace, export_ai_types,
 };
 pub use calendar::{
     AlertOffset, CalendarEventView, EventFields, EventKind, EventPatch, EventStatus,

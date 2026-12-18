@@ -14,7 +14,7 @@ pub struct Spec {
     pub required: &'static [&'static str],
 }
 
-fn specs() -> Vec<Spec> {
+fn file_specs() -> Vec<Spec> {
     vec![
         Spec {
             name: "search_files",
@@ -73,6 +73,59 @@ fn specs() -> Vec<Spec> {
             required: &["file_id"],
         },
     ]
+}
+
+fn suite_specs() -> Vec<Spec> {
+    vec![
+        Spec {
+            name: "search_suite",
+            scope: READ,
+            about: "Search across files, wiki pages, issues, mail, events and contacts visible to the user.",
+            properties: json!({"query": {"type": "string"}, "kind": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 30}}),
+            required: &["query"],
+        },
+        Spec {
+            name: "find_photos",
+            scope: READ,
+            about: "Find image and photo files inside the folders this agent may use.",
+            properties: json!({"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 25}}),
+            required: &[],
+        },
+        Spec {
+            name: "list_today_events",
+            scope: READ,
+            about: "List the user's calendar events for today.",
+            properties: json!({}),
+            required: &[],
+        },
+        Spec {
+            name: "list_wiki_spaces",
+            scope: READ,
+            about: "List wiki spaces the user may view.",
+            properties: json!({"query": {"type": "string"}}),
+            required: &[],
+        },
+        Spec {
+            name: "read_wiki_page",
+            scope: READ,
+            about: "Read a wiki page by ID if the user may view it.",
+            properties: json!({"page_id": {"type": "integer"}}),
+            required: &["page_id"],
+        },
+        Spec {
+            name: "list_my_issues",
+            scope: READ,
+            about: "List open project issues assigned to the user.",
+            properties: json!({}),
+            required: &[],
+        },
+    ]
+}
+
+fn specs() -> Vec<Spec> {
+    let mut all = file_specs();
+    all.extend(suite_specs());
+    all
 }
 
 pub fn scope_of(name: &str) -> Option<i32> {

@@ -1,0 +1,117 @@
+use acloud_api::{AiConfirmationPolicy, AiProviderKind, AiSettingsView, AiTestResult};
+use acloud_core::Cloud;
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+
+use crate::ai::providers;
+use crate::ai::settings::{AI_APPS, StoredAiSettings, default_endpoint, load, save, seal_key};
+use crate::http::Result;
+use crate::support::Account;
+
+#[laravel::input]
+#[validate(authenticated)]
+#[serde(rename_all = "camelCase")]
+pub struct AiConfigInput {
+    enabled: bool,
+    #[validate(required.message("required"))]
+    provider: String,
+    #[serde(default)]
+    endpoint: Option<String>,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    api_key: Option<String>,
+    #[serde(default)]
+    clear_api_key: bool,
+    #[validate(required.message("required"))]
+    confirmation: String,
+    #[serde(default)]
+    disabled_apps: Vec<String>,
+    allow_external_mcp: bool,
+    #[serde(default)]
+    max_steps: Option<u32>,
+}
+
+fn parse_provider(raw: &str) -> AiProviderKind {
+    match raw {
+        "ollama_cloud" => AiProviderKind::OllamaCloud,
+        "open_ai" => AiProviderKind::OpenAi,
+        "anthropic" => AiProviderKind::Anthropic,
+        "gemini" => AiProviderKind::Gemini,
+        _ => AiProviderKind::Ollama,
+    }
+}
+
+fn parse_confirmation(raw: &str) -> AiConfirmationPolicy {
+    match raw {
+        "always" => AiConfirmationPolicy::Always,
+        "never" => AiConfirmationPolicy::Never,
+        _ => AiConfirmationPolicy::WriteOnly,
+    }
+}
+
+fn build_stored(
+    existing: &StoredAiSettings,
+    input: AiConfigInput,
+) -> laravel::Result<StoredAiSettings> {
+    let provider = parse_provider(&input.provider);
+    let confirmation = parse_confirmation(&input.confirmation);
+    let sealed_api_key = if input.clear_api_key {
+        None
+    } else if let Some(plain) = input
+        .api_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(seal_key(plain)?)
+    } else {
+        existing.sealed_api_key.clone()
+    };
+    let endpoint = input.endpoint.as_deref().unwrap_or_default().trim();
+    let endpoint = if endpoint.is_empty() {
+        default_endpoint(provider).to_owned()
+    } else {
+        endpoint.to_owned()
+    };
+    let disabled_apps = input
+        .disabled_apps
+        .into_iter()
+        .filter(|app| AI_APPS.contains(&app.as_str()))
+        .collect();
+    Ok(StoredAiSettings {
+        enabled: input.enabled,
+        provider,
+        endpoint,
+        model: input.model.as_deref().unwrap_or_default().trim().to_owned(),
+        sealed_api_key,
+        confirmation,
+        disabled_apps,
+        allow_external_mcp: input.allow_external_mcp,
+        max_steps: input.max_steps.unwrap_or(existing.max_steps).clamp(1, 10),
+    })
+}
+
+pub async fn show(cloud: Inject<Cloud>) -> Result<Page> {
+    let settings = load(&cloud).await.view();
+    Ok(inertia::render("admin/Ai", props! { settings }))
+}
+
+pub async fn update(
+    Authenticated(_account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Valid(input): Valid<AiConfigInput>,
+) -> Result<Json<AiSettingsView>> {
+    let existing = load(&cloud).await;
+    let next = build_stored(&existing, input)?;
+    save(&cloud, &next).await?;
+    Ok(Json(next.view()))
+}
+
+pub async fn test(
+    Authenticated(_account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+) -> Result<Json<AiTestResult>> {
+    let loaded = load(&cloud).await;
+    Ok(Json(providers::test_connection(&loaded).await))
+}

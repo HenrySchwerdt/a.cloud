@@ -10,12 +10,12 @@ import { useT } from '@/i18n'
 import { CommandPalette, type PaletteAction, type PaletteGroup, type PaletteItem } from '@/ui/CommandPalette'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { KIND_ICON, KIND_LABEL, resultsHref } from '@/features/search/light'
-import { toggleCompanion, useCompanionLast, useCompanionTab } from './companionState'
+import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
 import { creations } from './create'
 import { openOverlay, useOverlay } from './overlayState'
 import { useRecent } from '@/ui/hooks/recentItems'
 import { requestTemplateGallery } from '@/ui/hooks/useTemplateGallery'
-import { CalendarPlusIcon, HistoryIcon, LayoutTemplateIcon, MailIcon, MessageSquareIcon, PanelRightIcon, SearchIcon } from 'lucide-react'
+import { CalendarPlusIcon, HistoryIcon, LayoutTemplateIcon, MailIcon, MessageSquareIcon, PanelRightIcon, SearchIcon, SparklesIcon } from 'lucide-react'
 
 const EMPTY: SearchAnswer = { files: [], people: [], events: [], pages: [], late: [], groups: [], facets: { kinds: [], people: [], dates: [] }, parsed: [], semantic: false, reranked: false, tookMs: 0, nextCursor: null }
 const MIN_QUERY = 2
@@ -67,6 +67,7 @@ export function Palette() {
   const createItems: PaletteItem[] = [
     ...creations(props.calls, disabled).map((entry) => ({ id: entry.id, label: `${t('shell.new')}: ${t(entry.label)}`, icon: entry.icon, onSelect: () => entry.run({ t, path }) })),
     ...(disabled.includes('files') ? [] : [{ id: 'templates', label: t('shell.template.title'), icon: LayoutTemplateIcon, onSelect: () => requestTemplateGallery(null) }]),
+    ...(props.aiEnabled === true ? [{ id: 'ai', label: t('shell.ai.open'), icon: SparklesIcon, onSelect: () => toggleCompanionAi(companionTab) }] : []),
     { id: 'companion', label: t('shell.palette.toggleCompanion'), icon: PanelRightIcon, onSelect: () => toggleCompanion(companionTab, companionLast) },
   ]
   const create = matching(createItems, query)

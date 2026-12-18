@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::admin as dashboard;
 use crate::http::handlers::{
-    admin_audit, admin_health, admin_invitations, admin_mail, admin_mail_addresses,
+    admin_ai, admin_audit, admin_health, admin_invitations, admin_mail, admin_mail_addresses,
     admin_mail_relay, admin_search, admin_second_factors, admin_security, admin_settings,
     admin_sso, admin_users, group_members, groups, iam, team_folder_groups, team_folders,
     user_deletions, user_passwords, users,
@@ -107,6 +107,9 @@ fn administration_system(route: &mut Router) {
     route.get("/audit/export", admin_audit::export);
     route.put("/audit/settings", admin_audit::update_settings);
     route.get("/search", admin_search::show);
+    route.get("/ai", admin_ai::show);
+    route.put("/ai", admin_ai::update);
+    route.post("/ai/test", admin_ai::test);
     route.get("/health", admin_health::show);
     route.put("/security/password-policy", admin_security::password_policy);
     route.delete("/security/sessions", admin_security::end_sessions);

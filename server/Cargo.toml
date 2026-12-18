@@ -55,7 +55,7 @@ totp-rs = { version = "6", features = ["otpauth"] }
 ts-rs.workspace = true
 url = "2"
 webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation"] }
-zip = { version = "9", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 tempfile.workspace = true
 
 [dev-dependencies]

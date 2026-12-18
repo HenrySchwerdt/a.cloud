@@ -28,6 +28,34 @@ export type AgentFolderOption = { id: number, name: string, };
 
 export type AgentTokenView = { id: number, name: string, scopes: Array<string>, folders: Array<AgentFolderOption>, createdAt: number, expiresAt: number, lastUsedAt: number | null, revokedAt: number | null, };
 
+export type AiChatRequest = { messages: Array<AiHistoryItem>, context: AiContext, };
+
+export type AiChatResponse = { reply: string, toolCalls: Array<AiToolTrace>, pendingActions: Array<AiPendingAction>, images: Array<AiImageAttachment>, };
+
+export type AiConfirmRequest = { token: string, approve: boolean, };
+
+export type AiConfirmResponse = { ok: boolean, tool: string, summary: string, images: Array<AiImageAttachment>, };
+
+export type AiConfirmationPolicy = "write_only" | "always" | "never";
+
+export type AiContext = { app: string, path: string, title: string | null, fileId: number | null, fileKind: string | null, roomId: string | null, threadId: number | null, pageId: number | null, };
+
+export type AiHistoryItem = { role: string, content: string, };
+
+export type AiImageAttachment = { label: string, dataUrl: string, };
+
+export type AiPendingAction = { token: string, tool: string, app: string, title: string, summary: string, };
+
+export type AiProviderKind = "ollama" | "ollama_cloud" | "open_ai" | "anthropic" | "gemini";
+
+export type AiPublicStatus = { enabled: boolean, provider: AiProviderKind, model: string, confirmation: AiConfirmationPolicy, disabledApps: Array<string>, };
+
+export type AiSettingsView = { enabled: boolean, provider: AiProviderKind, endpoint: string, model: string, hasApiKey: boolean, confirmation: AiConfirmationPolicy, disabledApps: Array<string>, allowExternalMcp: boolean, maxSteps: number, };
+
+export type AiTestResult = { ok: boolean, message: string, models: Array<string>, };
+
+export type AiToolTrace = { id: string, tool: string, app: string, summary: string, ok: boolean, };
+
 export type AlertOffset = { minutesBefore: number, };
 
 export type ApiError = { code: string, message: string, field: string | null, };
