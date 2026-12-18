@@ -25,6 +25,7 @@ export const enFiles = {
   'files.moreActions': 'More actions',
   'files.moreFolders': 'Show parent folders',
   'files.breadcrumbs': 'Folder path',
+  'files.selectEntry': 'Select {name}',
   'files.selectionBar': 'Actions for the selection',
   'files.clearSelection': 'Clear selection',
   'files.layout': 'Layout',

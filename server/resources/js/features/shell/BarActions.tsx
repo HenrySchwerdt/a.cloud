@@ -3,7 +3,7 @@ import { IconButton } from '@/ui/Button'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { CreateMenu } from './CreateMenu'
 import { Notifications } from './Notifications'
-import { openOverlay } from './overlays'
+import { openOverlay } from './overlayState'
 import { SearchIcon } from 'lucide-react'
 
 export function BarActions() {

@@ -16,17 +16,14 @@ async fn sign_in(app: &Application, login: &str) -> TestResponse {
     response
 }
 
-async fn planning_file(app: &Application, user: i64) {
+async fn search_file(app: &Application, user: i64, name: &str) {
     let cloud = app.resolve::<Cloud>().await;
     let root = cloud.files.root(user).await.expect("root");
     let stream = futures_util::stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from("x"))]);
     let blob = cloud.files.blobs().store(stream, None).await.expect("blob");
     cloud
         .files
-        .put(
-            user,
-            acloud_core::files::Put::new(root.node.id, "Planung 2026.txt", blob),
-        )
+        .put(user, acloud_core::files::Put::new(root.node.id, name, blob))
         .await
         .expect("file");
 }
@@ -48,7 +45,7 @@ fn event(title: &str, privacy: &str) -> Value {
 async fn one_search_answers_files_people_and_events_for_the_signed_in_person(app: Application) {
     let alice = support::member(&app, "alice", false).await;
     support::member(&app, "bob", false).await;
-    planning_file(&app, alice.user.id).await;
+    search_file(&app, alice.user.id, "Planung 2026.txt").await;
     let session = sign_in(&app, "alice").await;
     app.post("/calendar/events")
         .with_cookies_from(&session)
@@ -137,7 +134,7 @@ async fn index_everything(app: &Application) {
 async fn setup_planning(app: &Application) -> (TestResponse, TestResponse) {
     let alice = support::member(app, "alice", false).await;
     support::member(app, "bob", false).await;
-    planning_file(app, alice.user.id).await;
+    search_file(app, alice.user.id, "Planung 2026.txt").await;
     index_everything(app).await;
     (sign_in(app, "alice").await, sign_in(app, "bob").await)
 }
@@ -296,4 +293,18 @@ async fn opening_the_search_address_in_a_browser_shows_the_search_page_and_the_p
         .header("accept", "text/html")
         .await
         .assert_ok();
+}
+
+#[laravel::test(app = support::app)]
+async fn office_search_results_open_the_editor(app: Application) {
+    let member = support::member(&app, "alice", false).await;
+    search_file(&app, member.user.id, "Roadmap.PPTX").await;
+    index_everything(&app).await;
+    let session = sign_in(&app, "alice").await;
+    for url in ["/search/instant?q=roadmap", "/search/full?q=roadmap"] {
+        let response = app.get(url).with_cookies_from(&session).await.json();
+        let hit = &response["groups"][0]["hits"][0];
+        assert_eq!(hit["title"], "Roadmap.PPTX");
+        assert_eq!(hit["open"], format!("/office/{}", hit["id"]));
+    }
 }

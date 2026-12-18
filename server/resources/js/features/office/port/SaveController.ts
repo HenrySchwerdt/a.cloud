@@ -39,11 +39,12 @@ export class SaveController<Model, Change> {
     this.revision = revision
   }
 
-  whenSettled(): Promise<SaveStatus> {
-    if (this.status.kind !== 'dirty' && this.status.kind !== 'saving' && this.status.kind !== 'retrying') return Promise.resolve(this.status)
+  whenSettled(options: { stopOnRetrying?: boolean } = {}): Promise<SaveStatus> {
+    const waiting = () => this.status.kind === 'dirty' || this.status.kind === 'saving' || (!options.stopOnRetrying && this.status.kind === 'retrying')
+    if (!waiting()) return Promise.resolve(this.status)
     return new Promise((resolve) => {
       const off = this.subscribe(() => {
-        if (this.status.kind === 'dirty' || this.status.kind === 'saving' || this.status.kind === 'retrying') return
+        if (waiting()) return
         off()
         resolve(this.status)
       })

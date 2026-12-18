@@ -3,6 +3,7 @@ import type { enShell } from '../en/shell'
 export const deShell: Record<keyof typeof enShell, string> = {
   'shell.new': 'Neu',
   'shell.new.document': 'Dokument',
+  'shell.new.presentation': 'Präsentation',
   'shell.new.spreadsheet': 'Tabelle',
   'shell.new.meeting': 'Meeting',
   'shell.new.event': 'Termin',

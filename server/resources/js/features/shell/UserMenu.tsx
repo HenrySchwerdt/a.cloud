@@ -5,7 +5,7 @@ import { LOCALES, setLocale, useLocale, type Locale } from '@/i18n'
 import { chooseTheme, useThemePreference, type ThemePreference } from '@/ui/hooks/theme'
 import { Avatar, AvatarButton, avatarUrl } from '@/ui/Avatar'
 import { Menu, type MenuEntry } from '@/ui/Menu'
-import { openOverlay } from './overlays'
+import { openOverlay } from './overlayState'
 import { ContrastIcon, GlobeIcon, KeyboardIcon, LogOutIcon, MoonIcon, SunIcon, UserCogIcon } from 'lucide-react'
 
 const NAMES: Record<Locale, string> = { en: 'English', de: 'Deutsch' }

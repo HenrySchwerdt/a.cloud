@@ -320,3 +320,35 @@ async fn invitations_wait_in_the_list_until_accepted(app: Application) {
         .equals("chat.room.canSend", false)
         .has_count("chat.room.messages", 0);
 }
+
+#[laravel::test(app = support::app)]
+async fn encrypted_chats_never_reuse_plain_rooms_or_accept_web_messages(app: Application) {
+    let (alice, _, _) = trio(&app).await;
+    let make = |encrypted: bool, direct: bool| {
+        app.post("/chat/rooms")
+            .acting_as(&alice)
+            .json(json!({ "name": if direct { "" } else { "Team" }, "members": ["bob"], "direct": direct, "encrypted": encrypted }))
+    };
+    let plain = make(false, true).await;
+    plain.assert_redirect();
+    let direct = make(true, true).await;
+    direct.assert_redirect();
+    assert_ne!(direct.header("location"), plain.header("location"));
+    let again = make(true, true).await;
+    assert_eq!(again.header("location"), direct.header("location"));
+    for response in [direct, make(true, false).await] {
+        let room = response
+            .header("location")
+            .expect("room")
+            .trim_start_matches("/chat/")
+            .to_owned();
+        let data = page(&app, &alice, &room).await;
+        assert_eq!(data["room"]["encrypted"], true);
+        assert_eq!(data["room"]["canSend"], false);
+        app.post(format!("/chat/rooms/{room}/messages"))
+            .acting_as(&alice)
+            .json(json!({ "body": "should not be stored" }))
+            .await
+            .assert_forbidden();
+    }
+}

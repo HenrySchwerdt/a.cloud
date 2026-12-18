@@ -5,6 +5,8 @@ import { urls } from '@/http/url'
 import type { MenuEntry } from '@/ui/Menu'
 
 export type EntryBinding = {
+  onNameClick: (event: MouseEvent) => void
+  onToggle: () => void
   onClick: (event: MouseEvent) => void
   onDoubleClick: () => void
   onContextMenu: () => void

@@ -200,7 +200,7 @@ export type CreateAppTokenRequest = { name: string, };
 
 export type CreateCalendarRequest = { name: string, color: string, timeZone: string | null, };
 
-export type CreateChatRoom = { name: string, topic: string, members: Array<string>, direct: boolean, };
+export type CreateChatRoom = { name: string, topic: string, members: Array<string>, direct: boolean, encrypted: boolean, };
 
 export type CreateCollectionShare = { grantee: NewCollectionGrantee, role: ShareRole, };
 

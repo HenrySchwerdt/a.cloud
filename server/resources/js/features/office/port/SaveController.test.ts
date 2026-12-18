@@ -95,6 +95,18 @@ describe('SaveController', () => {
     expect(controller.getStatus().kind).toBe('saved')
   })
 
+  test('navigation can stop waiting when saving starts retrying', async () => {
+    const clock = fakeClock()
+    const { port } = fakePort([{ kind: 'failed' }])
+    const controller = make(port, clock.scheduler)
+    controller.change('a')
+    const settled = controller.whenSettled({ stopOnRetrying: true })
+    await clock.advance(SAVE_TIMING.debounceMs)
+    expect(await settled).toEqual({ kind: 'retrying', attempt: 1 })
+    expect(await controller.whenSettled({ stopOnRetrying: true })).toEqual({ kind: 'retrying', attempt: 1 })
+    expect(controller.unsaved()).toBe('a')
+  })
+
   test('a conflict keeps the unsaved text and stops saving', async () => {
     const clock = fakeClock()
     const { port, sent } = fakePort([{ kind: 'conflict' }])

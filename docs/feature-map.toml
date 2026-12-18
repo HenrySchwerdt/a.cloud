@@ -111,10 +111,10 @@ control = "Connected apps list shows the client"
 [[feature]]
 id = "files.browse"
 area = "files"
-title = "Browse folders and breadcrumbs"
+title = "Browse folders, select files with checkboxes and use row or tile actions"
 status = "done"
 endpoints = ["GET /files", "GET /files/folders/{id}", "GET /files/folders/{id}/children", "GET /files/{id}"]
-tests = ["crates/core/tests/it/files_tree_2.rs::paths_and_crumbs_and_children_are_consistent", "server/tests/pages.rs::members_see_their_folder_with_shared_props"]
+tests = ["server/resources/e2e/drive-journeys.spec.ts::menu trashes only its target and offers undo", "server/resources/js/ui/RowCheck.test.tsx::indeterminate is mixed and shows a dash", "crates/core/tests/it/files_tree_2.rs::paths_and_crumbs_and_children_are_consistent", "server/tests/pages.rs::members_see_their_folder_with_shared_props"]
 [feature.ui]
 route = "/files"
 control = "File list"
@@ -732,10 +732,10 @@ control = "Insert, Data and View menus"
 [[feature]]
 id = "office.open"
 area = "office"
-title = "Open a document or spreadsheet from Files in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
+title = "Open documents, spreadsheets, presentations and PDFs from Files, Home or search in the editor, read-only for viewers, locked and protected files and files that cannot be kept completely"
 status = "done"
 endpoints = ["GET /office/{id}"]
-tests = ["server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten", "server/tests/editing/saves.rs::a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed", "server/tests/editing/saves.rs::a_macro_document_keeps_its_macro_through_a_checkpoint"]
+tests = ["server/tests/search.rs::office_search_results_open_the_editor", "server/resources/js/features/files/openEntry.test.ts::opens %s in the office editor", "server/resources/js/features/office/engine/returnPath.test.ts::selects the file in its folder", "server/tests/office/security.rs::hostile_and_protected_files_open_read_only_and_never_save", "crates/office/tests/protection.rs::a_document_with_enforced_editing_restrictions_opens_read_only", "crates/office/tests/protection.rs::a_protected_sheet_or_workbook_opens_read_only", "crates/office/tests/protection.rs::a_sheet_with_rows_out_of_order_cannot_be_kept_and_is_refused_instead_of_rewritten", "server/tests/editing/saves.rs::a_macro_in_a_file_that_is_not_macro_enabled_opens_read_only_and_is_never_replayed", "server/tests/editing/saves.rs::a_macro_document_keeps_its_macro_through_a_checkpoint"]
 [feature.ui]
 route = "/office/{id}"
 control = "Editor page"
@@ -746,7 +746,7 @@ area = "office"
 title = "Save an edited document or spreadsheet as a version without losing anything in the file, with a conflict check"
 status = "done"
 endpoints = []
-tests = ["crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else"]
+tests = ["server/resources/js/features/office/port/SaveController.test.ts::navigation can stop waiting when saving starts retrying", "crates/core/tests/it/drafts.rs::autosaves_of_one_person_replace_their_running_version_and_checkpoints_start_a_new_one", "crates/core/tests/it/drafts.rs::a_running_version_is_never_replaced_by_somebody_else", "crates/core/tests/it/drafts.rs::an_expired_window_and_other_writers_end_the_running_version", "crates/office/tests/roundtrip.rs::saving_unchanged_documents_keeps_every_part_byte_for_byte", "crates/office/tests/roundtrip.rs::changing_one_text_changes_nothing_else"]
 [feature.ui]
 route = "/office/{id}"
 control = "Saved state in the editor title bar"
@@ -754,13 +754,13 @@ control = "Saved state in the editor title bar"
 [[feature]]
 id = "office.create"
 area = "office"
-title = "Create a blank document or spreadsheet in a folder and save any open file as a copy"
+title = "Create a blank document, spreadsheet or presentation in a folder"
 status = "done"
 endpoints = ["POST /office"]
-tests = ["crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
+tests = ["server/resources/e2e/drive-journeys.spec.ts::create a presentation, return to its folder and reopen by name", "crates/office/tests/protection.rs::blank_files_open_edit_and_save"]
 [feature.ui]
 route = "/files"
-control = "New document and New spreadsheet in the New menu"
+control = "Document, Spreadsheet and Presentation in the New menu"
 
 [[feature]]
 id = "office.hostile-files"
@@ -1854,13 +1854,13 @@ control = "Bell in the room list header"
 [[feature]]
 id = "chat.web-encrypted"
 area = "chat"
-title = "Encrypted rooms show a lock notice and no composer in the web app, they stay readable in Matrix apps"
+title = "Choose end-to-end encryption for Matrix clients when creating a conversation. Encrypted rooms show a lock and no web composer"
 status = "done"
-endpoints = ["GET /chat/{room}"]
-tests = ["server/resources/js/features/chat/Message.test.tsx::encrypted messages show a lock instead of text", "server/resources/js/features/chat/Composer.test.tsx::a room you cannot write in disables the field and says why"]
+endpoints = ["POST /chat/rooms", "GET /chat/{room}"]
+tests = ["server/tests/chat_web.rs::encrypted_chats_never_reuse_plain_rooms_or_accept_web_messages", "server/resources/js/features/chat/EncryptionMark.test.tsx::an encrypted room identifies its encryption status", "server/resources/js/features/chat/model/state.test.ts::encryption stays selected when switching between a direct chat and a room", "server/resources/js/features/chat/Message.test.tsx::encrypted messages show a lock instead of text", "server/resources/js/features/chat/Composer.test.tsx::a room you cannot write in disables the field and says why"]
 [feature.ui]
 route = "/chat/{room}"
-control = "Lock notice in the timeline"
+control = "New chat encryption checkbox and lock notice in the timeline"
 
 [[feature]]
 id = "chat.web-calls"
@@ -2053,10 +2053,10 @@ control = "Search button in the header or Cmd/Ctrl+K"
 [[feature]]
 id = "shell.new-menu"
 area = "shell"
-title = "One New menu in the header: document, spreadsheet, meeting, event, contact, issue"
+title = "One New menu in the header: document, spreadsheet, presentation, meeting, event, contact, issue"
 status = "done"
 endpoints = ["POST /office", "POST /meet"]
-tests = ["server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
+tests = ["server/resources/js/features/shell/create.test.ts::New offers each Office format once, even without calling enabled", "server/tests/office.rs::a_document_without_a_folder_is_created_in_the_root"]
 [feature.ui]
 route = "/home"
 control = "New button in the header"
@@ -2685,7 +2685,7 @@ endpoints = []
 tests = ["server/resources/e2e/editor-deck-quartalsbericht.spec.ts::the slide show runs from the View tab, arrow keys move through the slides and escape leaves"]
 [feature.ui]
 route = "/office/{id}"
-control = "View menu, Present from start; toolbar present button"
+control = "Present from the toolbar, navigate and exit from the slide show"
 
 [[feature]]
 id = "office.slides-access"

@@ -32,7 +32,7 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
     <Tooltip label={text}>
       <div role="status" aria-label={text} className={cn('flex h-dense min-w-dense items-center justify-center gap-1.5', look.warn ? 'px-2 text-destructive' : 'text-subtle')}>
         <OfficeIcon name={look.icon} size={16} />
-        {look.warn ? <span className="text-xs whitespace-nowrap">{text}</span> : null}
+        <span className={cn("text-xs whitespace-nowrap", !look.warn && "hidden sm:inline")}>{text}</span>
       </div>
     </Tooltip>
   )

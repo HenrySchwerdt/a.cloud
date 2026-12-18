@@ -1,3 +1,4 @@
+import { entryHref } from '@/features/files/light'
 import { Link } from '@inertiajs/react'
 import type { FileEntry } from '@/types/api'
 import { useFormat, useT } from '@/i18n'
@@ -16,7 +17,7 @@ export function Continue({ entries }: { entries: FileEntry[] }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {entries.slice(0, 4).map((entry) => (
           <li key={entry.id}>
-            <Link href={entry.isDir ? `/files/folders/${entry.id}` : `/files/folders/${entry.id}?open=${entry.id}`} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
+            <Link href={entryHref(entry)} className="block overflow-hidden rounded-md border border-border text-foreground no-underline outline-none hover:bg-sidebar focus-visible:bg-accent">
               <span className="relative grid h-20 place-items-center overflow-hidden bg-muted text-muted-foreground">
                 {entry.hasThumbnail ? <Thumbnail src={`/files/${entry.id}/thumbnail`} loading="lazy" className="absolute inset-0" /> : <Icon icon={KIND_ICON[fileKind(entry.mime, entry.name, entry.isDir)]} size={24} />}
               </span>

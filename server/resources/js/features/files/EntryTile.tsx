@@ -3,7 +3,8 @@ import { urls } from '@/http/url'
 import { useT } from '@/i18n'
 import type { FileEntry } from '@/types/api'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
-import { IconButton } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
+import { RowCheck } from '@/ui/RowCheck'
 import { Icon } from '@/ui/Icon'
 import { Menu } from '@/ui/Menu'
 import { useDropTarget } from '@/ui/hooks/dnd'
@@ -38,10 +39,17 @@ export function EntryTile({ entry, index, selected, active, binding }: Props) {
       className={cn('flex min-w-0 cursor-default flex-col overflow-hidden rounded-md border bg-background', selected ? 'border-primary bg-selected' : 'border-border hover:bg-accent', active && 'ring-2 ring-ring/40', drop.isOver && 'border-primary ring-2 ring-primary')}
     >
       <div className="flex h-row flex-none items-center gap-2 pr-0.5 pl-3">
+        <div onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+          <RowCheck checked={selected} onChange={binding.onToggle} label={t('files.selectEntry', { name: entry.name })} />
+        </div>
         <FileTypeIcon mime={entry.mime} name={entry.name} isDir={entry.isDir} shared={entry.isShared} size={18} />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{entry.name}</span>
+        <Button compact variant="text" className="min-w-0 flex-1 justify-start px-0 font-medium hover:underline" onClick={binding.onNameClick} onDoubleClick={(event) => event.stopPropagation()}>
+          <span className="truncate">{entry.name}</span>
+        </Button>
         {entry.isStarred ? <Icon icon={StarIcon} filled size={14} className="text-signal-amber" /> : null}
-        <Menu align="end" trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} onClick={binding.onContextMenu} />} entries={binding.menu()} />
+        <div onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+          <Menu align="end" onOpenChange={(open) => { if (open) binding.onContextMenu() }} trigger={<IconButton small icon={EllipsisVerticalIcon} label={t('files.moreActions')} />} entries={binding.menu()} />
+        </div>
       </div>
       {entry.isDir ? null : (
         <div className="mx-2 mb-2 grid aspect-4/3 place-items-center overflow-hidden rounded-sm bg-muted">

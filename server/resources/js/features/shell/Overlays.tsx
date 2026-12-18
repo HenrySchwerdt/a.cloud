@@ -5,7 +5,7 @@ import { HotkeyHelp } from '@/ui/HotkeyHelp'
 import { useAccountTheme } from '@/ui/hooks/theme'
 import { useHotkeyDispatcher, useRegisterHotkeys, type Hotkey } from '@/ui/hooks/hotkeys'
 import { Palette } from './Palette'
-import { openOverlay, useOverlay } from './overlays'
+import { openOverlay, useOverlay } from './overlayState'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
 
 const POLL_MS = 60_000

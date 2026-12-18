@@ -33,7 +33,7 @@ export function EntryTable({ entries, sorting, selection, label, bind, onSort }:
   return (
     <div role="grid" aria-label={label} aria-multiselectable="true" aria-rowcount={entries.length + 1} aria-activedescendant={selection.focus === null ? undefined : `entry-${selection.focus}`} tabIndex={0} className="@container min-h-full outline-none">
       <div role="row" aria-rowindex={1} className="sticky top-0 z-10 hidden h-row items-center border-b border-border bg-background @md:flex">
-        <Heading sorting={sorting} name="name" label={t('files.col.name')} className="flex-1 pl-4" onSort={onSort} />
+        <Heading sorting={sorting} name="name" label={t('files.col.name')} className="flex-1 pl-19" onSort={onSort} />
         <div role="columnheader" className={cn(CELL, COLUMNS.owner, 'text-xs font-medium text-muted-foreground')}>
           {t('files.col.owner')}
         </div>

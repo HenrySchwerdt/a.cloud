@@ -166,6 +166,7 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
           entries={entries}
           layout={layout}
           paged={parentId !== null}
+          canOpen={view !== 'trash'}
           sorting={sorting}
           selection={selection}
           canDropFiles={canUpload}

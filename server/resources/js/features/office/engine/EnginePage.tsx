@@ -2,6 +2,8 @@ import { useReducer, useSyncExternalStore } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { call } from '@/http/client'
+import { Button } from '@/ui/Button'
+import { triggerDownload } from '@/http/download'
 import { Callout } from '@/ui/Callout'
 import { EditorHost } from '@/ui/editor/EditorHost'
 import { EngineSession } from '@/ui/editor/engine/session'
@@ -13,6 +15,7 @@ import { useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
+import { returnPath } from './returnPath'
 import { EngineHeader } from './EngineHeader'
 import type { SaveStatus } from '../port/types'
 import type { OfficeEditorProps } from '../pageProps'
@@ -76,7 +79,7 @@ function collabStatus(pending: number, head: number, saved: number): SaveStatus 
 
 type Dialog = 'share' | 'versions' | null
 
-type Ui = { palette: boolean; dialog: Dialog; waiting: string | null }
+type Ui = { palette: boolean; dialog: Dialog; waiting: string | null; leaving: boolean; leaveFailed: boolean }
 
 function merge(state: Ui, change: Partial<Ui>): Ui {
   return { ...state, ...change }
@@ -88,7 +91,7 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
   const labels = useEditorLabels()
   const me = usePage().props.me
   const userId = me?.id ?? 0
-  const [ui, patch] = useReducer(merge, { palette: false, dialog: null, waiting: null })
+  const [ui, patch] = useReducer(merge, { palette: false, dialog: null, waiting: null, leaving: false, leaveFailed: false })
   const { palette, dialog, waiting } = ui
   const setPalette = (open: boolean) => patch({ palette: open })
   const setDialog = (next: Dialog) => patch({ dialog: next })
@@ -105,12 +108,37 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
   useSubscription(session.subscribe, () => collab.setFocus(focusOf(session.view(), false)))
   const readOnly = editor.permission === 'view' || editor.readOnly !== null || collab.permission === 'view'
   const you = collab.you?.connection ?? null
+  const back = async () => {
+    if (ui.leaving) return
+    patch({ leaving: true, leaveFailed: false })
+    try {
+      let saved = true
+      if (live) {
+        await collab.drain()
+        const current = collab.getSnapshot()
+        if (current.pending > 0) saved = false
+        else if (current.head > current.saved) saved = await collab.checkpoint()
+      } else {
+        controller.flush()
+        const result = await controller.whenSettled({ stopOnRetrying: true })
+        saved = result.kind === 'saved'
+      }
+      if (!saved) {
+        patch({ leaving: false, leaveFailed: true })
+        return
+      }
+      router.visit(returnPath(editor.parentId, editor.file.id), { onFinish: () => patch({ leaving: false }) })
+    } catch {
+      patch({ leaving: false, leaveFailed: true })
+    }
+  }
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground" data-testid="engine-root" data-collab={collab.status} data-mode={phase} data-generation={generation} data-pending={collab.pending} data-head={collab.head} data-saved={collab.saved}>
-      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} />
+      <EngineHeader editor={editor} user={{ id: userId, name: me?.displayName ?? '' }} status={live ? collabStatus(collab.pending, collab.head, collab.saved) : status} readOnly={readOnly} roster={collab.roster} youConnection={you} paletteLabel={labels.paletteOpen} onPalette={() => setPalette(true)} onShare={() => setDialog('share')} onHistory={() => setDialog('versions')} onBack={() => void back()} leaving={ui.leaving} />
+      {ui.leaveFailed ? <div className="px-3 pb-2"><Callout tone="warning">{t('office.header.leaveFailed')}</Callout></div> : null}
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
-      <div className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1" inert={ui.leaving}>
         <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
       </div>
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
@@ -121,9 +149,25 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
 
 export default function EnginePage({ editor }: { editor: OfficeEditorProps }) {
   const labels = useEditorLabels()
+  const t = useT()
   const [generation, reopen] = useReducer((count: number) => count + 1, 0)
   const load = useEngineSession(editor.file.id * 1000 + generation, () => start(editor, generation))
-  if (load.kind === 'loading' || (load.kind === 'ready' && load.extra.generation !== generation)) return <p role="status" className="p-6 text-sm text-muted-foreground">{labels.loading}</p>
-  if (load.kind === 'failed') return <p role="alert" className="p-6 text-sm text-destructive">{load.message}</p>
+  if (load.kind === 'loading' || load.kind === 'failed' || (load.kind === 'ready' && load.extra.generation !== generation)) {
+    const failed = load.kind === 'failed'
+    return (
+      <div className="flex flex-col items-start gap-3 p-6">
+        <Button href={returnPath(editor.parentId, editor.file.id)}>{t('office.header.back')}</Button>
+        {failed ? (
+          <>
+            <Callout tone="warning">{t('office.header.loadFailed')}</Callout>
+            <div className="flex gap-2">
+              <Button variant="filled" onClick={reopen}>{t('office.header.retry')}</Button>
+              <Button onClick={() => triggerDownload(`/files/${editor.file.id}/content?download=1`)}>{t('office.cmd.download')}</Button>
+            </div>
+          </>
+        ) : <p role="status" className="text-sm text-muted-foreground">{labels.loading}</p>}
+      </div>
+    )
+  }
   return <Ready key={generation} editor={editor} session={load.session} extra={load.extra} generation={generation} onReopen={reopen} />
 }

@@ -10,7 +10,7 @@ import { CommandPalette, type PaletteGroup, type PaletteItem } from '@/ui/Comman
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { KIND_ICON, KIND_LABEL, resultsHref } from '@/features/search/light'
 import { creations } from './create'
-import { openOverlay, useOverlay } from './overlays'
+import { openOverlay, useOverlay } from './overlayState'
 import { useRecent } from '@/ui/hooks/recentItems'
 import { HistoryIcon, SearchIcon } from 'lucide-react'
 

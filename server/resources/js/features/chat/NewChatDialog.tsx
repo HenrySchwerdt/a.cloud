@@ -1,10 +1,10 @@
 import { useReducer } from 'react'
 import type { ChatPerson } from '@/types/api'
 import { Button } from '@/ui/Button'
-import { LockOpenIcon } from 'lucide-react'
+import { LockIcon, LockOpenIcon } from 'lucide-react'
 import { Icon } from '@/ui/Icon'
 import { Dialog, DialogActions } from '@/ui/Dialog'
-import { TextField } from '@/ui/Fields'
+import { Checkbox, TextField } from '@/ui/Fields'
 import { ToggleChip } from '@/ui/kit'
 import { chatActions } from './actions'
 import type { ChatTranslator } from './messages'
@@ -15,20 +15,24 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; people: Cha
 
 export function NewChatDialog({ open, onOpenChange, people, t }: Props) {
   const [state, dispatch] = useReducer(newChatReducer, NEW_CHAT)
-  const { direct, name, topic, members } = state
+  const { direct, name, topic, members, encrypted } = state
+  const changeOpen = (next: boolean) => {
+    if (!next) dispatch({ type: 'reset' })
+    onOpenChange(next)
+  }
   const submit = () => {
     dispatch({ type: 'busy', busy: true })
-    chatActions.create({ name: direct ? '' : name.trim(), topic: topic.trim(), members, direct }, { onSuccess: () => onOpenChange(false), onFinish: () => dispatch({ type: 'busy', busy: false }) })
+    chatActions.create({ name: direct ? '' : name.trim(), topic: topic.trim(), members, direct, encrypted }, { onSuccess: () => changeOpen(false), onFinish: () => dispatch({ type: 'busy', busy: false }) })
   }
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={changeOpen}
       title={t('chat.newTitle')}
       closeLabel={t('chat.close')}
       actions={
         <DialogActions>
-          <Button variant="text" onClick={() => onOpenChange(false)}>
+          <Button variant="text" onClick={() => changeOpen(false)}>
             {t('chat.cancel')}
           </Button>
           <Button variant="filled" disabled={!newChatReady(state)} onClick={submit}>
@@ -42,10 +46,13 @@ export function NewChatDialog({ open, onOpenChange, people, t }: Props) {
           <ToggleChip label={t('chat.kind.direct')} pressed={direct} onChange={() => dispatch({ type: 'kind', direct: true })} />
           <ToggleChip label={t('chat.kind.group')} pressed={!direct} onChange={() => dispatch({ type: 'kind', direct: false })} />
         </div>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground" data-plain>
-          <Icon icon={LockOpenIcon} size={14} />
-          {direct ? t('chat.plain.dm') : t('chat.plain.room')}
-        </p>
+        <div className="space-y-1">
+          <Checkbox label={t('chat.encrypt')} checked={encrypted} disabled={state.busy} onChange={(event) => dispatch({ type: 'encryption', encrypted: event.target.checked })} />
+          <p className="flex items-start gap-1.5 text-sm text-muted-foreground" data-plain={!encrypted || undefined}>
+            <Icon icon={encrypted ? LockIcon : LockOpenIcon} size={14} className="mt-0.5 shrink-0" />
+            {encrypted ? t('chat.encrypt.help') : direct ? t('chat.plain.dm') : t('chat.plain.room')}
+          </p>
+        </div>
         {direct ? null : (
           <>
             <TextField label={t('chat.roomName')} value={name} maxLength={120} onChange={(event) => dispatch({ type: 'name', name: event.target.value })} />

@@ -32,7 +32,7 @@ pub struct CreateRoom {
     initial_state: Vec<InitialState>,
     power_level_content_override: Option<Map<String, Value>>,
     #[serde(skip)]
-    pub(crate) plain: bool,
+    pub(crate) web_encrypted: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -186,9 +186,15 @@ fn naming_state(sender: &str, body: &CreateRoom) -> Vec<Outgoing> {
     plan
 }
 
+impl Matrix {
+    pub async fn requires_chat_encryption(&self) -> bool {
+        group_policy(self, RoomKind::Group).await == EncryptionPolicy::Required
+    }
+}
+
 async fn encryption_state(matrix: &Matrix, sender: &str, body: &CreateRoom) -> Option<Outgoing> {
-    let wants_encryption = (body.is_direct && !body.plain)
-        || group_policy(matrix, RoomKind::Group).await == EncryptionPolicy::Required;
+    let wants_encryption =
+        body.web_encrypted.unwrap_or(body.is_direct) || matrix.requires_chat_encryption().await;
     let given = body
         .initial_state
         .iter()

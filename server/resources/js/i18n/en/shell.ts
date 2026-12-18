@@ -1,6 +1,7 @@
 export const enShell = {
   'shell.new': 'New',
   'shell.new.document': 'Document',
+  'shell.new.presentation': 'Presentation',
   'shell.new.spreadsheet': 'Spreadsheet',
   'shell.new.meeting': 'Meeting',
   'shell.new.event': 'Event',
