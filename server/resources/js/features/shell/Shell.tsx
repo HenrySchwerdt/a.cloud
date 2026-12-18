@@ -15,6 +15,7 @@ import { BottomNav, type BottomItem } from './BottomNav'
 import { BarEnd, SkipLink, TopBar } from './Header'
 import { BarActions } from './BarActions'
 import { BarSearch } from './BarSearch'
+import { CompanionRail } from './CompanionRail'
 import { CreateGallery, SideCreate } from './CreateMenu'
 import { Overlays } from './Overlays'
 import { UserMenu } from './UserMenu'
@@ -77,6 +78,7 @@ export function Shell({ app, apps, nav, contribute, search, bottomItems, childre
         <main id="main" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-hidden bg-background outline-none">
           {children}
         </main>
+        {me ? <CompanionRail /> : null}
       </div>
       {phone && bottomItems ? <BottomNav items={bottomItems} label={t('app.bottomNav')} /> : null}
       {me ? <Overlays /> : null}

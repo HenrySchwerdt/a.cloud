@@ -81,6 +81,7 @@ fn login_flow(route: &mut Router) {
 fn browsing(route: &mut Router) {
     route.get("/", home::landing);
     route.get("/home", home::show);
+    route.get("/companion", home::companion);
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
     route.get("/search/instant", search_full::instant);

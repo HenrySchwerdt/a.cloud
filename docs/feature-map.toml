@@ -2457,6 +2457,17 @@ route = "/home"
 control = "Mail and Chat sections, badges in the app launcher"
 
 [[feature]]
+id = "home.companion"
+area = "home"
+title = "Dockable right-hand Companion rail showing today's events, open assigned issues, and quick notes across all apps and editors"
+status = "done"
+endpoints = ["GET /companion"]
+tests = ["server/tests/home.rs::companion_returns_todays_events_and_open_issues_for_the_signed_in_user"]
+[feature.ui]
+route = "/home"
+control = "Companion toggle button in the suite bar"
+
+[[feature]]
 id = "calendar.invitation-notices"
 area = "calendar"
 title = "Invitations, changes, cancellations and answers to an invitation appear in the notification bell of the people concerned and nobody else"

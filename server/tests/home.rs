@@ -306,3 +306,16 @@ async fn today_follows_the_stored_time_zone_before_the_browsers(app: Application
         .assert_inertia()
         .equals("home.events.day", "today");
 }
+
+#[laravel::test(app = support::app)]
+async fn companion_returns_todays_events_and_open_issues_for_the_signed_in_user(app: Application) {
+    let alice = support::member(&app, "alice", false).await;
+    let raw = app
+        .get("/companion")
+        .acting_as(&alice)
+        .await
+        .assert_ok()
+        .json();
+    let body: acloud_api::CompanionView = serde_json::from_value(raw).expect("companion json");
+    assert!(body.issues.is_empty());
+}

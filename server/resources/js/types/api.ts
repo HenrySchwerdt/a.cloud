@@ -168,6 +168,8 @@ export type ColumnRequest = { name: string, wipLimit?: number, statusIds: number
 
 export type CommentRequest = { body: DocNode, };
 
+export type CompanionView = { events: HomeEvents | null, issues: Array<HomeIssue>, };
+
 export type CompleteSprintRequest = { moveTo?: number, };
 
 export type ComponentView = { id: number, name: string, };

@@ -17,7 +17,7 @@ import { useSubscription } from '@/ui/hooks/useSubscription'
 import { later } from '@/ui/timers'
 import { useCollab } from '@/features/collab/light'
 import { ShareDialog } from '@/features/share'
-import { BarEnd, InstanceMark, SuiteBarControls, TopBar } from '@/features/shell/light'
+import { BarEnd, CompanionRail, InstanceMark, SuiteBarControls, TopBar } from '@/features/shell/light'
 import { SaveController } from '../port/SaveController'
 import { VersionsDialog } from '../shell/VersionsDialog'
 import { returnPath } from './returnPath'
@@ -144,8 +144,11 @@ function Ready({ editor, session, extra, generation, onReopen }: { editor: Offic
       {ui.leaveFailed ? <div className="px-3 pb-2"><Callout tone="warning">{t('office.header.leaveFailed')}</Callout></div> : null}
       {waiting !== null ? <div className="px-3 pb-2"><Callout>{t('editor.lockWaiting', { name: waiting })}</Callout></div> : null}
       {editor.readOnly ? <div className="px-3 pb-2"><Callout tone="warning" title={t('office.readonly')}>{editor.readOnly.message}</Callout></div> : null}
-      <div className="min-h-0 flex-1" inert={ui.leaving}>
-        <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
+      <div className="flex min-h-0 flex-1" inert={ui.leaving}>
+        <div className="min-h-0 min-w-0 flex-1">
+          <EditorHost session={session} adapter={profileOf(editor).adapter} readOnly={readOnly} label={editor.file.name} labels={labels} collab={live} paletteOpen={palette} onPaletteOpenChange={setPalette} remotes={marksOf(collab.roster, you)} />
+        </div>
+        <CompanionRail />
       </div>
       {ui.presenting ? <SlideShow session={session} onExit={() => patch({ presenting: false })} /> : null}
       {dialog === 'share' ? <ShareDialog entry={editor.file} onClose={() => setDialog(null)} /> : null}
