@@ -1,46 +1,63 @@
-# a.cloud
+[![a.cloud — Your team’s workspace. Your server. Watch the 48-second product film.](site/media/readme.webp)](https://henryschwerdt.github.io/a.cloud/#film)
 
-A self-hosted cloud written in Rust that Nextcloud sync clients can talk to. One binary, PostgreSQL, a React web app delivered as Inertia pages by the same server.
+<p align="center">
+  <strong>Write a brief, build a deck and plan the launch on your own server.</strong><br>
+  Open-source Office editors, files, mail and projects. Built with Rust and PostgreSQL.
+</p>
 
-License: AGPL-3.0-or-later, see `LICENSE`.
+<p align="center">
+  <a href="https://henryschwerdt.github.io/a.cloud/#tour"><strong>Try the interactive demo ↗</strong></a> &nbsp; · &nbsp;
+  <a href="#quick-start"><strong>Run with Docker</strong></a> &nbsp; · &nbsp;
+  <a href="https://henryschwerdt.github.io/a.cloud/docs.html">Documentation</a> &nbsp; · &nbsp;
+  <a href="https://github.com/HenrySchwerdt/a.cloud/releases">Releases</a> &nbsp; · &nbsp;
+  <a href="LICENSE">AGPL-3.0</a>
+</p>
 
-## What works
+## Take a pitch from draft to launch
 
-- **Files**: folders, upload and download with ranges, versions, trash, search, starred and recent files, team folders, sharing with people and groups, public links with password and expiry, previews.
-- **Calendar**: day, week and month, repeating events, sharing, invitations between accounts. CalDAV for phones and Thunderbird.
-- **Contacts**: labels, merging, import and export, shared address books. CardDAV.
-- **Docs**: opens, edits and saves Word files and keeps what it does not know. In work: headers, footers and footnotes are kept in the file but not shown yet.
-- **Sheets**: opens, edits and saves Excel files, formulas in German and English. First version: filters, borders and sheet tabs are still missing.
-- **Accounts**: two-factor, passkeys, single sign-on through OpenID Connect, audit log, backup and restore.
-- **Nextcloud clients**: WebDAV, chunked uploads, login flow v2 and the OCS endpoints the desktop and phone programs need.
-- **AI agents**: a Model Context Protocol server, limited to chosen folders.
+[**Open the sample deck**](https://henryschwerdt.github.io/a.cloud/#tour) in your browser. Press **⌘ K** or **Ctrl K** to jump to the funding slide, add a speaker note and try approving a meeting in the simulated assistant. No account needed.
 
-v0.1.0 is the first release (`docs/releases/v0.1.0.md`). `docs/feature-map.toml` lists every user-visible feature with the page where it lives, its endpoints and the test that proves it. `cargo xtask verify` fails when a named test or endpoint does not exist.
+| [**01 &nbsp; Build your pitch**](https://henryschwerdt.github.io/a.cloud/docs.html#office) | [**02 &nbsp; Ask about the open file**](https://henryschwerdt.github.io/a.cloud/docs.html#agents) |
+| --- | --- |
+| [![Pitch deck open in the presentation editor](site/media/editor.webp)](https://henryschwerdt.github.io/a.cloud/#tour) | [![Assistant alongside an open presentation](site/media/assistant.webp)](https://henryschwerdt.github.io/a.cloud/docs.html#agents) |
+| Choose from 24 templates in English and German. Edit DOCX, XLSX, PPTX and PDF files in the browser. [Download the sample PPTX](site/media/pitch-en.pptx) | Find a picture in Drive and ask the assistant to put it on a slide. Pick local Ollama or a supported cloud provider and decide which actions need approval. |
+| **03 &nbsp; Plan the work** | **04 &nbsp; Make time for the review** |
+| [![Project board with work grouped by status](site/media/board-dark.webp)](https://henryschwerdt.github.io/a.cloud/#apps) | [![Team calendar in week view](site/media/calendar.webp)](https://henryschwerdt.github.io/a.cloud/#apps) |
+| Break the launch into issues, plan a sprint and keep decisions in the wiki. Open Companion to see your tasks and notes beside your work. | Share calendars, invite the team and follow up by email. Sync calendars and contacts to your phone with CalDAV and CardDAV. |
 
-## What does not work yet
+**Keep your existing clients.** Connect [Nextcloud sync apps](https://henryschwerdt.github.io/a.cloud/docs.html#nextcloud), mount files over WebDAV or enable [IMAP and SMTP](https://henryschwerdt.github.io/a.cloud/docs.html#mail). External agents can connect through [MCP](https://henryschwerdt.github.io/a.cloud/docs.html#agents).
 
-In work: the Slides editor, chat (Matrix inside a.cloud, `docs/chat.md`), a.cloud as sign-in provider for other programs. Planned: an own mail server (`docs/mail.md`), tasks, calls, S3 storage. See `docs/ROADMAP.md`.
+> [!NOTE]
+> a.cloud is pre-1.0. Try sample files and test your backups before moving a team. Check [compatibility limits](https://henryschwerdt.github.io/a.cloud/docs.html#limits) for complex Office files, Matrix encryption and LiveKit calls.
 
 ## Quick start
 
-Needs Docker with Compose v2 and nothing else: no source code, no compiler. Running a.cloud takes about 2 GB of memory (the server and PostgreSQL are limited to 1 GB each in `compose.yml`; `ACLOUD_MEMORY` and `DB_MEMORY` raise that, and the database tunes itself to its limit, `docs/database-image.md`).
+You'll need Git and Docker with Compose v2. The default configuration gives the app and PostgreSQL 1 GB of memory each. Adjust `ACLOUD_MEMORY` and `DB_MEMORY` to change those limits. See [database tuning](docs/database-image.md).
 
-### 1. Start with Docker
-
-Download `deploy/` of the release (or clone the repository), then:
+Run these commands in a new directory.
 
 ```sh
-deploy/setup.sh https://cloud.example.org
+git clone --depth 1 --branch v0.5.1 https://github.com/HenrySchwerdt/a.cloud.git
+cd a.cloud
+deploy/setup.sh http://localhost:8080
+printf 'MAIL_HOSTNAME=localhost\nACLOUD_VERSION=0.5.1\n' >> deploy/.env
 docker compose -f deploy/compose.yml up -d
 ```
 
-`setup.sh` writes `deploy/.env` with mode 0600 and generates the database password and the `APP_KEY`. It never overwrites a value that is already there. Compose pulls the published images `ghcr.io/henryschwerdt/a.cloud` and `ghcr.io/henryschwerdt/a.cloud-db` for `linux/amd64` and `linux/arm64`. Set `ACLOUD_VERSION=0.1.0` in `deploy/.env` to pin a release instead of `latest`.
+`setup.sh` writes `deploy/.env` with mode 0600 and generates the database password and the `APP_KEY`. It never overwrites a value that is already there. Compose pulls the published images `ghcr.io/henryschwerdt/a.cloud` and `ghcr.io/henryschwerdt/a.cloud-db` for `linux/amd64` and `linux/arm64`. The commands above pin both images to `0.5.1`.
 
-When `docker compose ps` shows `acloud` as healthy, open http://localhost:8080. The first page creates the first administrator. Or from the command line, in a terminal (the command asks for the password and cannot read it from a pipe):
+Change `MAIL_HOSTNAME` before enabling mail and set `APP_URL` to your public HTTPS address before serving other users.
+
+When `docker compose -f deploy/compose.yml ps` shows `acloud` as healthy, open http://localhost:8080. The first page creates the first administrator. Or from the command line, in a terminal (the command asks for the password and cannot read it from a pipe):
 
 ```sh
 docker compose -f deploy/compose.yml exec acloud /app/acloud user:create admin --admin
 ```
+
+[Configure HTTPS](https://henryschwerdt.github.io/a.cloud/docs.html#traefik) · [Connect a client](#connecting-nextcloud-clients) · [Back up your data](#backup-and-restore) · [Upgrade](https://henryschwerdt.github.io/a.cloud/docs.html#upgrade) · [Explore the feature map](docs/feature-map.toml)
+
+<details>
+<summary><strong>Networking, smoke tests and replicas</strong></summary>
 
 The server listens on `0.0.0.0:8080` inside the container and is published on `127.0.0.1:8080` only. The database is never published; it lives on an internal network. The root filesystem is read-only, all capabilities are dropped, and the container runs as a non-root user.
 
@@ -54,6 +71,8 @@ docker compose -f deploy/compose.yml -f deploy/compose.traefik.yml up -d --scale
 
 With the default named volume that works on one host. Across hosts, mount a shared file system at `/data`. Keep `replicas * DB_MAX_CONNECTIONS` below PostgreSQL's `max_connections` (100 in `compose.yml`).
 
+</details>
+
 ### Building the images yourself
 
 Only for development. `deploy/compose.build.yml` adds the source builds and names the results `acloud:local` and `acloud-db:local`:
@@ -62,7 +81,7 @@ Only for development. `deploy/compose.build.yml` adds the source builds and name
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml up -d --build
 ```
 
-The server build needs about 2 GB of free memory per compiler job (`ACLOUD_BUILD_JOBS`, 4 by default). Releases are built by `.github/workflows/image.yml` and `db-image.yml` when a version tag such as `v0.1.0` is pushed.
+The server build needs about 2 GB of free memory per compiler job (`ACLOUD_BUILD_JOBS`, 4 by default). Releases are built by `.github/workflows/image.yml` and `db-image.yml` when a version tag such as `v0.5.1` is pushed.
 
 ### Sending mail from a home connection
 
