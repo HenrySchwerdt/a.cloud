@@ -1,4 +1,4 @@
-use acloud_api::AiImageAttachment;
+use acloud_api::{AiBlock, AiEntityCard, AiImageAttachment, AiMetaPair};
 use acloud_core::files::Put;
 use acloud_core::search::{Kind, Mode, Request};
 use base64::Engine as _;
@@ -22,32 +22,63 @@ pub async fn search_suite(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome
     let answer = env
         .cloud
         .search
-        .search(&Request {
-            user: env.account.user.id,
-            query: query.to_owned(),
-            kinds,
-            mode: Mode::Full,
-            limit,
-            offset: 0,
-            after: None,
-            before: None,
-            within: None,
-            now: acloud_core::secret::unix_now(),
-        })
+        .search_in_trust(
+            &Request {
+                user: env.account.user.id,
+                query: query.to_owned(),
+                kinds,
+                mode: Mode::Full,
+                limit,
+                offset: 0,
+                after: None,
+                before: None,
+                within: None,
+                now: acloud_core::secret::unix_now(),
+            },
+            env.snapshot,
+            env.trust,
+        )
         .await
         .map_err(|e| e.to_string())?;
-    let hits: Vec<Value> = answer
-        .groups
-        .into_iter()
-        .flat_map(|g| g.hits)
-        .take(limit)
-        .map(|h| json!({"kind": h.kind.name(), "id": h.id, "title": h.title, "path": h.path}))
-        .collect();
+    let mut hits = Vec::new();
+    let mut blocks = Vec::new();
+    for hit in answer.groups.into_iter().flat_map(|g| g.hits).take(limit) {
+        hits.push(
+            json!({"kind": hit.kind.name(), "id": hit.id, "title": hit.title, "path": hit.path}),
+        );
+        if blocks.len() < 5 {
+            blocks.push(AiBlock::Entity(AiEntityCard {
+                entity_kind: hit.kind.name().to_owned(),
+                id: hit.id.to_string(),
+                title: hit.title,
+                subtitle: (!hit.path.is_empty()).then_some(hit.path.clone()),
+                status: None,
+                tone: None,
+                href: Some(hit_href(hit.kind, hit.id, &hit.path)),
+                meta: Vec::new(),
+                actions: Vec::new(),
+            }));
+        }
+    }
     Ok(ToolOutcome {
         summary: format!("{} Treffer für „{query}“", hits.len()),
         content: serde_json::to_string(&hits).unwrap_or_default(),
         images: Vec::new(),
+        blocks,
     })
+}
+
+fn hit_href(kind: Kind, id: i64, path: &str) -> String {
+    match kind {
+        Kind::File => format!("/files?select={id}"),
+        Kind::Wiki => format!("/wiki/pages/{id}"),
+        Kind::Issue => "/projects".to_owned(),
+        Kind::Mail => "/mail".to_owned(),
+        Kind::Chat => format!("/chat/hit/{id}"),
+        Kind::Event => "/calendar".to_owned(),
+        Kind::Contact | Kind::Person => "/contacts".to_owned(),
+        Kind::Plugin => path.to_owned(),
+    }
 }
 
 pub async fn find_photos(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
@@ -85,6 +116,7 @@ pub async fn find_photos(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome,
         summary: format!("{} Fotos gefunden", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images,
+        blocks: Vec::new(),
     })
 }
 
@@ -130,6 +162,20 @@ pub async fn inspect_office(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutco
         summary: format!("{} analysiert", entry.name),
         content: info.to_string(),
         images: Vec::new(),
+        blocks: vec![AiBlock::Entity(AiEntityCard {
+            entity_kind: "file".to_owned(),
+            id: entry.node.id.to_string(),
+            title: entry.name.clone(),
+            subtitle: Some(entry.node.mime.clone()),
+            status: Some("Office".to_owned()),
+            tone: Some("neutral".to_owned()),
+            href: Some(format!("/office/{}", entry.node.id)),
+            meta: vec![AiMetaPair {
+                label: "Größe".to_owned(),
+                value: format!("{} KB", (entry.node.size / 1024).max(1)),
+            }],
+            actions: Vec::new(),
+        })],
     })
 }
 
@@ -148,6 +194,7 @@ pub async fn render_slide(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome
             label: format!("{} · Folie {slide}", entry.name),
             data_url: svg_url,
         }],
+        blocks: Vec::new(),
     })
 }
 
@@ -232,5 +279,16 @@ pub async fn add_slide_image(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutc
             json!({"ok": true, "fileId": file_id, "slideNumber": slide, "image": img_entry.name})
                 .to_string(),
         images,
+        blocks: vec![AiBlock::Entity(AiEntityCard {
+            entity_kind: "file".to_owned(),
+            id: file_id.to_string(),
+            title: deck_entry.name.clone(),
+            subtitle: Some(format!("Folie {slide} aktualisiert")),
+            status: Some("Gespeichert".to_owned()),
+            tone: Some("success".to_owned()),
+            href: Some(format!("/office/{file_id}")),
+            meta: Vec::new(),
+            actions: Vec::new(),
+        })],
     })
 }

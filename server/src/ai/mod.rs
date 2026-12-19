@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod block_actions;
 pub mod pending;
 pub mod pptx;
 pub mod providers;
@@ -7,4 +8,5 @@ mod providers_vendor;
 pub mod settings;
 pub mod tools;
 mod tools_files;
+mod tools_specs;
 mod tools_suite;

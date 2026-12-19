@@ -68,12 +68,47 @@ pub struct PluginConfigFieldView {
 #[serde(rename_all = "camelCase")]
 pub struct PluginSlotView {
     pub plugin_id: String,
+    pub plugin_version: String,
     pub id: String,
     pub target: String,
     pub mode: PluginSlotMode,
     pub entry: String,
     pub title: String,
     pub access: ResourceAccess,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct PluginMountView {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub plugin_id: String,
+    pub mount_key: String,
+    pub display_name: String,
+    pub icon: String,
+    pub access: ResourceAccess,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct PluginSlotsResponse {
+    pub slots: Vec<PluginSlotView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct PluginEntityLinksResponse {
+    pub links: Vec<PluginEntityLinkView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export_to = "api.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct PluginMountsResponse {
+    pub mounts: Vec<PluginMountView>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -248,6 +283,10 @@ pub fn export_plugin_types(config: &Config) -> Result<(), ExportError> {
     PluginConfigFieldType::export_all(config)?;
     PluginConfigFieldView::export_all(config)?;
     PluginSlotView::export_all(config)?;
+    PluginMountView::export_all(config)?;
+    PluginSlotsResponse::export_all(config)?;
+    PluginEntityLinksResponse::export_all(config)?;
+    PluginMountsResponse::export_all(config)?;
     PluginEntityLinkView::export_all(config)?;
     PluginCatalogItemView::export_all(config)?;
     PluginRegistryView::export_all(config)?;

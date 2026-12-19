@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -31,10 +32,10 @@ static LOCAL_CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|
 
 #[derive(Clone, Debug)]
 pub struct ToolSpec {
-    pub name: &'static str,
-    pub app: &'static str,
+    pub name: Cow<'static, str>,
+    pub app: Cow<'static, str>,
     pub write: bool,
-    pub description: &'static str,
+    pub description: Cow<'static, str>,
     pub parameters: Value,
 }
 

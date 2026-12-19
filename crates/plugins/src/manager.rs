@@ -62,6 +62,10 @@ impl PluginManager {
         })
     }
 
+    pub(crate) fn cloud_ref(&self) -> &Cloud {
+        &self.cloud
+    }
+
     pub fn registry(&self) -> &RegistryClient {
         &self.registry
     }

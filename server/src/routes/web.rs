@@ -90,8 +90,14 @@ fn browsing(route: &mut Router) {
         .post("/ai/chat", ai::chat)
         .middleware(Throttle::per_minute(30).bucket("ai-chat"));
     route
+        .post("/ai/chat/stream", ai::chat_stream)
+        .middleware(Throttle::per_minute(30).bucket("ai-chat"));
+    route
         .post("/ai/confirm", ai::confirm)
         .middleware(Throttle::per_minute(30).bucket("ai-confirm"));
+    route
+        .post("/ai/block/action", ai::block_action)
+        .middleware(Throttle::per_minute(30).bucket("ai-block"));
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
     route.get("/search/instant", search_full::instant);

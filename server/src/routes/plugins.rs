@@ -23,4 +23,7 @@ pub fn authenticated(route: &mut Router) {
     route.get("/apps/{plugin}", plugin_runtime::app_root);
     route.get("/apps/{plugin}/{*path}", plugin_runtime::app_path);
     route.post("/plugins/{plugin}/action", plugin_runtime::action);
+    route.get("/plugins/slots", plugin_runtime::slots);
+    route.get("/plugins/links", plugin_runtime::links);
+    route.get("/files/mounts", plugin_runtime::mounts);
 }

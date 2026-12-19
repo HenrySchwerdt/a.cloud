@@ -1,75 +1,19 @@
 import { useReducer, type KeyboardEvent } from 'react'
 import { usePage } from '@inertiajs/react'
 import { CheckIcon, LoaderCircleIcon, RotateCcwIcon, SendIcon, SparklesIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
-import type { AiChatResponse, AiConfirmResponse, AiContext, AiImageAttachment, AiPendingAction, AiToolTrace } from '@/types/api'
+import type { AiChatResponse, AiConfirmResponse, AiContext, AiPendingAction } from '@/types/api'
+import { streamAiChat } from '@/http/aiStream'
 import { call } from '@/http/client'
 import { useT } from '@/i18n'
 import { AutoTextarea } from '@/ui/AutoTextarea'
+import { Frame } from '@/ui/Box'
 import { Button, IconButton } from '@/ui/Button'
 import { Callout } from '@/ui/Callout'
 import { Icon } from '@/ui/Icon'
 import { Markdown } from '@/ui/Markdown'
+import { AiBlockView } from './AiBlockView'
 import { detectAiContext } from './context'
-
-type Entry = {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  traces: readonly AiToolTrace[]
-  pending: readonly AiPendingAction[]
-  images: readonly AiImageAttachment[]
-  resolved: Readonly<Record<string, { ok: boolean; text: string }>>
-}
-
-type State = {
-  draft: string
-  busy: boolean
-  confirming: string | null
-  error: string | null
-  entries: readonly Entry[]
-}
-
-type Action =
-  | { type: 'draft'; text: string }
-  | { type: 'send'; entry: Entry }
-  | { type: 'reply'; entry: Entry }
-  | { type: 'error'; message: string }
-  | { type: 'confirmStart'; token: string }
-  | { type: 'confirmDone'; entryId: string; token: string; ok: boolean; text: string; images: readonly AiImageAttachment[] }
-  | { type: 'clear' }
-
-const INITIAL: State = { draft: '', busy: false, confirming: null, error: null, entries: [] }
-
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'draft':
-      return { ...state, draft: action.text }
-    case 'send':
-      return { ...state, draft: '', busy: true, error: null, entries: [...state.entries, action.entry] }
-    case 'reply':
-      return { ...state, busy: false, entries: [...state.entries, action.entry] }
-    case 'error':
-      return { ...state, busy: false, confirming: null, error: action.message }
-    case 'confirmStart':
-      return { ...state, confirming: action.token, error: null }
-    case 'confirmDone':
-      return {
-        ...state,
-        confirming: null,
-        entries: state.entries.map((entry) =>
-          entry.id === action.entryId
-            ? {
-                ...entry,
-                images: [...entry.images, ...action.images],
-                resolved: { ...entry.resolved, [action.token]: { ok: action.ok, text: action.text } },
-              }
-            : entry,
-        ),
-      }
-    case 'clear':
-      return INITIAL
-  }
-}
+import { aiReducer, INITIAL_AI_STATE, type Entry } from './state'
 
 function suggestionsFor(context: AiContext, t: ReturnType<typeof useT>): string[] {
   if (context.app === 'office' && context.fileKind === 'presentation') {
@@ -97,11 +41,15 @@ function PendingCard({
 }) {
   const t = useT()
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-sidebar p-2.5 ring-1 ring-border">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xs font-semibold text-foreground">{action.title}</span>
-        <span className="text-xs text-muted-foreground">{action.summary}</span>
-      </div>
+    <Frame tone="muted" className="flex flex-col gap-2 p-2.5">
+      {action.preview ? (
+        <AiBlockView block={action.preview} />
+      ) : (
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs font-semibold text-foreground">{action.title}</span>
+          <span className="text-xs text-muted-foreground">{action.summary}</span>
+        </div>
+      )}
       {resolved ? (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
           <Icon icon={resolved.ok ? CheckIcon : TriangleAlertIcon} size={13} />
@@ -117,7 +65,7 @@ function PendingCard({
           </Button>
         </div>
       )}
-    </div>
+    </Frame>
   )
 }
 
@@ -125,7 +73,7 @@ export function AiPanel() {
   const t = useT()
   const { url, props } = usePage()
   const context = detectAiContext(url, props)
-  const [state, dispatch] = useReducer(reducer, INITIAL)
+  const [state, dispatch] = useReducer(aiReducer, INITIAL_AI_STATE)
 
   const submit = async (text: string) => {
     const trimmed = text.trim()
@@ -137,24 +85,30 @@ export function AiPanel() {
       traces: [],
       pending: [],
       images: [],
+      blocks: [],
       resolved: {},
     }
-    dispatch({ type: 'send', entry: userEntry })
+    const assistantId = `a_${state.entries.length + 2}`
+    const assistantEntry: Entry = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+      traces: [],
+      pending: [],
+      images: [],
+      blocks: [],
+      resolved: {},
+    }
+    dispatch({ type: 'send', userEntry, assistantEntry })
     const messages = [...state.entries, userEntry].map((item) => ({ role: item.role, content: item.content }))
     try {
-      const response = await call<AiChatResponse>('post', '/ai/chat', { messages, context })
-      dispatch({
-        type: 'reply',
-        entry: {
-          id: `a_${state.entries.length + 2}`,
-          role: 'assistant',
-          content: response.reply,
-          traces: response.toolCalls,
-          pending: response.pendingActions,
-          images: response.images,
-          resolved: {},
-        },
+      const streamed = await streamAiChat({ messages, context }, (event) => {
+        dispatch({ type: 'streamEvent', entryId: assistantId, event })
       })
+      if (!streamed) {
+        const response = await call<AiChatResponse>('post', '/ai/chat', { messages, context })
+        dispatch({ type: 'reply', entryId: assistantId, response })
+      }
     } catch {
       dispatch({ type: 'error', message: t('shell.ai.failed') })
     }
@@ -171,6 +125,7 @@ export function AiPanel() {
         ok: result.ok,
         text: result.summary || (approve ? t('shell.ai.executed') : t('shell.ai.cancelled')),
         images: result.images,
+        blocks: result.blocks,
       })
     } catch {
       dispatch({ type: 'error', message: t('shell.ai.failed') })
@@ -225,6 +180,13 @@ export function AiPanel() {
             ) : entry.content ? (
               <div className="prose-sm text-foreground">
                 <Markdown text={entry.content} />
+              </div>
+            ) : null}
+            {entry.blocks.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {entry.blocks.map((block, idx) => (
+                  <AiBlockView key={`${entry.id}_blk_${idx}`} block={block} />
+                ))}
               </div>
             ) : null}
             {entry.images.length > 0 ? (
