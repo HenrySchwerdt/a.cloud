@@ -75,6 +75,24 @@ export function PdfCanvas({ session, readOnly, viewport, panel, setPanel }: Adap
     setPending(null)
     setPanel?.(null)
   }
+  const selectionByPage = new Map<number, typeof view.selection>()
+  for (const rect of view.selection) {
+    const list = selectionByPage.get(rect.page)
+    if (list) list.push(rect)
+    else selectionByPage.set(rect.page, [rect])
+  }
+  const matchesByPage = new Map<number, typeof view.matches>()
+  for (const match of view.matches) {
+    const list = matchesByPage.get(match.page)
+    if (list) list.push(match)
+    else matchesByPage.set(match.page, [match])
+  }
+  const annotationsByPage = new Map<number, typeof view.annotations>()
+  for (const annotation of view.annotations) {
+    const list = annotationsByPage.get(annotation.page)
+    if (list) list.push(annotation)
+    else annotationsByPage.set(annotation.page, [annotation])
+  }
   return (
     <div role="presentation" className="flex min-h-0 flex-1 flex-col" onKeyDown={(event) => event.key === 'Escape' && (setPanel?.(null), runCommand(session, 'select.clear', {}))}>
       {panel === 'find' ? <FindBar session={session} view={view} onClose={() => setPanel?.(null)} /> : null}
@@ -82,10 +100,10 @@ export function PdfCanvas({ session, readOnly, viewport, panel, setPanel }: Adap
       <div ref={scroller} data-testid="engine-pages" aria-label={t('editor.context')} className="min-w-0 flex-1 overflow-auto bg-muted/40" onScroll={(event) => setCurrentPage(session, pageAtOffset(layout, event.currentTarget.scrollTop + event.currentTarget.clientHeight / 3) + 1)}>
         <div data-testid="engine-content" className={tool ? 'relative cursor-crosshair touch-none' : 'relative cursor-text touch-pan-y'} style={{ width: layout.width, height: layout.height }} {...handlers}>
           {slots.map((slot) => (
-            <PageFrame key={slot.index} slot={slot} css={css} scale={scale} box={box} painter={painter} caret={null} selection={view.selection.filter((rect) => rect.page === slot.index)} remotes={NO_REMOTES} readOnly={readOnly}>
-              <MatchLayer matches={view.matches.filter((match) => match.page === slot.index)} css={css} />
+            <PageFrame key={slot.index} slot={slot} css={css} scale={scale} box={box} painter={painter} caret={null} selection={selectionByPage.get(slot.index) ?? []} remotes={NO_REMOTES} readOnly={readOnly}>
+              <MatchLayer matches={matchesByPage.get(slot.index) ?? []} css={css} />
               <AnnotationLayer
-                annotations={view.annotations.filter((annotation) => annotation.page === slot.index)}
+                annotations={annotationsByPage.get(slot.index) ?? []}
                 css={css}
                 chosen={chosen}
                 onChoose={setChosen}

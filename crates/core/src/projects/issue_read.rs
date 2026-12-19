@@ -24,21 +24,55 @@ impl Projects {
             .await?)
     }
 
+    async fn issue_meta(
+        &self,
+        id: i64,
+    ) -> Result<(
+        Option<sqlx::types::Json<Value>>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+    )> {
+        Ok(sqlx::query_as(
+            "SELECT description, resolution, original_estimate, remaining_estimate FROM issues WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&self.db)
+        .await?)
+    }
+
     pub async fn issue(&self, user: i64, id: i64) -> Result<IssueDetail> {
         let (project, role) = self.issue_access(user, id, Role::Viewer).await?;
-        let issue = self.row(id).await?;
-        let (description, resolution, original, remaining): (Option<sqlx::types::Json<Value>>, Option<String>, Option<i32>, Option<i32>) =
-            sqlx::query_as("SELECT description, resolution, original_estimate, remaining_estimate FROM issues WHERE id = $1")
-                .bind(id)
-                .fetch_one(&self.db)
-                .await?;
+        let (
+            issue,
+            (description, resolution, original, remaining),
+            watchers,
+            subtasks,
+            reporter_name,
+            (worklogs, time_spent),
+            (component_ids, version_ids),
+            values,
+            links,
+            attachments,
+            mut comments,
+            activity,
+        ) = tokio::try_join!(
+            self.row(id),
+            self.issue_meta(id),
+            self.watchers(id),
+            self.subtasks_of(id),
+            self.reporter_name(id),
+            self.worklog_summary(id),
+            self.component_and_version_ids(id),
+            self.values(id),
+            self.link_views(user, id),
+            self.attachment_views(user, id),
+            self.comments(id),
+            self.activity(id),
+        )?;
         let transitions = self.transitions_from(project, issue.status_id).await?;
-        let watchers = self.watchers(id).await?;
-        let subtasks = self.subtasks_of(id).await?;
-        let reporter_name = self.reporter_name(id).await?;
-        let (worklogs, time_spent) = self.worklog_summary(id).await?;
-        let (component_ids, version_ids) = self.component_and_version_ids(id).await?;
-        let mut detail = IssueDetail {
+        comments.truncate(500);
+        Ok(IssueDetail {
             watching: watchers.iter().any(|w| w.id == user),
             watchers,
             issue,
@@ -50,34 +84,29 @@ impl Projects {
             worklogs,
             component_ids,
             version_ids,
-            values: self.values(id).await?,
-            links: self.link_views(user, id).await?,
-            attachments: self.attachment_views(user, id).await?,
+            values,
+            links,
+            attachments,
             subtasks,
-            comments: self.comments(id).await?,
-            activity: self.activity(id).await?,
+            comments,
+            activity,
             transitions,
             may_edit: role >= Role::Member,
             reporter_name,
-        };
-        detail.comments.truncate(500);
-        Ok(detail)
+        })
     }
 
     async fn component_and_version_ids(&self, id: i64) -> Result<(Vec<i64>, Vec<i64>)> {
-        let components = self
-            .ids(
+        tokio::try_join!(
+            self.ids(
                 "SELECT component_id FROM issue_components WHERE issue_id = $1",
                 id,
-            )
-            .await?;
-        let versions = self
-            .ids(
+            ),
+            self.ids(
                 "SELECT version_id FROM issue_versions WHERE issue_id = $1",
                 id,
-            )
-            .await?;
-        Ok((components, versions))
+            ),
+        )
     }
 
     async fn subtasks_of(&self, id: i64) -> Result<Vec<IssueRow>> {

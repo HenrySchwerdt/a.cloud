@@ -16,14 +16,14 @@ const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', mail: 'g e'
 
 export function Overlays() {
   const t = useT()
-  const { props } = usePage()
+  const { component, props } = usePage()
   const overlay = useOverlay()
   const companionTab = useCompanionTab()
   const companionLast = useCompanionLast()
   const isAdmin = props.me?.isAdmin === true
   const calls = props.calls
   useRecordRecent()
-  usePoll(POLL_MS, { only: ['notifications', 'badges'] })
+  usePoll(POLL_MS, { only: component === 'home/Home' ? ['notifications', 'badges', 'mail', 'chat'] : ['notifications', 'badges'] })
   useAccountTheme(props.preferences?.theme)
   useHotkeyDispatcher()
   const hotkeys: Hotkey[] = (() => {

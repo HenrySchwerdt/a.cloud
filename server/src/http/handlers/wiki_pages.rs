@@ -12,11 +12,16 @@ async fn frame(
     page: i64,
     space_id: i64,
 ) -> Result<(acloud_api::WikiSpaceView, Vec<WikiNode>, Vec<WikiNode>)> {
-    let space = views::space(&cloud.wiki.space(me, space_id).await?);
-    let tree = views::nodes(&cloud.wiki.open_tree(me, space_id, Some(page)).await?);
-    let crumbs = views::nodes(&cloud.wiki.ancestors(me, page).await?);
-
-    Ok((space, tree, crumbs))
+    let (space, tree, crumbs) = tokio::try_join!(
+        cloud.wiki.space(me, space_id),
+        cloud.wiki.open_tree(me, space_id, Some(page)),
+        cloud.wiki.ancestors(me, page),
+    )?;
+    Ok((
+        views::space(&space),
+        views::nodes(&tree),
+        views::nodes(&crumbs),
+    ))
 }
 
 pub async fn show(
@@ -26,17 +31,25 @@ pub async fn show(
 ) -> Result<Page> {
     let me = account.user.id;
     let found = cloud.wiki.page(me, id).await?;
-    if found.published {
-        cloud.wiki.record_visit(me, id).await?;
-    }
-    let (space, tree, crumbs) = frame(&cloud, me, id, found.space_id).await?;
-    let comments: Vec<WikiComment> = cloud
-        .wiki
-        .comments(me, id)
-        .await?
-        .into_iter()
-        .map(views::comment)
-        .collect();
+    let visit = async {
+        if found.published {
+            cloud.wiki.record_visit(me, id).await?;
+        }
+        Ok::<(), crate::http::Failure>(())
+    };
+    let comments_fut = async {
+        Ok::<Vec<WikiComment>, crate::http::Failure>(
+            cloud
+                .wiki
+                .comments(me, id)
+                .await?
+                .into_iter()
+                .map(views::comment)
+                .collect(),
+        )
+    };
+    let ((), (space, tree, crumbs), comments) =
+        tokio::try_join!(visit, frame(&cloud, me, id, found.space_id), comments_fut)?;
     let page = views::page(found);
 
     Ok(inertia::render(
@@ -51,8 +64,9 @@ pub async fn edit(
     cloud: Inject<Cloud>,
 ) -> Result<Page> {
     let me = account.user.id;
-    let draft = views::draft(cloud.wiki.edit_state(me, id).await?);
-    let found = cloud.wiki.page(me, id).await?;
+    let (raw_draft, found) =
+        tokio::try_join!(cloud.wiki.edit_state(me, id), cloud.wiki.page(me, id))?;
+    let draft = views::draft(raw_draft);
     let (space, tree, crumbs) = frame(&cloud, me, id, found.space_id).await?;
     let page = views::page(found);
 
@@ -69,14 +83,19 @@ pub async fn history(
 ) -> Result<Page> {
     let me = account.user.id;
     let found = cloud.wiki.page(me, id).await?;
-    let (space, tree, crumbs) = frame(&cloud, me, id, found.space_id).await?;
-    let versions: Vec<WikiVersionView> = cloud
-        .wiki
-        .versions(me, id)
-        .await?
-        .iter()
-        .map(views::version)
-        .collect();
+    let versions_fut = async {
+        Ok::<Vec<WikiVersionView>, crate::http::Failure>(
+            cloud
+                .wiki
+                .versions(me, id)
+                .await?
+                .iter()
+                .map(views::version)
+                .collect(),
+        )
+    };
+    let ((space, tree, crumbs), versions) =
+        tokio::try_join!(frame(&cloud, me, id, found.space_id), versions_fut)?;
     let page = views::page(found);
 
     Ok(inertia::render(

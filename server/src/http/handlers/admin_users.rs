@@ -117,37 +117,32 @@ async fn events_of(cloud: &Cloud, username: &str) -> Result<Vec<acloud_api::Audi
 
 pub async fn show(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Page> {
     let found = cloud.users.find(id).await?;
-    let usage = cloud.files.usage(id).await?;
-    let user = views::admin_user(&found, usage);
-    let groups: Vec<GroupView> = cloud
-        .groups
-        .of_user(id)
-        .await?
-        .iter()
-        .map(views::group)
-        .collect();
-    let every_group: Vec<GroupView> = cloud
-        .groups
-        .list()
-        .await?
-        .iter()
-        .map(views::group)
-        .collect();
-    let sessions = sessions_of(&cloud, id).await?;
-    let factors = factors_of(&cloud, id).await?;
-    let events = events_of(&cloud, &found.username).await?;
+    let (usage, user_groups, all_groups, sessions, factors, events, raw_people, raw_teams) = tokio::try_join!(
+        async { Ok::<_, crate::http::Failure>(cloud.files.usage(id).await?) },
+        async { Ok::<_, crate::http::Failure>(cloud.groups.of_user(id).await?) },
+        async { Ok::<_, crate::http::Failure>(cloud.groups.list().await?) },
+        sessions_of(&cloud, id),
+        factors_of(&cloud, id),
+        events_of(&cloud, &found.username),
+        async {
+            Ok::<_, crate::http::Failure>(
+                cloud
+                    .users
+                    .filtered(&UserFilter::default(), OTHERS, 0)
+                    .await?,
+            )
+        },
+        async { Ok::<_, crate::http::Failure>(cloud.teams.list().await?) },
+    )?;
     let detail = UserDetailView {
-        user,
-        groups,
+        user: views::admin_user(&found, usage),
+        groups: user_groups.iter().map(views::group).collect(),
         sessions,
         factors,
         events,
     };
-
-    let people: Vec<AdminUser> = cloud
-        .users
-        .filtered(&UserFilter::default(), OTHERS, 0)
-        .await?
+    let every_group: Vec<GroupView> = all_groups.iter().map(views::group).collect();
+    let people: Vec<AdminUser> = raw_people
         .iter()
         .filter(|other| other.id != id)
         .map(|other| {
@@ -162,10 +157,7 @@ pub async fn show(Params(id): Params<i64>, cloud: Inject<Cloud>) -> Result<Page>
             )
         })
         .collect();
-    let teams: Vec<TeamFolderView> = cloud
-        .teams
-        .list()
-        .await?
+    let teams: Vec<TeamFolderView> = raw_teams
         .iter()
         .filter(|folder| folder.deleted_at.is_none())
         .map(views::team_folder)
