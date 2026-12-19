@@ -3,6 +3,7 @@ mod avatars;
 mod cloud;
 pub mod extract;
 pub mod office;
+pub mod s3;
 pub mod thumbnails;
 pub mod worker;
 

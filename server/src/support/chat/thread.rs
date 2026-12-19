@@ -93,6 +93,7 @@ pub(super) async fn thread_of(
         viewer: open.viewer,
         names,
         extra: &extra,
+        files_access: &open.files_access,
     };
     let mut built = messages::build(&all, &ctx, &Mode::Thread(root));
     let position = built.iter().position(|message| message.id == root);

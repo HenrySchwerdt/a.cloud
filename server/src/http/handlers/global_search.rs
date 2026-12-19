@@ -2,14 +2,18 @@ use std::time::Duration;
 
 use acloud_api::{Person, SearchAnswer, WikiPageHit};
 use acloud_core::Cloud;
+use acloud_core::access::{TargetKind, allowed_search_kinds, decide};
 use acloud_core::files::PlaceFilter;
 use acloud_core::search::{Kind, Mode, Request};
 use acloud_core::secret::unix_now;
 use acloud_core::wiki::HitFilter;
+use laravel::config::Section;
 use laravel::prelude::*;
 
+use crate::config::ClusterConfig;
 use crate::http::Result;
 use crate::http::handlers::calendar_search::hits;
+use crate::http::middleware::zone;
 use crate::support::{Account, places, search_views, views, wiki_views};
 
 const PART_TIMEOUT: Duration = Duration::from_millis(400);
@@ -139,6 +143,7 @@ pub async fn index(
     Authenticated(account): Authenticated<Account>,
     Query(term): Query<Term>,
     cloud: Inject<Cloud>,
+    cluster: Section<ClusterConfig>,
     request: laravel::http::Request,
 ) -> Result<Response> {
     let page = !request.expects_json()
@@ -153,10 +158,30 @@ pub async fn index(
         );
         return Ok(Redirect::to(&target).into_response());
     }
-    Ok(answer(account, term, cloud).await?.into_response())
+    Ok(answer(account, term, cloud, &cluster, &request)
+        .await?
+        .into_response())
 }
 
-async fn answer(account: Account, term: Term, cloud: Inject<Cloud>) -> Result<Json<SearchAnswer>> {
+async fn gated_part<T>(
+    allowed: bool,
+    name: &str,
+    part: impl Future<Output = Result<Vec<T>>>,
+) -> std::result::Result<Vec<T>, String> {
+    if allowed {
+        within(name, part).await
+    } else {
+        Ok(Vec::new())
+    }
+}
+
+async fn answer(
+    account: Account,
+    term: Term,
+    cloud: Inject<Cloud>,
+    cluster: &ClusterConfig,
+    http_request: &laravel::http::Request,
+) -> Result<Json<SearchAnswer>> {
     let query = term.q.trim().to_owned();
     let limit =
         usize::try_from(term.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)).unwrap_or(5);
@@ -165,19 +190,22 @@ async fn answer(account: Account, term: Term, cloud: Inject<Cloud>) -> Result<Js
         Some("full") => Mode::Full,
         _ => Mode::Instant,
     };
+    let (snapshot, trust) = zone::resolve_request_trust(http_request, &cloud, cluster).await?;
+    let allowed = allowed_search_kinds(&snapshot, &trust);
     let req = request(me, &term, mode, limit);
     if query.is_empty() || term.mode.is_some() {
-        let found = cloud.search.search(&req).await?;
+        let found = cloud.search.search_in_zone(&req, &allowed).await?;
         return Ok(Json(search_views::answer(&found, |offset| {
             offset.to_string()
         })));
     }
+    let can = |app| decide(&snapshot, &trust, TargetKind::App, app).is_allowed();
     let (found, files, people, events, pages) = tokio::join!(
-        cloud.search.search(&req),
-        within("files", files(&cloud, me, &query, limit)),
-        within("people", people(&cloud, me, &query, limit)),
-        within("events", events(&cloud, me, &query, limit)),
-        within("pages", pages(&cloud, me, &query, limit)),
+        cloud.search.search_in_zone(&req, &allowed),
+        gated_part(can("files"), "files", files(&cloud, me, &query, limit)),
+        gated_part(can("contacts"), "people", people(&cloud, me, &query, limit)),
+        gated_part(can("calendar"), "events", events(&cloud, me, &query, limit)),
+        gated_part(can("wiki"), "pages", pages(&cloud, me, &query, limit)),
     );
     let mut answer = search_views::answer(&found?, |offset| offset.to_string());
     let mut late = std::mem::take(&mut answer.late);

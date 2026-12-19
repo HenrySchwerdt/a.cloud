@@ -155,4 +155,7 @@ export const enShell = {
   'shell.ai.suggest.mail': 'Summarize my latest emails',
   'shell.ai.suggest.doc': 'Inspect this document and summarize key points',
   'shell.hotkeys.ai': 'Open AI Assistant',
+  'zone.onlyVia': 'Available only via {zone}',
+  'zone.protectedItem': 'Protected item',
+  'zone.lockedBadge': '{zone} required',
 } as const

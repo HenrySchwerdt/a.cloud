@@ -22,7 +22,7 @@ use tower::Service;
 pub use address::{TrustedProxies, client_address};
 pub use listener::ServeOptions;
 
-use crate::config::{CallsConfig, CloudConfig};
+use crate::config::{CallsConfig, CloudConfig, ClusterConfig};
 
 pub fn router(app: &Application, cloud: &Cloud) -> Router {
     let proxies = TrustedProxies(app.config().section::<CloudConfig>().trusted_networks());
@@ -48,9 +48,18 @@ pub fn router(app: &Application, cloud: &Cloud) -> Router {
             .enabled()
             .then(|| format!("{}/livekit", app_url.trim_end_matches('/'))),
     };
-    acloud_dav::router(cloud.clone())
-        .merge(acloud_mcp::router(cloud.clone(), &app_url))
-        .merge(acloud_matrix::router(cloud.clone(), matrix))
+    let cluster = app.config().section::<ClusterConfig>();
+    let mut combined = Router::new();
+    if cluster.has_any_role(&["dav", "files"]) {
+        combined = combined.merge(acloud_dav::router(cloud.clone()));
+    }
+    if cluster.has_any_role(&["mcp", "ai"]) {
+        combined = combined.merge(acloud_mcp::router(cloud.clone(), &app_url));
+    }
+    if cluster.has_any_role(&["chat", "matrix"]) {
+        combined = combined.merge(acloud_matrix::router(cloud.clone(), matrix));
+    }
+    combined
         .fallback_service(app.clone().into_router())
         .layer(from_fn_with_state(proxies, address::stamp_client_address))
         .layer(axum::middleware::from_fn(fill_host_header))

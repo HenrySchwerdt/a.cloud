@@ -6,6 +6,7 @@ import { useT } from '@/i18n'
 import { Frame, MediaFrame } from '@/ui/Box'
 import { Button, IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
+import { ZoneGate } from '@/ui/ZoneGate'
 import { Tag } from '@/ui/kit'
 import { fileHref, fileRoleOf } from './model/files'
 import { mediaPath, thumbnailPath } from './actions'
@@ -81,14 +82,25 @@ export function Attachment({ media }: { media: ChatMedia }) {
 
 function FileChip({ file }: { file: NonNullable<ChatMessage['file']> }) {
   const { t } = useMessageContext()
+  const shellT = useT()
   return (
-    <Frame className="w-fit max-w-full overflow-hidden hover:bg-sidebar">
-      <a href={fileHref(file.id)} aria-label={`${t('chat.files.open')}: ${file.name}`} className="flex h-row items-center gap-2 px-3 text-sm no-underline">
-        <Icon icon={FolderOpenIcon} size={16} />
-        <span className="min-w-0 truncate font-medium">{file.name}</span>
-        <Tag>{t(`chat.files.role.${fileRoleOf(file.role)}`)}</Tag>
-      </a>
-    </Frame>
+    <ZoneGate
+      target="files"
+      access={file.access}
+      title={file.name}
+      masked={file.masked}
+      protectedLabel={shellT('zone.protectedItem')}
+      zoneHint={(zone) => shellT('zone.onlyVia', { zone })}
+      compact
+    >
+      <Frame className="w-fit max-w-full overflow-hidden hover:bg-sidebar">
+        <a href={fileHref(file.id)} aria-label={`${t('chat.files.open')}: ${file.name}`} className="flex h-row items-center gap-2 px-3 text-sm no-underline">
+          <Icon icon={FolderOpenIcon} size={16} />
+          <span className="min-w-0 truncate font-medium">{file.name}</span>
+          <Tag>{t(`chat.files.role.${fileRoleOf(file.role)}`)}</Tag>
+        </a>
+      </Frame>
+    </ZoneGate>
   )
 }
 

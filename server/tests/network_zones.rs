@@ -1,0 +1,266 @@
+#![expect(dead_code, clippy::expect_used)]
+
+#[path = "support/chat.rs"]
+mod chat;
+mod support;
+
+use std::time::Duration;
+
+use acloud_core::files::{Condition, Put};
+use acloud_core::{CHANNEL_PLUGINS_CHANGED, Cloud};
+use app::support::Account;
+use bytes::Bytes;
+use futures_util::stream;
+use laravel::testing::prelude::*;
+
+fn zone_app() -> Application {
+    app::testing::configure()
+        .with_envs([("ACLOUD_TRUST_ZONE_HEADER", "true")])
+        .with_services(|services| {
+            services.singleton(async |app| {
+                support::isolated_cloud(app.config().section::<app::config::CloudConfig>()).await
+            });
+        })
+        .create()
+}
+
+async fn seed_secret_file(app: &Application, owner: &Account) -> i64 {
+    let cloud = app.resolve::<Cloud>().await;
+    let home = cloud
+        .files
+        .root(owner.user.id)
+        .await
+        .expect("alice root folder");
+    let body = Bytes::from_static(b"top secret quarterly contract");
+    let stored = cloud
+        .blobs
+        .store(
+            stream::iter([Ok::<Bytes, std::io::Error>(body)]),
+            Some(1024 * 1024),
+        )
+        .await
+        .expect("store blob");
+    let mut put = Put::new(home.node.id, "SecretContract.txt".to_owned(), stored);
+    put.condition = Condition::MustNotExist;
+    cloud
+        .files
+        .put(owner.user.id, put)
+        .await
+        .expect("create file")
+        .entry
+        .node
+        .id
+}
+
+async fn configure_vpn_files_policy(app: &Application, admin: &Account) {
+    app.put("/admin/network/zones")
+        .acting_as(admin)
+        .header("x-acloud-zone", "admin")
+        .json(json!({
+            "zones": [
+                { "id": "public", "label": "Public", "rank": 0, "cidrs": [], "proxyHeaderValue": "public" },
+                { "id": "vpn", "label": "Corporate VPN", "rank": 10, "cidrs": ["10.8.0.0/16"], "proxyHeaderValue": "vpn" },
+                { "id": "admin", "label": "Admin", "rank": 20, "cidrs": ["10.9.0.0/24"], "proxyHeaderValue": "admin" }
+            ]
+        }))
+        .await
+        .assert_ok();
+
+    app.put("/admin/network/policies")
+        .acting_as(admin)
+        .header("x-acloud-zone", "admin")
+        .json(json!({
+            "policies": [
+                {
+                    "targetKind": "app",
+                    "targetId": "files",
+                    "minZoneId": "vpn",
+                    "outsideUi": "lock",
+                    "maskMetadata": true,
+                    "allowCrossZoneWriteOnly": false
+                }
+            ]
+        }))
+        .await
+        .assert_ok();
+}
+
+async fn assert_zone_blocked(app: &Application, alice: &Account, path: String) {
+    let err: acloud_api::ZoneRestrictedError = serde_json::from_value(
+        app.get(path)
+            .acting_as(alice)
+            .header("x-acloud-zone", "public")
+            .await
+            .assert_forbidden()
+            .json(),
+    )
+    .expect("zone restricted error");
+    assert_eq!(err.code, "zone_restricted");
+    assert_eq!(err.target, "files");
+    assert_eq!(err.required_zone, "vpn");
+    assert_eq!(err.zone_label, "Corporate VPN");
+}
+
+#[laravel::test(app = zone_app)]
+async fn admin_network_page_enforces_rbac_and_exposes_topology(app: Application) {
+    let admin = support::member(&app, "admin", true).await;
+    let member = support::member(&app, "alice", false).await;
+
+    app.get("/admin/network")
+        .acting_as(&member)
+        .await
+        .assert_forbidden();
+
+    let response = app.get("/admin/network").acting_as(&admin).await;
+    response.assert_ok();
+    let page = response.assert_inertia();
+    page.component("admin/Network");
+    assert_eq!(page.prop("network.blobBackend"), Some(&json!("local_fs")));
+    assert_eq!(
+        page.prop("network.eventBus"),
+        Some(&json!("pg_listen_notify"))
+    );
+}
+
+async fn search_as(app: &Application, user: &Account, zone: &str) -> acloud_api::SearchAnswer {
+    serde_json::from_value(
+        app.get("/search?q=SecretContract")
+            .acting_as(user)
+            .header("x-acloud-zone", zone)
+            .header("accept", "application/json")
+            .await
+            .assert_ok()
+            .json(),
+    )
+    .expect("search answer")
+}
+
+async fn assert_home_locked_on_clearweb(app: &Application, alice: &Account) {
+    let home_res = app
+        .get("/home")
+        .acting_as(alice)
+        .header("x-acloud-zone", "public")
+        .await;
+    home_res.assert_ok();
+    let home_page = home_res.assert_inertia();
+    assert_eq!(home_page.prop("access.zone.id"), Some(&json!("public")));
+    assert_eq!(
+        home_page.prop("access.apps.files.state"),
+        Some(&json!("locked"))
+    );
+}
+
+#[laravel::test(app = zone_app)]
+async fn clearweb_gets_403_zone_restricted_on_drive_download_thumbnail_and_zero_search_hits(
+    app: Application,
+) {
+    let admin = support::member(&app, "admin", true).await;
+    let alice = support::member(&app, "alice", false).await;
+    let file_id = seed_secret_file(&app, &alice).await;
+    configure_vpn_files_policy(&app, &admin).await;
+
+    assert_zone_blocked(&app, &alice, format!("/files/{file_id}/content")).await;
+    assert_zone_blocked(&app, &alice, format!("/files/{file_id}/thumbnail")).await;
+
+    let search_public = search_as(&app, &alice, "public").await;
+    assert!(search_public.files.is_empty());
+    assert!(
+        search_public
+            .groups
+            .iter()
+            .all(|group| group.kind != acloud_api::SearchKind::File)
+    );
+    assert_home_locked_on_clearweb(&app, &alice).await;
+
+    app.get(format!("/files/{file_id}/content"))
+        .acting_as(&alice)
+        .header("x-acloud-zone", "vpn")
+        .await
+        .assert_ok();
+
+    let search_vpn = search_as(&app, &alice, "vpn").await;
+    assert_eq!(search_vpn.files.len(), 1);
+    assert_eq!(search_vpn.files[0].name, "SecretContract.txt");
+}
+
+#[laravel::test(app = zone_app)]
+async fn event_bus_pg_listen_notify_delivers_live_events(app: Application) {
+    let cloud = app.resolve::<Cloud>().await;
+    let mut rx = cloud
+        .events
+        .subscribe(CHANNEL_PLUGINS_CHANGED)
+        .await
+        .expect("subscribe to event bus");
+
+    cloud
+        .events
+        .publish(CHANNEL_PLUGINS_CHANGED, "paperless-ngx@1.0.0")
+        .await
+        .expect("publish event");
+
+    let received = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+        .await
+        .expect("timed out waiting for event")
+        .expect("event envelope");
+    assert_eq!(received.channel, CHANNEL_PLUGINS_CHANGED);
+    assert_eq!(received.payload, "paperless-ngx@1.0.0");
+    assert_eq!(received.origin, cloud.events.origin());
+}
+
+fn assert_file_card_masked(shared: &serde_json::Value) {
+    assert_eq!(shared["file"]["access"]["state"], "zoneRestricted");
+    assert_eq!(shared["file"]["access"]["requiredZone"], "vpn");
+    assert_eq!(shared["file"]["access"]["zoneLabel"], "Corporate VPN");
+    assert_eq!(shared["file"]["masked"], true);
+    assert_eq!(shared["file"]["name"], "");
+}
+
+#[laravel::test(app = zone_app)]
+async fn chat_file_cards_are_zone_restricted_and_masked_on_clearweb(app: Application) {
+    let admin = support::member(&app, "admin", true).await;
+    let alice = support::member(&app, "alice", false).await;
+    let bob = support::member(&app, "bob", false).await;
+    let room = chat::group(&app, &alice, &[&bob]).await;
+    let file_id = seed_secret_file(&app, &alice).await;
+
+    app.post(format!("/chat/rooms/{room}/files"))
+        .acting_as(&alice)
+        .header("x-acloud-zone", "vpn")
+        .json(json!({ "fileId": file_id, "role": "viewer" }))
+        .await
+        .assert_redirect();
+
+    configure_vpn_files_policy(&app, &admin).await;
+
+    let res = app
+        .get(format!("/chat/{room}"))
+        .acting_as(&bob)
+        .header("x-acloud-zone", "public")
+        .await;
+    res.assert_ok();
+    let prop = res
+        .assert_inertia()
+        .prop("chat")
+        .expect("chat prop")
+        .clone();
+    let shared = prop["room"]["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .find(|m| !m["file"].is_null())
+        .expect("shared file message");
+    assert_file_card_masked(shared);
+
+    let share_err: acloud_api::ZoneRestrictedError = serde_json::from_value(
+        app.post(format!("/chat/rooms/{room}/files"))
+            .acting_as(&alice)
+            .header("x-acloud-zone", "public")
+            .json(json!({ "fileId": file_id, "role": "viewer" }))
+            .await
+            .assert_forbidden()
+            .json(),
+    )
+    .expect("zone restricted chat share error");
+    assert_eq!(share_err.code, "zone_restricted");
+    assert_eq!(share_err.target, "files");
+}

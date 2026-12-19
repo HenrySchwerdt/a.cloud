@@ -3,6 +3,7 @@ import { router, usePage, usePoll } from '@inertiajs/react'
 import { visibleApps } from '@/apps/registry'
 import { useT } from '@/i18n'
 import { useAccountTheme } from '@/ui/hooks/theme'
+import { accessStateFor } from '@/ui/useAccess'
 import { useHotkeyDispatcher, useRegisterHotkeys, type Hotkey } from '@/ui/hooks/hotkeys'
 import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
 import { openOverlay, useOverlay } from './overlayState'
@@ -29,7 +30,9 @@ export function Overlays() {
   const hotkeys: Hotkey[] = (() => {
     const general = t('shell.hotkeys.general')
     const navigation = t('shell.hotkeys.navigation')
-    const jumps = visibleApps(isAdmin, calls, props.instance?.disabledApps).flatMap((app) => {
+    const jumps = visibleApps(isAdmin, calls, props.instance?.disabledApps, props.access)
+      .filter((app) => accessStateFor(props.access, app.id).allowed)
+      .flatMap((app) => {
       const keys = GO_KEYS[app.id]
       return keys ? [{ id: `go.${app.id}`, keys, label: t('shell.hotkeys.go', { app: t(app.label) }), group: navigation, run: () => router.visit(app.home) }] : []
     })

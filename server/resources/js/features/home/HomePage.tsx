@@ -20,7 +20,7 @@ import type { HomeChat, HomeMail, HomeView } from './types'
 export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail | null; chat?: HomeChat | null }) {
   const t = useT()
   const locale = useLocale()
-  const { me, calls, instance } = usePage().props
+  const { me, calls, instance, access } = usePage().props
   const now = useMinuteClock()
   const waiting = home.waiting ?? []
   const recent = home.recent ?? []
@@ -62,7 +62,7 @@ export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail
         </>
       )}
       <div className={empty ? 'mt-12' : undefined}>
-        <AppsRow isAdmin={me?.isAdmin === true} calls={calls} disabled={instance?.disabledApps} />
+        <AppsRow isAdmin={me?.isAdmin === true} calls={calls} disabled={instance?.disabledApps} access={access} />
       </div>
     </Page>
   )

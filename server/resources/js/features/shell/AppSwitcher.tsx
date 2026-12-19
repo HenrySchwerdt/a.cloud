@@ -5,9 +5,9 @@ import { useT } from '@/i18n'
 import { IconButton } from '@/ui/Button'
 import { Popover } from '@/ui/Popover'
 import { useRecent } from '@/ui/hooks/recentItems'
-import { HistoryIcon, LayoutGridIcon } from 'lucide-react'
+import { HistoryIcon, LayoutGridIcon, LockIcon } from 'lucide-react'
 
-export type SwitcherApp = { id: string; href: string; label: string; icon: ReactNode }
+export type SwitcherApp = { id: string; href: string; label: string; icon: ReactNode; locked?: string }
 
 type Props = { apps: readonly SwitcherApp[]; current: string; counts?: Readonly<Record<string, number>> }
 
@@ -33,18 +33,33 @@ export function AppSwitcher({ apps, current, counts = {} }: Props) {
         <ul aria-label={t('app.switcher')} className="grid grid-cols-3 gap-1">
           {apps.map((app) => (
             <li key={app.id}>
-              <Link
-                href={app.href}
-                onClick={() => setOpen(false)}
-                aria-current={app.id === current ? 'page' : undefined}
-                className="flex w-full flex-col items-center gap-2 rounded-md p-3 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current=page]:bg-accent"
-              >
-                <span className="relative inline-flex">
-                  {app.icon}
-                  {(counts[app.id] ?? 0) > 0 ? <span className="absolute -top-1 -right-3 min-w-4 rounded-sm bg-primary px-1 text-center text-xs font-medium text-primary-foreground tabular-nums">{counts[app.id] > 99 ? '99+' : counts[app.id]}</span> : null}
-                </span>
-                <span className="truncate">{app.label}</span>
-              </Link>
+              {app.locked ? (
+                <div
+                  role="note"
+                  title={t('zone.onlyVia', { zone: app.locked })}
+                  aria-label={`${app.label} — ${t('zone.onlyVia', { zone: app.locked })}`}
+                  className="flex w-full cursor-not-allowed flex-col items-center gap-2 rounded-md p-3 text-sm text-muted-foreground opacity-65"
+                >
+                  <span className="relative inline-flex">
+                    {app.icon}
+                    <LockIcon className="absolute -top-1 -right-2 size-3.5 text-muted-foreground" />
+                  </span>
+                  <span className="truncate">{app.label}</span>
+                </div>
+              ) : (
+                <Link
+                  href={app.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={app.id === current ? 'page' : undefined}
+                  className="flex w-full flex-col items-center gap-2 rounded-md p-3 text-sm text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current=page]:bg-accent"
+                >
+                  <span className="relative inline-flex">
+                    {app.icon}
+                    {(counts[app.id] ?? 0) > 0 ? <span className="absolute -top-1 -right-3 min-w-4 rounded-sm bg-primary px-1 text-center text-xs font-medium text-primary-foreground tabular-nums">{counts[app.id] > 99 ? '99+' : counts[app.id]}</span> : null}
+                  </span>
+                  <span className="truncate">{app.label}</span>
+                </Link>
+              )}
             </li>
           ))}
         </ul>

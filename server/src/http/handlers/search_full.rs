@@ -1,11 +1,15 @@
 use acloud_api::SearchAnswer;
 use acloud_core::Cloud;
+use acloud_core::access::allowed_search_kinds;
 use acloud_core::search::Mode;
+use laravel::config::Section;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use super::global_search::{Term, request};
+use crate::config::ClusterConfig;
 use crate::http::Result;
+use crate::http::middleware::zone;
 use crate::support::{Account, search_views};
 
 const DEFAULT_LIMIT: u32 = 20;
@@ -16,12 +20,19 @@ pub async fn index(
     Authenticated(account): Authenticated<Account>,
     Query(term): Query<Term>,
     cloud: Inject<Cloud>,
+    cluster: Section<ClusterConfig>,
+    http_request: Request,
 ) -> Result<Json<SearchAnswer>> {
     let limit =
         usize::try_from(term.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT)).unwrap_or(20);
+    let (snapshot, trust) = zone::resolve_request_trust(&http_request, &cloud, &cluster).await?;
+    let allowed = allowed_search_kinds(&snapshot, &trust);
     let found = cloud
         .search
-        .search(&request(account.user.id, &term, Mode::Full, limit))
+        .search_in_zone(
+            &request(account.user.id, &term, Mode::Full, limit),
+            &allowed,
+        )
         .await?;
 
     Ok(Json(search_views::answer(&found, |offset| {
@@ -33,6 +44,8 @@ pub async fn results(
     Authenticated(account): Authenticated<Account>,
     Query(term): Query<Term>,
     cloud: Inject<Cloud>,
+    cluster: Section<ClusterConfig>,
+    http_request: Request,
 ) -> Result<Page> {
     let asked = request(
         account.user.id,
@@ -41,7 +54,9 @@ pub async fn results(
         usize::try_from(DEFAULT_LIMIT).unwrap_or(20),
     );
     let query = asked.query.clone();
-    let found = cloud.search.search(&asked).await?;
+    let (snapshot, trust) = zone::resolve_request_trust(&http_request, &cloud, &cluster).await?;
+    let allowed = allowed_search_kinds(&snapshot, &trust);
+    let found = cloud.search.search_in_zone(&asked, &allowed).await?;
     let answer: SearchAnswer = search_views::answer(&found, |offset| offset.to_string());
 
     Ok(inertia::render("search/Results", props! { query, answer }))
@@ -51,12 +66,19 @@ pub async fn instant(
     Authenticated(account): Authenticated<Account>,
     Query(term): Query<Term>,
     cloud: Inject<Cloud>,
+    cluster: Section<ClusterConfig>,
+    http_request: Request,
 ) -> Result<Json<SearchAnswer>> {
     let limit =
         usize::try_from(term.limit.unwrap_or(INSTANT_LIMIT).clamp(1, INSTANT_LIMIT)).unwrap_or(3);
+    let (snapshot, trust) = zone::resolve_request_trust(&http_request, &cloud, &cluster).await?;
+    let allowed = allowed_search_kinds(&snapshot, &trust);
     let found = cloud
         .search
-        .search(&request(account.user.id, &term, Mode::Instant, limit))
+        .search_in_zone(
+            &request(account.user.id, &term, Mode::Instant, limit),
+            &allowed,
+        )
         .await?;
 
     Ok(Json(search_views::answer(&found, |offset| {

@@ -157,4 +157,7 @@ export const deShell: Record<keyof typeof enShell, string> = {
   'shell.ai.suggest.mail': 'Fasse meine neuesten E-Mails zusammen',
   'shell.ai.suggest.doc': 'Analysiere dieses Dokument & fasse die Kernpunkte zusammen',
   'shell.hotkeys.ai': 'KI-Assistent öffnen',
+  'zone.onlyVia': 'Nur über {zone} verfügbar',
+  'zone.protectedItem': 'Geschütztes Element',
+  'zone.lockedBadge': '{zone} erforderlich',
 }

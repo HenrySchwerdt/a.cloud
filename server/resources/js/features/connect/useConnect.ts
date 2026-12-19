@@ -21,7 +21,7 @@ export function usePageProps() {
 export function useConnect(): Connect {
   const t = useT()
   const props = usePageProps()
-  const suite: Suite = { calls: props?.calls ?? false, disabled: props?.instance?.disabledApps ?? [] }
+  const suite: Suite = { calls: props?.calls ?? false, disabled: props?.instance?.disabledApps ?? [], access: props?.access }
   return {
     person: (person, known) => personEntries(person, t, suite, known),
     file: (file) => fileEntries(file, t, suite),

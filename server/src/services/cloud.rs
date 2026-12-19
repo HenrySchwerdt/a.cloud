@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use acloud_core::transfers::Transfers;
-use acloud_core::{Cloud, CloudConfig as CoreConfig};
+use acloud_core::{Cloud, CloudConfig as CoreConfig, RemoteBlobStore};
 use acloud_embed::{EndpointSource, HttpEmbedder};
 use laravel::container::Registrar;
 
@@ -9,33 +9,12 @@ use super::extract::Extract;
 use super::{Accounts, Avatars, Office, Thumbnails};
 use acloud_mail::web::WebMail;
 
-use crate::config::{CloudConfig, MailConfig};
+use crate::config::{CloudConfig, ClusterConfig, MailConfig};
 use crate::http::guards::AppPasswords;
 
 pub fn register(app: &mut Registrar) {
     crate::identity::register(app);
-    app.singleton(async |app| {
-        let config = app.config().section::<CloudConfig>();
-        let core = CoreConfig {
-            database_url: config.database_url.clone(),
-            data: config.data_dir.clone(),
-            max_connections: config.db_max_connections,
-        };
-
-        let mut cloud = open(core).await?;
-        cloud.search.set_extractor(Arc::new(Extract));
-        let remote = embedder(
-            &cloud,
-            config.embed_url.clone(),
-            config.embed_api_key.clone(),
-        );
-        cloud.search.set_embedder(remote.clone());
-        cloud.search.set_reranker(remote);
-        cloud.transfers =
-            Transfers::limited(config.transfers_per_account, config.transfers_per_address);
-
-        Ok(cloud)
-    });
+    app.singleton(async |app| build_cloud(&app).await);
     app.singleton(async |_| Ok(Avatars::new()));
     app.singleton(async |app| {
         let config = app.config().section::<CloudConfig>();
@@ -77,6 +56,32 @@ pub fn register(app: &mut Registrar) {
     app.singleton(async |app| Ok(AppPasswords::new(app.resolve::<Cloud>().await?)));
 }
 
+async fn build_cloud(app: &laravel::container::Container) -> laravel::Result<Cloud> {
+    let config = app.config().section::<CloudConfig>();
+    let cluster = app.config().section::<ClusterConfig>();
+    let core = CoreConfig {
+        database_url: config.database_url.clone(),
+        data: config.data_dir.clone(),
+        max_connections: config.db_max_connections,
+    };
+    let remote_blobs: Option<Arc<dyn RemoteBlobStore>> = match cluster.s3_config() {
+        Some(s3) => Some(Arc::new(super::s3::S3BlobStore::new(s3)?)),
+        None => None,
+    };
+    let mut cloud = open_with(core, remote_blobs, cluster.event_bus_url.clone()).await?;
+    cloud.search.set_extractor(Arc::new(Extract));
+    let remote = embedder(
+        &cloud,
+        config.embed_url.clone(),
+        config.embed_api_key.clone(),
+    );
+    cloud.search.set_embedder(remote.clone());
+    cloud.search.set_reranker(remote);
+    cloud.transfers =
+        Transfers::limited(config.transfers_per_account, config.transfers_per_address);
+    Ok(cloud)
+}
+
 fn embedder(cloud: &Cloud, url: Option<String>, key: Option<String>) -> Arc<HttpEmbedder> {
     let search = cloud.search.clone();
     let source: EndpointSource = Arc::new(move || {
@@ -87,10 +92,24 @@ fn embedder(cloud: &Cloud, url: Option<String>, key: Option<String>) -> Arc<Http
 }
 
 pub async fn open(config: CoreConfig) -> laravel::Result<Cloud> {
+    open_with(config, None, None).await
+}
+
+pub async fn open_with(
+    config: CoreConfig,
+    remote_blobs: Option<Arc<dyn RemoteBlobStore>>,
+    event_bus_url: Option<String>,
+) -> laravel::Result<Cloud> {
     let runtime = tokio::runtime::Handle::current();
-    let opened = tokio::task::spawn_blocking(move || runtime.block_on(Cloud::open(&config)))
-        .await
-        .map_err(laravel::Error::from)?;
+    let opened = tokio::task::spawn_blocking(move || {
+        runtime.block_on(Cloud::open_with(
+            &config,
+            remote_blobs,
+            event_bus_url.as_deref(),
+        ))
+    })
+    .await
+    .map_err(laravel::Error::from)?;
 
     Ok(opened?)
 }
