@@ -6,7 +6,7 @@ import { useIntent } from '@/features/connect/light'
 import { useAppPrimary, useAppSettings } from '@/ui/hooks/appBar'
 import { NAV_SLOT, useSlot } from '@/ui/hooks/slot'
 import { focusFirst, useKeyMap } from '@/ui/hooks/useHotkeys'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane } from '@/ui/ResizablePane'
 import { useProjectsT } from '../messages'
 import { mayAdminister } from '../model/meta'
@@ -30,7 +30,7 @@ type Props = {
 export function Frame({ projects, filters, project, config, issue, children }: Props) {
   const t = useProjectsT()
   const navSlot = useSlot(NAV_SLOT)
-  const narrow = useMediaQuery('(max-width: 1023px)')
+  const narrow = useIsTablet()
   const request = useCreateRequest()
   const [commands, setCommands] = useState(false)
   useAppPrimary({ label: t('prj.issue.create'), icon: PlusIcon, run: () => openCreate({ project: project?.id ?? null }) })

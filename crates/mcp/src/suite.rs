@@ -9,6 +9,8 @@ use crate::untrusted;
 
 const MAX_SUITE_HITS: usize = 30;
 const MAX_PHOTOS: usize = 25;
+const MAX_WIKI_DEPTH: usize = 32;
+const MAX_WIKI_BYTES: usize = 64 * 1024;
 
 pub async fn search_suite(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
     let query = args.text("query")?;
@@ -26,7 +28,7 @@ pub async fn search_suite(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
             query: query.to_owned(),
             kinds,
             mode: Mode::Full,
-            limit,
+            limit: limit.saturating_mul(2),
             offset: 0,
             after: None,
             before: None,
@@ -34,21 +36,25 @@ pub async fn search_suite(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
             now: acloud_core::secret::unix_now(),
         })
         .await?;
-    let hits: Vec<Value> = answer
-        .groups
-        .into_iter()
-        .flat_map(|g| g.hits)
-        .take(limit)
-        .map(|h| {
-            json!({
-                "kind": h.kind.name(),
-                "id": h.id,
-                "title": h.title,
-                "path": h.path,
-                "snippet": h.snippet.map(|s| s.text),
-            })
-        })
-        .collect();
+    let mut hits = Vec::with_capacity(limit);
+    for hit in answer.groups.into_iter().flat_map(|g| g.hits) {
+        if hits.len() >= limit {
+            break;
+        }
+        if hit.kind == Kind::File && !ctx.cloud.agents.allows(ctx.session, hit.id).await? {
+            continue;
+        }
+        let snippet = hit
+            .snippet
+            .map(|s| untrusted::wrap(&hit.title, hit.id, false, &s.text));
+        hits.push(json!({
+            "kind": hit.kind.name(),
+            "id": hit.id,
+            "title": hit.title,
+            "path": hit.path,
+            "snippet": snippet,
+        }));
+    }
     Ok(Done {
         text: format!("{} suite matches. {}", hits.len(), untrusted::names_note()),
         data: json!({"items": hits}),
@@ -87,33 +93,28 @@ pub async fn list_today_events(ctx: &Ctx<'_>, _args: &Args<'_>) -> Outcome {
         .time_zone(ctx.user())
         .await
         .unwrap_or_default();
-    let parts = ctx
+    let group = ctx
         .cloud
         .home
-        .read(Reader {
+        .today_events(Reader {
             id: ctx.user(),
             is_admin: false,
             time_zone: (!tz.is_empty()).then_some(tz.as_str()),
         })
-        .await;
-    let events: Vec<Value> = parts
-        .events
-        .map(|group| {
-            group
-                .items
-                .into_iter()
-                .map(|e| {
-                    json!({
-                        "title": e.title,
-                        "startMs": e.start_ms,
-                        "endMs": e.end_ms,
-                        "allDay": e.all_day,
-                        "location": e.location,
-                    })
-                })
-                .collect()
+        .await?;
+    let events: Vec<Value> = group
+        .items
+        .into_iter()
+        .map(|e| {
+            json!({
+                "title": e.title,
+                "startMs": e.start_ms,
+                "endMs": e.end_ms,
+                "allDay": e.all_day,
+                "location": e.location,
+            })
         })
-        .unwrap_or_default();
+        .collect();
     Ok(Done {
         text: format!("{} events today.", events.len()),
         data: json!({"items": events}),
@@ -146,14 +147,15 @@ pub async fn list_wiki_spaces(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
 pub async fn read_wiki_page(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
     let id = args.int("page_id")?;
     let page = ctx.cloud.wiki.page(ctx.user(), id).await?;
-    let plain = extract_plain_text(&page.doc);
-    let wrapped = untrusted::wrap(&page.title, page.id, false, &plain);
+    let (plain, truncated) = extract_plain_text(&page.doc);
+    let wrapped = untrusted::wrap(&page.title, page.id, truncated, &plain);
     Ok(Done {
         text: format!("{}: {}", page.title, wrapped),
         data: json!({
             "id": page.id,
             "spaceId": page.space_id,
             "title": page.title,
+            "truncated": truncated,
             "content": wrapped,
         }),
         audit: format!("read wiki page {id}"),
@@ -161,11 +163,9 @@ pub async fn read_wiki_page(ctx: &Ctx<'_>, args: &Args<'_>) -> Outcome {
 }
 
 pub async fn list_my_issues(ctx: &Ctx<'_>, _args: &Args<'_>) -> Outcome {
-    let work = ctx.cloud.projects.work(ctx.user()).await?;
-    let items: Vec<Value> = work
-        .assigned
+    let assigned = ctx.cloud.projects.assigned_issues(ctx.user(), 30).await?;
+    let items: Vec<Value> = assigned
         .into_iter()
-        .take(30)
         .map(|i| {
             json!({
                 "key": i.key,
@@ -183,30 +183,47 @@ pub async fn list_my_issues(ctx: &Ctx<'_>, _args: &Args<'_>) -> Outcome {
     })
 }
 
-fn extract_plain_text(doc: &Value) -> String {
+fn extract_plain_text(doc: &Value) -> (String, bool) {
     let mut out = String::new();
-    collect_text(doc, &mut out);
-    out
+    let mut truncated = false;
+    collect_text(doc, &mut out, 0, &mut truncated);
+    (out, truncated)
 }
 
-fn collect_text(value: &Value, out: &mut String) {
+fn collect_text(value: &Value, out: &mut String, depth: usize, truncated: &mut bool) {
+    if depth >= MAX_WIKI_DEPTH || out.len() >= MAX_WIKI_BYTES {
+        *truncated = true;
+        return;
+    }
     match value {
         Value::Object(map) => {
             if let Some(Value::String(text)) = map.get("text") {
-                out.push_str(text);
+                for ch in text.chars() {
+                    if out.len() + ch.len_utf8() > MAX_WIKI_BYTES {
+                        *truncated = true;
+                        return;
+                    }
+                    out.push(ch);
+                }
             }
             if let Some(Value::Array(content)) = map.get("content") {
                 for item in content {
-                    collect_text(item, out);
+                    collect_text(item, out, depth + 1, truncated);
+                    if *truncated {
+                        return;
+                    }
                 }
-                if !out.ends_with('\n') && !out.is_empty() {
+                if !out.ends_with('\n') && !out.is_empty() && out.len() < MAX_WIKI_BYTES {
                     out.push('\n');
                 }
             }
         }
         Value::Array(items) => {
             for item in items {
-                collect_text(item, out);
+                collect_text(item, out, depth + 1, truncated);
+                if *truncated {
+                    return;
+                }
             }
         }
         _ => {}

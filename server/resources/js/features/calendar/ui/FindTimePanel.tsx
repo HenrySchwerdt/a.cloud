@@ -5,7 +5,7 @@ import { Checkbox, Switch } from '@/ui/Fields'
 import { Properties, Property, RowButton, Select, StatusChip } from '@/ui/kit'
 import { Dot } from '@/ui/kit/Dot'
 import { cn } from '@/ui/cn'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane } from '@/ui/ResizablePane'
 import type { Signal } from '@/ui/theme/signal'
 import { isMe } from '../engine/identity'
@@ -40,7 +40,7 @@ export function laneSignal(person: Person): Signal {
 
 export function FindTimePanel(props: Props) {
   const { t, fmt, displayZone, now, myAddresses } = useEnv()
-  const narrow = useMediaQuery('(max-width: 767px)')
+  const narrow = useIsPhone()
   const [query, setQuery] = useState('')
   const shown = props.directory.filter((person) => !isMe(myAddresses, person.email) && (props.selected.includes(person.id) || `${person.name} ${person.email}`.toLowerCase().includes(query.trim().toLowerCase())))
   const byId = new Map(props.directory.map((person) => [person.id, person]))

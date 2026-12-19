@@ -1,13 +1,15 @@
+import { Suspense, lazy } from 'react'
 import { router, usePage, usePoll } from '@inertiajs/react'
 import { visibleApps } from '@/apps/registry'
 import { useT } from '@/i18n'
-import { HotkeyHelp } from '@/ui/HotkeyHelp'
 import { useAccountTheme } from '@/ui/hooks/theme'
 import { useHotkeyDispatcher, useRegisterHotkeys, type Hotkey } from '@/ui/hooks/hotkeys'
 import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
-import { Palette } from './Palette'
 import { openOverlay, useOverlay } from './overlayState'
 import { useRecordRecent } from '@/ui/hooks/recentItems'
+
+const Palette = lazy(() => import('./Palette').then((m) => ({ default: m.Palette })))
+const HotkeyHelp = lazy(() => import('@/ui/HotkeyHelp').then((m) => ({ default: m.HotkeyHelp })))
 
 const POLL_MS = 60_000
 const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', mail: 'g e', chat: 'g t', calendar: 'g c', meet: 'g m', contacts: 'g o', wiki: 'g w', projects: 'g p' }
@@ -15,7 +17,7 @@ const GO_KEYS: Record<string, string> = { home: 'g h', files: 'g f', mail: 'g e'
 export function Overlays() {
   const t = useT()
   const { props } = usePage()
-  const help = useOverlay() === 'help'
+  const overlay = useOverlay()
   const companionTab = useCompanionTab()
   const companionLast = useCompanionLast()
   const isAdmin = props.me?.isAdmin === true
@@ -41,9 +43,9 @@ export function Overlays() {
   })()
   useRegisterHotkeys(hotkeys)
   return (
-    <>
-      <Palette />
-      <HotkeyHelp open={help} onOpenChange={(next) => openOverlay(next ? 'help' : null)} title={t('shell.hotkeys.title')} closeLabel={t('common.close')} />
-    </>
+    <Suspense fallback={null}>
+      {overlay === 'palette' ? <Palette /> : null}
+      {overlay === 'help' ? <HotkeyHelp open onOpenChange={(next) => openOverlay(next ? 'help' : null)} title={t('shell.hotkeys.title')} closeLabel={t('common.close')} /> : null}
+    </Suspense>
   )
 }

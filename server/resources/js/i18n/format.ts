@@ -4,6 +4,30 @@ const API_TIME_UNIT_MS = 1000
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'] as const
 const DAY_MS = 86_400_000
 
+const numberCache = new Map<string, Intl.NumberFormat>()
+const dateCache = new Map<string, Intl.DateTimeFormat>()
+const relativeCache = new Map<Locale, Intl.RelativeTimeFormat>()
+const listCache = new Map<Locale, Intl.ListFormat>()
+const formatterCache = new Map<Locale, Formatter>()
+
+function cachedNumber(locale: Locale, key: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const id = `${locale}:${key}`
+  const hit = numberCache.get(id)
+  if (hit) return hit
+  const created = new Intl.NumberFormat(locale, options)
+  numberCache.set(id, created)
+  return created
+}
+
+function cachedDate(locale: Locale, key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const id = `${locale}:${key}`
+  const hit = dateCache.get(id)
+  if (hit) return hit
+  const created = new Intl.DateTimeFormat(locale, options)
+  dateCache.set(id, created)
+  return created
+}
+
 export function toDate(apiTime: number): Date {
   return new Date(apiTime * API_TIME_UNIT_MS)
 }
@@ -20,49 +44,60 @@ export function formatBytes(bytes: number, locale: Locale): string {
     unit += 1
   }
   const digits = unit === 0 || value >= 100 ? 0 : 1
-  if (unit === 0) return `${new Intl.NumberFormat(locale).format(value)} B`
-  return new Intl.NumberFormat(locale, {
+  if (unit === 0) return `${cachedNumber(locale, 'plain').format(value)} B`
+  const unitName = BYTE_UNITS[unit] ?? 'byte'
+  return cachedNumber(locale, `b:${unitName}:${digits}`, {
     style: 'unit',
-    unit: BYTE_UNITS[unit],
+    unit: unitName,
     unitDisplay: 'short',
     maximumFractionDigits: digits,
   }).format(value)
 }
 
 export function formatNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale).format(value)
+  return cachedNumber(locale, 'plain').format(value)
 }
 
 export function formatPercent(fraction: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
+  return cachedNumber(locale, 'pct', { style: 'percent', maximumFractionDigits: 0 }).format(fraction)
 }
 
 export function formatDate(apiTime: number, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(toDate(apiTime))
+  return cachedDate(locale, 'date', { dateStyle: 'medium' }).format(toDate(apiTime))
 }
 
 export function formatDateTime(apiTime: number, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(toDate(apiTime))
+  return cachedDate(locale, 'dt', { dateStyle: 'medium', timeStyle: 'short' }).format(toDate(apiTime))
 }
 
 export function formatModified(apiTime: number, locale: Locale, now: Date = new Date()): string {
   const date = toDate(apiTime)
-  const sameDay = date.toDateString() === now.toDateString()
-  if (sameDay) return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date)
-  const sameYear = date.getFullYear() === now.getFullYear()
-  const options: Intl.DateTimeFormatOptions = sameYear
-    ? { day: 'numeric', month: 'short' }
-    : { day: 'numeric', month: 'short', year: 'numeric' }
-  return new Intl.DateTimeFormat(locale, options).format(date)
+  if (date.toDateString() === now.toDateString()) {
+    return cachedDate(locale, 'time', { timeStyle: 'short' }).format(date)
+  }
+  if (date.getFullYear() === now.getFullYear()) {
+    return cachedDate(locale, 'md', { day: 'numeric', month: 'short' }).format(date)
+  }
+  return cachedDate(locale, 'mdy', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 }
 
 export function formatRelativeDay(apiTime: number, locale: Locale, now: Date = new Date()): string {
   const days = Math.round((toDate(apiTime).getTime() - now.getTime()) / DAY_MS)
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+  let fmt = relativeCache.get(locale)
+  if (!fmt) {
+    fmt = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    relativeCache.set(locale, fmt)
+  }
+  return fmt.format(days, 'day')
 }
 
 export function formatList(items: string[], locale: Locale): string {
-  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items)
+  let fmt = listCache.get(locale)
+  if (!fmt) {
+    fmt = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
+    listCache.set(locale, fmt)
+  }
+  return fmt.format(items)
 }
 
 export type Formatter = {
@@ -76,7 +111,9 @@ export type Formatter = {
 }
 
 export function formatterFor(locale: Locale): Formatter {
-  return {
+  const cached = formatterCache.get(locale)
+  if (cached) return cached
+  const created: Formatter = {
     bytes: (value) => formatBytes(value, locale),
     number: (value) => formatNumber(value, locale),
     percent: (fraction) => formatPercent(fraction, locale),
@@ -85,4 +122,6 @@ export function formatterFor(locale: Locale): Formatter {
     modified: (apiTime) => formatModified(apiTime, locale),
     list: (items) => formatList(items, locale),
   }
+  formatterCache.set(locale, created)
+  return created
 }

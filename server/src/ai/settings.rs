@@ -1,14 +1,22 @@
+use std::sync::{LazyLock, RwLock};
+use std::time::{Duration, Instant};
+
 use acloud_api::{AiConfirmationPolicy, AiProviderKind, AiPublicStatus, AiSettingsView};
 use acloud_core::Cloud;
 use serde::{Deserialize, Serialize};
 
+use crate::identity::ssrf::NetworkPolicy;
 use crate::identity::vault;
 
 pub const SETTINGS_KEY: &str = "ai.settings";
+const CACHE_TTL: Duration = Duration::from_secs(30);
 
 pub const AI_APPS: &[&str] = &[
     "files", "office", "mail", "calendar", "chat", "wiki", "projects", "contacts",
 ];
+
+static CACHE: LazyLock<RwLock<Option<(Instant, StoredAiSettings)>>> =
+    LazyLock::new(|| RwLock::new(None));
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +56,39 @@ pub fn default_endpoint(provider: AiProviderKind) -> &'static str {
         AiProviderKind::Anthropic => "https://api.anthropic.com",
         AiProviderKind::Gemini => "https://generativelanguage.googleapis.com",
     }
+}
+
+pub fn network_policy(provider: AiProviderKind) -> NetworkPolicy {
+    NetworkPolicy {
+        allow_private: matches!(provider, AiProviderKind::Ollama),
+    }
+}
+
+pub fn validate_endpoint(provider: AiProviderKind, raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    let candidate = if trimmed.is_empty() {
+        default_endpoint(provider)
+    } else {
+        trimmed
+    };
+    network_policy(provider)
+        .check_url(candidate)
+        .map_err(|error| error.to_string())?;
+    Ok(candidate.to_owned())
+}
+
+pub fn validate_model(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    let valid = !trimmed.is_empty()
+        && trimmed.len() <= 128
+        && !trimmed.contains("..")
+        && trimmed
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_' | ':' | '@'));
+    if !valid {
+        return Err("invalid model name".to_owned());
+    }
+    Ok(trimmed.to_owned())
 }
 
 impl StoredAiSettings {
@@ -92,10 +133,21 @@ impl StoredAiSettings {
 }
 
 pub async fn load(cloud: &Cloud) -> StoredAiSettings {
-    match cloud.settings.get(SETTINGS_KEY).await {
+    let now = Instant::now();
+    if let Ok(guard) = CACHE.read()
+        && let Some((at, cached)) = guard.as_ref()
+        && now.duration_since(*at) < CACHE_TTL
+    {
+        return cached.clone();
+    }
+    let loaded = match cloud.settings.get(SETTINGS_KEY).await {
         Ok(Some(raw)) => serde_json::from_str(&raw).unwrap_or_default(),
         _ => StoredAiSettings::default(),
+    };
+    if let Ok(mut guard) = CACHE.write() {
+        *guard = Some((now, loaded.clone()));
     }
+    loaded
 }
 
 pub async fn save(cloud: &Cloud, settings: &StoredAiSettings) -> laravel::Result<()> {
@@ -106,6 +158,9 @@ pub async fn save(cloud: &Cloud, settings: &StoredAiSettings) -> laravel::Result
         .set(SETTINGS_KEY, &json)
         .await
         .map_err(|error| laravel::Error::msg(error.to_string()))?;
+    if let Ok(mut guard) = CACHE.write() {
+        *guard = Some((Instant::now(), settings.clone()));
+    }
     Ok(())
 }
 

@@ -8,7 +8,7 @@ import { Skeleton } from '@/ui/Skeleton'
 import { RowButton, Select } from '@/ui/kit'
 import { cn } from '@/ui/cn'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane } from '@/ui/ResizablePane'
 import type { WikiNode, WikiPageView, WikiSpaceView, WikiVersionView } from '@/types/api'
 import { navigate, wikiApi } from '../data/api'
@@ -31,7 +31,7 @@ async function compareLines(pageId: number, key: string): Promise<Line[]> {
 
 export function HistoryScreen({ page, versions }: Props) {
   const t = useT()
-  const narrow = useMediaQuery('(max-width: 767px)')
+  const narrow = useIsPhone()
   const format = useFormat()
   const [pair, setPair] = useState<{ to: number | null; from: number | null }>({ to: null, from: null })
   const selected = pair.to ?? versions[0]?.number ?? 0

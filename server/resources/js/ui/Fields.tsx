@@ -1,5 +1,6 @@
-import { Children, createContext, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { Children, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { IconButton } from './Button'
+import { FieldLabels } from './fieldLabels'
 import { Icon } from './Icon'
 import { Menu } from './Menu'
 import { Input as PlainInput, Textarea as PlainTextarea, inputClass } from './shadcn/input'
@@ -18,7 +19,7 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'placeholder' 
   filled?: boolean
 }
 
-export const FieldLabels = createContext({ show: 'Show password', hide: 'Hide password' })
+export { FieldLabels }
 
 const labelClass = 'text-xs font-medium text-muted-foreground'
 

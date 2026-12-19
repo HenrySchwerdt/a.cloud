@@ -1,32 +1,106 @@
-import { de, en, type MessageKey, type PluralKey } from './messages'
+import { useSyncExternalStore } from 'react'
+import type { MessageKey, PluralKey } from './messages'
 import { formatterFor, type Formatter } from './format'
-import { getLocale, useLocale, type Locale } from './locale'
+import { getLocale, setLocale as storeLocale, useLocale as useStoredLocale, type Locale } from './locale'
 
-export { LOCALES, setLocale, useLocale, type Locale } from './locale'
+export { LOCALES, type Locale } from './locale'
 export type { MessageKey, PluralKey } from './messages'
 export type { Formatter } from './format'
 export { toApiTime, toDate } from './format'
 
 type Params = Record<string, string | number>
+type Catalogue = Record<MessageKey, string>
 
-const catalogues: Record<Locale, Record<MessageKey, string>> = { en, de }
+const catalogues: Partial<Record<Locale, Catalogue>> = {}
+const inflight: Partial<Record<Locale, Promise<Catalogue>>> = {}
+const listeners = new Set<() => void>()
+let version = 0
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function notifyLoaded() {
+  version += 1
+  listeners.forEach((listener) => listener())
+}
+
+export function loadLocale(locale: Locale): Promise<Catalogue> {
+  const ready = catalogues[locale]
+  if (ready) return Promise.resolve(ready)
+  const pending = inflight[locale]
+  if (pending) return pending
+  const loader = locale === 'de' ? import('./de/all').then((m) => m.de) : import('./en/all').then((m) => m.en)
+  const promise = loader.then((table) => {
+    catalogues[locale] = table
+    delete inflight[locale]
+    notifyLoaded()
+    return table
+  })
+  inflight[locale] = promise
+  return promise
+}
+
+export function setLocale(next: Locale): void {
+  storeLocale(next)
+  void loadLocale(next)
+}
+
+export function useLocale(): Locale {
+  const locale = useStoredLocale()
+  useSyncExternalStore(subscribe, () => version, () => version)
+  if (!catalogues[locale]) void loadLocale(locale)
+  return locale
+}
+
+const numberFormats = new Map<Locale, Intl.NumberFormat>()
+const pluralRules = new Map<Locale, Intl.PluralRules>()
+
+function numberFormat(locale: Locale): Intl.NumberFormat {
+  const cached = numberFormats.get(locale)
+  if (cached) return cached
+  const created = new Intl.NumberFormat(locale)
+  numberFormats.set(locale, created)
+  return created
+}
+
+function pluralRule(locale: Locale): Intl.PluralRules {
+  const cached = pluralRules.get(locale)
+  if (cached) return cached
+  const created = new Intl.PluralRules(locale)
+  pluralRules.set(locale, created)
+  return created
+}
+
+function tableFor(locale: Locale): Catalogue | undefined {
+  return catalogues[locale] ?? catalogues.en ?? catalogues.de
+}
+
+export function hasMessage(key: string, locale?: Locale): key is MessageKey {
+  const table = locale ? tableFor(locale) : (catalogues.en ?? catalogues.de)
+  return table !== undefined && key in table
+}
 
 export function interpolate(template: string, params: Params | undefined, locale: Locale): string {
   if (!params) return template
   return template.replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = params[name]
     if (value === undefined) return `{${name}}`
-    return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value
+    return typeof value === 'number' ? numberFormat(locale).format(value) : value
   })
 }
 
 export function translate(locale: Locale, key: MessageKey, params?: Params): string {
-  return interpolate(catalogues[locale][key], params, locale)
+  const table = tableFor(locale)
+  if (!table) return key
+  return interpolate(table[key], params, locale)
 }
 
 export function translatePlural(locale: Locale, base: PluralKey, count: number, params?: Params): string {
-  const category = new Intl.PluralRules(locale).select(count)
-  const table = catalogues[locale]
+  const table = tableFor(locale)
+  if (!table) return base
+  const category = pluralRule(locale).select(count)
   const template = category === 'one' ? table[`${base}.one`] : table[`${base}.other`]
   return interpolate(template, { n: count, ...params }, locale)
 }
@@ -36,10 +110,16 @@ export type Translator = {
   plural: (base: PluralKey, count: number, params?: Params) => string
 }
 
+const translators = new Map<Locale, Translator>()
+
 export function translatorFor(locale: Locale): Translator {
-  return Object.assign((key: MessageKey, params?: Params) => translate(locale, key, params), {
+  const cached = translators.get(locale)
+  if (cached) return cached
+  const created = Object.assign((key: MessageKey, params?: Params) => translate(locale, key, params), {
     plural: (base: PluralKey, count: number, params?: Params) => translatePlural(locale, base, count, params),
   })
+  translators.set(locale, created)
+  return created
 }
 
 export function useT(): Translator {

@@ -88,16 +88,6 @@ impl Mailbox {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::FromRow)]
-pub struct MailboxStatus {
-    pub exists: i64,
-    pub unseen: i64,
-    pub size: i64,
-    pub uidnext: i64,
-    pub uidvalidity: i64,
-    pub highestmodseq: i64,
-}
-
 pub(crate) fn normalize_name(input: &str) -> Result<String> {
     let invalid = |reason: &str| Error::invalid("mailbox", reason);
     if input.len() > MAX_NAME_BYTES {
@@ -181,6 +171,14 @@ impl Mail {
     }
 
     pub async fn mailboxes(&self, user_id: i64) -> Result<Vec<Mailbox>> {
+        let existing: Vec<Mailbox> =
+            sqlx::query_as("SELECT * FROM mail_mailboxes WHERE user_id = $1 ORDER BY name")
+                .bind(user_id)
+                .fetch_all(&self.db)
+                .await?;
+        if existing.iter().filter(|m| m.role.is_some()).count() >= Role::ALL.len() {
+            return Ok(existing);
+        }
         let mut conn = self.db.acquire().await?;
         ensure_special(&mut conn, user_id).await?;
         Ok(
@@ -191,16 +189,31 @@ impl Mail {
         )
     }
 
-    pub async fn mailbox_by_role(&self, user_id: i64, role: Role) -> Result<Mailbox> {
+    async fn find_or_ensure(&self, sql: &str, user_id: i64, value: &str) -> Result<Mailbox> {
+        if let Some(found) = sqlx::query_as::<_, Mailbox>(sql)
+            .bind(user_id)
+            .bind(value)
+            .fetch_optional(&self.db)
+            .await?
+        {
+            return Ok(found);
+        }
         let mut conn = self.db.acquire().await?;
         ensure_special(&mut conn, user_id).await?;
-        Ok(
-            sqlx::query_as("SELECT * FROM mail_mailboxes WHERE user_id = $1 AND role = $2")
-                .bind(user_id)
-                .bind(role.as_str())
-                .fetch_one(&mut *conn)
-                .await?,
+        Ok(sqlx::query_as(sql)
+            .bind(user_id)
+            .bind(value)
+            .fetch_one(&mut *conn)
+            .await?)
+    }
+
+    pub async fn mailbox_by_role(&self, user_id: i64, role: Role) -> Result<Mailbox> {
+        self.find_or_ensure(
+            "SELECT * FROM mail_mailboxes WHERE user_id = $1 AND role = $2",
+            user_id,
+            role.as_str(),
         )
+        .await
     }
 
     pub async fn mailbox(&self, user_id: i64, id: i64) -> Result<Mailbox> {
@@ -215,15 +228,12 @@ impl Mail {
 
     pub async fn mailbox_named(&self, user_id: i64, name: &str) -> Result<Mailbox> {
         let name = normalize_name(name)?;
-        let mut conn = self.db.acquire().await?;
-        ensure_special(&mut conn, user_id).await?;
-        Ok(
-            sqlx::query_as("SELECT * FROM mail_mailboxes WHERE user_id = $1 AND name = $2")
-                .bind(user_id)
-                .bind(&name)
-                .fetch_one(&mut *conn)
-                .await?,
+        self.find_or_ensure(
+            "SELECT * FROM mail_mailboxes WHERE user_id = $1 AND name = $2",
+            user_id,
+            &name,
         )
+        .await
     }
 
     pub async fn create_mailbox(&self, user_id: i64, name: &str) -> Result<Mailbox> {
@@ -372,21 +382,6 @@ impl Mail {
             return Err(Error::NotFound);
         }
         Ok(())
-    }
-
-    pub async fn mailbox_status(&self, user_id: i64, id: i64) -> Result<MailboxStatus> {
-        Ok(sqlx::query_as(
-            "SELECT (SELECT count(*) FROM mail_mailbox_messages x WHERE x.mailbox_id = b.id) AS exists, \
-                    (SELECT count(*) FROM mail_mailbox_messages x WHERE x.mailbox_id = b.id AND NOT x.is_seen) AS unseen, \
-                    (SELECT COALESCE(sum(m.size), 0)::bigint FROM mail_mailbox_messages x \
-                       JOIN mail_messages m ON m.id = x.message_id WHERE x.mailbox_id = b.id) AS size, \
-                    b.uidnext, b.uidvalidity, b.highestmodseq \
-             FROM mail_mailboxes b WHERE b.id = $2 AND b.user_id = $1",
-        )
-        .bind(user_id)
-        .bind(id)
-        .fetch_one(&self.db)
-        .await?)
     }
 }
 

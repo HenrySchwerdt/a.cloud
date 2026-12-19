@@ -1,7 +1,10 @@
+import { lazyView } from '@/ui/lazyView'
+
 export { AccountNav } from './AccountNav'
-export { ProfileView } from './ProfileView'
-export { SecurityView } from './SecurityView'
-export { AgentsView } from './AgentsView'
-export { AppsView } from './AppsView'
-export { NotificationsView } from './NotificationsView'
 export { AccountPage } from './AccountPage'
+
+export const ProfileView = lazyView(() => import('./ProfileView').then((m) => m.ProfileView))
+export const SecurityView = lazyView(() => import('./SecurityView').then((m) => m.SecurityView))
+export const AgentsView = lazyView(() => import('./AgentsView').then((m) => m.AgentsView))
+export const AppsView = lazyView(() => import('./AppsView').then((m) => m.AppsView))
+export const NotificationsView = lazyView(() => import('./NotificationsView').then((m) => m.NotificationsView))

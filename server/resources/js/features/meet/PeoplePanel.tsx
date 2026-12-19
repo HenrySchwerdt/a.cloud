@@ -2,7 +2,7 @@ import type { LiveTile } from '@/ui/hooks/liveSnapshot'
 import { Avatar } from '@/ui/Avatar'
 import { IconButton } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane } from '@/ui/ResizablePane'
 import { PANEL } from './panel'
 import { useMeetT } from './messages'
@@ -17,7 +17,7 @@ type Props = {
 
 export function PeoplePanel({ tiles, pinnedId = null, onPin, onClose }: Props) {
   const t = useMeetT()
-  const narrow = useMediaQuery('(max-width: 767px)')
+  const narrow = useIsPhone()
   return (
     <ResizablePane storageKey="meet-panel" side="right" defaultWidth={360} minWidth={280} maxWidth={540} disabled={narrow} className={PANEL} aria-label={t('meet.people')}>
       <div className="flex items-center justify-between px-4 py-3 text-base font-medium">

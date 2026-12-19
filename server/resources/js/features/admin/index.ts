@@ -1,14 +1,17 @@
+import { lazyView } from '@/ui/lazyView'
+
 export { AdminNav } from './AdminNav'
-export { HomeView } from './HomeView'
-export { UsersView } from './UsersView'
-export { GroupsView } from './GroupsView'
-export { GroupDetail } from './GroupView'
-export { TeamFoldersView } from './TeamFoldersView'
-export { PermissionsView } from './permissions/PermissionsView'
-export { MailView } from './mail/MailView'
 export type { Data as PermissionsData } from './permissions/model'
-export { SearchView } from './search/SearchView'
-export { AiSettingsView } from './ai/AiSettingsView'
-export { HealthView } from './health/HealthView'
-export { SettingsView } from './settings/SettingsView'
-export { UserView } from './users/UserView'
+
+export const HomeView = lazyView(() => import('./HomeView').then((m) => m.HomeView))
+export const UsersView = lazyView(() => import('./UsersView').then((m) => m.UsersView))
+export const GroupsView = lazyView(() => import('./GroupsView').then((m) => m.GroupsView))
+export const GroupDetail = lazyView(() => import('./GroupView').then((m) => m.GroupDetail))
+export const TeamFoldersView = lazyView(() => import('./TeamFoldersView').then((m) => m.TeamFoldersView))
+export const PermissionsView = lazyView(() => import('./permissions/PermissionsView').then((m) => m.PermissionsView))
+export const MailView = lazyView(() => import('./mail/MailView').then((m) => m.MailView))
+export const SearchView = lazyView(() => import('./search/SearchView').then((m) => m.SearchView))
+export const AiSettingsView = lazyView(() => import('./ai/AiSettingsView').then((m) => m.AiSettingsView))
+export const HealthView = lazyView(() => import('./health/HealthView').then((m) => m.HealthView))
+export const SettingsView = lazyView(() => import('./settings/SettingsView').then((m) => m.SettingsView))
+export const UserView = lazyView(() => import('./users/UserView').then((m) => m.UserView))

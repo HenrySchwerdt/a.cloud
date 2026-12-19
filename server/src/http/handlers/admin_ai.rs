@@ -4,8 +4,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::ai::providers;
-use crate::ai::settings::{AI_APPS, StoredAiSettings, default_endpoint, load, save, seal_key};
-use crate::http::Result;
+use crate::ai::settings::{
+    AI_APPS, StoredAiSettings, load, save, seal_key, validate_endpoint, validate_model,
+};
+use crate::http::{Failure, Result};
 use crate::support::Account;
 
 #[laravel::input]
@@ -50,10 +52,7 @@ fn parse_confirmation(raw: &str) -> AiConfirmationPolicy {
     }
 }
 
-fn build_stored(
-    existing: &StoredAiSettings,
-    input: AiConfigInput,
-) -> laravel::Result<StoredAiSettings> {
+fn build_stored(existing: &StoredAiSettings, input: AiConfigInput) -> Result<StoredAiSettings> {
     let provider = parse_provider(&input.provider);
     let confirmation = parse_confirmation(&input.confirmation);
     let sealed_api_key = if input.clear_api_key {
@@ -68,11 +67,13 @@ fn build_stored(
     } else {
         existing.sealed_api_key.clone()
     };
-    let endpoint = input.endpoint.as_deref().unwrap_or_default().trim();
-    let endpoint = if endpoint.is_empty() {
-        default_endpoint(provider).to_owned()
+    let endpoint = validate_endpoint(provider, input.endpoint.as_deref().unwrap_or_default())
+        .map_err(|reason| Failure::invalid("endpoint", reason))?;
+    let raw_model = input.model.as_deref().unwrap_or_default().trim();
+    let model = if raw_model.is_empty() && !input.enabled {
+        String::new()
     } else {
-        endpoint.to_owned()
+        validate_model(raw_model).map_err(|reason| Failure::invalid("model", reason))?
     };
     let disabled_apps = input
         .disabled_apps
@@ -83,7 +84,7 @@ fn build_stored(
         enabled: input.enabled,
         provider,
         endpoint,
-        model: input.model.as_deref().unwrap_or_default().trim().to_owned(),
+        model,
         sealed_api_key,
         confirmation,
         disabled_apps,

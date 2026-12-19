@@ -1,5 +1,7 @@
 import { use, useSyncExternalStore } from 'react'
 
+const MAX_ENTRIES = 64
+
 export class ResourceCache<T> {
   private readonly entries = new Map<string, Promise<T>>()
   private readonly values = new Map<string, T>()
@@ -13,9 +15,22 @@ export class ResourceCache<T> {
 
   getRevision = (): number => this.revision
 
+  private trim(): void {
+    while (this.entries.size > MAX_ENTRIES) {
+      const oldest = this.entries.keys().next().value
+      if (oldest === undefined) break
+      this.entries.delete(oldest)
+      this.values.delete(oldest)
+    }
+  }
+
   promise(key: string, load: () => Promise<T>, _revision = 0): Promise<T> {
     const existing = this.entries.get(key)
-    if (existing) return existing
+    if (existing) {
+      this.entries.delete(key)
+      this.entries.set(key, existing)
+      return existing
+    }
     const created = load()
     created.then(
       (value) => {
@@ -25,6 +40,7 @@ export class ResourceCache<T> {
       () => this.entries.delete(key),
     )
     this.entries.set(key, created)
+    this.trim()
     return created
   }
 
@@ -62,9 +78,4 @@ export class ResourceCache<T> {
 export function useResource<T>(cache: ResourceCache<T>, key: string, load: () => Promise<T>): T {
   const revision = useSyncExternalStore(cache.subscribe, cache.getRevision, cache.getRevision)
   return use(cache.promise(key, load, revision))
-}
-
-export function usePeek<T>(cache: ResourceCache<T>, key: string): T | undefined {
-  const revision = useSyncExternalStore(cache.subscribe, cache.getRevision, cache.getRevision)
-  return cache.peek(key, revision)
 }

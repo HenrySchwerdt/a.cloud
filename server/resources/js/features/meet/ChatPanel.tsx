@@ -7,7 +7,7 @@ import { InlineInput } from '@/ui/kit'
 import { linkParts } from './chatText'
 import { useMeetT } from './messages'
 import { Switch } from '@/ui/Fields'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane } from '@/ui/ResizablePane'
 import { PANEL } from './panel'
 import { SendIcon, XIcon } from 'lucide-react'
@@ -32,7 +32,7 @@ function Body({ text }: { text: string }) {
 
 export function ChatPanel({ messages, canSend, host, chatOn, onToggle, onSend, onClose }: Props) {
   const t = useMeetT()
-  const narrow = useMediaQuery('(max-width: 767px)')
+  const narrow = useIsPhone()
   const format = useFormat()
   const [draft, setDraft] = useState('')
   const send = () => {

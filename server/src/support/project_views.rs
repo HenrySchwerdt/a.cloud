@@ -30,8 +30,10 @@ pub async fn resolve(cloud: &Cloud, user: i64, reference: &str) -> Result<i64> {
 }
 
 pub async fn sidebar(cloud: &Cloud, user: i64) -> Result<(Vec<ProjectView>, Vec<IssueFilterView>)> {
-    let projects = cloud.projects.directory(user, "", false).await?;
-    let filters = cloud.projects.filters(user).await?;
+    let (projects, filters) = tokio::try_join!(
+        cloud.projects.directory(user, "", false),
+        cloud.projects.filters(user),
+    )?;
     Ok((convert(&projects)?, convert(&filters)?))
 }
 
@@ -58,10 +60,14 @@ pub async fn frame(
     panel: Option<&str>,
 ) -> Result<Frame> {
     let id = resolve(cloud, user, reference).await?;
-    let project = convert(&cloud.projects.project(user, id).await?)?;
-    let config = convert(&cloud.projects.config(user, id).await?)?;
-    let issue = issue_on_panel(cloud, user, panel).await?;
-    let (projects, filters) = sidebar(cloud, user).await?;
+    let project_fut = async { convert(&cloud.projects.project(user, id).await?) };
+    let config_fut = async { convert(&cloud.projects.config(user, id).await?) };
+    let (project, config, issue, (projects, filters)) = tokio::try_join!(
+        project_fut,
+        config_fut,
+        issue_on_panel(cloud, user, panel),
+        sidebar(cloud, user),
+    )?;
     Ok(Frame {
         project,
         config,

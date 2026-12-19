@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button'
 import { ToolbarButton } from '@/ui/kit'
 import { ContextMenu, type MenuEntry } from '@/ui/Menu'
 import { cn } from '@/ui/cn'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { ResizablePane, usePaneWidth } from '@/ui/ResizablePane'
 import type { AdapterContext } from '@/ui/editor/adapter'
 import { runCommand } from '@/ui/editor/model/run'
@@ -20,7 +20,7 @@ const CHROME_PX = 40
 
 export function SlideRail({ session, readOnly }: AdapterContext) {
   const t = useT()
-  const narrow = useMediaQuery('(max-width: 767px)')
+  const narrow = useIsPhone()
   const railWidth = usePaneWidth('slides-rail', DEFAULT_RAIL, MIN_RAIL, MAX_RAIL)
   const view = useDeckView(session)
   const scale = thumbScale(Math.max(120, (narrow ? DEFAULT_RAIL : railWidth) - CHROME_PX), view.slideSize)

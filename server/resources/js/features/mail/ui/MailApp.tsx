@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PenSquareIcon } from 'lucide-react'
 import type { MailListView, MailMessageView, MailRuleView, MailSenderView, MailSettingsView, MailThreadView, MailVacationView, MailboxView } from '@/types/api'
@@ -12,11 +12,12 @@ import { go, mailUrl, neighbour, placeOf } from '../model/nav'
 import { useMailT } from '../messages'
 import { rowTarget, threadTargets, useMailActions } from '../state/actions'
 import { openCompose, useCompose } from '../state/compose'
-import { ComposeWindow } from './ComposeWindow'
 import { ListPane } from './ListPane'
 import { MailNav } from './MailNav'
 import { NothingOpen, ReaderPane, type ReaderActions } from './ReaderPane'
-import { SettingsDialog } from './SettingsDialog'
+
+const ComposeWindow = lazy(() => import('./ComposeWindow').then((m) => ({ default: m.ComposeWindow })))
+const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => ({ default: m.SettingsDialog })))
 
 type Props = { mailboxes: MailboxView[]; list: MailListView; thread: MailThreadView | null; senders: MailSenderView[]; settings: MailSettingsView; rules: MailRuleView[]; vacation: MailVacationView; labels: string[] }
 
@@ -104,8 +105,10 @@ export function MailApp({ mailboxes, list, thread, senders, settings, rules, vac
         <ListPane mailboxes={mailboxes} list={list} openThread={open} actions={actions} searchRef={searchRef} hideOnPhone={thread !== null} />
         {thread ? <ReaderPane thread={thread} actions={reader} /> : <NothingOpen />}
       </div>
-      {compose ? <ComposeWindow key={compose.init.id} init={compose.init} senders={senders} large={compose.large} minimized={compose.minimized} /> : null}
-      {settingsOpen ? <SettingsDialog settings={settings} onClose={() => setSettingsOpen(false)} /> : null}
+      <Suspense fallback={null}>
+        {compose ? <ComposeWindow key={compose.init.id} init={compose.init} senders={senders} large={compose.large} minimized={compose.minimized} /> : null}
+        {settingsOpen ? <SettingsDialog settings={settings} onClose={() => setSettingsOpen(false)} /> : null}
+      </Suspense>
     </>
   )
 }

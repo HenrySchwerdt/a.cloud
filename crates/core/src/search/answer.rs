@@ -1,3 +1,4 @@
+use futures_util::future::try_join_all;
 use std::collections::{HashMap, HashSet};
 
 use sqlx::FromRow;
@@ -56,18 +57,29 @@ impl Search {
         fused: &[Fused],
     ) -> Result<(Vec<Fused>, HashMap<Kind, usize>)> {
         let mut pool: HashMap<Kind, usize> = HashMap::new();
-        let mut kept = Vec::new();
+        let mut per_kind = Vec::with_capacity(Kind::ALL.len());
         for kind in Kind::ALL {
             let candidates: Vec<&Fused> = fused.iter().filter(|f| f.kind == kind.code()).collect();
             pool.insert(kind, candidates.len());
-            let top: Vec<&Fused> = candidates.into_iter().take(VERIFY_PER_KIND).collect();
+            let top: Vec<Fused> = candidates
+                .into_iter()
+                .take(VERIFY_PER_KIND)
+                .cloned()
+                .collect();
             let ids: Vec<i64> = top.iter().map(|f| f.ref_id).collect();
-            let allowed: HashSet<i64> = self.verify(kind, user, &ids).await?;
-            kept.extend(
-                top.into_iter()
-                    .filter(|f| allowed.contains(&f.ref_id))
-                    .cloned(),
-            );
+            per_kind.push((kind, top, ids));
+        }
+        let allowed_sets = try_join_all(per_kind.iter().map(|(kind, _, ids)| async move {
+            if ids.is_empty() {
+                Ok(HashSet::new())
+            } else {
+                self.verify(*kind, user, ids).await
+            }
+        }))
+        .await?;
+        let mut kept = Vec::new();
+        for ((_, top, _), allowed) in per_kind.into_iter().zip(allowed_sets) {
+            kept.extend(top.into_iter().filter(|f| allowed.contains(&f.ref_id)));
         }
         kept.sort_by(|a, b| {
             b.score
@@ -84,21 +96,31 @@ impl Search {
         query: &str,
         with_snippets: bool,
     ) -> Result<Vec<Hit>> {
+        if verified.is_empty() {
+            return Ok(Vec::new());
+        }
         let doc_ids: Vec<i64> = verified.iter().map(|f| f.doc_id).collect();
-        let rows: Vec<DocRow> = sqlx::query_as(
-            "SELECT d.id, d.title, d.path, d.author_id, u.display_name AS author_name, d.modified_at
-             FROM search_doc d LEFT JOIN users u ON u.id = d.author_id WHERE d.id = ANY($1)",
-        )
-        .bind(&doc_ids)
-        .fetch_all(&self.db)
-        .await?;
-        let rows: HashMap<i64, DocRow> = rows.into_iter().map(|row| (row.id, row)).collect();
-        let mut targets = self.targets(user, verified).await?;
-        let snippets = if with_snippets {
-            self.snippets(verified, query).await?
-        } else {
-            HashMap::new()
+        let rows_fut = async {
+            Ok::<Vec<DocRow>, crate::Error>(
+                sqlx::query_as(
+                    "SELECT d.id, d.title, d.path, d.author_id, u.display_name AS author_name, d.modified_at
+                     FROM search_doc d LEFT JOIN users u ON u.id = d.author_id WHERE d.id = ANY($1)",
+                )
+                .bind(&doc_ids)
+                .fetch_all(&self.db)
+                .await?,
+            )
         };
+        let snippets_fut = async {
+            if with_snippets {
+                self.snippets(verified, query).await
+            } else {
+                Ok(HashMap::new())
+            }
+        };
+        let (rows, mut targets, snippets) =
+            tokio::try_join!(rows_fut, self.targets(user, verified), snippets_fut)?;
+        let rows: HashMap<i64, DocRow> = rows.into_iter().map(|row| (row.id, row)).collect();
         Ok(verified
             .iter()
             .filter_map(|f| {

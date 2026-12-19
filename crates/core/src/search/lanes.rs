@@ -107,12 +107,32 @@ impl Search {
         fuzzy: bool,
     ) -> Result<Vec<Candidate>> {
         let sql = self.shaped(if fuzzy { FUZZY } else { TITLES });
-        let prefix = prefix_query(plain);
+        if !fuzzy {
+            let prefix = prefix_query(plain);
+            let found = sqlx::query_as(&sql)
+                .bind(granted)
+                .bind(LANE_LIMIT)
+                .bind(&filter.kinds)
+                .bind(&filter.authors)
+                .bind(filter.after)
+                .bind(filter.before)
+                .bind(&filter.within)
+                .bind(plain)
+                .bind(if prefix.is_empty() {
+                    "zzzz".to_owned()
+                } else {
+                    prefix
+                })
+                .bind(escape_like(plain))
+                .fetch_all(&self.db)
+                .await?;
+            return Ok(found);
+        }
         let mut tx = self.db.begin().await?;
         sqlx::query("SELECT set_config('pg_trgm.word_similarity_threshold', '0.5', true)")
             .execute(&mut *tx)
             .await?;
-        let mut query = sqlx::query_as(&sql)
+        let found = sqlx::query_as(&sql)
             .bind(granted)
             .bind(LANE_LIMIT)
             .bind(&filter.kinds)
@@ -120,17 +140,9 @@ impl Search {
             .bind(filter.after)
             .bind(filter.before)
             .bind(&filter.within)
-            .bind(plain);
-        if !fuzzy {
-            query = query
-                .bind(if prefix.is_empty() {
-                    "zzzz".to_owned()
-                } else {
-                    prefix
-                })
-                .bind(escape_like(plain));
-        }
-        let found = query.fetch_all(&mut *tx).await?;
+            .bind(plain)
+            .fetch_all(&mut *tx)
+            .await?;
         tx.commit().await?;
         Ok(found)
     }

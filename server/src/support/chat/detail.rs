@@ -25,20 +25,22 @@ async fn seen_by(
     let Some(last) = last_own else {
         return Ok(Vec::new());
     };
-    let mut who = Vec::new();
-    for receipt in cloud.chat.room_receipts(room, user_id).await? {
-        if receipt.receipt_type != "m.read" {
-            continue;
-        }
-        let Ok(read) = cloud.chat.event(room, user_id, &receipt.event_id).await else {
-            continue;
-        };
-        let reader = cloud.chat.usernames(&[receipt.user_id]).await?;
-        let Some((_, username)) = reader.first() else {
-            continue;
-        };
+    let reader_ids: Vec<i64> = cloud
+        .chat
+        .room_receipts(room, user_id)
+        .await?
+        .into_iter()
+        .filter(|r| r.receipt_type == "m.read" && r.event_pos >= last.stream_pos)
+        .map(|r| r.user_id)
+        .collect();
+    if reader_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let usernames = cloud.chat.usernames(&reader_ids).await?;
+    let mut who = Vec::with_capacity(usernames.len());
+    for (_, username) in usernames {
         let mxid = format!("@{}:", username.to_lowercase());
-        if read.stream_pos >= last.stream_pos && !viewer.starts_with(&mxid) {
+        if !viewer.starts_with(&mxid) {
             who.push(names.name(&mxid));
         }
     }

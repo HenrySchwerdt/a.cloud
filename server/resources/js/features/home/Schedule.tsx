@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { isActiveHref } from '@/http/href'
 import { EllipsisVerticalIcon } from 'lucide-react'
 import { useLocale, useT } from '@/i18n'
 import { useConnect } from '@/features/connect/light'
@@ -55,7 +56,7 @@ export function Schedule({ events, now }: { events: HomeEvents; now: number }) {
                 </Link>
                 <span className="flex items-center gap-2">
                   {state === 'now' ? <span className="text-xs font-medium text-primary">{t('home.now')}</span> : isNext ? <span className="text-xs text-muted-foreground">{relative(event.startMs, now, locale)}</span> : null}
-                  {joinable && event.joinUrl ? (
+                  {joinable && event.joinUrl && isActiveHref(event.joinUrl) ? (
                     <Button variant="filled" compact href={event.joinUrl}>
                       {t('home.join')}
                     </Button>

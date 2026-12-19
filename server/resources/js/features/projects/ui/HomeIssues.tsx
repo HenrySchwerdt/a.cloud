@@ -1,15 +1,13 @@
 import type { HomeIssue } from '@/types/api'
 import { Item, List } from '@/ui/List'
-import { useProjectsT } from '../messages'
 import { goTo, issueUrl } from '../model/nav'
 import { IssueKey, PriorityIcon } from './Glyphs'
 
-export function HomeIssues({ issues }: { issues: HomeIssue[] }) {
-  const t = useProjectsT()
+export function HomeIssues({ issues, title }: { issues: HomeIssue[]; title: string }) {
   return (
     <section aria-labelledby="home-issues" className="grid gap-2">
-      <h2 id="home-issues" className="text-md font-semibold">{t('prj.work.assigned')}</h2>
-      <List label={t('prj.work.assigned')}>
+      <h2 id="home-issues" className="text-md font-semibold">{title}</h2>
+      <List label={title}>
         {issues.map((issue) => (
           <Item key={issue.key} href={issueUrl(issue.projectKey, issue.key)} onClick={() => goTo(issueUrl(issue.projectKey, issue.key))}>
             <PriorityIcon value={issue.priority} />

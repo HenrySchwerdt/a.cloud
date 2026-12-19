@@ -1,5 +1,6 @@
 import { ImageIcon } from 'lucide-react'
 import type { MailImage } from '@/types/api'
+import { isActiveHref } from '@/http/href'
 import { Frame } from '@/ui/Box'
 import { type BlockEnv, remoteUrl } from './env'
 
@@ -18,7 +19,7 @@ function Picture({ image, env }: { image: MailImage; env: BlockEnv }) {
 
 export function ImageView({ image, env }: { image: MailImage; env: BlockEnv }) {
   const picture = <Picture image={image} env={env} />
-  if (!image.link) return picture
+  if (!image.link || !isActiveHref(image.link)) return picture
   return (
     <a href={image.link} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
       {picture}

@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+
 use super::{Home, Reader};
 use crate::Result;
 use crate::calendar::{EventView, LinkKind, Occurrence, day_span};
+use crate::secret::unix_now;
 
 const MAX_ITEMS: usize = 12;
 
@@ -74,39 +77,38 @@ fn keep_one_finished(items: Vec<HomeEvent>) -> Vec<HomeEvent> {
 }
 
 impl Home {
-    async fn items_between(
-        &self,
-        user: i64,
-        from_ms: i64,
-        to_ms: i64,
-        now_ms: i64,
-    ) -> Result<Vec<HomeEvent>> {
-        let range = self.calendars.range(user, from_ms, to_ms, None).await?;
-        let mut items: Vec<HomeEvent> = range
-            .occurrences
-            .iter()
-            .filter_map(|occurrence| {
-                range
-                    .events
-                    .iter()
-                    .find(|event| event.id == occurrence.event_id)
-                    .map(|event| item(event, occurrence, now_ms))
-            })
-            .collect();
-        items.sort_by_key(|found| found.start_ms);
-
-        Ok(items)
+    pub async fn today_events(&self, reader: Reader<'_>) -> Result<HomeEvents> {
+        self.events(reader, unix_now()).await
     }
 
     pub(super) async fn events(&self, reader: Reader<'_>, now: i64) -> Result<HomeEvents> {
         let (today, tomorrow, after) = day_span(reader.time_zone, now);
         let now_ms = now * 1000;
-        let (today_items, next_items) = tokio::join!(
-            self.items_between(reader.id, today * 1000, tomorrow * 1000, now_ms),
-            self.items_between(reader.id, tomorrow * 1000, after * 1000, now_ms),
-        );
-        let today_items = today_items?;
-        let next_items = next_items?;
+        let tomorrow_ms = tomorrow * 1000;
+        let range = self
+            .calendars
+            .range(reader.id, today * 1000, after * 1000, None)
+            .await?;
+        let by_id: HashMap<&str, &EventView> = range
+            .events
+            .iter()
+            .map(|event| (event.id.as_str(), event))
+            .collect();
+        let mut today_items = Vec::new();
+        let mut next_items = Vec::new();
+        for occurrence in &range.occurrences {
+            let Some(event) = by_id.get(occurrence.event_id.as_str()) else {
+                continue;
+            };
+            let built = item(event, occurrence, now_ms);
+            if occurrence.start_ms < tomorrow_ms && occurrence.end_ms > today * 1000 {
+                today_items.push(built);
+            } else if occurrence.start_ms >= tomorrow_ms {
+                next_items.push(built);
+            }
+        }
+        today_items.sort_by_key(|found| found.start_ms);
+        next_items.sort_by_key(|found| found.start_ms);
         if today_items.is_empty() {
             return Ok(HomeEvents {
                 day: DayName::Tomorrow,
