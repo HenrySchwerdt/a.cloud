@@ -26,6 +26,7 @@ pub mod mail;
 pub mod notifications;
 mod passwords;
 mod pipeline;
+pub mod plugins;
 pub mod projects;
 pub mod transfers;
 pub use pipeline::{BlobStream, Tap};
@@ -111,6 +112,7 @@ pub struct Cloud {
     pub locks: Locks,
     pub mail: Mail,
     pub notifications: notifications::Notifications,
+    pub plugins: plugins::Plugins,
     pub projects: projects::Projects,
     pub properties: Properties,
     pub search: search::Search,
@@ -244,6 +246,7 @@ fn build_cloud(base: CoreBase, data: &Path) -> Result<Cloud> {
         calls: Calls::new(db.clone(), iam.clone()),
         collections: Collections::new(db.clone(), iam.clone()),
         contacts: Contacts::new(Collections::new(db.clone(), iam.clone())),
+        plugins: plugins::Plugins::new(db.clone(), events.clone()),
         events,
         groups: Groups::new(db.clone()),
         home: home_of(&db, &files, &iam, &identity, &wiki, &users, &notifications),

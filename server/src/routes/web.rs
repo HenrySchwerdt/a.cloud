@@ -19,13 +19,14 @@ use crate::http::handlers::{
 };
 use crate::http::middleware::ensure_app_enabled;
 use crate::identity::guard::bound_session;
-use crate::routes::{admin, chat, editing, identity, mail, meet, wiki};
+use crate::routes::{admin, chat, editing, identity, mail, meet, plugins, wiki};
 
 pub fn routes(route: &mut Router) {
     guests(route);
     identity::guests(route);
     identity::open(route);
     public(route);
+    plugins::public(route);
     meet::routes(route);
     chat::routes(route);
     editing::routes(route);
@@ -45,6 +46,7 @@ pub fn routes(route: &mut Router) {
             contacts(route);
             wiki::routes(route);
             mail::routes(route);
+            plugins::authenticated(route);
             projects(route);
             project_extras(route);
         });

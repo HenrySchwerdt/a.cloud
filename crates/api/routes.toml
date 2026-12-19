@@ -14,6 +14,22 @@
 "GET /admin/network" = { page = "admin/Network", props = "network: NetworkAdminView", access = "admin" }
 "PUT /admin/network/zones" = { input = "UpdateZonesRequest", returns = "NetworkAdminView (updated network zones, CIDRs and proxy header mapping)", access = "admin" }
 "PUT /admin/network/policies" = { input = "UpdatePoliciesRequest", returns = "NetworkAdminView (updated app and plugin zone exposure policies)", access = "admin" }
+"GET /admin/store" = { page = "admin/Store", props = "store: PluginStoreView", access = "admin" }
+"GET /admin/store/{id}" = { returns = "PluginDetailView (installed plugin details, grants, config values and zone policy)", access = "admin" }
+"POST /admin/store/{id}/install" = { input = "InstallPluginRequest", returns = "PluginCatalogItemView (newly installed plugin)", access = "admin" }
+"POST /admin/store/upload" = { returns = "PluginCatalogItemView (uploaded and verified .acpkg plugin)", access = "admin" }
+"POST /admin/store/registries" = { input = "CreateRegistryRequest", returns = "PluginRegistryView (added plugin registry)", access = "admin" }
+"PUT /admin/plugins/{id}/enabled" = { input = "TogglePluginRequest", returns = "PluginCatalogItemView (toggled plugin state)", access = "admin" }
+"PUT /admin/plugins/{id}/config" = { input = "UpdatePluginConfigRequest", returns = "PluginDetailView (updated plugin config and zone exposure policy)", access = "admin" }
+"POST /admin/plugins/{id}/test" = { returns = "PluginTestConnectionResponse (plugin health and connectivity probe)", access = "admin" }
+"DELETE /admin/plugins/{id}" = { returns = "boolean ok status after uninstalling a plugin", access = "admin" }
+"GET /apps/{plugin}" = { page = "plugins/App", props = "plugin: PluginCatalogItemView, path: string", access = "session" }
+"GET /apps/{plugin}/{*path}" = { page = "plugins/App", props = "plugin: PluginCatalogItemView, path: string", access = "session" }
+"POST /plugins/{plugin}/action" = { input = "PluginActionRequest", returns = "PluginActionResponse (result of invoking a plugin action)", access = "session" }
+"POST /plugins/{plugin}/webhooks/{hook}" = { returns = "PluginActionResponse (inbound webhook dispatch result)", access = "public" }
+"GET /p/{plugin}/{*path}" = { page = "plugins/Public", props = "plugin: PluginCatalogItemView, path: string, data: unknown", access = "public" }
+"POST /p/{plugin}/{*path}" = { returns = "PluginActionResponse (public plugin form or route submission result)", access = "public" }
+"GET /plugin-assets/{plugin}/{version}/{*file}" = { returns = "immutable plugin UI asset with sandbox CSP", access = "public" }
 "GET /files" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage (the home folder); ?sort&dir&kind&people&modified&after&select", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
 "GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }

@@ -26,6 +26,7 @@ mod mail_blocks;
 mod mail_web;
 mod notifications;
 mod office;
+mod plugins;
 mod projects;
 mod projects_issue_requests;
 mod projects_more;
@@ -150,6 +151,13 @@ pub use notifications::{
     export_notification_types,
 };
 pub use office::*;
+pub use plugins::{
+    CreateRegistryRequest, InstallPluginRequest, PluginActionRequest, PluginActionResponse,
+    PluginCatalogItemView, PluginConfigFieldType, PluginConfigFieldView, PluginDetailView,
+    PluginEntityLinkView, PluginGrantView, PluginRegistryView, PluginRuntime, PluginSlotMode,
+    PluginSlotView, PluginStatus, PluginStoreView, PluginTestConnectionResponse,
+    TogglePluginRequest, UpdatePluginConfigRequest, export_plugin_types,
+};
 pub use projects::*;
 pub use projects_issue_requests::*;
 pub use projects_more::*;
