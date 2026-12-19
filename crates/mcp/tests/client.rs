@@ -79,18 +79,32 @@ async fn a_real_client_sees_only_the_tools_its_scopes_allow(pool: PgPool) {
             .collect()
     };
     let read_only = names(reader.list_all_tools().await.unwrap());
-    let everything = names(full.list_all_tools().await.unwrap());
+    let mut everything = names(full.list_all_tools().await.unwrap());
 
-    assert_eq!(
-        read_only,
-        [
-            "search_files",
-            "list_folder",
-            "read_text_file",
-            "list_activity"
-        ]
-    );
-    assert_eq!(everything.len(), 8);
+    let reads = [
+        "search_files",
+        "list_folder",
+        "read_text_file",
+        "list_activity",
+        "search_suite",
+        "find_photos",
+        "list_today_events",
+        "list_wiki_spaces",
+        "read_wiki_page",
+        "list_my_issues",
+    ];
+    let writes = [
+        "create_folder",
+        "upload_text_file",
+        "move_file",
+        "trash_file",
+    ];
+    assert_eq!(read_only, reads);
+    let mut expected = reads.to_vec();
+    expected.extend(writes);
+    expected.sort_unstable();
+    everything.sort_unstable();
+    assert_eq!(everything, expected);
     let refused = call(&reader, "trash_file", json!({"file_id": docs})).await;
     assert_eq!(refused.is_error, Some(true));
     assert!(text(&refused).contains("scope"));
