@@ -7,7 +7,7 @@
 <meta name="description" content="Try an interactive pitch deck, explore 24 Office templates and run your own files, mail, projects and optional AI assistant with Docker Compose.">
 <meta property="og:title" content="a.cloud — Your team’s workspace, on your server">
 <meta property="og:description" content="Try an interactive pitch deck, explore 24 Office templates and run your own files, mail, projects and optional AI assistant with Docker Compose.">
-<meta property="og:image" content="https://henryschwerdt.github.io/a.cloud/media/share.png">
+<meta property="og:image" content="https://a-cloud-dev.github.io/a.cloud/media/share.png">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -19,13 +19,13 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
 <a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a>
-<nav aria-label="Main"><a href="#tour" class="hide-s">Demo</a><a href="#apps" class="hide-s">Apps</a><a href="docs.html">Docs</a><a href="https://github.com/HenrySchwerdt/a.cloud">GitHub</a></nav>
+<nav aria-label="Main"><a href="#tour" class="hide-s">Demo</a><a href="#apps" class="hide-s">Apps</a><a href="docs.html">Docs</a><a href="https://github.com/a-cloud-dev/a.cloud">GitHub</a></nav>
 <button class="btn" type="button" data-theme-toggle>Theme</button><a class="btn main" href="#install">Get started</a>
 </header>
 <main id="main">
 <div class="sky">
 <div class="intro wrap">
-<a class="release" href="https://github.com/HenrySchwerdt/a.cloud/releases/tag/v0.5.1"><b>v0.5.1</b> See what’s new <span aria-hidden="true">→</span></a>
+<a class="release" href="https://github.com/a-cloud-dev/a.cloud/releases/tag/v0.5.1"><b>v0.5.1</b> See what’s new <span aria-hidden="true">→</span></a>
 <h1>Your team’s workspace.<br><em>Your server.</em></h1>
 <p>Open a file, build a deck and plan the launch together. Self-host your office, mail, chat and projects with one Docker Compose stack.</p>
 <div class="row"><a class="btn main" href="#install">Start with Docker <span aria-hidden="true">↓</span></a><button type="button" class="btn" data-play><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2v12l10-6z"/></svg> Watch the film <small>0:48</small></button></div>
@@ -120,13 +120,13 @@
 <tr><td>AI agents</td><td>Permission-scoped MCP tools for files, calendar, wiki and projects</td></tr></table></div></div></section>
 <section id="install"><div class="wrap"><div><span class="overline">Run a.cloud / v0.5.1</span>
 <h2>Try it on localhost.</h2><p>Start with Git and Docker Compose v2 in an empty directory. Allow about 2 GB of memory. Once the containers are healthy, open <a href="http://localhost:8080">localhost:8080</a> and create your first admin account.</p>
-<div class="row"><a href="docs.html#start" class="btn main">Installation guide →</a><a href="https://github.com/HenrySchwerdt/a.cloud/releases/tag/v0.5.1" class="btn">Release notes</a></div></div>
-<div><pre><code>git clone --depth 1 --branch v0.5.1 https://github.com/HenrySchwerdt/a.cloud.git
+<div class="row"><a href="docs.html#start" class="btn main">Installation guide →</a><a href="https://github.com/a-cloud-dev/a.cloud/releases/tag/v0.5.1" class="btn">Release notes</a></div></div>
+<div><pre><code>git clone --depth 1 --branch v0.5.1 https://github.com/a-cloud-dev/a.cloud.git
 cd a.cloud
 deploy/setup.sh http://localhost:8080
 printf 'MAIL_HOSTNAME=localhost\nACLOUD_VERSION=0.5.1\n' &gt;&gt; deploy/.env
 docker compose -f deploy/compose.yml up -d</code></pre><small>Use sample files first. For public access, configure HTTPS and backups. Mail and LiveKit calls require additional setup.</small></div></div></section>
 </main>
-<footer><div class="wrap"><a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a><span>AGPL-3.0-or-later · Fictional demo data</span><a href="docs.html#limits">Known limits</a><a href="https://github.com/HenrySchwerdt/a.cloud">GitHub ↗</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">a.cloud</a><span>AGPL-3.0-or-later · Fictional demo data</span><a href="docs.html#limits">Known limits</a><a href="https://github.com/a-cloud-dev/a.cloud">GitHub ↗</a></div></footer>
 </body>
 </html>

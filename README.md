@@ -1,4 +1,4 @@
-[![a.cloud — Your team’s workspace. Your server. Watch the 48-second product film.](site/media/readme.webp)](https://henryschwerdt.github.io/a.cloud/#film)
+[![a.cloud — Your team’s workspace. Your server. Watch the 48-second product film.](site/media/readme.webp)](https://a-cloud-dev.github.io/a.cloud/#film)
 
 <p align="center">
   <strong>Write a brief, build a deck and plan the launch on your own server.</strong><br>
@@ -6,29 +6,29 @@
 </p>
 
 <p align="center">
-  <a href="https://henryschwerdt.github.io/a.cloud/#tour"><strong>Try the interactive demo ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://a-cloud-dev.github.io/a.cloud/#tour"><strong>Try the interactive demo ↗</strong></a> &nbsp; · &nbsp;
   <a href="#quick-start"><strong>Run with Docker</strong></a> &nbsp; · &nbsp;
-  <a href="https://henryschwerdt.github.io/a.cloud/docs.html">Documentation</a> &nbsp; · &nbsp;
-  <a href="https://github.com/HenrySchwerdt/a.cloud/releases">Releases</a> &nbsp; · &nbsp;
+  <a href="https://a-cloud-dev.github.io/a.cloud/docs.html">Documentation</a> &nbsp; · &nbsp;
+  <a href="https://github.com/a-cloud-dev/a.cloud/releases">Releases</a> &nbsp; · &nbsp;
   <a href="LICENSE">AGPL-3.0</a>
 </p>
 
 ## Take a pitch from draft to launch
 
-[**Open the sample deck**](https://henryschwerdt.github.io/a.cloud/#tour) in your browser. Press **⌘ K** or **Ctrl K** to jump to the funding slide, add a speaker note and try approving a meeting in the simulated assistant. No account needed.
+[**Open the sample deck**](https://a-cloud-dev.github.io/a.cloud/#tour) in your browser. Press **⌘ K** or **Ctrl K** to jump to the funding slide, add a speaker note and try approving a meeting in the simulated assistant. No account needed.
 
-| [**01 &nbsp; Build your pitch**](https://henryschwerdt.github.io/a.cloud/docs.html#office) | [**02 &nbsp; Ask about the open file**](https://henryschwerdt.github.io/a.cloud/docs.html#agents) |
+| [**01 &nbsp; Build your pitch**](https://a-cloud-dev.github.io/a.cloud/docs.html#office) | [**02 &nbsp; Ask about the open file**](https://a-cloud-dev.github.io/a.cloud/docs.html#agents) |
 | --- | --- |
-| [![Pitch deck open in the presentation editor](site/media/editor.webp)](https://henryschwerdt.github.io/a.cloud/#tour) | [![Assistant alongside an open presentation](site/media/assistant.webp)](https://henryschwerdt.github.io/a.cloud/docs.html#agents) |
+| [![Pitch deck open in the presentation editor](site/media/editor.webp)](https://a-cloud-dev.github.io/a.cloud/#tour) | [![Assistant alongside an open presentation](site/media/assistant.webp)](https://a-cloud-dev.github.io/a.cloud/docs.html#agents) |
 | Choose from 24 templates in English and German. Edit DOCX, XLSX, PPTX and PDF files in the browser. [Download the sample PPTX](site/media/pitch-en.pptx) | Find a picture in Drive and ask the assistant to put it on a slide. Pick local Ollama or a supported cloud provider and decide which actions need approval. |
 | **03 &nbsp; Plan the work** | **04 &nbsp; Make time for the review** |
-| [![Project board with work grouped by status](site/media/board-dark.webp)](https://henryschwerdt.github.io/a.cloud/#apps) | [![Team calendar in week view](site/media/calendar.webp)](https://henryschwerdt.github.io/a.cloud/#apps) |
+| [![Project board with work grouped by status](site/media/board-dark.webp)](https://a-cloud-dev.github.io/a.cloud/#apps) | [![Team calendar in week view](site/media/calendar.webp)](https://a-cloud-dev.github.io/a.cloud/#apps) |
 | Break the launch into issues, plan a sprint and keep decisions in the wiki. Open Companion to see your tasks and notes beside your work. | Share calendars, invite the team and follow up by email. Sync calendars and contacts to your phone with CalDAV and CardDAV. |
 
-**Keep your existing clients.** Connect [Nextcloud sync apps](https://henryschwerdt.github.io/a.cloud/docs.html#nextcloud), mount files over WebDAV or enable [IMAP and SMTP](https://henryschwerdt.github.io/a.cloud/docs.html#mail). External agents can connect through [MCP](https://henryschwerdt.github.io/a.cloud/docs.html#agents).
+**Keep your existing clients.** Connect [Nextcloud sync apps](https://a-cloud-dev.github.io/a.cloud/docs.html#nextcloud), mount files over WebDAV or enable [IMAP and SMTP](https://a-cloud-dev.github.io/a.cloud/docs.html#mail). External agents can connect through [MCP](https://a-cloud-dev.github.io/a.cloud/docs.html#agents).
 
 > [!NOTE]
-> a.cloud is pre-1.0. Try sample files and test your backups before moving a team. Check [compatibility limits](https://henryschwerdt.github.io/a.cloud/docs.html#limits) for complex Office files, Matrix encryption and LiveKit calls.
+> a.cloud is pre-1.0. Try sample files and test your backups before moving a team. Check [compatibility limits](https://a-cloud-dev.github.io/a.cloud/docs.html#limits) for complex Office files, Matrix encryption and LiveKit calls.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ You'll need Git and Docker with Compose v2. The default configuration gives the 
 Run these commands in a new directory.
 
 ```sh
-git clone --depth 1 --branch v0.5.1 https://github.com/HenrySchwerdt/a.cloud.git
+git clone --depth 1 --branch v0.5.1 https://github.com/a-cloud-dev/a.cloud.git
 cd a.cloud
 deploy/setup.sh http://localhost:8080
 printf 'MAIL_HOSTNAME=localhost\nACLOUD_VERSION=0.5.1\n' >> deploy/.env
@@ -54,7 +54,7 @@ When `docker compose -f deploy/compose.yml ps` shows `acloud` as healthy, open h
 docker compose -f deploy/compose.yml exec acloud /app/acloud user:create admin --admin
 ```
 
-[Configure HTTPS](https://henryschwerdt.github.io/a.cloud/docs.html#traefik) · [Connect a client](#connecting-nextcloud-clients) · [Back up your data](#backup-and-restore) · [Upgrade](https://henryschwerdt.github.io/a.cloud/docs.html#upgrade) · [Explore the feature map](docs/feature-map.toml)
+[Configure HTTPS](https://a-cloud-dev.github.io/a.cloud/docs.html#traefik) · [Connect a client](#connecting-nextcloud-clients) · [Back up your data](#backup-and-restore) · [Upgrade](https://a-cloud-dev.github.io/a.cloud/docs.html#upgrade) · [Explore the feature map](docs/feature-map.toml)
 
 <details>
 <summary><strong>Networking, smoke tests and replicas</strong></summary>
