@@ -49,19 +49,22 @@ async fn notifications(
 
 pub async fn home(open: &Open<'_>, room: Option<&str>) -> acloud_core::Result<ChatHome> {
     let cloud = &open.matrix.cloud;
-    let standing = rooms::list(cloud, open.user_id, open.viewer).await?;
-    let detail = match room {
-        Some(id) => Some(detail::detail(open, id).await?),
-        None => None,
+    let detail_fut = async {
+        match room {
+            Some(id) => Ok(Some(detail::detail(open, id).await?)),
+            None => Ok(None),
+        }
     };
-    let people = cloud
-        .chat
-        .search_people(open.user_id, "", PEOPLE)
-        .await?
+    let (standing, detail, raw_people, pushers) = tokio::try_join!(
+        rooms::list(cloud, open.user_id, open.viewer),
+        detail_fut,
+        cloud.chat.search_people(open.user_id, "", PEOPLE),
+        cloud.chat.pushers(open.user_id),
+    )?;
+    let people = raw_people
         .into_iter()
         .map(|(_, username, name)| ChatPerson { username, name })
         .collect();
-    let push_enabled = !cloud.chat.pushers(open.user_id).await?.is_empty();
     let notifications = notifications(open.matrix, open.user_id, &standing).await?;
     let list: Vec<ChatRoomView> = standing.list;
     Ok(ChatHome {
@@ -70,6 +73,6 @@ pub async fn home(open: &Open<'_>, room: Option<&str>) -> acloud_core::Result<Ch
         notifications,
         people,
         calls: open.calls,
-        push_enabled,
+        push_enabled: !pushers.is_empty(),
     })
 }

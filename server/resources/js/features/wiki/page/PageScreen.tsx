@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Head } from '@inertiajs/react'
 import { useT } from '@/i18n'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
@@ -5,10 +6,11 @@ import type { WikiComment, WikiNode, WikiPageView, WikiSpaceView } from '@/types
 import { anchorsOf, type Anchor } from '../model/anchors'
 import { useDraft } from '../model/draft'
 import { canComment } from '../model/context'
-import { CommentsPanel } from './CommentsPanel'
 import { PageBody } from './PageBody'
 import { PageHeader } from './PageHeader'
 import { useRichPage } from './useRichPage'
+
+const CommentsPanel = lazy(() => import('./CommentsPanel').then((m) => ({ default: m.CommentsPanel })))
 
 type Props = { page: WikiPageView; space: WikiSpaceView; tree: WikiNode[]; crumbs: WikiNode[]; comments: WikiComment[] }
 
@@ -37,7 +39,11 @@ function Loaded({ page, space, tree, crumbs, comments }: Props) {
         <PageHeader page={page} space={space} crumbs={crumbs} commentCount={open} panel={panel} onPanel={() => edit({ panel: !panel })} />
         {rich ? <PageBody page={page} space={space} rich={rich} commenting onComment={(quote, blockId) => edit({ draft: { quote, blockId }, panel: true })} /> : <p className="p-12 text-muted-foreground">{t('wiki.page.cannotOpen')}</p>}
       </div>
-      {panel ? <CommentsPanel pageId={page.id} comments={comments} canComment={canComment(page.role)} admin={page.role === 'admin'} draft={draft} active={active} onActive={(id) => edit({ active: id })} onDraftDone={() => edit({ draft: null })} onClose={() => edit({ panel: false })} /> : null}
+      {panel ? (
+        <Suspense fallback={null}>
+          <CommentsPanel pageId={page.id} comments={comments} canComment={canComment(page.role)} admin={page.role === 'admin'} draft={draft} active={active} onActive={(id) => edit({ active: id })} onDraftDone={() => edit({ draft: null })} onClose={() => edit({ panel: false })} />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

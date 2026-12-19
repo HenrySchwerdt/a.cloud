@@ -76,15 +76,12 @@ pub async fn home_mail(cloud: &Cloud, user_id: i64) -> Option<HomeMail> {
 
 pub async fn home_chat(matrix: &Matrix, user_id: i64) -> Option<HomeChat> {
     let session = matrix.web_session(user_id, "web").await.ok()?;
-    let standing = chat::rooms(&matrix.cloud, user_id, &session.mxid)
-        .await
-        .ok()?;
-    let unread = standing.list.iter().map(|room| room.unread).sum();
-    let rooms = standing
-        .list
+    let (unread, previews) =
+        chat::unread_preview(&matrix.cloud, user_id, &session.mxid, CHAT_ROOMS)
+            .await
+            .ok()?;
+    let rooms = previews
         .into_iter()
-        .filter(|room| room.unread > 0 && !room.invited)
-        .take(CHAT_ROOMS)
         .map(|room| HomeChatRoom {
             id: room.id,
             name: room.name,

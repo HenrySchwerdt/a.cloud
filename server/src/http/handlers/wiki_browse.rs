@@ -33,27 +33,17 @@ pub async fn home(
 ) -> Result<Page> {
     let me = account.user.id;
     let wiki = &cloud.wiki;
-    let spaces = wiki.spaces(me, "", false).await?;
+    let (spaces, visited, updated, starred) = tokio::try_join!(
+        wiki.spaces(me, "", false),
+        wiki.recently_visited(me, RECENT),
+        wiki.recently_updated(me, RECENT),
+        wiki.starred_pages(me),
+    )?;
     let home = WikiHome {
         spaces: spaces.iter().map(views::space).collect(),
-        visited: wiki
-            .recently_visited(me, RECENT)
-            .await?
-            .into_iter()
-            .map(views::recent)
-            .collect(),
-        updated: wiki
-            .recently_updated(me, RECENT)
-            .await?
-            .into_iter()
-            .map(views::recent)
-            .collect(),
-        starred: wiki
-            .starred_pages(me)
-            .await?
-            .into_iter()
-            .map(views::recent)
-            .collect(),
+        visited: visited.into_iter().map(views::recent).collect(),
+        updated: updated.into_iter().map(views::recent).collect(),
+        starred: starred.into_iter().map(views::recent).collect(),
     };
 
     Ok(inertia::render("wiki/Home", props! { home }))
@@ -66,20 +56,12 @@ pub async fn spaces(
 ) -> Result<Page> {
     let me = account.user.id;
     let query = term.q.trim().to_owned();
-    let spaces: Vec<WikiSpaceView> = cloud
-        .wiki
-        .spaces(me, &query, false)
-        .await?
-        .iter()
-        .map(views::space)
-        .collect();
-    let archived: Vec<WikiSpaceView> = cloud
-        .wiki
-        .spaces(me, &query, true)
-        .await?
-        .iter()
-        .map(views::space)
-        .collect();
+    let (raw_spaces, raw_archived) = tokio::try_join!(
+        cloud.wiki.spaces(me, &query, false),
+        cloud.wiki.spaces(me, &query, true),
+    )?;
+    let spaces: Vec<WikiSpaceView> = raw_spaces.iter().map(views::space).collect();
+    let archived: Vec<WikiSpaceView> = raw_archived.iter().map(views::space).collect();
 
     Ok(inertia::render(
         "wiki/Spaces",

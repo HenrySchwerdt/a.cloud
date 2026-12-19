@@ -17,28 +17,25 @@ import { stepAnchor, isGridView, type ViewKind } from '../state/range'
 import type { CalendarStore } from '../state/store'
 import type { CalendarSettings } from '@/types/api'
 import type { CalendarPrefs } from '../state/prefs'
-import { SettingsDialog } from '../ui/SettingsDialog'
 import { BIRTHDAYS_ID, rememberBirthdays } from '../data/birthdays'
 import { useDeepLink } from './useDeepLink'
 import { useReminders } from './useReminders'
 import type { BusyInterval, Person } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import { loadParser, useParser } from '../nlp/loader'
-import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
 import { makeFormatter } from '../ui/format'
 import { DEFAULT_COLOR } from '../ui/palette'
 import { Sidebar } from '../ui/Sidebar'
 import { Header } from '../ui/Header'
-import { AgendaView } from './AgendaView'
-import { MonthView } from './MonthView'
 import { createActions, derivedInterval } from './pageActions'
-import { PageDialogs } from './PageDialogs'
 import { TimeGrid } from './TimeGrid'
-import { YearView } from './YearView'
 import { ymdOfDay } from '../engine/time'
 import { useCalendarModel } from './useCalendarModel'
 import { usePageKeys } from './usePageKeys'
+import { AgendaView, FindTimePanel, MonthView, PageDialogs, SettingsDialog, YearView } from './lazy'
 import { CalendarPlusIcon } from 'lucide-react'
+
+const FIND_WINDOW_MS = 14 * MS_DAY
 
 export type CalendarPageProps = {
   store: CalendarStore
@@ -276,20 +273,22 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           ) : null}
         </div>
-        <PageDialogs
-          view={view}
-          dispatch={dispatch}
-          model={model}
-          actions={actions}
-          people={props.people}
-          displayZone={props.displayZone}
-          myEmail={props.myEmail}
-          myAddresses={props.myAddresses}
-          parsedQuick={parsedQuick}
-          quickInterval={quickInterval}
-          editing={editing}
-          popover={popover}
-        />
+        {popover || view.quick || view.editor || view.scope || view.deleting || view.shortcuts ? (
+          <PageDialogs
+            view={view}
+            dispatch={dispatch}
+            model={model}
+            actions={actions}
+            people={props.people}
+            displayZone={props.displayZone}
+            myEmail={props.myEmail}
+            myAddresses={props.myAddresses}
+            parsedQuick={parsedQuick}
+            quickInterval={quickInterval}
+            editing={editing}
+            popover={popover}
+          />
+        ) : null}
         <div className="sr-only" role="status" aria-live="polite">
           {view.announcement}
         </div>

@@ -19,14 +19,45 @@ function daysOf(year: number, month: number): Array<Ymd | null> {
   return [...Array.from({ length: offset }, () => null), ...Array.from({ length: count }, (_, index) => ({ year, month, day: index + 1 }))]
 }
 
+const prettyCache = new Map<DateLocale, Intl.DateTimeFormat>()
+const monthCache = new Map<DateLocale, Intl.DateTimeFormat>()
+const weekdayCache = new Map<DateLocale, readonly string[]>()
+
+function formatPretty(locale: DateLocale, ymd: Ymd): string {
+  let fmt = prettyCache.get(locale)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    prettyCache.set(locale, fmt)
+  }
+  return fmt.format(Date.UTC(ymd.year, ymd.month - 1, ymd.day))
+}
+
+function formatMonth(locale: DateLocale, year: number, month: number): string {
+  let fmt = monthCache.get(locale)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    monthCache.set(locale, fmt)
+  }
+  return fmt.format(Date.UTC(year, month - 1, 1))
+}
+
+function weekdaysOf(locale: DateLocale): readonly string[] {
+  const cached = weekdayCache.get(locale)
+  if (cached) return cached
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' })
+  const list = Array.from({ length: 7 }, (_, index) => fmt.format(Date.UTC(2026, 11, 14 + index)))
+  weekdayCache.set(locale, list)
+  return list
+}
+
 export function DateField({ compact, bare, plain, placeholder, locale, label, value, onChange, openLabel, min, error }: Props) {
   const [state, patch] = useReducer(merge, { text: null, anchor: null, shown: null })
   const current = value ? ymdOfIso(value) : null
-  const pretty = current ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(current.year, current.month - 1, current.day)) : ''
+  const pretty = current ? formatPretty(locale, current) : ''
   const text = state.text ?? (current ? (compact || plain ? pretty : formatDateText(current, locale)) : '')
   const shown = state.shown ?? (current ? { year: current.year, month: current.month } : { year: new Date().getFullYear(), month: new Date().getMonth() + 1 })
-  const names = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(Date.UTC(shown.year, shown.month - 1, 1))
-  const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 14 + index)))
+  const names = formatMonth(locale, shown.year, shown.month)
+  const weekdays = weekdaysOf(locale)
   const step = (delta: number) => {
     const date = new Date(Date.UTC(shown.year, shown.month - 1 + delta, 1))
     patch({ shown: { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 } })

@@ -96,7 +96,7 @@ export const AUDIT_APPS = [
   { id: 'contacts', prefixes: 'address_book.,contacts.' },
   { id: 'chat', prefixes: 'chat.' },
   { id: 'mail', prefixes: 'mail.' },
-  { id: 'agents', prefixes: 'agent.' },
+  { id: 'agents', prefixes: 'agent.,ai.' },
   { id: 'admin', prefixes: 'admin.,sso.,iam.,instance.,search.' },
 ] as const
 
