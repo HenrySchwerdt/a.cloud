@@ -31,16 +31,84 @@ for (const block of document.querySelectorAll('pre')) {
   button.className = 'btn copy'
   button.textContent = 'Copy'
   button.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(text.trim())
+    try { await navigator.clipboard.writeText(text.trim()) } catch {
+      const range = document.createRange()
+      range.selectNodeContents(block.querySelector("code") ?? block)
+      const selection = getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      button.textContent = "Select and copy"
+      return
+    }
     button.textContent = 'Copied'
     setTimeout(() => { button.textContent = 'Copy' }, 1500)
   })
   block.append(button)
 }
-const links = [...document.querySelectorAll('.docs aside a')]
-if (links.length) {
-  const seen = new IntersectionObserver((entries) => {
-    for (const entry of entries) if (entry.isIntersecting) for (const link of links) link.classList.toggle('on', link.hash === `#${entry.target.id}`)
-  }, { rootMargin: '-60px 0px -70% 0px' })
-  document.querySelectorAll('.docs h2[id]').forEach((heading) => seen.observe(heading))
+const lookup = document.querySelector('#lookup')
+if (lookup) {
+  const chapters = document.querySelector('#chapters')
+  const contents = document.querySelector('#contents')
+  const links = [...chapters.querySelectorAll('a')]
+  const dialog = document.querySelector('#doc-search')
+  const query = document.querySelector('#doc-query')
+  const matches = document.querySelector('#matches')
+  const sections = links.map(link => {
+    const heading = document.getElementById(link.hash.slice(1))
+    let body = ''
+    for (let item = heading.nextElementSibling; item && item.tagName !== 'H2'; item = item.nextElementSibling) {
+      body += ' ' + item.textContent
+    }
+    return { link, heading, body: body.toLowerCase() }
+  })
+  function expand(value) {
+    contents.setAttribute('aria-expanded', String(value))
+    chapters.classList.toggle('expanded', value)
+  }
+  contents.addEventListener('click', () => expand(!chapters.classList.contains('expanded')))
+  chapters.addEventListener('click', () => expand(false))
+  function results() {
+    const term = query.value.toLowerCase().trim()
+    matches.replaceChildren()
+    const hits = sections.filter(({ link, body }) => link.textContent.toLowerCase().includes(term) || body.includes(term))
+    for (const { link } of hits) {
+      const result = document.createElement('a')
+      result.href = link.hash
+      result.textContent = link.textContent
+      result.addEventListener('click', () => { expand(false); dialog.close() })
+      matches.append(result)
+    }
+    if (!hits.length) matches.textContent = 'No results. Try a shorter search.'
+  }
+  function searchDocs() {
+    query.value = ''
+    results()
+    dialog.showModal()
+    query.focus()
+  }
+  lookup.querySelector('kbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  lookup.addEventListener('click', searchDocs)
+  query.addEventListener('input', results)
+  query.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      matches.querySelector('a')?.click()
+    }
+    if (event.key === 'ArrowDown') matches.querySelector('a')?.focus()
+  })
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      if (!dialog.open) searchDocs()
+    }
+  })
+  function mark() {
+    const active = sections.findLast(section => section.heading.getBoundingClientRect().top <= 130) ?? sections[0]
+    for (const { link } of sections) {
+      if (active.link === link) link.setAttribute('aria-current', 'location')
+      else link.removeAttribute('aria-current')
+    }
+  }
+  addEventListener('scroll', mark, { passive: true })
+  mark()
 }

@@ -69,3 +69,54 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:22px 0 40px;colo
 :root[data-theme=dark] .has-dark .light-only{display:none}:root[data-theme=dark] .has-dark .dark-only{display:block}
 @media(max-width:860px){.suite{grid-template-columns:1fr}.suite [role=tablist]{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.suite [role=tab]{white-space:nowrap}.two{grid-template-columns:1fr;gap:8px}.phones{grid-template-columns:repeat(4,62%);overflow-x:auto;padding-bottom:10px}.docs{grid-template-columns:minmax(0,1fr);gap:0}.docs aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.docs main{padding:28px 20px 60px}.hero{padding:46px 0 28px}.bar{padding:0 12px}.hide-s{display:none!important}section{padding-top:48px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+button{cursor:pointer}
+pre{padding:46px 18px 17px;background:#141a2d;color:#e5e9ff;border:0;border-radius:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre:before{content:'Command line';position:absolute;top:11px;left:18px;color:#a8b6db;font-size:12px;font-weight:550}
+pre .copy{color:#e5e9ff;background:#262f48;border:1px solid #414a65}
+pre .copy:hover{background:#374363}
+.guide .bar{height:60px;padding:0 4%;gap:10px}
+.guide .brand{font-size:20px;letter-spacing:-.04em}
+#lookup{color:var(--soft);gap:30px}
+#lookup kbd{font:12px Inter,sans-serif;background:var(--muted);padding:2px 6px;border-radius:5px}
+.docs{max-width:1220px;margin:auto;grid-template-columns:244px minmax(0,820px);gap:6%}
+.docs aside{top:60px;height:calc(100vh - 60px);padding:15px 20px 30px}
+.docs aside b{font-weight:620;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-top:8px}
+.docs aside a{padding:6px 11px;font-size:13px}
+.docs aside a[aria-current]{background:var(--sel);color:var(--sel-fg);font-weight:570}
+.docs main{padding-top:56px;min-width:0;font-size:16px;line-height:1.72}
+.guide-intro>span{font-size:13px;color:var(--sel-fg);font-weight:590}
+.docs h1{font-size:clamp(34px,4vw,48px);letter-spacing:-.053em;margin:12px 0}
+.docs h2{border-top:1px solid var(--line);padding-top:30px;letter-spacing:-.034em;font-size:27px}
+.guide-intro p,.docs main li,.docs main p{color:var(--soft)}
+.docs main a{color:var(--sel-fg)}
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:27px 0}
+.docs .paths a{border:1px solid var(--line2);border-radius:11px;text-decoration:none;padding:17px;font-size:16px;line-height:1.35;color:var(--fg);font-weight:610;transition:background .15s}
+.paths a:hover,#matches a:hover{background:var(--sel)}
+.paths b,.paths span{display:block;color:var(--soft);font-size:13px;font-weight:450;margin-top:7px}
+.paths b{color:var(--sel-fg);font-weight:600;margin:0 0 17px}
+.docs main .note{font-size:14px;color:var(--sel-fg)}
+.docs details{border-bottom:1px solid var(--line);padding:13px 0}
+.docs summary{cursor:pointer;font-weight:560}
+#contents{display:none}
+#doc-search{width:min(550px,92vw);margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);box-shadow:var(--shadow);padding:20px}
+#doc-search::backdrop{background:#0d12317d;backdrop-filter:blur(4px)}
+#doc-search form{display:flex;justify-content:space-between;align-items:center}
+#doc-query{font:inherit;width:100%;margin:16px 0;padding:12px;border:1px solid var(--line2);border-radius:7px;background:var(--side);color:var(--fg)}
+#matches{display:grid;max-height:46vh;overflow:auto;padding:2px}
+#matches a{padding:9px;color:var(--fg);border-radius:6px;text-decoration:none}
+@media(max-width:860px){
+.docs{grid-template-columns:minmax(0,1fr);gap:0}
+.docs main{padding:27px 20px}
+.docs aside{position:static;height:auto;padding:8px 16px}
+#contents{display:flex;width:100%;justify-content:space-between}
+#chapters:not(.expanded){display:none}
+.guide .bar{padding:0 12px;gap:6px}
+.guide .bar nav,.guide kbd{display:none}
+.guide .bar button{font-size:13px;padding:0 10px}
+}
+@media(max-width:600px){
+.paths{grid-template-columns:1fr;gap:8px}
+.docs .paths a{padding:13px;font-size:15px}
+.paths b{display:inline;margin-right:10px}
+.paths span{margin:4px 0 0 27px}
+}
