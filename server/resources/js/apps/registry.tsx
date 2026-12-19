@@ -1,10 +1,6 @@
 import { Suspense, lazy, type ComponentType } from 'react'
 import type { Translator, MessageKey } from '@/i18n'
 import type { BottomItem } from '@/features/shell'
-import { FilesNav, NewMenu, SearchBox } from '@/features/files/light'
-import { UploadCard } from '@/features/upload'
-import { WikiCreate, WikiSearch } from '@/features/wiki/light'
-import { MeetNav } from '@/features/meet/light'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
 import { CalendarDaysIcon, HardDriveIcon, HouseIcon, MailIcon, MessageSquareIcon } from 'lucide-react'
@@ -23,18 +19,27 @@ export type SuiteApp = {
   Extras?: ComponentType
 }
 
-const ContactsCreateLazy = lazy(() => import('@/features/contacts').then((module) => ({ default: module.ContactsCreateButton })))
-
-function ContactsContribute() {
-  return (
-    <Suspense fallback={null}>
-      <ContactsCreateLazy />
-    </Suspense>
-  )
+function lazySlot(load: () => Promise<{ default: ComponentType }>): ComponentType {
+  const Inner = lazy(load)
+  return function Slot() {
+    return (
+      <Suspense fallback={null}>
+        <Inner />
+      </Suspense>
+    )
+  }
 }
 
-const AdminNav = lazy(() => import('@/features/admin').then((module) => ({ default: module.AdminNav })))
-const AccountNav = lazy(() => import('@/features/account').then((module) => ({ default: module.AccountNav })))
+const FilesNav = lazySlot(() => import('@/features/files/light').then((m) => ({ default: m.FilesNav })))
+const FilesSearch = lazySlot(() => import('@/features/files/light').then((m) => ({ default: m.SearchBox })))
+const FilesContribute = lazySlot(() => import('@/features/files/light').then((m) => ({ default: m.NewMenu })))
+const FilesExtras = lazySlot(() => import('@/features/upload').then((m) => ({ default: m.UploadCard })))
+const WikiCreate = lazySlot(() => import('@/features/wiki/light').then((m) => ({ default: m.WikiCreate })))
+const WikiSearch = lazySlot(() => import('@/features/wiki/light').then((m) => ({ default: m.WikiSearch })))
+const MeetNav = lazySlot(() => import('@/features/meet/light').then((m) => ({ default: m.MeetNav })))
+const ContactsContribute = lazySlot(() => import('@/features/contacts/light').then((m) => ({ default: m.ContactsCreateButton })))
+const AdminNav = lazySlot(() => import('@/features/admin/light').then((m) => ({ default: m.AdminNav })))
+const AccountNav = lazySlot(() => import('@/features/account/light').then((m) => ({ default: m.AccountNav })))
 
 export function suiteBottom(path: string, t: Translator, counts: { mail?: number; chat?: number } = {}): BottomItem[] {
   return [
@@ -48,7 +53,7 @@ export function suiteBottom(path: string, t: Translator, counts: { mail?: number
 
 export const APPS: readonly SuiteApp[] = [
   { id: 'home', label: 'home.title', home: '/home', prefix: '/home', adminOnly: false, Nav: NavSlot },
-  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: SearchBox, Contribute: NewMenu, Extras: UploadCard },
+  { id: 'files', label: 'app.files', home: '/files', prefix: '/files', adminOnly: false, Nav: FilesNav, Search: FilesSearch, Contribute: FilesContribute, Extras: FilesExtras },
   { id: 'calendar', label: 'app.calendar', home: '/calendar', prefix: '/calendar', adminOnly: false, Nav: NavSlot },
   { id: 'chat', label: 'app.chat', home: '/chat', prefix: '/chat', adminOnly: false, Nav: NavSlot },
   { id: 'meet', label: 'app.meet', home: '/meet', prefix: '/meet', adminOnly: false, needsCalls: true, hidden: true, Nav: MeetNav },

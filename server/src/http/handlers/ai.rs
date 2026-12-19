@@ -15,18 +15,18 @@ use crate::support::Account;
 #[laravel::input]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryItemInput {
-    #[validate(required.message("required"))]
+    #[validate(required.message("required"), max_length(32))]
     role: String,
-    #[validate(required.message("required"))]
+    #[validate(required.message("required"), max_length(8000))]
     content: String,
 }
 
 #[laravel::input]
 #[serde(rename_all = "camelCase")]
 pub struct ContextInput {
-    #[validate(required.message("required"))]
+    #[validate(required.message("required"), max_length(64))]
     app: String,
-    #[validate(required.message("required"))]
+    #[validate(required.message("required"), max_length(512))]
     path: String,
     #[serde(default)]
     title: Option<String>,
@@ -46,6 +46,7 @@ pub struct ContextInput {
 #[validate(authenticated)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatInput {
+    #[validate(max_items(30))]
     messages: Vec<HistoryItemInput>,
     context: ContextInput,
 }
@@ -54,7 +55,7 @@ pub struct ChatInput {
 #[validate(authenticated)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfirmInput {
-    #[validate(required.message("required"))]
+    #[validate(required.message("required"), max_length(128))]
     token: String,
     approve: bool,
 }

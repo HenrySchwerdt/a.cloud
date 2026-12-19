@@ -1,5 +1,6 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use laravel::http::client::reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use laravel::http::client::{Client, reqwest};
@@ -78,6 +79,18 @@ impl NetworkPolicy {
                     .no_proxy()
                     .dns_resolver(Arc::new(Guarded(self)))
             })
+    }
+
+    pub fn reqwest_client(self, agent: &str, timeout: Duration) -> Result<reqwest::Client, String> {
+        reqwest::Client::builder()
+            .timeout(timeout)
+            .connect_timeout(Duration::from_secs(10))
+            .user_agent(agent)
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .dns_resolver(Arc::new(Guarded(self)))
+            .build()
+            .map_err(|error| error.to_string())
     }
 }
 

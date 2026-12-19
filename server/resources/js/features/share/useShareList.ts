@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ShareView } from '@/types/api'
 import { httpApi } from '@/http/client'
 import { useLoadOnChange } from '@/ui/hooks/useLoadOnChange'
@@ -13,7 +13,19 @@ export type ShareList = {
 
 export function useShareList(nodeId: number): ShareList {
   const [state, setState] = useState<{ nodeId: number; shares: readonly ShareView[] } | null>(null)
-  useLoadOnChange(String(nodeId), () => void httpApi.shares(nodeId).then((shares) => setState({ nodeId, shares }), () => setState({ nodeId, shares: [] })))
+  const latest = useRef(0)
+  useLoadOnChange(String(nodeId), () => {
+    const token = latest.current + 1
+    latest.current = token
+    void httpApi.shares(nodeId).then(
+      (shares) => {
+        if (latest.current === token) setState({ nodeId, shares })
+      },
+      () => {
+        if (latest.current === token) setState({ nodeId, shares: [] })
+      },
+    )
+  })
   const shares = state?.nodeId === nodeId ? state.shares : []
   const change = (update: (list: readonly ShareView[]) => readonly ShareView[]) => setState((current) => ({ nodeId, shares: update(current?.nodeId === nodeId ? current.shares : []) }))
   return {

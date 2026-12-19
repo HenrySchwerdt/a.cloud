@@ -1,9 +1,8 @@
-import { translatorFor, useT, type Locale, type MessageKey, type Translator } from '@/i18n'
-import { en } from '@/i18n/messages'
+import { hasMessage, translatorFor, useT, type Locale, type MessageKey, type Translator } from '@/i18n'
 import type { EditorLabels } from '@/ui/editor/labels'
 
 function isKey(key: string): key is MessageKey {
-  return key in en
+  return hasMessage(key)
 }
 
 function slug(name: string): string {

@@ -19,7 +19,7 @@ pub struct Compose {
     fields: String,
     #[validate(max_items(20), max_kilobytes(20480))]
     files: Option<Vec<UploadedFile>>,
-    #[validate(max_items(10))]
+    #[validate(max_items(10), max_kilobytes(10240))]
     inline: Option<Vec<UploadedFile>>,
 }
 

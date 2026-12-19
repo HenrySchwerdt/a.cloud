@@ -1,13 +1,14 @@
-import type { KeyboardEvent } from 'react'
+import { Suspense, lazy, type KeyboardEvent } from 'react'
 import { useT, useFormat } from '@/i18n'
 import { loadText } from '@/http/text'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
-import { Markdown } from '@/ui/Markdown'
 import { FileTypeIcon } from '@/ui/FileTypeIcon'
 import { Button, IconButton, IconLink } from '@/ui/Button'
 import { FullscreenDialog } from '@/ui/FullscreenDialog'
 import { stepTo, targetFor, viewerKind, type ViewerItem } from './viewerState'
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, UserPlusIcon } from 'lucide-react'
+
+const Markdown = lazy(() => import('@/ui/Markdown').then((m) => ({ default: m.Markdown })))
 
 export type ViewerProps = {
   items: readonly ViewerItem[]
@@ -21,8 +22,8 @@ export type ViewerProps = {
 
 type Loaded = { text: string } | { failed: true } | null
 
-function attempt(url: string): Promise<Loaded> {
-  return loadText(url).then(
+function attempt(url: string, signal: AbortSignal): Promise<Loaded> {
+  return loadText(url, signal).then(
     (text) => ({ text }),
     () => ({ failed: true }),
   )
@@ -35,7 +36,9 @@ function TextBody({ url, markdown }: { url: string; markdown: boolean }) {
   if (markdown && loaded) {
     return (
       <article className="scroll-thin max-h-full w-full max-w-220 overflow-auto rounded-md bg-background p-6 text-base text-foreground wrap-anywhere">
-        <Markdown text={loaded.text} />
+        <Suspense fallback={<p>{t('common.loading')}</p>}>
+          <Markdown text={loaded.text} />
+        </Suspense>
       </article>
     )
   }

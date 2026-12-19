@@ -31,31 +31,28 @@ async fn today_events(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
         .time_zone(env.account.user.id)
         .await
         .unwrap_or_default();
-    let parts = env
+    let group = env
         .cloud
         .home
-        .read(Reader {
+        .today_events(Reader {
             id: env.account.user.id,
             is_admin: env.account.user.is_admin,
             time_zone: (!tz.is_empty()).then_some(tz.as_str()),
         })
-        .await;
-    let items: Vec<Value> = parts
-        .events
-        .map(|e| {
-            e.items
-                .into_iter()
-                .map(|ev| {
-                    json!({
-                        "title": ev.title,
-                        "startMs": ev.start_ms,
-                        "endMs": ev.end_ms,
-                        "location": ev.location,
-                    })
-                })
-                .collect()
+        .await
+        .map_err(|e| e.to_string())?;
+    let items: Vec<Value> = group
+        .items
+        .into_iter()
+        .map(|ev| {
+            json!({
+                "title": ev.title,
+                "startMs": ev.start_ms,
+                "endMs": ev.end_ms,
+                "location": ev.location,
+            })
         })
-        .unwrap_or_default();
+        .collect();
     Ok(ToolOutcome {
         summary: format!("{} Termine heute", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
@@ -64,16 +61,14 @@ async fn today_events(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
 }
 
 async fn my_issues(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
-    let work = env
+    let assigned = env
         .cloud
         .projects
-        .work(env.account.user.id)
+        .assigned_issues(env.account.user.id, 25)
         .await
         .map_err(|e| e.to_string())?;
-    let items: Vec<Value> = work
-        .assigned
+    let items: Vec<Value> = assigned
         .into_iter()
-        .take(25)
         .map(|i| {
             json!({
                 "key": i.key,

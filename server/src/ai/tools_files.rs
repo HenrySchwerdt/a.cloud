@@ -9,6 +9,9 @@ use serde_json::{Value, json};
 use crate::ai::pptx;
 use crate::ai::tools::{ToolEnv, ToolOutcome};
 
+const MAX_OFFICE_BYTES: i64 = 25 * 1024 * 1024;
+const MAX_IMAGE_BYTES: i64 = 10 * 1024 * 1024;
+
 pub async fn search_suite(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
     let query = args["query"].as_str().unwrap_or("").trim();
     let limit = usize::try_from(args["limit"].as_i64().unwrap_or(12).clamp(1, 25)).unwrap_or(12);
@@ -88,6 +91,7 @@ pub async fn find_photos(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome,
 async fn read_file_bytes(
     env: &ToolEnv<'_>,
     file_id: i64,
+    max_bytes: i64,
 ) -> Result<(acloud_core::files::Entry, Vec<u8>), String> {
     let entry = env
         .cloud
@@ -95,6 +99,9 @@ async fn read_file_bytes(
         .find(env.account.user.id, file_id)
         .await
         .map_err(|e| e.to_string())?;
+    if entry.node.size > max_bytes {
+        return Err("file exceeds maximum allowed size".to_owned());
+    }
     let blob = entry
         .node
         .blob
@@ -113,10 +120,12 @@ async fn read_file_bytes(
 
 pub async fn inspect_office(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
     let file_id = args["file_id"].as_i64().ok_or("missing file_id")?;
-    let (entry, bytes) = read_file_bytes(env, file_id).await?;
+    let (entry, bytes) = read_file_bytes(env, file_id, MAX_OFFICE_BYTES).await?;
     let kind = pptx::detect_kind(&entry.name, &entry.node.mime)
         .ok_or_else(|| "unsupported office format".to_owned())?;
-    let info = pptx::inspect_office(kind, bytes)?;
+    let info = tokio::task::spawn_blocking(move || pptx::inspect_office(kind, bytes))
+        .await
+        .map_err(|e| e.to_string())??;
     Ok(ToolOutcome {
         summary: format!("{} analysiert", entry.name),
         content: info.to_string(),
@@ -127,8 +136,10 @@ pub async fn inspect_office(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutco
 pub async fn render_slide(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
     let file_id = args["file_id"].as_i64().ok_or("missing file_id")?;
     let slide = usize::try_from(args["slide_number"].as_i64().unwrap_or(1).max(1)).unwrap_or(1);
-    let (entry, bytes) = read_file_bytes(env, file_id).await?;
-    let svg_url = pptx::render_slide_svg(bytes, slide)?;
+    let (entry, bytes) = read_file_bytes(env, file_id, MAX_OFFICE_BYTES).await?;
+    let svg_url = tokio::task::spawn_blocking(move || pptx::render_slide_svg(bytes, slide))
+        .await
+        .map_err(|e| e.to_string())??;
     Ok(ToolOutcome {
         summary: format!("Vorschau Folie {slide} von {}", entry.name),
         content: json!({"file": entry.name, "slideNumber": slide, "previewRendered": true})
@@ -140,27 +151,27 @@ pub async fn render_slide(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome
     })
 }
 
-pub async fn add_slide_image(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
-    let file_id = args["file_id"].as_i64().ok_or("missing file_id")?;
-    let image_id = args["image_file_id"]
-        .as_i64()
-        .ok_or("missing image_file_id")?;
-    let slide = usize::try_from(args["slide_number"].as_i64().unwrap_or(1).max(1)).unwrap_or(1);
-    let caption = args["caption"].as_str();
-    let (deck_entry, deck_bytes) = read_file_bytes(env, file_id).await?;
-    let (img_entry, img_bytes) = read_file_bytes(env, image_id).await?;
+async fn embed_and_store(
+    env: &ToolEnv<'_>,
+    deck_entry: &acloud_core::files::Entry,
+    deck_bytes: Vec<u8>,
+    img_bytes: Vec<u8>,
+    mime: String,
+    slide: usize,
+    caption: Option<String>,
+) -> Result<Option<String>, String> {
     let parent_id = deck_entry
         .node
         .parent_id
         .ok_or_else(|| "presentation has no parent folder".to_owned())?;
-    let updated = pptx::embed_image_in_pptx(
-        &deck_bytes,
-        slide,
-        &img_bytes,
-        &img_entry.node.mime,
-        caption,
-    )?;
-    let preview = pptx::render_slide_svg(updated.clone(), slide).ok();
+    let (updated, preview) = tokio::task::spawn_blocking(move || {
+        let updated =
+            pptx::embed_image_in_pptx(deck_bytes, slide, img_bytes, &mime, caption.as_deref())?;
+        let preview = pptx::render_slide_svg(updated.clone(), slide).ok();
+        Ok::<_, String>((updated, preview))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     let chunks = stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from(updated))]);
     let blob = env
         .cloud
@@ -169,12 +180,41 @@ pub async fn add_slide_image(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutc
         .store(chunks, None)
         .await
         .map_err(|e| e.to_string())?;
-    let put = Put::new(parent_id, &deck_entry.name, blob);
     env.cloud
         .files
-        .put(env.account.user.id, put)
+        .put(
+            env.account.user.id,
+            Put::new(parent_id, &deck_entry.name, blob),
+        )
         .await
         .map_err(|e| e.to_string())?;
+    Ok(preview)
+}
+
+pub async fn add_slide_image(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
+    let file_id = args["file_id"].as_i64().ok_or("missing file_id")?;
+    let image_id = args["image_file_id"]
+        .as_i64()
+        .ok_or("missing image_file_id")?;
+    let slide = usize::try_from(args["slide_number"].as_i64().unwrap_or(1).max(1)).unwrap_or(1);
+    let caption = args["caption"].as_str().map(str::to_owned);
+    let ((deck_entry, deck_bytes), (img_entry, img_bytes)) = tokio::try_join!(
+        read_file_bytes(env, file_id, MAX_OFFICE_BYTES),
+        read_file_bytes(env, image_id, MAX_IMAGE_BYTES),
+    )?;
+    if !img_entry.node.mime.starts_with("image/") {
+        return Err("selected file is not an image".to_owned());
+    }
+    let preview = embed_and_store(
+        env,
+        &deck_entry,
+        deck_bytes,
+        img_bytes,
+        img_entry.node.mime.clone(),
+        slide,
+        caption,
+    )
+    .await?;
     let images = preview
         .map(|data_url| {
             vec![AiImageAttachment {

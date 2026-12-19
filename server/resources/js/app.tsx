@@ -1,8 +1,9 @@
 import '../css/app.css'
 import { createInertiaApp, router } from '@inertiajs/react'
 import type { ReactNode } from 'react'
-import { tNow, useT } from '@/i18n'
-import { FieldLabels } from '@/ui/Fields'
+import { loadLocale, tNow, useT } from '@/i18n'
+import { getLocale } from '@/i18n/locale'
+import { FieldLabels } from '@/ui/fieldLabels'
 import { SnackbarHost } from '@/ui/Snackbar'
 import { ConfirmHost } from '@/confirmHost'
 import { notifyError } from '@/ui/hooks/snackbar'
@@ -30,13 +31,15 @@ router.on('before', (event) => {
 
 router.on('networkError', () => notifyError(tNow('error.network')))
 
-void createInertiaApp({
-  progress: false,
-  withApp: (app) => (
-    <>
-      <Labels>{app}</Labels>
-      <SnackbarHost />
-      <ConfirmHost />
-    </>
-  ),
-})
+void loadLocale(getLocale()).then(() =>
+  createInertiaApp({
+    progress: false,
+    withApp: (app) => (
+      <>
+        <Labels>{app}</Labels>
+        <SnackbarHost />
+        <ConfirmHost />
+      </>
+    ),
+  }),
+)

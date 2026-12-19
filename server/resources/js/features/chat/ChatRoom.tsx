@@ -1,4 +1,4 @@
-import { useReducer } from 'react'
+import { Suspense, lazy, useReducer } from 'react'
 import { LockIcon } from 'lucide-react'
 import type { ChatMessage, ChatPerson, ChatRoomDetail } from '@/types/api'
 import { chatApi } from '@/http/chat'
@@ -13,15 +13,16 @@ import { useWhenVisible } from '@/ui/hooks/useWhenVisible'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/PanelTabs'
 import { ResizablePane } from '@/ui/ResizablePane'
 import { chatActions } from './actions'
-import { ChatCall } from './ChatCall'
 import { ChatHeader } from './ChatHeader'
 import { Composer } from './Composer'
 import { ChatContext, type MessageContext } from './context'
-import { DetailsPanel } from './DetailsPanel'
-import { SaveToFiles } from './SaveToFiles'
-import { SearchPanel } from './SearchPanel'
-import { SettingsPanel } from './SettingsPanel'
 import type { ChatTranslator } from './messages'
+
+const ChatCall = lazy(() => import('./ChatCall').then((m) => ({ default: m.ChatCall })))
+const DetailsPanel = lazy(() => import('./DetailsPanel').then((m) => ({ default: m.DetailsPanel })))
+const SaveToFiles = lazy(() => import('./SaveToFiles').then((m) => ({ default: m.SaveToFiles })))
+const SearchPanel = lazy(() => import('./SearchPanel').then((m) => ({ default: m.SearchPanel })))
+const SettingsPanel = lazy(() => import('./SettingsPanel').then((m) => ({ default: m.SettingsPanel })))
 import { NARROW_START, ROOM_START, roomReducer } from './model/roomState'
 import { targetIn } from './model/target'
 import { ThreadPanel } from './ThreadPanel'
@@ -104,10 +105,12 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draf
       action={<CopyField label={t('chat.roomId')} value={room.id} copyLabel={t('chat.copyRoomId')} copiedLabel={t('chat.copiedRoomId')} failedLabel={t('chat.failedAction')} />}
     />
   ) : call ? (
-    <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
-        chatApi.leave(room.id, call.join.identity).catch(() => undefined)
-        dispatch({ type: 'call', call: null })
-      }} />
+    <Suspense fallback={null}>
+      <ChatCall join={call.join} video={call.video} t={t} onLeft={() => {
+          chatApi.leave(room.id, call.join.identity).catch(() => undefined)
+          dispatch({ type: 'call', call: null })
+        }} />
+    </Suspense>
   ) : (
     <Timeline room={room} />
   )
@@ -135,14 +138,20 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draf
         ) : null}
         {search !== null ? (
           <TabsContent value="search" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
-            <SearchPanel room={room} term={search} t={t} onTerm={(term) => dispatch({ type: 'search', term })} onClose={closeSearch} />
+            <Suspense fallback={null}>
+              <SearchPanel room={room} term={search} t={t} onTerm={(term) => dispatch({ type: 'search', term })} onClose={closeSearch} />
+            </Suspense>
           </TabsContent>
         ) : null}
         <TabsContent value="details" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
-          <DetailsPanel room={room} people={people} t={t} />
+          <Suspense fallback={null}>
+            <DetailsPanel room={room} people={people} t={t} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="settings" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
-          <SettingsPanel room={room} people={people} t={t} />
+          <Suspense fallback={null}>
+            <SettingsPanel room={room} people={people} t={t} />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </ResizablePane>
@@ -155,7 +164,11 @@ export function ChatRoom({ room, narrow, calls, unread, invited, people, t, draf
         {showComposer ? <Composer key={`${main?.message.id ?? 'main'}:${draft?.nonce ?? 0}`} roomId={room.id} roomName={room.name} members={room.members} t={t} disabled={!room.canSend} reply={main?.mode === 'reply' ? main.message : null} edit={main?.mode === 'edit' ? main.message : null} initialText={draft?.text ?? ''} onClearReply={clear} onClearEdit={clear} /> : null}
       </section>
       {side}
-      {saving ? <SaveToFiles message={saving} t={t} onClose={() => dispatch({ type: 'saving', message: null })} /> : null}
+      {saving ? (
+        <Suspense fallback={null}>
+          <SaveToFiles message={saving} t={t} onClose={() => dispatch({ type: 'saving', message: null })} />
+        </Suspense>
+      ) : null}
     </ChatContext>
   )
 }

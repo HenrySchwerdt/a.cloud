@@ -5,7 +5,7 @@ import { PageTitle } from '@/ui/AppHeader'
 import { IconButton } from '@/ui/Button'
 import { SearchField } from '@/ui/kit'
 import { ResizablePane } from '@/ui/ResizablePane'
-import { useMediaQuery } from '@/ui/hooks/useMediaQuery'
+import { useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { cn } from '@/ui/cn'
 import { PAGE_SIZE, go, mailUrl, mailboxLabel, placeOf } from '../model/nav'
 import { useMailT, type MailTranslator } from '../messages'
@@ -60,7 +60,7 @@ function SearchBox({ query, home, inputRef }: SearchProps) {
 
 export function ListPane({ mailboxes, list, openThread, actions, searchRef, hideOnPhone }: Props) {
   const t = useMailT()
-  const narrow = useMediaQuery('(max-width: 1023px)')
+  const narrow = useIsTablet()
   const place = placeOf(list)
   const page = (offset: number) => go(mailUrl({ ...place, offset }))
   const archive = (row: MailRowView) => actions.move([rowTarget(row, list.folder)], actions.archiveTo, row)

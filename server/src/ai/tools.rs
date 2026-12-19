@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 use acloud_api::AiImageAttachment;
 use acloud_core::Cloud;
@@ -137,21 +138,22 @@ fn write_specs() -> Vec<ToolSpec> {
     ]
 }
 
-pub fn all_specs() -> Vec<ToolSpec> {
+static ALL_SPECS: LazyLock<Vec<ToolSpec>> = LazyLock::new(|| {
     let mut specs = read_specs();
     specs.extend(write_specs());
     specs
-}
+});
 
 pub fn allowed_specs(settings: &StoredAiSettings) -> Vec<ToolSpec> {
-    all_specs()
-        .into_iter()
+    ALL_SPECS
+        .iter()
         .filter(|spec| settings.is_app_allowed(spec.app))
+        .cloned()
         .collect()
 }
 
-pub fn spec_of(name: &str) -> Option<ToolSpec> {
-    all_specs().into_iter().find(|spec| spec.name == name)
+pub fn spec_of(name: &str) -> Option<&'static ToolSpec> {
+    ALL_SPECS.iter().find(|spec| spec.name == name)
 }
 
 pub fn describe_pending(name: &str, args: &Value) -> (String, String) {

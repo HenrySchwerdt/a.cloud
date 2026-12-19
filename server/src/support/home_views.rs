@@ -19,7 +19,7 @@ fn event(item: acloud_core::home::HomeEvent) -> api::HomeEvent {
     }
 }
 
-fn events(found: HomeEvents) -> api::HomeEvents {
+pub fn events(found: HomeEvents) -> api::HomeEvents {
     api::HomeEvents {
         day: match found.day {
             DayName::Today => api::HomeDay::Today,

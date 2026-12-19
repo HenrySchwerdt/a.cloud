@@ -13,6 +13,7 @@ pub struct Receipt {
     pub receipt_type: String,
     pub thread_id: String,
     pub event_id: String,
+    pub event_pos: i64,
     pub ts: i64,
     pub stream_pos: i64,
 }
@@ -127,7 +128,7 @@ impl Chat {
 
     pub async fn receipts_since(&self, user_id: i64, since: i64) -> Result<Vec<Receipt>> {
         Ok(sqlx::query_as(
-            "SELECT r.room_id, r.user_id, r.receipt_type, r.thread_id, r.event_id, r.ts, r.stream_pos \
+            "SELECT r.room_id, r.user_id, r.receipt_type, r.thread_id, r.event_id, r.event_pos, r.ts, r.stream_pos \
              FROM chat_memberships m JOIN chat_receipts r ON r.room_id = m.room_id \
              WHERE m.user_id = $1 AND m.membership = 'join' AND r.stream_pos > $2 \
              AND (r.receipt_type <> 'm.read.private' OR r.user_id = $1) \
@@ -144,7 +145,7 @@ impl Chat {
             return Err(Error::Forbidden);
         }
         Ok(sqlx::query_as(
-            "SELECT room_id, user_id, receipt_type, thread_id, event_id, ts, stream_pos \
+            "SELECT room_id, user_id, receipt_type, thread_id, event_id, event_pos, ts, stream_pos \
              FROM chat_receipts WHERE room_id = $1 \
              AND (receipt_type <> 'm.read.private' OR user_id = $2) ORDER BY stream_pos",
         )

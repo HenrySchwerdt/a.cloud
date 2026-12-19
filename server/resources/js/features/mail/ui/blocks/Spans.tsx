@@ -1,4 +1,5 @@
 import type { MailSpan } from '@/types/api'
+import { isActiveHref } from '@/http/href'
 import { cn } from '@/ui/cn'
 import { paintBackground, readableText } from './contrast'
 import type { BlockEnv } from './env'
@@ -11,17 +12,17 @@ function styled(span: MailSpan, env: BlockEnv) {
 
 export function Spans({ spans, env }: { spans: MailSpan[]; env: BlockEnv }) {
   return spans.map((span, index) => {
-    const classes = cn(span.bold && 'font-semibold', span.italic && 'italic', span.strike && 'line-through', span.code && 'font-mono text-sm', span.link ? 'text-primary underline' : span.underline && 'underline')
-    const style = styled(span, env)
-    if (span.link) {
+    const safeLink = span.link && isActiveHref(span.link) ? span.link : null
+    const classes = cn(span.bold && 'font-semibold', span.italic && 'italic', span.strike && 'line-through', span.code && 'font-mono text-sm', safeLink ? 'text-primary underline' : span.underline && 'underline')
+    if (safeLink) {
       return (
-        <a key={index} href={span.link} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" className={classes}>
+        <a key={index} href={safeLink} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" className={classes}>
           {span.text}
         </a>
       )
     }
     return (
-      <span key={index} className={classes} style={style}>
+      <span key={index} className={classes} style={styled(span, env)}>
         {span.text}
       </span>
     )

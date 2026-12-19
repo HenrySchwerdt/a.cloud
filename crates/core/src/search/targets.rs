@@ -43,39 +43,44 @@ impl Search {
         user: i64,
         verified: &[Fused],
     ) -> Result<HashMap<(i16, i64), Target>> {
-        let mut found = HashMap::new();
-        self.file_targets(&ids_of(verified, Kind::File), &mut found)
-            .await?;
-        self.issue_targets(&ids_of(verified, Kind::Issue), &mut found)
-            .await?;
-        self.mail_targets(user, &ids_of(verified, Kind::Mail), &mut found)
-            .await?;
-        self.chat_targets(&ids_of(verified, Kind::Chat), &mut found)
-            .await?;
+        let file_ids = ids_of(verified, Kind::File);
+        let issue_ids = ids_of(verified, Kind::Issue);
+        let mail_ids = ids_of(verified, Kind::Mail);
+        let chat_ids = ids_of(verified, Kind::Chat);
+        let (files, issues, mail, chat) = tokio::try_join!(
+            self.file_targets(&file_ids),
+            self.issue_targets(&issue_ids),
+            self.mail_targets(user, &mail_ids),
+            self.chat_targets(&chat_ids),
+        )?;
+        let mut found =
+            HashMap::with_capacity(files.len() + issues.len() + mail.len() + chat.len());
+        found.extend(files);
+        found.extend(issues);
+        found.extend(mail);
+        found.extend(chat);
         Ok(found)
     }
 
-    async fn file_targets(
-        &self,
-        ids: &[i64],
-        found: &mut HashMap<(i16, i64), Target>,
-    ) -> Result<()> {
+    async fn file_targets(&self, ids: &[i64]) -> Result<Vec<((i16, i64), Target)>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let rows: Vec<(i64, Option<i64>, bool)> =
             sqlx::query_as("SELECT id, parent_id, is_dir FROM nodes WHERE id = ANY($1)")
                 .bind(ids)
                 .fetch_all(&self.db)
                 .await?;
-        for (id, parent, folder) in rows {
-            found.insert((Kind::File.code(), id), Target::File { parent, folder });
-        }
-        Ok(())
+        Ok(rows
+            .into_iter()
+            .map(|(id, parent, folder)| ((Kind::File.code(), id), Target::File { parent, folder }))
+            .collect())
     }
 
-    async fn issue_targets(
-        &self,
-        ids: &[i64],
-        found: &mut HashMap<(i16, i64), Target>,
-    ) -> Result<()> {
+    async fn issue_targets(&self, ids: &[i64]) -> Result<Vec<((i16, i64), Target)>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let rows: Vec<(i64, String, String)> = sqlx::query_as(
             "SELECT i.id, p.key, p.key || '-' || i.number FROM issues i
              JOIN projects p ON p.id = i.project_id WHERE i.id = ANY($1)",
@@ -83,18 +88,18 @@ impl Search {
         .bind(ids)
         .fetch_all(&self.db)
         .await?;
-        for (id, project_key, key) in rows {
-            found.insert((Kind::Issue.code(), id), Target::Issue { project_key, key });
-        }
-        Ok(())
+        Ok(rows
+            .into_iter()
+            .map(|(id, project_key, key)| {
+                ((Kind::Issue.code(), id), Target::Issue { project_key, key })
+            })
+            .collect())
     }
 
-    async fn mail_targets(
-        &self,
-        user: i64,
-        ids: &[i64],
-        found: &mut HashMap<(i16, i64), Target>,
-    ) -> Result<()> {
+    async fn mail_targets(&self, user: i64, ids: &[i64]) -> Result<Vec<((i16, i64), Target)>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let rows: Vec<(i64, i64, i64, String)> = sqlx::query_as(
             "SELECT m.id, place.mailbox_id, m.thread_id, place.name FROM mail_messages m
              JOIN LATERAL (SELECT mm.mailbox_id, b.name FROM mail_mailbox_messages mm
@@ -108,24 +113,25 @@ impl Search {
         .bind(user)
         .fetch_all(&self.db)
         .await?;
-        for (id, mailbox, thread, mailbox_name) in rows {
-            found.insert(
-                (Kind::Mail.code(), id),
-                Target::Mail {
-                    mailbox,
-                    thread,
-                    mailbox_name,
-                },
-            );
-        }
-        Ok(())
+        Ok(rows
+            .into_iter()
+            .map(|(id, mailbox, thread, mailbox_name)| {
+                (
+                    (Kind::Mail.code(), id),
+                    Target::Mail {
+                        mailbox,
+                        thread,
+                        mailbox_name,
+                    },
+                )
+            })
+            .collect())
     }
 
-    async fn chat_targets(
-        &self,
-        ids: &[i64],
-        found: &mut HashMap<(i16, i64), Target>,
-    ) -> Result<()> {
+    async fn chat_targets(&self, ids: &[i64]) -> Result<Vec<((i16, i64), Target)>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let rows: Vec<(i64, String, Option<String>)> = sqlx::query_as(
             "SELECT e.stream_pos, e.room_id,
                     (SELECT n.content ->> 'name' FROM chat_current_state s
@@ -136,10 +142,12 @@ impl Search {
         .bind(ids)
         .fetch_all(&self.db)
         .await?;
-        for (id, room, room_name) in rows {
-            let room_name = room_name.filter(|name| !name.is_empty());
-            found.insert((Kind::Chat.code(), id), Target::Chat { room, room_name });
-        }
-        Ok(())
+        Ok(rows
+            .into_iter()
+            .map(|(id, room, room_name)| {
+                let room_name = room_name.filter(|name| !name.is_empty());
+                ((Kind::Chat.code(), id), Target::Chat { room, room_name })
+            })
+            .collect())
     }
 }

@@ -1,51 +1,36 @@
-use laravel::http::client::reqwest;
 use serde_json::{Value, json};
 
-use crate::ai::providers::{LlmMessage, LlmReply, LlmToolCall, ToolSpec};
+use crate::ai::providers::{
+    CallCtx, LlmMessage, LlmReply, LlmToolCall, MAX_COMPLETION_BYTES, send_json_capped,
+};
 
-pub async fn call_anthropic(
-    client: &reqwest::Client,
-    base: &str,
-    key: Option<&str>,
-    model: &str,
-    system: &str,
-    messages: &[LlmMessage],
-    tools: &[ToolSpec],
-) -> Result<LlmReply, String> {
-    let token = key.ok_or_else(|| "Anthropic API key is missing".to_owned())?;
-    let wire: Vec<Value> = messages.iter().map(anthropic_message).collect();
-    let specs: Vec<Value> = tools
+pub(crate) async fn call_anthropic(ctx: &CallCtx<'_>) -> Result<LlmReply, String> {
+    let token = ctx
+        .key
+        .ok_or_else(|| "Anthropic API key is missing".to_owned())?;
+    let wire: Vec<Value> = ctx.messages.iter().map(anthropic_message).collect();
+    let specs: Vec<Value> = ctx
+        .tools
         .iter()
-        .map(|t| {
-            json!({
-                "name": t.name,
-                "description": t.description,
-                "input_schema": t.parameters,
-            })
-        })
+        .map(
+            |t| json!({"name": t.name, "description": t.description, "input_schema": t.parameters}),
+        )
         .collect();
     let body = json!({
-        "model": model,
+        "model": ctx.model,
         "max_tokens": 2048,
-        "system": system,
+        "system": ctx.system,
         "messages": wire,
         "tools": specs,
     });
-    let res = client
-        .post(format!("{base}/v1/messages"))
+    let req = ctx
+        .client
+        .post(format!("{}/v1/messages", ctx.base))
         .header("x-api-key", token)
         .header("anthropic-version", "2023-06-01")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if !res.status().is_success() {
-        let status = res.status();
-        let detail = res.text().await.unwrap_or_default();
-        return Err(format!("Anthropic error {status}: {detail}"));
-    }
-    let parsed: Value = res.json().await.map_err(|e| e.to_string())?;
-    parse_anthropic_reply(&parsed)
+        .json(&body);
+    let parsed = send_json_capped(req, MAX_COMPLETION_BYTES, "Anthropic").await?;
+    Ok(parse_anthropic_reply(&parsed))
 }
 
 fn anthropic_message(msg: &LlmMessage) -> Value {
@@ -77,7 +62,7 @@ fn anthropic_message(msg: &LlmMessage) -> Value {
     json!({"role": msg.role, "content": msg.content})
 }
 
-fn parse_anthropic_reply(parsed: &Value) -> Result<LlmReply, String> {
+fn parse_anthropic_reply(parsed: &Value) -> LlmReply {
     let mut text = String::new();
     let mut tool_calls = Vec::new();
     if let Some(blocks) = parsed["content"].as_array() {
@@ -104,49 +89,34 @@ fn parse_anthropic_reply(parsed: &Value) -> Result<LlmReply, String> {
             }
         }
     }
-    Ok(LlmReply { text, tool_calls })
+    LlmReply { text, tool_calls }
 }
 
-pub async fn call_gemini(
-    client: &reqwest::Client,
-    base: &str,
-    key: Option<&str>,
-    model: &str,
-    system: &str,
-    messages: &[LlmMessage],
-    tools: &[ToolSpec],
-) -> Result<LlmReply, String> {
-    let token = key.ok_or_else(|| "Gemini API key is missing".to_owned())?;
-    let contents: Vec<Value> = messages.iter().map(gemini_content).collect();
-    let declarations: Vec<Value> = tools
+pub(crate) async fn call_gemini(ctx: &CallCtx<'_>) -> Result<LlmReply, String> {
+    let token = ctx
+        .key
+        .ok_or_else(|| "Gemini API key is missing".to_owned())?;
+    let contents: Vec<Value> = ctx.messages.iter().map(gemini_content).collect();
+    let declarations: Vec<Value> = ctx
+        .tools
         .iter()
-        .map(|t| {
-            json!({
-                "name": t.name,
-                "description": t.description,
-                "parameters": t.parameters,
-            })
-        })
+        .map(|t| json!({"name": t.name, "description": t.description, "parameters": t.parameters}))
         .collect();
     let body = json!({
-        "systemInstruction": {"parts": [{"text": system}]},
+        "systemInstruction": {"parts": [{"text": ctx.system}]},
         "contents": contents,
         "tools": [{"functionDeclarations": declarations}],
     });
-    let res = client
-        .post(format!("{base}/v1beta/models/{model}:generateContent"))
+    let req = ctx
+        .client
+        .post(format!(
+            "{}/v1beta/models/{}:generateContent",
+            ctx.base, ctx.model
+        ))
         .header("x-goog-api-key", token)
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if !res.status().is_success() {
-        let status = res.status();
-        let detail = res.text().await.unwrap_or_default();
-        return Err(format!("Gemini error {status}: {detail}"));
-    }
-    let parsed: Value = res.json().await.map_err(|e| e.to_string())?;
-    parse_gemini_reply(&parsed)
+        .json(&body);
+    let parsed = send_json_capped(req, MAX_COMPLETION_BYTES, "Gemini").await?;
+    Ok(parse_gemini_reply(&parsed))
 }
 
 fn gemini_content(msg: &LlmMessage) -> Value {
@@ -176,7 +146,7 @@ fn gemini_content(msg: &LlmMessage) -> Value {
     json!({"role": role, "parts": parts})
 }
 
-fn parse_gemini_reply(parsed: &Value) -> Result<LlmReply, String> {
+fn parse_gemini_reply(parsed: &Value) -> LlmReply {
     let mut text = String::new();
     let mut tool_calls = Vec::new();
     if let Some(parts) = parsed["candidates"][0]["content"]["parts"].as_array() {
@@ -198,5 +168,5 @@ fn parse_gemini_reply(parsed: &Value) -> Result<LlmReply, String> {
             }
         }
     }
-    Ok(LlmReply { text, tool_calls })
+    LlmReply { text, tool_calls }
 }

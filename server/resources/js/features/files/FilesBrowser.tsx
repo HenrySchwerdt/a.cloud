@@ -222,9 +222,11 @@ export function FilesBrowser({ source }: { source: BrowserSource }) {
         {dialog.kind === 'shareMany' ? <BulkShareDialog entries={dialog.entries} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
         {dialog.kind === 'share' ? <ShareDialog entry={dialog.entry} onClose={() => dispatchDialog({ type: 'close' })} /> : null}
       </Suspense>
-      <Suspense fallback={null}>
-        <FileDialogs dialog={dialog} parentId={parentId} onClose={() => dispatchDialog({ type: 'close' })} />
-      </Suspense>
+      {dialog.kind !== 'none' && dialog.kind !== 'share' && dialog.kind !== 'shareMany' ? (
+        <Suspense fallback={null}>
+          <FileDialogs dialog={dialog} parentId={parentId} onClose={() => dispatchDialog({ type: 'close' })} />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

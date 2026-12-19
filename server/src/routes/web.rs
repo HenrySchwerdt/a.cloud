@@ -1,4 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Throttle;
 use laravel::http::middleware::{LimitBody, Timeout};
 use laravel::prelude::*;
 
@@ -83,8 +84,12 @@ fn browsing(route: &mut Router) {
     route.get("/home", home::show);
     route.get("/companion", home::companion);
     route.get("/ai/status", ai::status);
-    route.post("/ai/chat", ai::chat);
-    route.post("/ai/confirm", ai::confirm);
+    route
+        .post("/ai/chat", ai::chat)
+        .middleware(Throttle::per_minute(30).bucket("ai-chat"));
+    route
+        .post("/ai/confirm", ai::confirm)
+        .middleware(Throttle::per_minute(30).bucket("ai-confirm"));
     route.get("/search", global_search::index);
     route.get("/search/full", search_full::index);
     route.get("/search/instant", search_full::instant);

@@ -1,188 +1,126 @@
 use acloud_api::{AiProviderKind, AiTestResult};
 use laravel::http::client::reqwest;
-use serde_json::Value;
 
-use crate::ai::providers::{base_url, http_client};
-use crate::ai::settings::StoredAiSettings;
+use crate::ai::providers::{MAX_PROBE_BYTES, client_for, send_json_capped};
+use crate::ai::settings::{StoredAiSettings, validate_endpoint};
+
+struct ProbeSpec {
+    url: String,
+    list_key: &'static str,
+    field_key: &'static str,
+    strip_prefix: &'static str,
+    label: &'static str,
+    limit: usize,
+}
+
+fn fail(message: String) -> AiTestResult {
+    AiTestResult {
+        ok: false,
+        message,
+        models: Vec::new(),
+    }
+}
 
 pub async fn test_connection(settings: &StoredAiSettings) -> AiTestResult {
-    let Ok(client) = http_client() else {
-        return AiTestResult {
-            ok: false,
-            message: "HTTP client could not be initialized".to_owned(),
-            models: Vec::new(),
-        };
+    let client = match client_for(settings.provider) {
+        Ok(client) => client,
+        Err(error) => return fail(error),
     };
-    let base = base_url(settings);
+    let base = match validate_endpoint(settings.provider, &settings.endpoint) {
+        Ok(base) => base,
+        Err(error) => return fail(error),
+    };
     let key = settings.api_key();
-    match settings.provider {
+    let (req, spec) = match build_probe(client, settings.provider, &base, key.as_deref()) {
+        Ok(pair) => pair,
+        Err(message) => return fail(message),
+    };
+    match send_json_capped(req, MAX_PROBE_BYTES, spec.label).await {
+        Ok(body) => {
+            let models = body[spec.list_key]
+                .as_array()
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|item| item[spec.field_key].as_str())
+                        .map(|name| name.trim_start_matches(spec.strip_prefix).to_owned())
+                        .take(spec.limit)
+                        .collect()
+                })
+                .unwrap_or_default();
+            AiTestResult {
+                ok: true,
+                message: format!("Connected to {}", spec.label),
+                models,
+            }
+        }
+        Err(error) => fail(error),
+    }
+}
+
+fn bearer_get(client: &reqwest::Client, url: &str, key: Option<&str>) -> reqwest::RequestBuilder {
+    let req = client.get(url);
+    match key {
+        Some(token) => req.bearer_auth(token),
+        None => req,
+    }
+}
+
+fn build_probe(
+    client: &reqwest::Client,
+    provider: AiProviderKind,
+    base: &str,
+    key: Option<&str>,
+) -> Result<(reqwest::RequestBuilder, ProbeSpec), String> {
+    match provider {
         AiProviderKind::Ollama | AiProviderKind::OllamaCloud => {
-            probe_ollama(&client, &base, key.as_deref()).await
+            let spec = ProbeSpec {
+                url: format!("{base}/api/tags"),
+                list_key: "models",
+                field_key: "name",
+                strip_prefix: "",
+                label: "Ollama",
+                limit: 50,
+            };
+            Ok((bearer_get(client, &spec.url, key), spec))
         }
-        AiProviderKind::OpenAi => probe_openai(&client, &base, key.as_deref()).await,
-        AiProviderKind::Anthropic => probe_anthropic(&client, &base, key.as_deref()).await,
-        AiProviderKind::Gemini => probe_gemini(&client, &base, key.as_deref()).await,
-    }
-}
-
-async fn probe_ollama(client: &reqwest::Client, base: &str, key: Option<&str>) -> AiTestResult {
-    let mut req = client.get(format!("{base}/api/tags"));
-    if let Some(token) = key {
-        req = req.bearer_auth(token);
-    }
-    match req.send().await {
-        Ok(res) if res.status().is_success() => {
-            let body: Value = res.json().await.unwrap_or(Value::Null);
-            let models = body["models"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|m| m["name"].as_str().map(str::to_owned))
-                        .take(50)
-                        .collect()
-                })
-                .unwrap_or_default();
-            AiTestResult {
-                ok: true,
-                message: "Connected to Ollama".to_owned(),
-                models,
-            }
+        AiProviderKind::OpenAi => {
+            let spec = ProbeSpec {
+                url: format!("{base}/models"),
+                list_key: "data",
+                field_key: "id",
+                strip_prefix: "",
+                label: "OpenAI-compatible API",
+                limit: 50,
+            };
+            Ok((bearer_get(client, &spec.url, key), spec))
         }
-        Ok(res) => AiTestResult {
-            ok: false,
-            message: format!("Provider returned HTTP {}", res.status()),
-            models: Vec::new(),
-        },
-        Err(error) => AiTestResult {
-            ok: false,
-            message: error.to_string(),
-            models: Vec::new(),
-        },
-    }
-}
-
-async fn probe_openai(client: &reqwest::Client, base: &str, key: Option<&str>) -> AiTestResult {
-    let mut req = client.get(format!("{base}/models"));
-    if let Some(token) = key {
-        req = req.bearer_auth(token);
-    }
-    match req.send().await {
-        Ok(res) if res.status().is_success() => {
-            let body: Value = res.json().await.unwrap_or(Value::Null);
-            let models = body["data"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|m| m["id"].as_str().map(str::to_owned))
-                        .take(50)
-                        .collect()
-                })
-                .unwrap_or_default();
-            AiTestResult {
-                ok: true,
-                message: "Connected to OpenAI-compatible API".to_owned(),
-                models,
-            }
+        AiProviderKind::Anthropic => {
+            let token = key.ok_or_else(|| "API key is required for Anthropic".to_owned())?;
+            let spec = ProbeSpec {
+                url: format!("{base}/v1/models"),
+                list_key: "data",
+                field_key: "id",
+                strip_prefix: "",
+                label: "Anthropic",
+                limit: 40,
+            };
+            let req = client
+                .get(&spec.url)
+                .header("x-api-key", token)
+                .header("anthropic-version", "2023-06-01");
+            Ok((req, spec))
         }
-        Ok(res) => AiTestResult {
-            ok: false,
-            message: format!("Provider returned HTTP {}", res.status()),
-            models: Vec::new(),
-        },
-        Err(error) => AiTestResult {
-            ok: false,
-            message: error.to_string(),
-            models: Vec::new(),
-        },
-    }
-}
-
-async fn probe_anthropic(client: &reqwest::Client, base: &str, key: Option<&str>) -> AiTestResult {
-    let Some(token) = key else {
-        return AiTestResult {
-            ok: false,
-            message: "API key is required for Anthropic".to_owned(),
-            models: Vec::new(),
-        };
-    };
-    let res = client
-        .get(format!("{base}/v1/models"))
-        .header("x-api-key", token)
-        .header("anthropic-version", "2023-06-01")
-        .send()
-        .await;
-    match res {
-        Ok(r) if r.status().is_success() => {
-            let body: Value = r.json().await.unwrap_or(Value::Null);
-            let models = body["data"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|m| m["id"].as_str().map(str::to_owned))
-                        .take(40)
-                        .collect()
-                })
-                .unwrap_or_default();
-            AiTestResult {
-                ok: true,
-                message: "Connected to Anthropic".to_owned(),
-                models,
-            }
+        AiProviderKind::Gemini => {
+            let token = key.ok_or_else(|| "API key is required for Gemini".to_owned())?;
+            let spec = ProbeSpec {
+                url: format!("{base}/v1beta/models"),
+                list_key: "models",
+                field_key: "name",
+                strip_prefix: "models/",
+                label: "Gemini",
+                limit: 40,
+            };
+            Ok((client.get(&spec.url).header("x-goog-api-key", token), spec))
         }
-        Ok(r) => AiTestResult {
-            ok: false,
-            message: format!("Anthropic returned HTTP {}", r.status()),
-            models: Vec::new(),
-        },
-        Err(error) => AiTestResult {
-            ok: false,
-            message: error.to_string(),
-            models: Vec::new(),
-        },
-    }
-}
-
-async fn probe_gemini(client: &reqwest::Client, base: &str, key: Option<&str>) -> AiTestResult {
-    let Some(token) = key else {
-        return AiTestResult {
-            ok: false,
-            message: "API key is required for Gemini".to_owned(),
-            models: Vec::new(),
-        };
-    };
-    let res = client
-        .get(format!("{base}/v1beta/models"))
-        .header("x-goog-api-key", token)
-        .send()
-        .await;
-    match res {
-        Ok(r) if r.status().is_success() => {
-            let body: Value = r.json().await.unwrap_or(Value::Null);
-            let models = body["models"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|m| m["name"].as_str())
-                        .map(|n| n.trim_start_matches("models/").to_owned())
-                        .take(40)
-                        .collect()
-                })
-                .unwrap_or_default();
-            AiTestResult {
-                ok: true,
-                message: "Connected to Gemini".to_owned(),
-                models,
-            }
-        }
-        Ok(r) => AiTestResult {
-            ok: false,
-            message: format!("Gemini returned HTTP {}", r.status()),
-            models: Vec::new(),
-        },
-        Err(error) => AiTestResult {
-            ok: false,
-            message: error.to_string(),
-            models: Vec::new(),
-        },
     }
 }

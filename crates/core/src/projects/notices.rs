@@ -27,25 +27,36 @@ pub struct Work {
 }
 
 impl Projects {
-    pub async fn work(&self, user: i64) -> Result<Work> {
-        let assigned = sqlx::query_as(&format!(
+    pub async fn assigned_issues(&self, user: i64, limit: i64) -> Result<Vec<IssueRow>> {
+        Ok(sqlx::query_as(&format!(
             "{ROW_SELECT} WHERE i.assignee_id = $1 AND i.resolved_at IS NULL AND i.project_id IN (SELECT visible_projects($1))
-             ORDER BY i.priority DESC, i.due_date NULLS LAST, i.updated_at DESC LIMIT 50"
+             ORDER BY i.priority DESC, i.due_date NULLS LAST, i.updated_at DESC LIMIT $2"
         ))
         .bind(user)
+        .bind(limit.clamp(1, 100))
         .fetch_all(&self.db)
-        .await?;
-        let recent = sqlx::query_as(&format!(
+        .await?)
+    }
+
+    pub async fn work(&self, user: i64) -> Result<Work> {
+        let recent_sql = format!(
             "{ROW_SELECT} JOIN issue_views v ON v.issue_id = i.id AND v.user_id = $1
              WHERE i.project_id IN (SELECT visible_projects($1)) ORDER BY v.viewed_at DESC LIMIT 10"
-        ))
-        .bind(user)
-        .fetch_all(&self.db)
-        .await?;
+        );
+        let recent = async {
+            Ok::<Vec<IssueRow>, crate::Error>(
+                sqlx::query_as(&recent_sql)
+                    .bind(user)
+                    .fetch_all(&self.db)
+                    .await?,
+            )
+        };
+        let (assigned, recent, unread) =
+            tokio::try_join!(self.assigned_issues(user, 50), recent, self.unread(user))?;
         Ok(Work {
             assigned,
             recent,
-            unread: self.unread(user).await?,
+            unread,
         })
     }
 

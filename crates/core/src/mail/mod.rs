@@ -9,6 +9,7 @@ mod domains;
 mod expunge;
 mod flags;
 mod lock;
+mod mailbox_status;
 mod mailboxes;
 mod messages;
 mod notify;
@@ -45,7 +46,8 @@ pub use dkim_retired::{DKIM_OVERLAP_SECONDS, RetiredDkim};
 pub use domains::{AddressKind, Domain, MailAddress};
 pub use expunge::Expunged;
 pub use flags::{FlagOp, Flags, StoreOutcome, Updated};
-pub use mailboxes::{Mailbox, MailboxStatus, Role};
+pub use mailbox_status::MailboxStatus;
+pub use mailboxes::{Mailbox, Role};
 pub use messages::MailboxMessage;
 pub use notify::{MailChange, MailListener};
 pub use queue::{

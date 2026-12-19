@@ -110,44 +110,57 @@ fn category_of(text: &str) -> Result<&str> {
 type ColumnRow = (i64, String, i32, Option<i32>, Vec<i64>);
 
 impl Projects {
+    async fn query_all<T>(&self, sql: &str, project: i64) -> Result<Vec<T>>
+    where
+        T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin,
+    {
+        Ok(sqlx::query_as(sql)
+            .bind(project)
+            .fetch_all(&self.db)
+            .await?)
+    }
+
     pub async fn config(&self, user: i64, project: i64) -> Result<Config> {
         self.require(user, project, Role::Viewer).await?;
-        let types = sqlx::query_as::<_, IssueType>(
-            "SELECT id, name, icon, color, level FROM issue_types WHERE project_id = $1 ORDER BY position, id",
-        );
-        let statuses = sqlx::query_as::<_, Status>(
-            "SELECT id, name, category, position FROM statuses WHERE project_id = $1 ORDER BY position, id",
-        );
-        let transitions = sqlx::query_as::<_, Transition>(
-            "SELECT id, name, from_status_id, to_status_id FROM transitions WHERE project_id = $1 ORDER BY id",
-        );
-        let components = sqlx::query_as::<_, Component>(
-            "SELECT id, name FROM components WHERE project_id = $1 ORDER BY lower(name)",
-        );
-        let versions = sqlx::query_as::<_, FixVersion>(
-            "SELECT id, name, start_date, release_date, description, released, archived FROM fix_versions WHERE project_id = $1 ORDER BY archived, released, release_date NULLS LAST, id",
-        );
-        let sprints = sqlx::query_as::<_, Sprint>(
-            "SELECT id, project_id, name, goal, state, starts_at, ends_at, completed_at, committed_points, completed_points FROM sprints
-             WHERE project_id = $1 AND state <> 'closed' ORDER BY id",
-        );
-        let (types, statuses, transitions, components, versions, sprints) = (
-            types.bind(project).fetch_all(&self.db).await?,
-            statuses.bind(project).fetch_all(&self.db).await?,
-            transitions.bind(project).fetch_all(&self.db).await?,
-            components.bind(project).fetch_all(&self.db).await?,
-            versions.bind(project).fetch_all(&self.db).await?,
-            sprints.bind(project).fetch_all(&self.db).await?,
-        );
+        let (types, statuses, transitions, components, versions, sprints, columns, fields, members) =
+            tokio::try_join!(
+                self.query_all::<IssueType>(
+                    "SELECT id, name, icon, color, level FROM issue_types WHERE project_id = $1 ORDER BY position, id",
+                    project,
+                ),
+                self.query_all::<Status>(
+                    "SELECT id, name, category, position FROM statuses WHERE project_id = $1 ORDER BY position, id",
+                    project,
+                ),
+                self.query_all::<Transition>(
+                    "SELECT id, name, from_status_id, to_status_id FROM transitions WHERE project_id = $1 ORDER BY id",
+                    project,
+                ),
+                self.query_all::<Component>(
+                    "SELECT id, name FROM components WHERE project_id = $1 ORDER BY lower(name)",
+                    project,
+                ),
+                self.query_all::<FixVersion>(
+                    "SELECT id, name, start_date, release_date, description, released, archived FROM fix_versions WHERE project_id = $1 ORDER BY archived, released, release_date NULLS LAST, id",
+                    project,
+                ),
+                self.query_all::<Sprint>(
+                    "SELECT id, project_id, name, goal, state, starts_at, ends_at, completed_at, committed_points, completed_points FROM sprints WHERE project_id = $1 AND state <> 'closed' ORDER BY id",
+                    project,
+                ),
+                self.columns(project),
+                self.fields(project),
+                self.members(user, project),
+            )?;
         Ok(Config {
             types,
             statuses,
             transitions,
-            columns: self.columns(project).await?,
+            columns,
             components,
             versions,
-            fields: self.fields(project).await?,
-            members: self.members(user, project).await?,
+            fields,
+            members,
             sprints,
         })
     }

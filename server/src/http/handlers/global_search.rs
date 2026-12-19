@@ -165,20 +165,21 @@ async fn answer(account: Account, term: Term, cloud: Inject<Cloud>) -> Result<Js
         Some("full") => Mode::Full,
         _ => Mode::Instant,
     };
-    let found = cloud
-        .search
-        .search(&request(me, &term, mode, limit))
-        .await?;
-    let mut answer = search_views::answer(&found, |offset| offset.to_string());
+    let req = request(me, &term, mode, limit);
     if query.is_empty() || term.mode.is_some() {
-        return Ok(Json(answer));
+        let found = cloud.search.search(&req).await?;
+        return Ok(Json(search_views::answer(&found, |offset| {
+            offset.to_string()
+        })));
     }
-    let (files, people, events, pages) = tokio::join!(
+    let (found, files, people, events, pages) = tokio::join!(
+        cloud.search.search(&req),
         within("files", files(&cloud, me, &query, limit)),
         within("people", people(&cloud, me, &query, limit)),
         within("events", events(&cloud, me, &query, limit)),
         within("pages", pages(&cloud, me, &query, limit)),
     );
+    let mut answer = search_views::answer(&found?, |offset| offset.to_string());
     let mut late = std::mem::take(&mut answer.late);
     answer.files = or_empty(files, &mut late);
     answer.people = or_empty(people, &mut late);

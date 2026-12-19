@@ -49,7 +49,7 @@ export function HomePage({ home, mail, chat }: { home: HomeView; mail?: HomeMail
           ) : null}
           {home.issues.length > 0 ? (
             <div className="mb-8">
-              <HomeIssues issues={home.issues} />
+              <HomeIssues issues={home.issues} title={t('shell.companion.tasks')} />
             </div>
           ) : null}
           {wiki.length > 0 ? (

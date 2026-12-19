@@ -90,28 +90,19 @@ pub async fn companion(
     } else {
         Some(stored.as_str())
     };
-    let (parts, work) = tokio::join!(
-        cloud.home.read(Reader {
+    let (events, assigned) = tokio::join!(
+        cloud.home.today_events(Reader {
             id: user.id,
             is_admin: user.is_admin,
             time_zone,
         }),
-        cloud.projects.work(user.id),
+        cloud.projects.assigned_issues(user.id, ISSUES as i64),
     );
-    let home = home_views::home(parts, user.start_page.clone());
-    let issues = work
-        .map(|work| {
-            work.assigned
-                .into_iter()
-                .take(ISSUES)
-                .map(home_views::issue)
-                .collect()
-        })
+    let events = events.ok().map(home_views::events);
+    let issues = assigned
+        .map(|items| items.into_iter().map(home_views::issue).collect())
         .unwrap_or_default();
-    Ok(Json(acloud_api::CompanionView {
-        events: home.events,
-        issues,
-    }))
+    Ok(Json(acloud_api::CompanionView { events, issues }))
 }
 
 #[laravel::auth::page(home)]

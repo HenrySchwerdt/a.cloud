@@ -17,11 +17,21 @@ type Props = { pageId: number; comments: readonly WikiComment[]; canComment: boo
 
 export function CommentsPanel({ pageId, comments, canComment, admin, draft, active, onActive, onDraftDone, onClose }: Props) {
   const t = useT()
-  const roots = comments.filter((comment) => comment.parentId === null)
+  const roots: WikiComment[] = []
+  const repliesByParent = new Map<number, WikiComment[]>()
+  for (const comment of comments) {
+    if (comment.parentId === null) {
+      roots.push(comment)
+    } else {
+      const list = repliesByParent.get(comment.parentId)
+      if (list) list.push(comment)
+      else repliesByParent.set(comment.parentId, [comment])
+    }
+  }
   const open = roots.filter((comment) => comment.resolvedAt === null)
   const done = roots.filter((comment) => comment.resolvedAt !== null)
   const [showDone, setShowDone] = useState(false)
-  const thread = (root: WikiComment, selected: boolean) => <Thread key={root.id} root={root} replies={comments.filter((comment) => comment.parentId === root.id)} canComment={canComment} admin={admin} selected={selected} onSelect={() => onActive(root.id)} />
+  const thread = (root: WikiComment, selected: boolean) => <Thread key={root.id} root={root} replies={repliesByParent.get(root.id) ?? []} canComment={canComment} admin={admin} selected={selected} onSelect={() => onActive(root.id)} />
   return (
     <ResizablePane storageKey="wiki-comments" side="right" defaultWidth={360} minWidth={260} maxWidth={560} aria-label={t('wiki.comments')} className="hidden border-l border-border md:flex print:hidden">
       <div className="flex min-h-toolbar items-center gap-2 border-b border-border px-4">
