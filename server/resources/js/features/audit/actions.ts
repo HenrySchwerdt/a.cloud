@@ -51,6 +51,7 @@ export const AUDIT_ACTIONS = [
   'admin.audit_settings.update',
   'admin.audit.export',
   'agent.call',
+  'ai.tool',
   'chat.login',
   'chat.logout',
   'chat.logout_all',
