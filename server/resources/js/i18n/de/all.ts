@@ -1,6 +1,7 @@
 import type { MessageKey } from '../messages'
 import { deAccount } from './account'
 import { deAdmin } from './admin'
+import { deAdminPlatform } from './adminPlatform'
 import { deApps } from './apps'
 import { deConnect } from './connect'
 import { deCore } from './core'
@@ -25,6 +26,7 @@ export const de: Record<MessageKey, string> = {
   ...deShell,
   ...deConnect,
   ...deAdmin,
+  ...deAdminPlatform,
   ...deAccount,
   ...deEditor,
 }

@@ -1,0 +1,26 @@
+use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
+
+use crate::http::handlers::plugin_runtime;
+
+pub fn public(route: &mut Router) {
+    route.get(
+        "/plugin-assets/{plugin}/{version}/{*file}",
+        plugin_runtime::asset,
+    );
+    route
+        .post("/plugins/{plugin}/webhooks/{hook}", plugin_runtime::webhook)
+        .middleware(Throttle::per_minute(120).bucket("plugin-webhook"));
+    route
+        .get("/p/{plugin}/{*path}", plugin_runtime::public_get)
+        .middleware(Throttle::per_minute(60).bucket("plugin-public"));
+    route
+        .post("/p/{plugin}/{*path}", plugin_runtime::public_post)
+        .middleware(Throttle::per_minute(30).bucket("plugin-public-post"));
+}
+
+pub fn authenticated(route: &mut Router) {
+    route.get("/apps/{plugin}", plugin_runtime::app_root);
+    route.get("/apps/{plugin}/{*path}", plugin_runtime::app_path);
+    route.post("/plugins/{plugin}/action", plugin_runtime::action);
+}

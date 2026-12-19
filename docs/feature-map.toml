@@ -3474,3 +3474,38 @@ tests = [
 [feature.ui]
 route = "/admin/network"
 control = "Network & zones page: node topology chips, zone CIDR/header editor, and per-app exposure policy rules"
+
+[[feature]]
+id = "admin.plugin-store"
+area = "admin"
+title = "Signed .acpkg plugin platform with Wasmtime AOT cache, fuel limits, capability guard, HTTP sidecars, EventBus hot-reload across nodes, and Admin Plugin Store UI"
+status = "done"
+endpoints = [
+  "GET /admin/store",
+  "GET /admin/store/{id}",
+  "POST /admin/store/{id}/install",
+  "POST /admin/store/upload",
+  "POST /admin/store/registries",
+  "PUT /admin/plugins/{id}/enabled",
+  "PUT /admin/plugins/{id}/config",
+  "POST /admin/plugins/{id}/test",
+  "DELETE /admin/plugins/{id}",
+  "GET /apps/{plugin}",
+  "GET /apps/{plugin}/{*path}",
+  "POST /plugins/{plugin}/action",
+  "POST /plugins/{plugin}/webhooks/{hook}",
+  "GET /p/{plugin}/{*path}",
+  "POST /p/{plugin}/{*path}",
+  "GET /plugin-assets/{plugin}/{version}/{*file}",
+]
+tests = [
+  "crates/plugins/src/package.rs::signed_acpkg_verifies_and_rejects_tampering",
+  "crates/plugins/src/capability.rs::enforces_scopes_and_http_allowlist",
+  "crates/plugins/src/wasm.rs::executes_valid_wasm_and_kills_infinite_loop_by_fuel",
+  "server/tests/plugins_store.rs::invalid_signature_rejected_and_signed_acpkg_runs_with_zone_and_sandbox_csp",
+  "server/tests/plugins_store.rs::infinite_loop_wasm_is_killed_by_fuel_limit",
+  "server/tests/plugins_store.rs::hot_reload_and_capability_guard_work_across_second_instance_via_event_bus",
+]
+[feature.ui]
+route = "/admin/store"
+control = "Plugin store page: installed apps & plugins, signed .acpkg upload, registry catalog, and configuration dialog with secret sealing and connection test"

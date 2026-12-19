@@ -23,6 +23,7 @@ acloud-mail.workspace = true
 acloud-matrix.workspace = true
 acloud-mcp.workspace = true
 acloud-office.workspace = true
+acloud-plugins.workspace = true
 acloud-render.workspace = true
 axum.workspace = true
 bytes.workspace = true
@@ -70,6 +71,9 @@ http-body-util.workspace = true
 rcgen = "0.14"
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }
 webauthn-authenticator-rs = { version = "0.6", default-features = false, features = ["softpasskey"] }
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+hex = "0.4"
+wat = "1"
 
 [lints]
 workspace = true

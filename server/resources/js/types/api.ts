@@ -258,6 +258,8 @@ export type CreateOfficeRequest = { parentId: number | null, kind: OfficeKind, n
 
 export type CreateProjectRequest = { key: string, name: string, kind: string, color?: string, leadId?: number, description?: string, };
 
+export type CreateRegistryRequest = { name: string, url: string, publicKeyEd25519: string, };
+
 export type CreateShareRequest = { grantee: NewShareGrantee, role: Role, expiresAt: number | null, password: string | null, };
 
 export type CreateSprintRequest = { name?: string, };
@@ -455,6 +457,8 @@ export type ImportRowView = { line: number, username: string, displayName: strin
 export type ImportUsersRequest = { csv: string, dryRun: boolean, allOrNothing: boolean, };
 
 export type ImportUsersResult = { rows: Array<ImportRowView>, created: number, };
+
+export type InstallPluginRequest = { registryId: string | null, minZoneId: string | null, grantedScopes: Array<string>, };
 
 export type InstanceInfo = { name: string, language: string, logoVersion: number | null, disabledApps: Array<string>, };
 
@@ -712,6 +716,36 @@ export type Placeholder = { type: string, idx: number | null, };
 
 export type PlaceholderBox = { type: string, idx: number | null, geometry: Geometry | null, prompt: string | null, level?: TextLevel, };
 
+export type PluginActionRequest = { action: string, payload: unknown, };
+
+export type PluginActionResponse = { ok: boolean, message: string | null, data: unknown, ui: unknown | null, };
+
+export type PluginCatalogItemView = { id: string, name: string, version: string, description: string, category: string, runtime: PluginRuntime, iconUrl: string | null, author: string, registryId: string | null, minZone: string, dependsOn: Array<string>, scopes: Array<string>, httpHosts: Array<string>, installed: boolean, enabled: boolean, installedVersion: string | null, builtin: boolean, hasUpdate: boolean, status: PluginStatus, lastError: string | null, configFields: Array<PluginConfigFieldView>, slots: Array<PluginSlotView>, };
+
+export type PluginConfigFieldType = "text" | "url" | "secret" | "boolean" | "folder_picker" | "select";
+
+export type PluginConfigFieldView = { key: string, label: string, fieldType: PluginConfigFieldType, required: boolean, defaultValue: string | null, options: Array<string>, hasValue: boolean, };
+
+export type PluginDetailView = { plugin: PluginCatalogItemView, grants: Array<PluginGrantView>, configValues: { [key in string]: string }, zones: Array<NetworkZoneView>, minZoneId: string, outsideUi: string, maskMetadata: boolean, };
+
+export type PluginEntityLinkView = { id: number, pluginId: string, targetKind: string, targetId: string, externalKind: string, externalId: string, title: string, status: string, tone: string, url: string | null, meta: unknown, access: ResourceAccess, };
+
+export type PluginGrantView = { scope: string, resource: string, grantedAt: number, };
+
+export type PluginRegistryView = { id: string, name: string, url: string, publicKeyEd25519: string, enabled: boolean, syncedAt: number | null, pluginCount: number, };
+
+export type PluginRuntime = "wasm" | "http" | "builtin";
+
+export type PluginSlotMode = "declarative" | "remote-ui" | "canvas" | "action";
+
+export type PluginSlotView = { pluginId: string, id: string, target: string, mode: PluginSlotMode, entry: string, title: string, access: ResourceAccess, };
+
+export type PluginStatus = "active" | "disabled" | "error";
+
+export type PluginStoreView = { installed: Array<PluginCatalogItemView>, catalog: Array<PluginCatalogItemView>, registries: Array<PluginRegistryView>, currentZone: ZoneSummary, zones: Array<NetworkZoneView>, };
+
+export type PluginTestConnectionResponse = { ok: boolean, latencyMs: number, message: string, };
+
 export type Point = { x: number, y: number, };
 
 export type Preferences = { theme: string, };
@@ -938,6 +972,8 @@ export type ThemeInfo = { colors: { [key in string]: string }, majorFont: string
 
 export type ThemeRequest = { theme: string, };
 
+export type TogglePluginRequest = { enabled: boolean, };
+
 export type TokenUsageView = { id: number, displayName: string, appPasswords: number, agentTokens: number, };
 
 export type TotpSetup = { secret: string, otpauthUrl: string, qrDataUri: string, };
@@ -959,6 +995,8 @@ export type UpdateEventRequest = { scope: Scope, recurrenceId?: string, patch: E
 export type UpdateInstanceSettings = { name: string, language: string, startPage: string, disabledApps: Array<string>, linksEnabled: boolean, linkExpiryDays: number, linkPasswordRequired: boolean, };
 
 export type UpdateMailDomainRequest = { isEnabled: boolean, };
+
+export type UpdatePluginConfigRequest = { scopeKind: string, scopeId: string, values: { [key in string]: string }, clearSecrets: Array<string>, minZoneId: string | null, outsideUi: string | null, maskMetadata: boolean | null, };
 
 export type UpdatePoliciesRequest = { policies: Array<ExposurePolicyView>, };
 
