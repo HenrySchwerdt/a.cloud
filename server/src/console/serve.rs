@@ -5,6 +5,7 @@ use laravel::console::{Console, clap, command};
 use laravel::testing::MakesConsoleRequests;
 use tokio::net::TcpListener;
 
+use crate::config::set_runtime_override;
 use crate::http::server::{self, ServeOptions};
 
 #[derive(clap::Parser)]
@@ -12,11 +13,17 @@ use crate::http::server::{self, ServeOptions};
     name = "serve",
     about = "Serve the application over HTTP/1.1 and h2c, WebDAV included"
 )]
-pub(super) struct Serve;
+pub(super) struct Serve {
+    #[arg(long)]
+    roles: Option<String>,
+    #[arg(long)]
+    zone: Option<String>,
+}
 
 #[command(with_ticks)]
 impl Serve {
     async fn handle(self, app: &Application, console: &mut Console) -> laravel::Result<u8> {
+        set_runtime_override(self.roles, self.zone);
         let cloud = laravel::resolve::<Cloud>().await?;
         if migrate(app, &cloud, console).await? != 0 {
             return Ok(1);

@@ -8,6 +8,7 @@ import { call } from '@/http/client'
 import { withQuery } from '@/http/url'
 import { useT } from '@/i18n'
 import { CommandPalette, type PaletteAction, type PaletteGroup, type PaletteItem } from '@/ui/CommandPalette'
+import { accessStateFor } from '@/ui/useAccess'
 import { useAsyncResult } from '@/ui/hooks/useAsyncResult'
 import { KIND_ICON, KIND_LABEL, resultsHref } from '@/features/search/light'
 import { toggleCompanion, toggleCompanionAi, useCompanionLast, useCompanionTab } from './companionState'
@@ -60,7 +61,9 @@ export function Palette() {
 
   const go = (href: string) => () => router.visit(href)
   const apps: PaletteItem[] = matching(
-    visibleApps(props.me?.isAdmin === true, props.calls, props.instance?.disabledApps).map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
+    visibleApps(props.me?.isAdmin === true, props.calls, props.instance?.disabledApps, props.access)
+      .filter((app) => accessStateFor(props.access, app.id).allowed)
+      .map((app) => ({ id: app.id, label: t(app.label), icon: APP_GLYPHS[app.id], onSelect: go(app.home) })),
     query,
   )
   const disabled = props.instance?.disabledApps ?? []

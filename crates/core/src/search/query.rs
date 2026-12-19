@@ -76,6 +76,30 @@ impl Search {
         })
     }
 
+    pub async fn search_in_zone(&self, request: &Request, allowed: &[Kind]) -> Result<Answer> {
+        let started = Instant::now();
+        let query: String = request.query.chars().take(MAX_QUERY_CHARS).collect();
+        let parsed = operators::parse(&query, request.now);
+        if allowed.is_empty() {
+            return Ok(empty(parsed, started));
+        }
+        let mut scoped = request.clone();
+        scoped.kinds = if request.kinds.is_empty() {
+            allowed.to_vec()
+        } else {
+            request
+                .kinds
+                .iter()
+                .filter(|kind| allowed.contains(kind))
+                .copied()
+                .collect()
+        };
+        if scoped.kinds.is_empty() {
+            return Ok(empty(parsed, started));
+        }
+        self.search(&scoped).await
+    }
+
     pub async fn search(&self, request: &Request) -> Result<Answer> {
         let started = Instant::now();
         let query: String = request.query.chars().take(MAX_QUERY_CHARS).collect();

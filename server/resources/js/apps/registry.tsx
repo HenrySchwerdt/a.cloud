@@ -1,6 +1,8 @@
 import { Suspense, lazy, type ComponentType } from 'react'
 import type { Translator, MessageKey } from '@/i18n'
 import type { BottomItem } from '@/features/shell'
+import type { AccessContextView } from '@/types/api'
+import { accessStateFor } from '@/ui/useAccess'
 import { NavSlot } from './NavSlot'
 import type { AppId } from './icons'
 import { CalendarDaysIcon, HardDriveIcon, HouseIcon, MailIcon, MessageSquareIcon } from 'lucide-react'
@@ -66,8 +68,20 @@ export const APPS: readonly SuiteApp[] = [
   { id: 'account', label: 'app.account', home: '/account', prefix: '/account', adminOnly: false, Nav: AccountNav },
 ]
 
-export function visibleApps(isAdmin: boolean, calls = false, disabled: readonly string[] = []): readonly SuiteApp[] {
-  return APPS.filter((app) => app.hidden !== true && (!app.adminOnly || isAdmin) && (!app.needsCalls || calls) && (isAdmin || !disabled.includes(app.id)))
+export function visibleApps(
+  isAdmin: boolean,
+  calls = false,
+  disabled: readonly string[] = [],
+  access?: AccessContextView,
+): readonly SuiteApp[] {
+  return APPS.filter(
+    (app) =>
+      app.hidden !== true &&
+      (!app.adminOnly || isAdmin) &&
+      (!app.needsCalls || calls) &&
+      (isAdmin || !disabled.includes(app.id)) &&
+      !accessStateFor(access, app.id).hidden,
+  )
 }
 
 export function appForPath(path: string): SuiteApp {

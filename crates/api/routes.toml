@@ -11,6 +11,9 @@
 "GET /admin/ai" = { page = "admin/Ai", props = "settings: AiSettingsView", access = "admin" }
 "PUT /admin/ai" = { returns = "AiSettingsView (updated AI provider, model, key and governance settings)", access = "admin" }
 "POST /admin/ai/test" = { returns = "AiTestResult (connectivity check and discovered models for the configured provider)", access = "admin" }
+"GET /admin/network" = { page = "admin/Network", props = "network: NetworkAdminView", access = "admin" }
+"PUT /admin/network/zones" = { input = "UpdateZonesRequest", returns = "NetworkAdminView (updated network zones, CIDRs and proxy header mapping)", access = "admin" }
+"PUT /admin/network/policies" = { input = "UpdatePoliciesRequest", returns = "NetworkAdminView (updated app and plugin zone exposure policies)", access = "admin" }
 "GET /files" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage (the home folder); ?sort&dir&kind&people&modified&after&select", access = "session" }
 "GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
 "GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }

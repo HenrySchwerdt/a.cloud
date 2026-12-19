@@ -23,3 +23,19 @@ test('a topic is never offered to the app it comes from', () => {
   expect(ids(topicEntries({ title: 'Launch' }, t, SUITE, 'mail'))).toEqual(['connect-event', 'connect-issue', 'connect-wiki', 'connect-chat'])
   expect(ids(topicEntries({ title: 'Launch' }, t, SUITE, 'wiki'))).toEqual(['connect-event', 'connect-issue', 'connect-chat', 'connect-mail'])
 })
+
+test('zone policies hide hidden apps and lock VPN-only apps', () => {
+  const access = {
+    zone: { id: 'public', label: 'Public', rank: 0 },
+    apps: {
+      projects: { state: 'locked' as const, requiredZone: 'vpn', zoneLabel: 'Corporate VPN' },
+      wiki: { state: 'hidden' as const, requiredZone: 'vpn', zoneLabel: 'Corporate VPN' },
+    },
+    plugins: {},
+  }
+  const entries = topicEntries({ title: 'Launch' }, t, { ...SUITE, access }, 'mail')
+  expect(ids(entries)).toEqual(['connect-event', 'connect-issue', 'connect-chat'])
+  const issue = entries.find((entry) => entry.id === 'connect-issue')
+  expect(issue && !('kind' in issue) ? issue.disabled : false).toBe(true)
+  expect(issue && !('kind' in issue) ? issue.label : '').toContain('Corporate VPN')
+})

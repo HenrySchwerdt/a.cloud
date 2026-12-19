@@ -1,3 +1,4 @@
+mod access;
 mod account;
 mod admin;
 mod admin_users;
@@ -38,6 +39,11 @@ mod teams;
 mod wiki;
 mod wiki_requests;
 
+pub use access::{
+    AccessContextView, ExposurePolicyView, NetworkAdminView, NetworkZoneView, ResourceAccess,
+    TargetAccessState, TargetAccessView, UpdatePoliciesRequest, UpdateZonesRequest,
+    ZoneRestrictedError, ZoneSummary, export_access_types,
+};
 pub use account::{
     AppTokenView, ChangePasswordRequest, CreateAppTokenRequest, CreatedAppToken, LoginFlowView,
     LoginRequest, Me, Person, SetupRequest, SetupState, Usage,

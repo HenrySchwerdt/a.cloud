@@ -335,6 +335,10 @@ pub struct ChatFileRef {
     pub id: i64,
     pub name: String,
     pub role: String,
+    #[serde(default)]
+    pub access: crate::ResourceAccess,
+    #[serde(default)]
+    pub masked: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -2,7 +2,8 @@ use acloud_core::Cloud;
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
-use crate::config::{CallsConfig, CloudConfig};
+use crate::config::{CallsConfig, CloudConfig, ClusterConfig};
+use crate::http::middleware::zone;
 use crate::support::{Account, notification_feed, suite, views};
 
 pub struct HandleInertiaRequests;
@@ -64,11 +65,12 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         let ai_cloud = cloud.clone();
         let ai_enabled = crate::ai::settings::load(&ai_cloud).await.enabled;
+        let access = access_prop(request, &cloud).await?;
         let instance = inertia::lazy(async move || instance_info(&cloud).await);
         let password_min_length = acloud_core::users::minimum_password_length();
 
         Ok(
-            props! { product, calls, aiEnabled => ai_enabled, instance => instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
+            props! { product, calls, aiEnabled => ai_enabled, access => access, instance => instance, passwordMinLength => password_min_length, me => me, notifications => notifications, badges => badges, preferences => preferences },
         )
     }
 
@@ -79,6 +81,21 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn configure(&self, config: inertia::Config) -> inertia::Config {
         config.encrypt_history(true)
     }
+}
+
+async fn access_prop(
+    request: &Request,
+    cloud: &Cloud,
+) -> laravel::Result<acloud_api::AccessContextView> {
+    if let Some(resolved) = request.extension::<zone::ResolvedZone>() {
+        return Ok(zone::access_context_view(
+            &resolved.snapshot,
+            &resolved.trust,
+        ));
+    }
+    let cluster = laravel::config().section::<ClusterConfig>().clone();
+    let (snapshot, trust) = zone::resolve_request_trust(request, cloud, &cluster).await?;
+    Ok(zone::access_context_view(&snapshot, &trust))
 }
 
 async fn instance_info(cloud: &Cloud) -> laravel::Result<acloud_api::InstanceInfo> {

@@ -1,4 +1,5 @@
 use acloud_api::FileEntry;
+use acloud_core::access::{TargetKind, decide};
 use acloud_core::chat::{Membership, View};
 use acloud_core::files::{Condition, Put};
 use acloud_core::shares::{NewGrantee, PasswordChange, ShareTerms};
@@ -12,6 +13,7 @@ use serde_json::json;
 
 use crate::http::handlers::file_content::client_of;
 use crate::http::handlers::file_shares::{RoleName, permissions};
+use crate::http::middleware::zone::{self, ResolvedZone};
 use crate::http::{Failure, Result};
 use crate::support::chat::fail;
 use crate::support::{Account, views};
@@ -37,14 +39,34 @@ pub struct Saving {
     folder_id: i64,
 }
 
+fn files_gate(resolved: &Option<Extension<ResolvedZone>>) -> Option<Response> {
+    let Extension(zone_ctx) = resolved.as_ref()?;
+    let decision = decide(
+        &zone_ctx.snapshot,
+        &zone_ctx.trust,
+        TargetKind::App,
+        "files",
+    );
+    let (required_zone, zone_label, _) = decision.restriction()?;
+    Some(zone::zone_restricted_response(
+        "files",
+        required_zone.to_owned(),
+        zone_label.to_owned(),
+    ))
+}
+
 pub async fn share(
     Authenticated(account): Authenticated<Account>,
     Params(room): Params<String>,
     matrix: Inject<Matrix>,
     cloud: Inject<Cloud>,
     address: Option<Extension<ClientAddress>>,
+    resolved: Option<Extension<ResolvedZone>>,
     Valid(input): Valid<Sharing>,
-) -> Result<Redirect> {
+) -> Result<Response> {
+    if let Some(blocked) = files_gate(&resolved) {
+        return Ok(blocked);
+    }
     if cloud.chat.view(&room, account.user.id).await? != View::Joined {
         return Err(laravel::abort(404).into());
     }
@@ -57,32 +79,7 @@ pub async fn share(
         return Err(laravel::abort(403).into());
     }
     let entry = cloud.files.find(account.user.id, input.file_id).await?;
-    let members = cloud.chat.member_user_ids(&room, Membership::Join).await?;
-    for member in members
-        .into_iter()
-        .filter(|member| *member != account.user.id)
-    {
-        let terms = ShareTerms {
-            permissions: permissions(input.role),
-            expires_at: None,
-            password: PasswordChange::Keep,
-        };
-        let grantee = NewGrantee::User(member);
-        match cloud
-            .shares
-            .create(account.user.id, input.file_id, grantee, terms)
-            .await
-        {
-            Ok(created) => {
-                cloud
-                    .chat
-                    .record_file_share(&room, member, account.user.id, created.id)
-                    .await?;
-            }
-            Err(Error::AlreadyExists(_)) => {}
-            Err(error) => return Err(error.into()),
-        }
-    }
+    grant_room_members(&cloud, &room, account.user.id, input.file_id, input.role).await?;
     let role = if matches!(input.role, RoleName::Editor) {
         "editor"
     } else {
@@ -103,15 +100,51 @@ pub async fn share(
         .await
         .map_err(|error| fail(&error))?;
 
-    Ok(Redirect::back())
+    Ok(Redirect::back().into_response())
+}
+
+async fn grant_room_members(
+    cloud: &Cloud,
+    room: &str,
+    owner: i64,
+    file_id: i64,
+    role: RoleName,
+) -> Result<()> {
+    let members = cloud.chat.member_user_ids(room, Membership::Join).await?;
+    for member in members.into_iter().filter(|member| *member != owner) {
+        let terms = ShareTerms {
+            permissions: permissions(role),
+            expires_at: None,
+            password: PasswordChange::Keep,
+        };
+        match cloud
+            .shares
+            .create(owner, file_id, NewGrantee::User(member), terms)
+            .await
+        {
+            Ok(created) => {
+                cloud
+                    .chat
+                    .record_file_share(room, member, owner, created.id)
+                    .await?;
+            }
+            Err(Error::AlreadyExists(_)) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
 }
 
 pub async fn save(
     Authenticated(account): Authenticated<Account>,
     Params(id): Params<String>,
     cloud: Inject<Cloud>,
+    resolved: Option<Extension<ResolvedZone>>,
     Valid(input): Valid<Saving>,
-) -> Result<Json<FileEntry>> {
+) -> Result<Response> {
+    if let Some(blocked) = files_gate(&resolved) {
+        return Ok(blocked);
+    }
     if !cloud.chat.media_visible_to(account.user.id, &id).await? {
         return Err(laravel::abort(404).into());
     }
@@ -132,7 +165,10 @@ pub async fn save(
             ..Put::new(input.folder_id, candidate, blob)
         };
         match cloud.files.put(account.user.id, put).await {
-            Ok(written) => return Ok(Json(views::file_entry(&written.entry))),
+            Ok(written) => {
+                let entry: FileEntry = views::file_entry(&written.entry);
+                return Ok(Json(entry).into_response());
+            }
             Err(Error::AlreadyExists(_) | Error::Changed) => {}
             Err(error) => return Err(Failure::from(error)),
         }

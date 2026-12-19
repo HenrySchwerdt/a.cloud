@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use acloud_api::{ChatMedia, ChatMessage, ChatQuote, ChatReaction};
+use acloud_api::{ChatMedia, ChatMessage, ChatQuote, ChatReaction, ResourceAccess};
 use acloud_core::chat::StoredEvent;
 use serde_json::Value;
 
@@ -12,6 +12,7 @@ pub struct Context<'a> {
     pub viewer: &'a str,
     pub names: &'a Names,
     pub extra: &'a HashMap<String, StoredEvent>,
+    pub files_access: &'a (ResourceAccess, bool),
 }
 
 pub enum Mode<'a> {
@@ -79,12 +80,24 @@ fn media_of(event: &StoredEvent) -> Option<ChatMedia> {
     })
 }
 
-fn file_of(event: &StoredEvent) -> Option<acloud_api::ChatFileRef> {
+fn file_of(
+    event: &StoredEvent,
+    files_access: &(ResourceAccess, bool),
+) -> Option<acloud_api::ChatFileRef> {
     let shared = event.content.get("org.acloud.file")?;
+    let (access, mask_metadata) = files_access;
+    let masked = *mask_metadata && !matches!(access, ResourceAccess::Available);
+    let name = if masked {
+        String::new()
+    } else {
+        shared.get("name")?.as_str()?.to_owned()
+    };
     Some(acloud_api::ChatFileRef {
         id: shared.get("id")?.as_i64()?,
-        name: shared.get("name")?.as_str()?.to_owned(),
+        name,
         role: shared.get("role")?.as_str()?.to_owned(),
+        access: access.clone(),
+        masked,
     })
 }
 
@@ -261,7 +274,11 @@ fn message(
             .get(&event.event_id)
             .map(|who| reactions_of(who, ctx))
             .unwrap_or_default(),
-        file: if redacted { None } else { file_of(event) },
+        file: if redacted {
+            None
+        } else {
+            file_of(event, ctx.files_access)
+        },
         media: if redacted || encrypted {
             None
         } else {

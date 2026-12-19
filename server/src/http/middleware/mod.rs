@@ -6,6 +6,7 @@ mod csp;
 mod inertia;
 mod precompressed;
 mod recording;
+pub mod zone;
 
 pub use admin_only::ensure_admin;
 pub use app_enabled::ensure_app_enabled;
@@ -14,3 +15,4 @@ pub use compression::compression;
 pub use csp::{cache_build_assets, csp_headers};
 pub use inertia::HandleInertiaRequests;
 pub use recording::{audit_trail, audit_trail_stateless};
+pub use zone::ensure_zone_access;

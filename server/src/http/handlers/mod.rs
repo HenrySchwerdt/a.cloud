@@ -12,6 +12,7 @@ pub mod admin_invitations;
 pub mod admin_mail;
 pub mod admin_mail_addresses;
 pub mod admin_mail_relay;
+pub mod admin_network;
 pub mod admin_search;
 pub mod admin_second_factors;
 pub mod admin_security;

@@ -68,7 +68,7 @@ describe('Message', () => {
   })
 
   test('a shared file shows as a chip that links to Files with its role', () => {
-    const html = render([messageOf({ file: { id: 42, name: 'Roadmap.docx', role: 'editor' } })])
+    const html = render([messageOf({ file: { id: 42, name: 'Roadmap.docx', role: 'editor', access: { state: 'available' }, masked: false } })])
     expect(html).toContain('href="/files/42"')
     expect(html).toContain('Roadmap.docx')
     expect(html).toContain('Editor')

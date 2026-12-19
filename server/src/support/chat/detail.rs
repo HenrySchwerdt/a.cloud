@@ -77,6 +77,7 @@ pub struct Open<'a> {
     pub around: Option<&'a str>,
     pub since: Option<i64>,
     pub query: Option<&'a str>,
+    pub files_access: (acloud_api::ResourceAccess, bool),
 }
 
 async fn history(
@@ -124,6 +125,7 @@ pub async fn detail(open: &Open<'_>, room: &str) -> acloud_core::Result<ChatRoom
         viewer: open.viewer,
         names: &names,
         extra: &extra,
+        files_access: &open.files_access,
     };
     let shown = messages::build(&events, &ctx, &Mode::Main);
     let thread = match open.thread {

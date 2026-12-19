@@ -12,6 +12,7 @@ export const PermissionsView = lazyView(() => import('./permissions/PermissionsV
 export const MailView = lazyView(() => import('./mail/MailView').then((m) => m.MailView))
 export const SearchView = lazyView(() => import('./search/SearchView').then((m) => m.SearchView))
 export const AiSettingsView = lazyView(() => import('./ai/AiSettingsView').then((m) => m.AiSettingsView))
+export const NetworkView = lazyView(() => import('./network/NetworkView').then((m) => m.NetworkView))
 export const HealthView = lazyView(() => import('./health/HealthView').then((m) => m.HealthView))
 export const SettingsView = lazyView(() => import('./settings/SettingsView').then((m) => m.SettingsView))
 export const UserView = lazyView(() => import('./users/UserView').then((m) => m.UserView))

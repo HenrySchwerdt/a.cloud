@@ -3,11 +3,11 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::foundation::Host;
 use laravel::inertia;
 
-use crate::config::{CallsConfig, CloudConfig};
+use crate::config::{CallsConfig, CloudConfig, ClusterConfig};
 use crate::http::errors;
 use crate::http::middleware::{
     HandleInertiaRequests, audit_trail, audit_trail_stateless, cache_build_assets, compression,
-    csp_headers,
+    csp_headers, ensure_zone_access,
 };
 use crate::{app_key, routes, services};
 
@@ -44,6 +44,7 @@ pub fn configure() -> ApplicationBuilder {
                 .append(cache_build_assets)
                 .append(audit_trail_stateless);
             middleware.web(|web| {
+                web.append(ensure_zone_access);
                 web.append(inertia::middleware(HandleInertiaRequests));
                 web.append(audit_trail);
             });
@@ -56,37 +57,48 @@ pub fn configure() -> ApplicationBuilder {
 
 fn register_ticks(ticks: &mut laravel::task::Ticks, config: &laravel::config::Config) {
     let interval = config.section::<CloudConfig>().sweep_interval;
-    ticks
-        .every(interval, crate::console::sweep)
-        .name("sweep-storage")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(
-            seconds(EXPIRE_REQUESTS_SECONDS),
-            crate::console::expire_requests,
-        )
-        .name("expire-meeting-requests")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(seconds(60), crate::console::chat_upkeep)
-        .name("chat-upkeep")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(seconds(SEARCH_TICK_SECONDS), crate::console::search_work)
-        .name("search-work")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(seconds(300), crate::console::refresh_feeds)
-        .name("calendar-feeds")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(seconds(60), crate::console::remind_events)
-        .name("calendar-reminders")
-        .when(|host| matches!(host, Host::Command(_)));
-    ticks
-        .every(interval, crate::console::remind_due)
-        .name("project-reminders")
-        .when(|host| matches!(host, Host::Command(_)));
+    let cluster = config.section::<ClusterConfig>();
+    if cluster.has_any_role(&["worker-storage", "files"]) {
+        ticks
+            .every(interval, crate::console::sweep)
+            .name("sweep-storage")
+            .when(|host| matches!(host, Host::Command(_)));
+    }
+    if cluster.has_any_role(&["worker-chat", "meet", "chat"]) {
+        ticks
+            .every(
+                seconds(EXPIRE_REQUESTS_SECONDS),
+                crate::console::expire_requests,
+            )
+            .name("expire-meeting-requests")
+            .when(|host| matches!(host, Host::Command(_)));
+        ticks
+            .every(seconds(60), crate::console::chat_upkeep)
+            .name("chat-upkeep")
+            .when(|host| matches!(host, Host::Command(_)));
+    }
+    if cluster.has_role("worker-search") {
+        ticks
+            .every(seconds(SEARCH_TICK_SECONDS), crate::console::search_work)
+            .name("search-work")
+            .when(|host| matches!(host, Host::Command(_)));
+    }
+    if cluster.has_any_role(&["worker-calendar", "calendar"]) {
+        ticks
+            .every(seconds(300), crate::console::refresh_feeds)
+            .name("calendar-feeds")
+            .when(|host| matches!(host, Host::Command(_)));
+        ticks
+            .every(seconds(60), crate::console::remind_events)
+            .name("calendar-reminders")
+            .when(|host| matches!(host, Host::Command(_)));
+    }
+    if cluster.has_any_role(&["worker-projects", "projects"]) {
+        ticks
+            .every(interval, crate::console::remind_due)
+            .name("project-reminders")
+            .when(|host| matches!(host, Host::Command(_)));
+    }
 }
 
 fn seconds(count: u64) -> laravel::time::ExactDuration {
@@ -133,6 +145,7 @@ async fn validate(container: &laravel::container::Container) -> laravel::Result<
     let cloud = config.section::<CloudConfig>();
     let mut problems = cloud.problems(&config.app.url);
     problems.extend(config.section::<CallsConfig>().problems());
+    problems.extend(config.section::<ClusterConfig>().problems());
     if let Some(key) = &config.app.key {
         if let Err(error) = app_key::resolve(Some(key), &cloud.data_dir) {
             problems.push(error.to_string());

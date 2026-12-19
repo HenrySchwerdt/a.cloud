@@ -5,6 +5,7 @@ import { AppIcon, markUrl } from '@/apps/icons'
 import { Shell, type SwitcherApp } from '@/features/shell'
 import { useT } from '@/i18n'
 import { cn } from '@/ui/cn'
+import { accessStateFor } from '@/ui/useAccess'
 import { APP_SIGNALS, SIGNAL_TEXT } from '@/ui/theme/signal'
 
 export default function SuiteLayout({ children }: { children: ReactNode }) {
@@ -13,16 +14,20 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
   const path = new URL(url, 'http://local').pathname
   const app = appForPath(path)
   const isAdmin = props.me?.isAdmin === true
-  const describe = (entry: (typeof APPS)[number]): SwitcherApp => ({
-    id: entry.id,
-    href: entry.home,
-    label: t(entry.label),
-    icon: (
-      <span className={cn('inline-flex *:text-inherit', SIGNAL_TEXT[APP_SIGNALS[entry.id] ?? 'indigo'])}>
-        <AppIcon app={entry.id} />
-      </span>
-    ),
-  })
+  const describe = (entry: (typeof APPS)[number]): SwitcherApp => {
+    const state = accessStateFor(props.access, entry.id)
+    return {
+      id: entry.id,
+      href: entry.home,
+      label: t(entry.label),
+      locked: state.locked ? (state.zoneLabel ?? state.requiredZone ?? 'VPN') : undefined,
+      icon: (
+        <span className={cn('inline-flex *:text-inherit', SIGNAL_TEXT[APP_SIGNALS[entry.id] ?? 'indigo'])}>
+          <AppIcon app={entry.id} />
+        </span>
+      ),
+    }
+  }
   const { Nav, Search, Contribute, Extras } = app
   return (
     <>
@@ -31,7 +36,7 @@ export default function SuiteLayout({ children }: { children: ReactNode }) {
       </Head>
       <Shell
         app={describe(app)}
-        apps={visibleApps(isAdmin, props.calls, props.instance?.disabledApps).map(describe)}
+        apps={visibleApps(isAdmin, props.calls, props.instance?.disabledApps, props.access).map(describe)}
         nav={
           <Suspense fallback={null}>
             <Nav />
