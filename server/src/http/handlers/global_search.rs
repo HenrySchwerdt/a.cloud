@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use acloud_api::{Person, SearchAnswer, WikiPageHit};
 use acloud_core::Cloud;
-use acloud_core::access::{TargetKind, allowed_search_kinds, decide};
+use acloud_core::access::{TargetKind, decide};
 use acloud_core::files::PlaceFilter;
 use acloud_core::search::{Kind, Mode, Request};
 use acloud_core::secret::unix_now;
@@ -191,17 +191,19 @@ async fn answer(
         _ => Mode::Instant,
     };
     let (snapshot, trust) = zone::resolve_request_trust(http_request, &cloud, cluster).await?;
-    let allowed = allowed_search_kinds(&snapshot, &trust);
     let req = request(me, &term, mode, limit);
     if query.is_empty() || term.mode.is_some() {
-        let found = cloud.search.search_in_zone(&req, &allowed).await?;
+        let found = cloud
+            .search
+            .search_in_trust(&req, &snapshot, &trust)
+            .await?;
         return Ok(Json(search_views::answer(&found, |offset| {
             offset.to_string()
         })));
     }
     let can = |app| decide(&snapshot, &trust, TargetKind::App, app).is_allowed();
     let (found, files, people, events, pages) = tokio::join!(
-        cloud.search.search_in_zone(&req, &allowed),
+        cloud.search.search_in_trust(&req, &snapshot, &trust),
         gated_part(can("files"), "files", files(&cloud, me, &query, limit)),
         gated_part(can("contacts"), "people", people(&cloud, me, &query, limit)),
         gated_part(can("calendar"), "events", events(&cloud, me, &query, limit)),

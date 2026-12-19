@@ -63,9 +63,11 @@ pub use agents::{
     AgentCallView, AgentFolderOption, AgentTokenView, CreateAgentTokenRequest, CreatedAgentToken,
 };
 pub use ai::{
-    AiChatRequest, AiChatResponse, AiConfirmRequest, AiConfirmResponse, AiConfirmationPolicy,
-    AiContext, AiHistoryItem, AiImageAttachment, AiPendingAction, AiProviderKind, AiPublicStatus,
-    AiSettingsView, AiTestResult, AiToolTrace, export_ai_types,
+    AiActionCard, AiBlock, AiBlockAction, AiBlockActionRequest, AiBlockActionResponse,
+    AiChartSeries, AiChatRequest, AiChatResponse, AiConfirmRequest, AiConfirmResponse,
+    AiConfirmationPolicy, AiContext, AiEntityCard, AiHistoryItem, AiImageAttachment, AiMetaPair,
+    AiPendingAction, AiPluginBlock, AiProviderKind, AiPublicStatus, AiSettingsView, AiStreamEvent,
+    AiTestResult, AiToolTrace, AiVisualBlock, AiVisualKind, export_ai_types,
 };
 pub use calendar::{
     AlertOffset, CalendarEventView, EventFields, EventKind, EventPatch, EventStatus,
@@ -154,8 +156,9 @@ pub use office::*;
 pub use plugins::{
     CreateRegistryRequest, InstallPluginRequest, PluginActionRequest, PluginActionResponse,
     PluginCatalogItemView, PluginConfigFieldType, PluginConfigFieldView, PluginDetailView,
-    PluginEntityLinkView, PluginGrantView, PluginRegistryView, PluginRuntime, PluginSlotMode,
-    PluginSlotView, PluginStatus, PluginStoreView, PluginTestConnectionResponse,
+    PluginEntityLinkView, PluginEntityLinksResponse, PluginGrantView, PluginMountView,
+    PluginMountsResponse, PluginRegistryView, PluginRuntime, PluginSlotMode, PluginSlotView,
+    PluginSlotsResponse, PluginStatus, PluginStoreView, PluginTestConnectionResponse,
     TogglePluginRequest, UpdatePluginConfigRequest, export_plugin_types,
 };
 pub use projects::*;

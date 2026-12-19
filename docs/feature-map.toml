@@ -3509,3 +3509,37 @@ tests = [
 [feature.ui]
 route = "/admin/store"
 control = "Plugin store page: installed apps & plugins, signed .acpkg upload, registry catalog, and configuration dialog with secret sealing and connection test"
+
+[[feature]]
+id = "plugins.suite-extensions"
+area = "plugins"
+title = "Three-tier plugin UI slots (Declarative, Remote-UI Web Worker, Sandboxed Canvas), materialized entity link badges, Drive virtual mounts, plugin search kind and zone-aware enforcement"
+status = "done"
+endpoints = [
+  "GET /plugins/slots",
+  "GET /plugins/links",
+  "GET /files/mounts",
+]
+tests = [
+  "server/tests/m3_extensions_ai.rs::slots_entity_links_mounts_and_plugin_search_enforce_network_zones",
+]
+[feature.ui]
+route = "/files"
+control = "Files inspector plugin slots, Files sidebar virtual mounts, Projects issue entity badges and plugin slots"
+
+[[feature]]
+id = "ai.rich-blocks-streaming"
+area = "ai"
+title = "AI-native rich blocks (Entity cards, interactive charts/tables/KPIs/diagrams, Action previews, Plugin slots), SSE streaming chat and 1-click export to Drive and Wiki"
+status = "done"
+endpoints = [
+  "POST /ai/chat/stream",
+  "POST /ai/block/action",
+]
+tests = [
+  "server/tests/m3_extensions_ai.rs::ai_block_export_creates_real_drive_csv_and_respects_zone_policy",
+  "server/resources/js/features/ai/AiBlockView.test.tsx::renders entity card with metadata and open button",
+]
+[feature.ui]
+route = "/home"
+control = "AI panel: SSE streaming replies, interactive visual/entity/plugin blocks, confirmation preview cards and 1-click Drive/Wiki export"

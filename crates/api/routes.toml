@@ -6,8 +6,10 @@
 "GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see), mail: HomeMail | null and chat: HomeChat | null (deferred, the inbox and the rooms with unread messages); ?tz=", access = "session" }
 "GET /companion" = { returns = "CompanionView (today's events and open assigned issues for the right-hand companion rail); ?tz=", access = "session" }
 "GET /ai/status" = { returns = "AiPublicStatus (whether the built-in AI assistant is enabled and which apps are allowed)", access = "session" }
-"POST /ai/chat" = { input = "AiChatRequest", returns = "AiChatResponse (context-aware tool-calling reply with traces, previews and optional confirmation cards)", access = "session" }
+"POST /ai/chat" = { input = "AiChatRequest", returns = "AiChatResponse (context-aware tool-calling reply with traces, previews, rich AiBlocks and optional confirmation cards)", access = "session" }
+"POST /ai/chat/stream" = { input = "AiChatRequest", returns = "text/event-stream of AiStreamEvent (deltas, tool traces, rich AiBlocks, pending actions and final response)", access = "session" }
 "POST /ai/confirm" = { input = "AiConfirmRequest", returns = "AiConfirmResponse (approve or cancel a pending write/external AI action)", access = "session" }
+"POST /ai/block/action" = { input = "AiBlockActionRequest", returns = "AiBlockActionResponse (execute an inline block action or export an AI visual block to Drive or Wiki)", access = "session" }
 "GET /admin/ai" = { page = "admin/Ai", props = "settings: AiSettingsView", access = "admin" }
 "PUT /admin/ai" = { returns = "AiSettingsView (updated AI provider, model, key and governance settings)", access = "admin" }
 "POST /admin/ai/test" = { returns = "AiTestResult (connectivity check and discovered models for the configured provider)", access = "admin" }
@@ -26,6 +28,9 @@
 "GET /apps/{plugin}" = { page = "plugins/App", props = "plugin: PluginCatalogItemView, path: string", access = "session" }
 "GET /apps/{plugin}/{*path}" = { page = "plugins/App", props = "plugin: PluginCatalogItemView, path: string", access = "session" }
 "POST /plugins/{plugin}/action" = { input = "PluginActionRequest", returns = "PluginActionResponse (result of invoking a plugin action)", access = "session" }
+"GET /plugins/slots" = { returns = "PluginSlotsResponse (?target= active plugin UI slots evaluated against the caller's network zone)", access = "session" }
+"GET /plugins/links" = { returns = "PluginEntityLinksResponse (?targetKind=&targetIds= materialized plugin entity badges evaluated against the caller's network zone)", access = "session" }
+"GET /files/mounts" = { returns = "PluginMountsResponse (virtual plugin drive mounts available to the signed-in user and network zone)", access = "session" }
 "POST /plugins/{plugin}/webhooks/{hook}" = { returns = "PluginActionResponse (inbound webhook dispatch result)", access = "public" }
 "GET /p/{plugin}/{*path}" = { page = "plugins/Public", props = "plugin: PluginCatalogItemView, path: string, data: unknown", access = "public" }
 "POST /p/{plugin}/{*path}" = { returns = "PluginActionResponse (public plugin form or route submission result)", access = "public" }

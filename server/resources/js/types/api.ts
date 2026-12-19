@@ -30,23 +30,41 @@ export type AgentFolderOption = { id: number, name: string, };
 
 export type AgentTokenView = { id: number, name: string, scopes: Array<string>, folders: Array<AgentFolderOption>, createdAt: number, expiresAt: number, lastUsedAt: number | null, revokedAt: number | null, };
 
+export type AiActionCard = { token: string, tool: string, app: string, title: string, summary: string, fields: Array<AiMetaPair>, };
+
+export type AiBlock = { "kind": "entity" } & AiEntityCard | { "kind": "visual" } & AiVisualBlock | { "kind": "action_preview" } & AiActionCard | { "kind": "plugin_slot" } & AiPluginBlock;
+
+export type AiBlockAction = { id: string, label: string, action: string, payload: unknown, primary: boolean, };
+
+export type AiBlockActionRequest = { action: string, blockKind: string, payload: unknown, };
+
+export type AiBlockActionResponse = { ok: boolean, message: string, href: string | null, data: unknown, };
+
+export type AiChartSeries = { name: string, values: Array<number>, tone: string | null, };
+
 export type AiChatRequest = { messages: Array<AiHistoryItem>, context: AiContext, };
 
-export type AiChatResponse = { reply: string, toolCalls: Array<AiToolTrace>, pendingActions: Array<AiPendingAction>, images: Array<AiImageAttachment>, };
+export type AiChatResponse = { reply: string, toolCalls: Array<AiToolTrace>, pendingActions: Array<AiPendingAction>, images: Array<AiImageAttachment>, blocks: Array<AiBlock>, };
 
 export type AiConfirmRequest = { token: string, approve: boolean, };
 
-export type AiConfirmResponse = { ok: boolean, tool: string, summary: string, images: Array<AiImageAttachment>, };
+export type AiConfirmResponse = { ok: boolean, tool: string, summary: string, images: Array<AiImageAttachment>, blocks: Array<AiBlock>, };
 
 export type AiConfirmationPolicy = "write_only" | "always" | "never";
 
 export type AiContext = { app: string, path: string, title: string | null, fileId: number | null, fileKind: string | null, roomId: string | null, threadId: number | null, pageId: number | null, };
 
+export type AiEntityCard = { entityKind: string, id: string, title: string, subtitle: string | null, status: string | null, tone: string | null, href: string | null, meta: Array<AiMetaPair>, actions: Array<AiBlockAction>, };
+
 export type AiHistoryItem = { role: string, content: string, };
 
 export type AiImageAttachment = { label: string, dataUrl: string, };
 
-export type AiPendingAction = { token: string, tool: string, app: string, title: string, summary: string, };
+export type AiMetaPair = { label: string, value: string, };
+
+export type AiPendingAction = { token: string, tool: string, app: string, title: string, summary: string, preview: AiBlock | null, };
+
+export type AiPluginBlock = { pluginId: string, pluginVersion: string, slotId: string, title: string, mode: PluginSlotMode, entry: string, props: unknown, access: ResourceAccess, };
 
 export type AiProviderKind = "ollama" | "ollama_cloud" | "open_ai" | "anthropic" | "gemini";
 
@@ -54,9 +72,15 @@ export type AiPublicStatus = { enabled: boolean, provider: AiProviderKind, model
 
 export type AiSettingsView = { enabled: boolean, provider: AiProviderKind, endpoint: string, model: string, hasApiKey: boolean, confirmation: AiConfirmationPolicy, disabledApps: Array<string>, allowExternalMcp: boolean, maxSteps: number, };
 
+export type AiStreamEvent = { "event": "delta", text: string, } | { "event": "trace", trace: AiToolTrace, } | { "event": "block", block: AiBlock, } | { "event": "pending", action: AiPendingAction, } | { "event": "image", image: AiImageAttachment, } | { "event": "done", response: AiChatResponse, } | { "event": "error", message: string, };
+
 export type AiTestResult = { ok: boolean, message: string, models: Array<string>, };
 
 export type AiToolTrace = { id: string, tool: string, app: string, summary: string, ok: boolean, };
+
+export type AiVisualBlock = { visualKind: AiVisualKind, title: string, chartType: string | null, labels: Array<string>, series: Array<AiChartSeries>, columns: Array<string>, rows: Array<Array<string>>, diagramSource: string | null, exportable: boolean, };
+
+export type AiVisualKind = "chart" | "table" | "diagram" | "kpi_grid";
 
 export type AlertOffset = { minutesBefore: number, };
 
@@ -730,7 +754,13 @@ export type PluginDetailView = { plugin: PluginCatalogItemView, grants: Array<Pl
 
 export type PluginEntityLinkView = { id: number, pluginId: string, targetKind: string, targetId: string, externalKind: string, externalId: string, title: string, status: string, tone: string, url: string | null, meta: unknown, access: ResourceAccess, };
 
+export type PluginEntityLinksResponse = { links: Array<PluginEntityLinkView>, };
+
 export type PluginGrantView = { scope: string, resource: string, grantedAt: number, };
+
+export type PluginMountView = { id: number, pluginId: string, mountKey: string, displayName: string, icon: string, access: ResourceAccess, };
+
+export type PluginMountsResponse = { mounts: Array<PluginMountView>, };
 
 export type PluginRegistryView = { id: string, name: string, url: string, publicKeyEd25519: string, enabled: boolean, syncedAt: number | null, pluginCount: number, };
 
@@ -738,7 +768,9 @@ export type PluginRuntime = "wasm" | "http" | "builtin";
 
 export type PluginSlotMode = "declarative" | "remote-ui" | "canvas" | "action";
 
-export type PluginSlotView = { pluginId: string, id: string, target: string, mode: PluginSlotMode, entry: string, title: string, access: ResourceAccess, };
+export type PluginSlotView = { pluginId: string, pluginVersion: string, id: string, target: string, mode: PluginSlotMode, entry: string, title: string, access: ResourceAccess, };
+
+export type PluginSlotsResponse = { slots: Array<PluginSlotView>, };
 
 export type PluginStatus = "active" | "disabled" | "error";
 
@@ -852,7 +884,7 @@ export type SearchGroup = { kind: SearchKind, hits: Array<SearchHit>, total: num
 
 export type SearchHit = { kind: SearchKind, id: number, title: string, path: string, snippet: SearchSnippet | null, authorId: number | null, authorName: string | null, modifiedAt: number, score: number, open: string, container: string | null, };
 
-export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person";
+export type SearchKind = "file" | "wiki" | "issue" | "mail" | "chat" | "event" | "contact" | "person" | "plugin";
 
 export type SearchKindCount = { kind: SearchKind, count: number, };
 

@@ -5,6 +5,7 @@ use acloud_api::{
     PluginSlotMode, PluginSlotView, PluginStatus, ResourceAccess,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::error::{PluginError, Result};
 
@@ -84,6 +85,21 @@ fn default_slot_mode() -> String {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToolContribution {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub write: bool,
+    #[serde(default = "default_tool_params")]
+    pub parameters: Value,
+}
+
+fn default_tool_params() -> Value {
+    serde_json::json!({"type": "object", "properties": {}})
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContributesSection {
     #[serde(default)]
     pub smart_links: Vec<String>,
@@ -95,6 +111,8 @@ pub struct ContributesSection {
     pub automation_actions: Vec<String>,
     #[serde(default)]
     pub slots: Vec<SlotContribution>,
+    #[serde(default)]
+    pub ai_tools: Vec<ToolContribution>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,6 +232,7 @@ impl PluginManifest {
             .enumerate()
             .map(|(index, slot)| PluginSlotView {
                 plugin_id: self.id.clone(),
+                plugin_version: self.version.clone(),
                 id: if slot.id.is_empty() {
                     format!("slot-{index}")
                 } else {

@@ -1,3 +1,4 @@
+use acloud_api::{AiBlock, AiEntityCard, AiMetaPair};
 use acloud_core::home::Reader;
 use acloud_core::projects::model::NewIssue;
 use acloud_mail::web::{Outgoing, recipient};
@@ -41,22 +42,34 @@ async fn today_events(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
         })
         .await
         .map_err(|e| e.to_string())?;
-    let items: Vec<Value> = group
-        .items
-        .into_iter()
-        .map(|ev| {
-            json!({
-                "title": ev.title,
-                "startMs": ev.start_ms,
-                "endMs": ev.end_ms,
-                "location": ev.location,
-            })
-        })
-        .collect();
+    let mut items = Vec::new();
+    let mut blocks = Vec::new();
+    for ev in group.items {
+        items.push(json!({
+            "title": ev.title,
+            "startMs": ev.start_ms,
+            "endMs": ev.end_ms,
+            "location": ev.location,
+        }));
+        if blocks.len() < 4 {
+            blocks.push(AiBlock::Entity(AiEntityCard {
+                entity_kind: "event".to_owned(),
+                id: format!("{}", ev.start_ms),
+                title: ev.title,
+                subtitle: (!ev.location.is_empty()).then_some(ev.location),
+                status: Some("Heute".to_owned()),
+                tone: Some("neutral".to_owned()),
+                href: Some("/calendar".to_owned()),
+                meta: Vec::new(),
+                actions: Vec::new(),
+            }));
+        }
+    }
     Ok(ToolOutcome {
         summary: format!("{} Termine heute", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images: Vec::new(),
+        blocks,
     })
 }
 
@@ -67,22 +80,68 @@ async fn my_issues(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
         .assigned_issues(env.account.user.id, 25)
         .await
         .map_err(|e| e.to_string())?;
-    let items: Vec<Value> = assigned
-        .into_iter()
-        .map(|i| {
-            json!({
-                "key": i.key,
-                "projectKey": i.project_key,
-                "summary": i.summary,
-                "priority": i.priority,
-            })
-        })
-        .collect();
+    let mut items = Vec::new();
+    let mut blocks = Vec::new();
+    for i in assigned {
+        items.push(json!({
+            "key": i.key,
+            "projectKey": i.project_key,
+            "summary": i.summary,
+            "priority": i.priority,
+        }));
+        if blocks.len() < 5 {
+            blocks.push(AiBlock::Entity(AiEntityCard {
+                entity_kind: "issue".to_owned(),
+                id: i.key.clone(),
+                title: i.summary,
+                subtitle: Some(i.project_key.clone()),
+                status: Some(i.key.clone()),
+                tone: Some(
+                    if i.priority <= 2 {
+                        "warning"
+                    } else {
+                        "neutral"
+                    }
+                    .to_owned(),
+                ),
+                href: Some(format!("/projects/{}/issues/{}", i.project_key, i.key)),
+                meta: vec![AiMetaPair {
+                    label: "Priorität".to_owned(),
+                    value: format!("P{}", i.priority),
+                }],
+                actions: Vec::new(),
+            }));
+        }
+    }
     Ok(ToolOutcome {
         summary: format!("{} zugewiesene Aufgaben", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images: Vec::new(),
+        blocks,
     })
+}
+
+fn new_issue_request(
+    type_id: i64,
+    summary: &str,
+    priority: Option<i32>,
+    assignee_id: i64,
+) -> NewIssue {
+    NewIssue {
+        type_id,
+        summary: summary.to_owned(),
+        description: None,
+        status_id: None,
+        priority,
+        assignee_id: Some(assignee_id),
+        due_date: None,
+        points: None,
+        parent_id: None,
+        sprint_id: None,
+        labels: Vec::new(),
+        component_ids: Vec::new(),
+        version_ids: Vec::new(),
+    }
 }
 
 async fn create_issue(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, String> {
@@ -108,34 +167,28 @@ async fn create_issue(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, St
         .first()
         .map(|item| item.id)
         .ok_or_else(|| "project has no issue types".to_owned())?;
+    let input = new_issue_request(type_id, summary, priority, env.account.user.id);
     let created = env
         .cloud
         .projects
-        .create_issue(
-            env.account.user.id,
-            project_id,
-            &NewIssue {
-                type_id,
-                summary: summary.to_owned(),
-                description: None,
-                status_id: None,
-                priority,
-                assignee_id: Some(env.account.user.id),
-                due_date: None,
-                points: None,
-                parent_id: None,
-                sprint_id: None,
-                labels: Vec::new(),
-                component_ids: Vec::new(),
-                version_ids: Vec::new(),
-            },
-        )
+        .create_issue(env.account.user.id, project_id, &input)
         .await
         .map_err(|e| e.to_string())?;
     Ok(ToolOutcome {
         summary: format!("Aufgabe {} erstellt", created.issue.key),
         content: json!({"key": created.issue.key, "summary": created.issue.summary}).to_string(),
         images: Vec::new(),
+        blocks: vec![AiBlock::Entity(AiEntityCard {
+            entity_kind: "issue".to_owned(),
+            id: created.issue.key.clone(),
+            title: created.issue.summary,
+            subtitle: Some(key.to_owned()),
+            status: Some("Erstellt".to_owned()),
+            tone: Some("success".to_owned()),
+            href: Some(format!("/projects/{key}/issues/{}", created.issue.key)),
+            meta: Vec::new(),
+            actions: Vec::new(),
+        })],
     })
 }
 
@@ -156,30 +209,42 @@ async fn wiki_spaces(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, Str
         summary: format!("{} Wiki-Bereiche", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images: Vec::new(),
+        blocks: Vec::new(),
     })
 }
 
 async fn mail_inbox(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
     let inbox = suite::home_mail(env.cloud, env.account.user.id).await;
-    let items: Vec<Value> = inbox
-        .map(|m| {
-            m.latest
-                .into_iter()
-                .map(|r| {
-                    json!({
-                        "threadId": r.thread_id,
-                        "from": r.from,
-                        "subject": r.subject,
-                        "unseen": r.unseen,
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut items = Vec::new();
+    let mut blocks = Vec::new();
+    if let Some(m) = inbox {
+        for r in m.latest {
+            items.push(json!({
+                "threadId": r.thread_id,
+                "from": r.from,
+                "subject": r.subject,
+                "unseen": r.unseen,
+            }));
+            if blocks.len() < 4 {
+                blocks.push(AiBlock::Entity(AiEntityCard {
+                    entity_kind: "mail".to_owned(),
+                    id: r.thread_id.to_string(),
+                    title: r.subject,
+                    subtitle: Some(r.from),
+                    status: (r.unseen > 0).then(|| "Ungelesen".to_owned()),
+                    tone: Some(if r.unseen > 0 { "warning" } else { "neutral" }.to_owned()),
+                    href: Some(format!("/mail?thread={}", r.thread_id)),
+                    meta: Vec::new(),
+                    actions: Vec::new(),
+                }));
+            }
+        }
+    }
     Ok(ToolOutcome {
         summary: format!("{} aktuelle E-Mails", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images: Vec::new(),
+        blocks,
     })
 }
 
@@ -231,6 +296,7 @@ async fn send_mail(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, Strin
         summary: format!("E-Mail „{subject}“ an {to_raw} gesendet"),
         content: json!({"sent": true, "to": to_raw, "subject": subject}).to_string(),
         images: Vec::new(),
+        blocks: Vec::new(),
     })
 }
 
@@ -255,6 +321,7 @@ async fn chat_rooms(env: &ToolEnv<'_>) -> Result<ToolOutcome, String> {
         summary: format!("{} Chat-Räume", items.len()),
         content: serde_json::to_string(&items).unwrap_or_default(),
         images: Vec::new(),
+        blocks: Vec::new(),
     })
 }
 
@@ -280,5 +347,6 @@ async fn send_chat(env: &ToolEnv<'_>, args: &Value) -> Result<ToolOutcome, Strin
         summary: format!("Nachricht an Raum {room_id} gesendet"),
         content: json!({"sent": true, "roomId": room_id}).to_string(),
         images: Vec::new(),
+        blocks: Vec::new(),
     })
 }

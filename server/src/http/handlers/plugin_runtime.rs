@@ -1,5 +1,9 @@
+use acloud_api::{
+    PluginEntityLinkView, PluginEntityLinksResponse, PluginMountView, PluginMountsResponse,
+    PluginSlotsResponse, ResourceAccess,
+};
 use acloud_core::Cloud;
-use acloud_core::access::{TargetKind, decide};
+use acloud_core::access::{AccessDecision, TargetKind, decide};
 use acloud_plugins::{PluginError, PluginManager};
 use axum::Extension;
 use axum::body::Bytes;
@@ -221,4 +225,129 @@ fn asset_mime(path: &str) -> &'static str {
         "wasm" => "application/wasm",
         _ => "application/octet-stream",
     }
+}
+
+#[laravel::query]
+pub struct SlotsQuery {
+    #[default]
+    target: String,
+}
+
+#[laravel::query]
+pub struct LinksQuery {
+    #[default]
+    #[serde(rename = "targetKind")]
+    target_kind: String,
+    #[default]
+    #[serde(rename = "targetIds")]
+    target_ids: String,
+}
+
+fn decision_to_access(decision: AccessDecision) -> Option<(ResourceAccess, bool)> {
+    match decision {
+        AccessDecision::Allowed => Some((ResourceAccess::Available, false)),
+        AccessDecision::Hidden { .. } => None,
+        AccessDecision::Locked {
+            required_zone,
+            zone_label,
+            mask_metadata,
+        } => Some((
+            ResourceAccess::ZoneRestricted {
+                required_zone,
+                zone_label,
+            },
+            mask_metadata,
+        )),
+    }
+}
+
+pub async fn slots(
+    Authenticated(_account): Authenticated<Account>,
+    Query(query): Query<SlotsQuery>,
+    manager: Inject<PluginManager>,
+    Extension(resolved): Extension<ResolvedZone>,
+) -> Result<Json<PluginSlotsResponse>> {
+    let slots = manager
+        .slots_for_target(query.target.trim(), &resolved.snapshot, &resolved.trust)
+        .await
+        .map_err(|error| Failure::from(laravel::Error::new(500, error)))?;
+    Ok(Json(PluginSlotsResponse { slots }))
+}
+
+pub async fn links(
+    Authenticated(_account): Authenticated<Account>,
+    Query(query): Query<LinksQuery>,
+    cloud: Inject<Cloud>,
+    Extension(resolved): Extension<ResolvedZone>,
+) -> Result<Json<PluginEntityLinksResponse>> {
+    let ids: Vec<String> = query
+        .target_ids
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .take(100)
+        .map(str::to_owned)
+        .collect();
+    let rows = cloud
+        .plugins
+        .list_entity_links(query.target_kind.trim(), &ids)
+        .await?;
+    let mut links = Vec::with_capacity(rows.len());
+    for row in rows {
+        let Some((access, masked)) = decision_to_access(decide(
+            &resolved.snapshot,
+            &resolved.trust,
+            TargetKind::Plugin,
+            &row.plugin_id,
+        )) else {
+            continue;
+        };
+        links.push(PluginEntityLinkView {
+            id: row.id,
+            plugin_id: row.plugin_id,
+            target_kind: row.target_kind,
+            target_id: row.target_id,
+            external_kind: row.external_kind,
+            external_id: if masked {
+                String::new()
+            } else {
+                row.external_id
+            },
+            title: if masked { String::new() } else { row.title },
+            status: if masked { String::new() } else { row.status },
+            tone: row.tone,
+            url: if masked { None } else { row.url },
+            meta: if masked { json!({}) } else { row.meta_json },
+            access,
+        });
+    }
+    Ok(Json(PluginEntityLinksResponse { links }))
+}
+
+pub async fn mounts(
+    Authenticated(account): Authenticated<Account>,
+    cloud: Inject<Cloud>,
+    Extension(resolved): Extension<ResolvedZone>,
+) -> Result<Json<PluginMountsResponse>> {
+    let rows = cloud.plugins.list_mounts(account.user.id).await?;
+    let mut mounts = Vec::with_capacity(rows.len());
+    for row in rows {
+        let Some((access, _)) = decision_to_access(decide(
+            &resolved.snapshot,
+            &resolved.trust,
+            TargetKind::Plugin,
+            &row.plugin_id,
+        )) else {
+            continue;
+        };
+        mounts.push(PluginMountView {
+            id: row.id,
+            plugin_id: row.plugin_id,
+            mount_key: row.mount_key,
+            display_name: row.display_name,
+            icon: row.icon,
+            access,
+        });
+    }
+    Ok(Json(PluginMountsResponse { mounts }))
 }
